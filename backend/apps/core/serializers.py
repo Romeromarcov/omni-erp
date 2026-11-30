@@ -31,12 +31,13 @@ class EmpresaSerializer(BaseModelSerializer):
         pais_empresa = data.get("pais_codigo_iso", getattr(self.instance, "pais_codigo_iso", None))
         if id_moneda_pais and pais_empresa:
             from apps.finanzas.models import Moneda
+            from apps.localizacion.registry import normalizar_codigo_pais
 
             try:
                 moneda = Moneda.objects.get(
                     id_moneda=id_moneda_pais.id_moneda if hasattr(id_moneda_pais, "id_moneda") else id_moneda_pais
                 )
-                if moneda.pais_codigo_iso != pais_empresa:
+                if normalizar_codigo_pais(moneda.pais_codigo_iso) != normalizar_codigo_pais(pais_empresa):
                     raise serializers.ValidationError(
                         {
                             "id_moneda_pais": f"La moneda seleccionada ({moneda.codigo_iso}) no corresponde al país de la empresa ({pais_empresa})."

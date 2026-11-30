@@ -13,6 +13,18 @@ from typing import Any
 # Alias ISO-3166 alpha-3 -> alpha-2 canonicos soportados
 _ALIAS_PAIS_ISO: dict[str, str] = {
     "VEN": "VE",
+    "USA": "US",
+    "COL": "CO",
+    "MEX": "MX",
+    "PAN": "PA",
+    "ESP": "ES",
+    "ARG": "AR",
+    "CHL": "CL",
+    "PER": "PE",
+    "ECU": "EC",
+    "BRA": "BR",
+    "DOM": "DO",
+    "PRI": "PR",
 }
 
 # pais_codigo_iso normalizado (mayúsculas, alpha-2) -> {nombre_puerto: instancia/clase}

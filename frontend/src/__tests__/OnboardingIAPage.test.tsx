@@ -121,6 +121,7 @@ describe('OnboardingIAPage', () => {
     expect(idsFiltrados).toContain('cobranza');
     expect(idsFiltrados).not.toContain('ventas');
     expect(idsFiltrados).not.toContain('inventario');
+    expect(idsFiltrados).not.toContain('escaner');
 
     const fullSuite = buildNavigation('emp-1', { modulosActivos: [] });
     const configSection = fullSuite.find((s) => s.id === 'configuracion');

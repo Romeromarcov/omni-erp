@@ -67,7 +67,9 @@ export default function HomePage() {
           mb: 4,
         }}
       >
-        <AppTile label="Escáner" icon={<QrCodeScannerOutlined />} gradient="ai" onClick={() => go('/escaner')} />
+        {sections.some((s) => s.id === 'escaner') && (
+          <AppTile label="Escáner" icon={<QrCodeScannerOutlined />} gradient="ai" onClick={() => go('/escaner')} />
+        )}
         {sections
           .filter((s) => s.id !== 'escaner' && s.id !== 'inicio')
           .map((s) => (

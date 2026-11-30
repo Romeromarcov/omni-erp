@@ -125,6 +125,15 @@ class TestEstadoEInicializacionOnboarding:
         )
         assert resp_cross.status_code == 404
 
+        # PATCH posterior a inicialización (VE <-> VEN normalizado)
+        resp_patch_post = client_a.patch(
+            f"/api/core/empresas/{empresa_a.pk}/",
+            {"modulos_activos": ["ventas", "cobranza"]},
+            format="json",
+        )
+        assert resp_patch_post.status_code == 200, resp_patch_post.json()
+        assert resp_patch_post.json()["modulos_activos"] == ["ventas", "cobranza"]
+
     def test_inicializar_operacion_us_no_ve_sin_iva(self, client_a, empresa_a):
         resp = client_a.post(
             f"/api/core/empresas/{empresa_a.pk}/inicializar-operacion/",
@@ -148,6 +157,15 @@ class TestEstadoEInicializacionOnboarding:
         tasas = list(TasaIVAEmpresa.objects.filter(id_empresa=empresa_a).values_list("tasa", flat=True))
         assert len(tasas) == 1
         assert float(tasas[0]) == 0.0
+
+        # PATCH posterior a inicialización US <-> USA normalizado
+        resp_patch_us = client_a.patch(
+            f"/api/core/empresas/{empresa_a.pk}/",
+            {"modulos_activos": ["despacho"]},
+            format="json",
+        )
+        assert resp_patch_us.status_code == 200, resp_patch_us.json()
+        assert resp_patch_us.json()["modulos_activos"] == ["despacho"]
 
     def test_modulos_invalidos_y_patch_empresa(self, client_a, empresa_a):
         resp_bad = client_a.post(
@@ -268,6 +286,28 @@ class TestOnboardingChatIA:
             )
         assert resp_err.status_code == 200
         assert resp_err.json()["modo_ia"] == "DETERMINISTICO"
+
+    def test_chat_aislamiento_cross_tenant_y_error_dominio(self, client_a, client_b, empresa_a):
+        resp_cross = client_b.post(
+            f"/api/core/empresas/{empresa_a.pk}/onboarding-chat/",
+            {"mensajes": [{"role": "user", "content": "Solo flota"}]},
+            format="json",
+        )
+        assert resp_cross.status_code == 404
+
+        from apps.core import services_onboarding
+
+        with patch.object(
+            services_onboarding,
+            "asistente_onboarding_chat",
+            side_effect=services_onboarding.OnboardingError("error simulado"),
+        ):
+            resp_err = client_a.post(
+                f"/api/core/empresas/{empresa_a.pk}/onboarding-chat/",
+                {"mensajes": [{"role": "user", "content": "Solo flota"}]},
+                format="json",
+            )
+        assert resp_err.status_code == 400
 
 
 class TestSignupYSeedInicial:
