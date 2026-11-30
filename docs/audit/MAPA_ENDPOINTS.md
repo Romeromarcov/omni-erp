@@ -573,6 +573,12 @@
 | `^empleados\.(?P<format>[a-z0-9]+)/?$` | EmpleadoViewSet | Empleado | ✅ | ✅ | IsAuthenticated |
 | `^empresas/$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
 | `^empresas/(?P<pk>[^/.]+)/$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
+| `^empresas/(?P<pk>[^/.]+)/estado-onboarding/$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
+| `^empresas/(?P<pk>[^/.]+)/estado-onboarding\.(?P<format>[a-z0-9]+)/?$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
+| `^empresas/(?P<pk>[^/.]+)/inicializar-operacion/$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
+| `^empresas/(?P<pk>[^/.]+)/inicializar-operacion\.(?P<format>[a-z0-9]+)/?$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
+| `^empresas/(?P<pk>[^/.]+)/onboarding-chat/$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
+| `^empresas/(?P<pk>[^/.]+)/onboarding-chat\.(?P<format>[a-z0-9]+)/?$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
 | `^empresas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
 | `^empresas\.(?P<format>[a-z0-9]+)/?$` | EmpresaViewSet | Empresa | ✅ | ✅ | IsAuthenticated |
 | `^entregas/$` | EntregaViewSet | OperacionInventario | ✅ | — | IsAuthenticated |

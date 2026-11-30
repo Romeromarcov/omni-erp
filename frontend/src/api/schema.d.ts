@@ -4280,6 +4280,66 @@ export interface paths {
         patch: operations["core_empresas_partial_update"];
         trace?: never;
     };
+    "/core/empresas/{id_empresa}/estado-onboarding/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /core/empresas/{id}/estado-onboarding/ — Estado de preparación Día 1 y micro-apps. */
+        get: operations["core_empresas_estado_onboarding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/empresas/{id_empresa}/inicializar-operacion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /core/empresas/{id}/inicializar-operacion/ — Siembra Plan de Cuentas, Diarios, Mapeos y micro-apps. */
+        post: operations["core_empresas_inicializar_operacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/empresas/{id_empresa}/onboarding-chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /core/empresas/{id}/onboarding-chat/ — Chat IA para configurar la empresa y sus micro-apps. */
+        post: operations["core_empresas_onboarding_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/flujo-documentos/": {
         parameters: {
             query?: never;
@@ -22400,6 +22460,16 @@ export interface components {
              */
             requerir_mfa_admins?: boolean;
             /**
+             * Modulos activos
+             * @description Lista de IDs de micro-apps habilitadas para esta empresa (vacío = todas habilitadas).
+             */
+            modulos_activos?: Record<string, never>;
+            /**
+             * Onboarding completado
+             * @description Indica si la empresa completó la inicialización operativa Día 1.
+             */
+            onboarding_completado?: boolean;
+            /**
              * Empresa Matriz
              * Format: uuid
              */
@@ -24527,7 +24597,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-11-26T23:26:20.316928-04:00
+             * @default 2026-11-30T15:40:42.293283-04:00
              */
             fecha_despacho: string;
             /**
@@ -45954,6 +46024,72 @@ export interface operations {
         requestBody: components["requestBodies"]["Empresa"];
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
+    core_empresas_estado_onboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
+    core_empresas_inicializar_operacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Empresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
+    core_empresas_onboarding_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Empresa"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

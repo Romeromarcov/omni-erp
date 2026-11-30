@@ -30,12 +30,20 @@ export default function HomePage() {
   const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
 
-  const empresa = user?.empresas?.[0];
+  const storedId = typeof window !== 'undefined' ? window.localStorage.getItem('id_empresa') : null;
+  const empresa = user?.empresas?.find((e) => e.id_empresa === storedId) ?? user?.empresas?.[0];
   const empresaId = empresa?.id_empresa || '';
   const empresaNombre = empresa?.nombre_comercial || empresa?.nombre_legal || empresa?.nombre || 'tu empresa';
   const nombre = user?.first_name || user?.username || 'de nuevo';
 
-  const sections = useMemo(() => buildNavigation(empresaId), [empresaId]);
+  const sections = useMemo(
+    () =>
+      buildNavigation(empresaId, {
+        esSuperusuarioOmni: user?.es_superusuario_omni ?? false,
+        modulosActivos: empresa?.modulos_activos ?? null,
+      }),
+    [empresaId, user?.es_superusuario_omni, empresa?.modulos_activos],
+  );
 
   const go = (target?: string) => {
     if (target) navigate(target);

@@ -13560,6 +13560,108 @@
                 }
             ]
         },
+        "/core/empresas/{id_empresa}/estado-onboarding/": {
+            "get": {
+                "operationId": "core_empresas_estado_onboarding",
+                "description": "GET /core/empresas/{id}/estado-onboarding/ — Estado de preparación Día 1 y micro-apps.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Empresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "core"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_empresa",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/core/empresas/{id_empresa}/inicializar-operacion/": {
+            "post": {
+                "operationId": "core_empresas_inicializar_operacion",
+                "description": "POST /core/empresas/{id}/inicializar-operacion/ — Siembra Plan de Cuentas, Diarios, Mapeos y micro-apps.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Empresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Empresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "core"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_empresa",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/core/empresas/{id_empresa}/onboarding-chat/": {
+            "post": {
+                "operationId": "core_empresas_onboarding_chat",
+                "description": "POST /core/empresas/{id}/onboarding-chat/ — Chat IA para configurar la empresa y sus micro-apps.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Empresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Empresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "core"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_empresa",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/core/flujo-documentos/": {
             "get": {
                 "operationId": "core_flujo-documentos_list",
@@ -65930,6 +66032,16 @@
                     "description": "Si True, se recomienda/exige 2FA TOTP para administradores y superusuarios de esta empresa.",
                     "type": "boolean"
                 },
+                "modulos_activos": {
+                    "title": "Modulos activos",
+                    "description": "Lista de IDs de micro-apps habilitadas para esta empresa (vacío = todas habilitadas).",
+                    "type": "object"
+                },
+                "onboarding_completado": {
+                    "title": "Onboarding completado",
+                    "description": "Indica si la empresa completó la inicialización operativa Día 1.",
+                    "type": "boolean"
+                },
                 "empresa_matriz": {
                     "title": "Empresa Matriz",
                     "type": "string",
@@ -69362,7 +69474,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-11-26T23:26:20.316928-04:00"
+                    "default": "2026-11-30T15:40:42.293283-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
