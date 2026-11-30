@@ -28,12 +28,28 @@ PUBLIC_ALLOWLIST: dict[str, str] = {
     "auth/register": "Alta self-service de empresa/usuario; público por diseño.",
     "auth/refresh": "Refresh de token vía cookie httpOnly; público por diseño.",
     "auth/token": "JWT obtain/refresh/verify (login); público por diseño.",
+    "auth/mfa/verificar": (
+        "Segundo factor 2FA pre-sesión: público antes del JWT, validando mfa_token firmado efímero, "
+        "TOTP/código de respaldo, rate-limit y django-axes."
+    ),
     "saas/signup": "Auto-registro de prospectos (Plan C — C3): un prospecto aún no "
     "tiene credenciales; crea Empresa + admin + TRIAL. Con rate-limit y "
     "sin escalada de privilegios (es_superusuario_omni/is_staff forzados a False).",
     "public/connect/": (
         "Omni Connect S2/S3: perfil público NFC/QR/enlace, descarga vCard RFC 6350 y "
         "captura pública de leads con consentimiento obligatorio, honeypot y rate-limit."
+    ),
+    "api/despacho/tracking/<uuid:token>/": (
+        "Plan 09 Fase 6.4: tracking público en vivo de parada vía token_tracking UUIDv7 opaco, "
+        "sin PII (sin cédula/firma), con AnonRateThrottle y lookup puntual."
+    ),
+    "api/ventas/portal-cliente/auth/solicitar-otp/": (
+        "Plan 09 Fase 7.3: solicitud OTP efímero para Portal Clientes B2B/B2C, con AnonRateThrottle, "
+        "rls_bypass interno y sin filtrar código en la respuesta HTTP."
+    ),
+    "api/ventas/portal-cliente/auth/verificar-otp/": (
+        "Plan 09 Fase 7.3: verificación OTP (máx 5 intentos) que emite token de sesión opaco SHA-256 "
+        "acotado al cliente y tenant; usa AnonRateThrottle y rls_bypass interno."
     ),
     "swagger": "Esquema OpenAPI / Swagger UI (drf-yasg).",
     "redoc": "Documentación ReDoc (drf-yasg).",

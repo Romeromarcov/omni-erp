@@ -260,6 +260,7 @@ RLS_TABLES = {
     "crm_etapa": "id_empresa_id",
     "crm_lead": "id_empresa_id",
     "crm_actividad": "id_empresa_id",
+    "crm_visita_gps_vendedor": "id_empresa_id",
     "connect_perfil": "id_empresa_id",
     "connect_tarjeta": "id_empresa_id",
     "connect_toque": "id_empresa_id",
@@ -271,20 +272,26 @@ RLS_TABLES = {
     "agentes_prediccionagente": "id_empresa_id",
     # almacenes
     "almacenes_almacen": "id_empresa_id",
+    "almacenes_detalle_transferencia_transito": "id_empresa_id",
     "almacenes_stock_ubicacion": "id_empresa_id",
+    "almacenes_transferencia_transito": "id_empresa_id",
     "almacenes_ubicacion_almacen": "id_empresa_id",
     # auditoria
     "auditoria_logauditoria": "id_empresa_id",
     # banca_electronica
     "banca_electronica_lote_pago": "id_empresa_id",
     # compras
+    "compras_asignacion_costo_destino": "id_empresa_id",
+    "compras_costo_destino": "id_empresa_id",
     "compras_factura_compra": "id_empresa_id",
+    "compras_linea_costo_destino": "id_empresa_id",
     "compras_requisicion_compra": "id_empresa_id",
     "compras_solicitud_cotizacion": "id_empresa_id",
     # configuracion_motor
     "configuracion_motor_parametro_sistema": "id_empresa_id",
     # contabilidad
     "contabilidad_asiento_contable": "id_empresa_id",
+    "contabilidad_centro_costo": "id_empresa_id",
     "contabilidad_diario": "id_empresa_id",
     "contabilidad_mapeo_contable": "id_empresa_id",
     "contabilidad_periodo_contable": "id_empresa_id",
@@ -323,6 +330,7 @@ RLS_TABLES = {
     "core_contacto": "id_empresa_id",
     "core_dispositivo": "empresa_id",
     "core_notificacion": "id_empresa_id",
+    "core_politica_acceso_rol": "id_empresa",
     "departamentos": "id_empresa",
     "registro_auditoria": "id_empresa",
     "roles": "id_empresa",
@@ -341,7 +349,13 @@ RLS_TABLES = {
     "cxc_plantillacobranza": "empresa_id",
     "cxc_ventafraccionada": "empresa_id",
     # despacho
+    "despacho_conductor": "id_empresa_id",
     "despacho_despacho": "id_empresa_id",
+    "despacho_parada_entrega": "id_empresa_id",
+    "despacho_ruta": "id_empresa_id",
+    "despacho_tarifa_flete": "id_empresa_id",
+    "despacho_vehiculo": "id_empresa_id",
+    "despacho_zona_logistica": "id_empresa_id",
     # finanzas
     "finanzas_asignacion_pago": "id_empresa_id",
     "finanzas_caja_fisica": "empresa_id",
@@ -360,11 +374,14 @@ RLS_TABLES = {
     "finanzas_tasacambio": "id_empresa_id",
     "finanzas_tipo_tasa_cambio": "id_empresa_id",
     # fiscal
+    "fiscal_comprobante_retencion_islr": "id_empresa_id",
+    "fiscal_comprobante_retencion_iva": "id_empresa_id",
     "fiscal_configuracion_empresa": "id_empresa_id",
     "fiscal_configuracionimpuesto": "empresa_id",
     "fiscal_configuracionretencion": "empresa_id",
     "fiscal_contribucionempresaactiva": "empresa_id",
     "fiscal_contribucionparafiscal": "empresa_id",
+    "fiscal_documento_imprenta_digital": "id_empresa_id",
     "fiscal_empresacontribucionparafiscal": "empresa_id",
     "fiscal_pago_contribucion_parafiscal": "id_empresa_id",
     "fiscal_impuesto": "empresa_id",
@@ -389,7 +406,9 @@ RLS_TABLES = {
     "integration_hub_evento_outbox": "id_empresa_id",
     # inventario
     "inventario_categoria_producto": "id_empresa_id",
+    "inventario_conteo": "id_empresa_id",
     "inventario_conversion_unidad_medida": "id_empresa_id",
+    "inventario_linea_conteo": "id_empresa_id",
     "inventario_lote_producto": "id_empresa_id",
     "inventario_regla_reabastecimiento": "id_empresa_id",
     "inventario_requisicion_interna": "id_empresa_id",
@@ -408,10 +427,14 @@ RLS_TABLES = {
     "migracion_datos_procesomigracion": "id_empresa_id",
     # nomina
     "nomina_concepto_nomina": "id_empresa_id",
+    "nomina_dispersion_pago": "id_empresa_id",
+    "nomina_ficha_salarial_dual": "id_empresa_id",
     "nomina_periodo_nomina": "id_empresa_id",
+    "nomina_prestamo_empleado": "id_empresa_id",
     "nomina_proceso_nomina": "id_empresa_id",
     "nomina_proceso_nomina_extrasalarial": "id_empresa_id",
     # notificaciones
+    "notificaciones_chatter_documento": "id_empresa_id",
     "notificaciones_evento": "id_empresa_id",
     # personalizacion
     "personalizacion_entidad_instancia": "id_empresa_id",
@@ -460,6 +483,10 @@ RLS_TABLES = {
     "ventas_lista_precio": "id_empresa_id",
     "ventas_nota_credito_fiscal": "id_empresa_id",
     "ventas_nota_credito_venta": "id_empresa_id",
+    "ventas_nota_debito_fiscal": "id_empresa_id",
+    "ventas_pago_portal_cliente": "id_empresa_id",
+    "ventas_regla_precio_dinamico": "id_empresa_id",
+    "ventas_token_portal_cliente": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con

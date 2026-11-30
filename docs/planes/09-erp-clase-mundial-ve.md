@@ -12,8 +12,8 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | **PLANIFICADO** — listo para ejecución incremental por olas/PRs focales (`R-PROC-2`) |
-| **Fecha** | 2026-11-21 (base verificada en `develop @ f4f0965`) |
+| **Estado** | **✅ AUTOMATIZABLE COMPLETADO** — **Olas 1A–6B** (`#318`, `#333–#349`) completadas en `develop` (restan únicamente ítems `OWNER`: `CTF-012`, `P1-7`, `CTF-010`, `CTF-008 #4` + `1.F`) |
+| **Fecha** | 2026-11-24 (sincronizado con `develop`, cierre Plan 09 Olas 1A–6B) |
 | **Apps involucradas** | `core`, `finanzas`, `contabilidad`, `tesoreria`, `fiscal`, `localizacion_ve`, `ventas`, `compras`, `inventario`, `almacenes`, `nomina`, `rrhh`, `control_asistencia`, `despacho`, `crm`, `proveedores`, `gestion_aprobaciones`, `personalizacion`, `configuracion_motor`, `agentes`, `integration_hub`, `migracion_datos` |
 | **Gate de cierre** | [`DEFINITION_OF_DONE.md`](../DEFINITION_OF_DONE.md) + aislamiento multi-tenant + RLS + paridad REST/MCP/UI |
 
@@ -128,13 +128,32 @@
 
 ## 4. Secuenciación Recomendada por Olas (PRs Focales `R-PROC-2`)
 
-| Ola | Fases / PRs sugeridos | Dependencia previa |
+| Ola | Fases / PRs sugeridos | Estado / Dependencia |
 |---|---|---|
-| **Ola 1 (P0)** | **Fase 1** (Trimonetario + `TipoTasaCambio` + Contabilidad Dual `FISCAL`/`GERENCIAL` + Analítica) + **Fase 2.1–2.2** (Perfil fiscal `Contacto` + `NotaDebitoFiscal`) | Ninguna *(nota: coordinar migración de `core` tras merge de `feat/connect-s5-s6-dedup-conversion`)* |
-| **Ola 2 (P0)** | **Fase 3.1–3.3** (Precios dinámicos por brecha + Nota Venta Gerencial + Crédito/Comisiones) + **Fase 7.1** (RBAC/ABAC + Ámbito Fiscal/Gerencial) | Ola 1 |
-| **Ola 3 (P1)** | **Fase 2.3–2.5** (Retenciones IVA `.txt`/ISLR `.xml` + Imprenta Digital Unidigital + Libro Inv.) + **Fase 4** (Nómina Dual VE LOTTT + Bonificaciones) | Ola 1 |
-| **Ola 4 (P1)** | **Fase 6** (Logística TMS IA/GPS/Delivery/ePOD) + **Fase 5** (Landed Costs + Costo Reposición + Conteo Físico + Barcode) | Ola 1 + Ola 2 |
-| **Ola 5 (P2)** | **Fase 7.2–7.4** (Portales independientes: Vendedores SFA, Clientes Self-Service, Conductores) + **Fase 3.4** (POS Offline FE `CTF-008`) | Ola 2 + Ola 4 |
-| **Ola 6 (P2/P3)** | **Fase 8** (WhatsApp/Chatter, Agentes IA operativos, RLS prod + firma apps, Migrador 1-Click Odoo) | Ola 3 + Ola 5 |
+| **Ola 1A (P0)** | **Fase 1.1** (Motor Trimonetario + `TipoTasaCambio` extensible con RLS + `es_moneda_referencia` + REST/MCP) | ✅ **COMPLETADA (`#318`)** |
+| **Ola 6 (Consolidación)** | **PR-31..PR-35** (`docs/mypy/ruff/TZ` → `strangler-fig l10n` en `fiscal`/`ventas`/`nomina` → `POST /api/sync/push/` optimista `CTF-008` → `SAAS_FAIL_CLOSED` + 2FA TOTP `Plan 05 P3-1` → smoke test live QA Connect→Odoo `crm.lead`) | ✅ **COMPLETADA (`#333–#337`)** |
+| **Ola 1B-1 (P0)** | **Fase 1.2** (Contabilidad Dual `FISCAL`/`GERENCIAL` + Analítica `CentroCosto` + Reportes comparativos) | ✅ **COMPLETADA (`#338`)** |
+| **Ola 1B-2 (P0)** | **Fase 1.2 + 2.1–2.2** (`ambito` en documentos origen + exclusión SENIAT + Perfil fiscal VE `core.Contacto` + `NotaDebitoFiscal` + MCP/Libros) | ✅ **COMPLETADA (`#339`)** |
+| **Ola 2A (P0)** | **Fase 3.1–3.3** (Precios dinámicos por brecha + Flujo dual Nota Venta Gerencial + Crédito por mora real + Comisiones por cobro efectivo y metas + MCP) | ✅ **COMPLETADA (`#340`)** |
+| **Ola 2B (P0)** | **Fase 7.1** (RBAC/ABAC Granular por módulo × acción × ámbito × alcance + Access Studio UI/API) | ✅ **COMPLETADA (`#341`)** |
+| **Ola 3A (P1)** | **Fase 2.3–2.5** (Retenciones IVA `.txt`/ISLR `.xml`, Decreto 1808, IGTF/ITF, Imprenta Digital Unidigital y Libro Inv. Art. 177) | ✅ **COMPLETADA (`#342`)** |
+| **Ola 3B (P1)** | **Fase 4** (Nómina Dual VE LOTTT + Paquete Objetivo/Bonificaciones + Préstamos + TXT Bancarios/Parafiscales + Arqueo USD) | ✅ **COMPLETADA (`#343`)** |
+| **Ola 4A (P1)** | **Fase 5** (Costos en Destino/Landed Costs + Costo Reposición USD + Semáforo Margen + Conteo Cíclico Dual + Barcode Pick-Pack-Ship + Tránsito Inter-Almacén + 3-Way Matching) | ✅ **COMPLETADA (`#344`)** |
+| **Ola 4B (P1)** | **Fase 6** (Logística TMS IA/GPS/Delivery Externo/ePOD) | ✅ **COMPLETADA (`#345`)** |
+| **Ola 5 (P2)** | **Fase 7.2–7.4** (Portales independientes: Vendedores SFA, Clientes Self-Service, Conductores) + cierre operativo campo `CTF-008` | ✅ **COMPLETADA (`#346` BE + `#347` FE)** *(resta campo `CTF-008 #4`)* |
+| **Ola 6B / Fase 8 (P2/P3)** | **Fase 8** (8.1 WhatsApp/Chatter + 8.2 5 Agentes IA Operativos ✅ `#348`; 8.4 Migrador 1-Click Odoo `READ-ONLY`/CSV ✅ `#349`; 8.3 Hardening prod `OWNER`) | ✅ **AUTOMATIZABLE COMPLETADO (`#348` + `#349`)** *(restan únicamente ítems `OWNER`: `CTF-012` rol `omni_app`, `P1-7` `BACKUP_*`, `CTF-010` firma apps)* |
 
 Cada PR deberá cumplir íntegramente [`DEFINITION_OF_DONE.md`](../DEFINITION_OF_DONE.md) (`check`, `makemigrations --check --dry-run`, `mapa_superficie --check`, tests multi-tenant + RLS y `diff-cover ≥ 95 %`, `tsc -b`, `npm run lint`, `check:api-drift`, Vitest/Playwright) y recibir dictamen **`APROBADO`** de revisor independiente (`QA + Seguridad`) antes de merge a `develop`.
+
+---
+
+## 5. Cierre de Alcance Automatizable vs Ítems `OWNER`
+
+Todo el alcance de software de **Plan 09 (Olas 1A–6B, PRs `#318`, `#333–#349`)** ha sido implementado, verificado y mergeado en `develop`:
+- **Motor Trimonetario y Multi-Tasa (`#318`)**, **Contabilidad Dual `FISCAL`/`GERENCIAL` (`#338`, `#339`)**, **Motor Comercial Dinámico + Nota Venta Gerencial (`#340`)**, **Access Studio RBAC/ABAC (`#341`)**, **Blindaje SENIAT 360° + Imprenta Digital (`#342`)**, **Nómina Dual VE LOTTT (`#343`)**, **Supply Chain (`#344`)**, **Logística TMS IA/GPS/Delivery Externo/ePOD (`#345`)**, **Portales Independientes Vendedores/Clientes/Conductores (`#346`, `#347`)**, **Chatter/WhatsApp + 5 Agentes IA Operativos (`#348`)** y **Migrador 1-Click Odoo Solo-Lectura + Saint/Profit/Galac CSV (`#349`)**.
+
+Únicamente permanecen fuera de automatización autónoma (acción directa del owner / operación):
+1. **`CTF-012` (`RLS_ENABLED=True` + rol BD `omni_app` no-dueño con `bypass='off'`)** en staging→producción.
+2. **`P1-7`** (carga de secrets `BACKUP_*` y validación de restore real en bucket S3/R2).
+3. **`CTF-010`** (certificados de firma de instaladores Electron/Android en CI).
+4. **`CTF-008 #4` + `1.F`** (pruebas reales de campo 8–24h sin red, carga de datos reales y operación 30 días).

@@ -1,11 +1,16 @@
 # apps/core/models.py
+import re
+from decimal import Decimal
+
 from apps.core.uuid import uuid7
 
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
 from .base_models import IntegrationFieldsMixin, OmniBaseModel
+from .fields import EncryptedTextField
 from .validators import normalizar_email, normalizar_telefono
 
 
@@ -75,6 +80,10 @@ class Empresa(OmniBaseModel, IntegrationFieldsMixin):
     localizacion_mercado_activa = models.BooleanField(
         default=True,
         help_text="Capa de mercado (tasas, métodos de pago locales). Activable independientemente.",
+    )
+    requerir_mfa_admins = models.BooleanField(
+        default=False,
+        help_text="Si True, se recomienda/exige 2FA TOTP para administradores y superusuarios de esta empresa.",
     )
 
     class Meta:
@@ -402,6 +411,7 @@ class RegistroAuditoria(models.Model):
             ("PAGO_CONFIRMADO", "Pago Confirmado"),
             ("ENTREGA_REGISTRADA", "Entrega Registrada"),
             ("INCIDENCIA_CREADA", "Incidencia Creada"),
+            ("ACCESO_MATRIZ_ACTUALIZADA", "Actualización de Matriz de Acceso"),
             # Añadir más tipos de eventos según sea necesario
         ],
         verbose_name="Tipo de Evento",
@@ -906,6 +916,42 @@ class Contacto(OmniBaseModel):
     # Campos de proveedor
     dias_pago = models.PositiveSmallIntegerField(default=30)
 
+    # Perfil fiscal venezolano (Plan 09 §2.1)
+    TIPO_CONTRIBUYENTE_CHOICES = [
+        ("ORDINARIO", "Contribuyente Ordinario"),
+        ("ESPECIAL", "Contribuyente Especial"),
+        ("FORMAL", "Contribuyente Formal"),
+        ("EXENTO", "Exento / Exonerado"),
+        ("NO_CONTRIBUYENTE", "No Contribuyente"),
+    ]
+    TIPO_PERSONA_FISCAL_CHOICES = [
+        ("PNR", "Persona Natural Residente"),
+        ("PNNR", "Persona Natural No Residente"),
+        ("PJDO", "Persona Jurídica Domiciliada"),
+        ("PJND", "Persona Jurídica No Domiciliada"),
+    ]
+    tipo_contribuyente = models.CharField(
+        max_length=20,
+        choices=TIPO_CONTRIBUYENTE_CHOICES,
+        default="ORDINARIO",
+    )
+    tipo_persona_fiscal = models.CharField(
+        max_length=6,
+        choices=TIPO_PERSONA_FISCAL_CHOICES,
+        blank=True,
+        default="",
+    )
+    es_agente_retencion_iva = models.BooleanField(default=False)
+    porcentaje_retencion_iva = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal("0.00"),
+    )
+    es_agente_retencion_islr = models.BooleanField(default=False)
+    exento_islr = models.BooleanField(default=False)
+    estado = models.CharField(max_length=80, blank=True, default="")
+    municipio = models.CharField(max_length=100, blank=True, default="")
+
     # Enlace opcional a usuario Django
     usuario = models.OneToOneField(
         "Usuarios",
@@ -1153,3 +1199,154 @@ def crear_notificacion(
         url_accion=url_accion,
         metadata=metadata or {},
     )
+
+
+class ConfiguracionMFA(OmniBaseModel):
+    """
+    Configuración 2FA/TOTP por usuario (RFC 6238, Plan 05 P3-1).
+
+    Almacena el secreto TOTP cifrado con Fernet (``EncryptedTextField``) y
+    códigos de respaldo de un solo uso hasheados con PBKDF2-SHA256.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    usuario = models.OneToOneField(
+        "Usuarios",
+        on_delete=models.CASCADE,
+        related_name="configuracion_mfa",
+        verbose_name="Usuario",
+    )
+    secret = EncryptedTextField(blank=True, default="", verbose_name="Secreto TOTP cifrado")
+    habilitado = models.BooleanField(default=False, verbose_name="MFA habilitado")
+    confirmado_en = models.DateTimeField(null=True, blank=True, verbose_name="Confirmado en")
+    codigos_respaldo = models.JSONField(
+        default=list,
+        blank=True,
+        verbose_name="Códigos de respaldo (PBKDF2)",
+    )
+    ultimo_paso_totp = models.BigIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Último contador TOTP aceptado (anti-replay)",
+    )
+
+    class Meta:
+        db_table = "core_configuracion_mfa"
+        verbose_name = "Configuración MFA"
+        verbose_name_plural = "Configuraciones MFA"
+
+    def __str__(self) -> str:
+        estado = "activo" if self.habilitado else "pendiente"
+        return f"MFA({self.usuario_id}, {estado})"
+
+
+_CAMPO_OCULTO_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+
+
+class PoliticaAccesoRol(OmniBaseModel):
+    """
+    Política granular RBAC/ABAC por Rol × Módulo × Acción × Ámbito × Alcance (Plan 09 Fase 7.1).
+
+    Permite gobernar visibilidad dual (FISCAL / GERENCIAL / AMBOS), alcance de datos
+    (PROPIO / SUCURSAL / ALMACEN / EMPRESA) y ocultamiento de campos sensibles por rol.
+    """
+
+    MODULO_CHOICES = [
+        ("ventas", "Ventas"),
+        ("compras", "Compras"),
+        ("inventario", "Inventario"),
+        ("contabilidad", "Contabilidad"),
+        ("finanzas", "Finanzas"),
+        ("tesoreria", "Tesorería"),
+        ("fiscal", "Fiscal / SENIAT"),
+        ("nomina", "Nómina"),
+        ("crm", "CRM"),
+        ("despacho", "Despacho / Logística"),
+        ("core", "Core / Administración"),
+        ("pos", "Punto de Venta (POS)"),
+    ]
+    ACCION_CHOICES = [
+        ("VER", "Ver"),
+        ("CREAR", "Crear"),
+        ("EDITAR", "Editar"),
+        ("ELIMINAR", "Eliminar"),
+        ("APROBAR", "Aprobar"),
+        ("EXPORTAR", "Exportar"),
+        ("ANULAR", "Anular"),
+    ]
+    AMBITO_CHOICES = [
+        ("FISCAL", "Fiscal"),
+        ("GERENCIAL", "Gerencial"),
+        ("AMBOS", "Ambos (Fiscal y Gerencial)"),
+    ]
+    ALCANCE_CHOICES = [
+        ("PROPIO", "Solo registros propios"),
+        ("SUCURSAL", "Por sucursal asignada"),
+        ("ALMACEN", "Por almacén asignado"),
+        ("EMPRESA", "Toda la empresa"),
+    ]
+
+    id_politica = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        Empresa,
+        on_delete=models.CASCADE,
+        db_column="id_empresa",
+        related_name="politicas_acceso_rol",
+        verbose_name="Empresa",
+    )
+    id_rol = models.ForeignKey(
+        Roles,
+        on_delete=models.CASCADE,
+        db_column="id_rol",
+        related_name="politicas_acceso",
+        verbose_name="Rol",
+    )
+    modulo = models.CharField(max_length=50, choices=MODULO_CHOICES, verbose_name="Módulo")
+    accion = models.CharField(max_length=32, choices=ACCION_CHOICES, verbose_name="Acción")
+    ambito = models.CharField(max_length=16, choices=AMBITO_CHOICES, default="AMBOS", verbose_name="Ámbito")
+    alcance = models.CharField(max_length=16, choices=ALCANCE_CHOICES, default="EMPRESA", verbose_name="Alcance")
+    permitido = models.BooleanField(default=True, verbose_name="Permitido")
+    campos_ocultos = models.JSONField(default=list, blank=True, verbose_name="Campos Ocultos")
+
+    class Meta:
+        db_table = "core_politica_acceso_rol"
+        verbose_name = "Política de Acceso de Rol"
+        verbose_name_plural = "Políticas de Acceso de Roles"
+        unique_together = (("id_empresa", "id_rol", "modulo", "accion"),)
+        indexes = [
+            models.Index(fields=["id_empresa", "id_rol"]),
+            models.Index(fields=["id_empresa", "modulo", "accion"]),
+        ]
+        ordering = ["modulo", "accion"]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.id_rol_id and self.id_empresa_id:
+            if self.id_rol.id_empresa_id not in (None, self.id_empresa_id):
+                raise ValidationError({"id_rol": "El rol no pertenece a la empresa de la política."})
+
+        campos = self.campos_ocultos
+        if campos is None:
+            self.campos_ocultos = []
+            return
+        if not isinstance(campos, list):
+            raise ValidationError({"campos_ocultos": "campos_ocultos debe ser una lista de nombres de campo."})
+        normalizados: list[str] = []
+        vistos: set[str] = set()
+        for item in campos:
+            if not isinstance(item, str) or not _CAMPO_OCULTO_RE.match(item):
+                raise ValidationError(
+                    {
+                        "campos_ocultos": (
+                            f"Campo inválido '{item}'. Use snake_case en minúsculas (^[a-z][a-z0-9_]{{0,63}}$)."
+                        )
+                    }
+                )
+            if item not in vistos:
+                vistos.add(item)
+                normalizados.append(item)
+        self.campos_ocultos = normalizados
+
+    def __str__(self) -> str:
+        estado = "PERMITIR" if self.permitido else "DENEGAR"
+        return f"{self.id_rol_id} [{self.modulo}:{self.accion}] {estado} ({self.ambito}/{self.alcance})"

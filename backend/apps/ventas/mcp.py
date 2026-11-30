@@ -194,6 +194,98 @@ def ventas_get_facturas(
         ]
 
 
+def ventas_listar_notas_debito_fiscales(
+    capability_token: str,
+    empresa_id: str,
+    estado: str = "",
+    limit: int = 20,
+) -> list:
+    """
+    Lista notas de débito fiscales de una empresa.
+
+    Scope requerido: ``ventas:read``
+    """
+    from apps.ventas.models import NotaDebitoFiscal  # noqa: PLC0415
+
+    with _ctx(capability_token, f"{_SCOPE}:read", empresa_id=empresa_id) as ctx:
+        limit = min(max(int(limit), 1), 100)
+        qs = NotaDebitoFiscal.objects.filter(id_empresa=empresa_id, activo=True).select_related(
+            "id_cliente", "id_factura_origen"
+        )
+        if estado:
+            qs = qs.filter(estado=str(estado).strip().upper())
+
+        notas = qs.order_by("-fecha_emision", "-fecha_creacion")[:limit]
+        logger.info(
+            "ventas_listar_notas_debito_fiscales | actor=%s | tenant=%s | count=%d",
+            ctx["actor_id"],
+            ctx["tenant_id"],
+            len(notas),
+        )
+        return [
+            {
+                "id_nota_debito_fiscal": str(n.id_nota_debito_fiscal),
+                "numero_nota_debito": n.numero_nota_debito,
+                "numero_control": n.numero_control,
+                "factura_origen": n.id_factura_origen.numero_factura,
+                "cliente": n.id_cliente.razon_social,
+                "motivo": n.motivo,
+                "estado": n.estado,
+                "ambito": n.ambito,
+                "fecha": str(n.fecha_emision),
+                "base_imponible": n.base_imponible,
+                "monto_iva": n.monto_iva,
+                "monto_total": n.monto_total,
+            }
+            for n in notas
+        ]
+
+
+def ventas_cotizar_precio_dinamico(
+    capability_token: str,
+    empresa_id: str,
+    producto_id: str,
+    cantidad: str = "1",
+    moneda_pago: str = "USD",
+    zona: str = "",
+    segmento: str = "",
+) -> dict:
+    """
+    Cotiza el precio unitario dinámico de un producto aplicando reglas de brecha,
+    moneda de pago, zona, segmento y volumen.
+
+    Scope requerido: ``ventas:read``
+    """
+    from decimal import Decimal
+
+    from apps.core.models import Empresa  # noqa: PLC0415
+    from apps.inventario.models import Producto  # noqa: PLC0415
+    from apps.ventas.services_precios import calcular_precio_dinamico  # noqa: PLC0415
+
+    with _ctx(capability_token, f"{_SCOPE}:read", empresa_id=empresa_id):
+        empresa = Empresa.objects.filter(pk=empresa_id).first()
+        producto = Producto.objects.filter(pk=producto_id, id_empresa=empresa_id).first()
+        if empresa is None or producto is None:
+            raise ValueError("Empresa o producto no encontrado.")
+        res = calcular_precio_dinamico(
+            producto,
+            empresa,
+            cantidad=Decimal(str(cantidad)),
+            moneda_pago=moneda_pago,
+            zona=zona,
+            segmento=segmento,
+        )
+        return {
+            "producto_id": res["producto_id"],
+            "precio_base": res["precio_base"],
+            "precio_final": res["precio_final"],
+            "total_linea": res["total_linea"],
+            "descuento_recargo_pct": res["descuento_recargo_pct"],
+            "brecha_cambiaria_pct": res["brecha_cambiaria_pct"],
+            "reglas_aplicadas": [r["codigo"] for r in res["reglas_aplicadas"]],
+        }
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Auto-discovery — exportar lista de herramientas
 # ─────────────────────────────────────────────────────────────────────────────
@@ -212,6 +304,16 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "fn": ventas_get_facturas,
         "name": "ventas_get_facturas",
+        "scope": f"{_SCOPE}:read",
+    },
+    {
+        "fn": ventas_listar_notas_debito_fiscales,
+        "name": "ventas_listar_notas_debito_fiscales",
+        "scope": f"{_SCOPE}:read",
+    },
+    {
+        "fn": ventas_cotizar_precio_dinamico,
+        "name": "ventas_cotizar_precio_dinamico",
         "scope": f"{_SCOPE}:read",
     },
 ]

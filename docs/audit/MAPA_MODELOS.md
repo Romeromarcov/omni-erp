@@ -11,7 +11,9 @@
 | agentes | EjecucionAgente | ✅ | ✅ | — |
 | agentes | PrediccionAgente | ✅ | ✅ | — |
 | almacenes | Almacen | ✅ | ✅ | id_empresa+codigo_almacen |
+| almacenes | DetalleTransferenciaTransito | ✅ | ✅ | — |
 | almacenes | StockUbicacion | ✅ | ✅ | — |
+| almacenes | TransferenciaTransito | ✅ | ✅ | id_empresa+numero |
 | almacenes | UbicacionAlmacen | ✅ | ✅ | id_almacen+codigo_ubicacion |
 | auditoria | LogAuditoria | ✅ | ✅ | — |
 | banca_electronica | DetalleLotePagoBancario | — | ✅ | — |
@@ -21,6 +23,8 @@
 | bots_ingest | BotRegistro | ✅ | ✅ | — |
 | bots_ingest | BotUsuario | ✅ | ✅ | — |
 | bots_ingest | IngestaBot | ✅ | ✅ | — |
+| compras | AsignacionCostoDestino | ✅ | ✅ | id_costo_destino+id_detalle_recepcion |
+| compras | CostoDestino | ✅ | ✅ | id_empresa+numero_documento |
 | compras | DetalleFacturaCompra | — | ✅ | — |
 | compras | DetalleOfertaProveedor | — | ✅ | — |
 | compras | DetalleOrdenCompra | — | ✅ | — |
@@ -28,6 +32,7 @@
 | compras | DetalleRequisicionCompra | — | ✅ | — |
 | compras | DetalleSolicitudCotizacion | — | ✅ | — |
 | compras | FacturaCompra | ✅ | ✅ | id_empresa+numero_factura |
+| compras | LineaCostoDestino | ✅ | ✅ | — |
 | compras | OfertaProveedor | — | ✅ | — |
 | compras | OrdenCompra | ✅ | ✅ | id_empresa+numero_orden |
 | compras | RecepcionMercancia | ✅ | ✅ | — |
@@ -40,6 +45,7 @@
 | connect | Tarjeta | ✅ | ✅ | — |
 | connect | Toque | ✅ | ✅ | — |
 | contabilidad | AsientoContable | ✅ | ✅ | id_empresa+numero_asiento |
+| contabilidad | CentroCosto | ✅ | ✅ | id_empresa+codigo |
 | contabilidad | DetalleAsiento | — | ✅ | — |
 | contabilidad | DiarioContable | ✅ | ✅ | id_empresa+codigo |
 | contabilidad | MapeoContable | ✅ | ✅ | id_empresa+tipo_asiento |
@@ -52,12 +58,14 @@
 | core | CapabilityToken | ✅ | — | — |
 | core | ClaveIdempotencia | ✅ | ✅ | — |
 | core | ConfiguracionFlujoDocumentos | ✅ | ✅ | id_empresa+tipo_documento+paso |
+| core | ConfiguracionMFA | — | ✅ | — |
 | core | Contacto | ✅ | ✅ | — |
 | core | Departamento | ✅ | ✅ | id_empresa+nombre_departamento |
 | core | Dispositivo | ✅ | ✅ | fingerprint+empresa |
 | core | Empresa | ✅ | ✅ | — |
 | core | Notificacion | ✅ | ✅ | — |
 | core | Permisos | — | ✅ | — |
+| core | PoliticaAccesoRol | ✅ | ✅ | id_empresa+id_rol+modulo+accion |
 | core | RegistroAuditoria | ✅ | ✅ | — |
 | core | RolPermisos | — | ✅ | id_rol+id_permiso |
 | core | Roles | ✅ | ✅ | id_empresa+nombre_rol |
@@ -74,6 +82,7 @@
 | crm | Etapa | ✅ | ✅ | — |
 | crm | Lead | ✅ | ✅ | — |
 | crm | Pipeline | ✅ | ✅ | — |
+| crm | VisitaGPSVendedor | ✅ | ✅ | — |
 | cuentas_por_cobrar | AbonoCxC | — | — | — |
 | cuentas_por_cobrar | CuentaPorCobrar | ✅ | — | — |
 | cuentas_por_pagar | AbonoCxP | — | ✅ | — |
@@ -99,8 +108,14 @@
 | cxc_lubrikca | PromocionPrimeraCompra | ✅ | ✅ | — |
 | cxc_lubrikca | ReglaRecurrencia | ✅ | ✅ | — |
 | cxc_lubrikca | Vinculacion | ✅ | ✅ | — |
+| despacho | Conductor | ✅ | ✅ | id_empresa+cedula |
 | despacho | Despacho | ✅ | ✅ | id_empresa+numero_despacho |
 | despacho | DetalleDespacho | — | ✅ | — |
+| despacho | ParadaEntrega | ✅ | ✅ | id_ruta+secuencia |
+| despacho | RutaDespacho | ✅ | ✅ | id_empresa+codigo |
+| despacho | TarifaFlete | ✅ | ✅ | — |
+| despacho | Vehiculo | ✅ | ✅ | id_empresa+placa |
+| despacho | ZonaLogistica | ✅ | ✅ | id_empresa+codigo |
 | finanzas | AsignacionPago | ✅ | ✅ | — |
 | finanzas | Caja | ✅ | ✅ | — |
 | finanzas | CajaFisica | ✅ | ✅ | — |
@@ -126,11 +141,15 @@
 | finanzas | TipoTasaCambio | ✅ | ✅ | — |
 | finanzas | TransaccionDatafono | — | ✅ | — |
 | finanzas | TransaccionFinanciera | ✅ | ✅ | — |
+| fiscal | ComprobanteRetencionISLR | ✅ | ✅ | id_empresa+numero_comprobante |
+| fiscal | ComprobanteRetencionIVA | ✅ | ✅ | id_empresa+numero_comprobante |
+| fiscal | ConceptoRetencionISLR | — | ✅ | — |
 | fiscal | ConfiguracionFiscalEmpresa | ✅ | ✅ | — |
 | fiscal | ConfiguracionImpuesto | ✅ | — | — |
 | fiscal | ConfiguracionRetencion | ✅ | — | — |
 | fiscal | ContribucionEmpresaActiva | ✅ | — | empresa+contribucion |
 | fiscal | ContribucionParafiscal | ✅ | — | — |
+| fiscal | DocumentoImprentaDigital | ✅ | ✅ | — |
 | fiscal | EmpresaContribucionParafiscal | ✅ | — | — |
 | fiscal | Impuesto | ✅ | — | — |
 | fiscal | ImpuestoEmpresaActiva | ✅ | — | empresa+impuesto |
@@ -162,8 +181,10 @@
 | integration_hub | JobSincronizacion | — | ✅ | — |
 | integration_hub | LogDetalleSincronizacion | — | ✅ | — |
 | inventario | CategoriaProducto | ✅ | ✅ | — |
+| inventario | ConteoInventario | ✅ | ✅ | id_empresa+numero |
 | inventario | ConversionUnidadMedida | ✅ | ✅ | id_producto+id_unidad_origen+id_unidad_destino |
 | inventario | DetalleRequisicion | — | ✅ | id_requisicion+id_producto |
+| inventario | LineaConteoInventario | ✅ | ✅ | — |
 | inventario | LoteProducto | ✅ | ✅ | — |
 | inventario | MovimientoInventario | ✅ | ✅ | — |
 | inventario | MovimientoLote | — | ✅ | — |
@@ -198,13 +219,17 @@
 | migracion_datos | ProcesoMigracion | ✅ | ✅ | — |
 | nomina | ConceptoNomina | ✅ | ✅ | id_empresa+codigo_concepto |
 | nomina | DetalleNomina | — | ✅ | — |
+| nomina | DispersionPagoNomina | ✅ | ✅ | — |
+| nomina | FichaSalarialDual | ✅ | ✅ | — |
 | nomina | Nomina | — | ✅ | — |
 | nomina | NominaExtrasalarial | — | ✅ | — |
 | nomina | PeriodoNomina | ✅ | ✅ | — |
+| nomina | PrestamoEmpleado | ✅ | ✅ | — |
 | nomina | ProcesoNomina | ✅ | ✅ | id_empresa+numero_proceso |
 | nomina | ProcesoNominaExtrasalarial | ✅ | ✅ | id_empresa+numero_proceso |
 | notificaciones | EventoNotificacion | ✅ | ✅ | codigo_evento+id_empresa |
 | notificaciones | LogNotificacion | — | ✅ | — |
+| notificaciones | MensajeChatterDocumento | ✅ | ✅ | — |
 | notificaciones | PlantillaNotificacion | — | ✅ | — |
 | notificaciones | SuscripcionNotificacion | — | ✅ | id_evento+id_usuario+canal |
 | personalizacion | EntidadInstancia | ✅ | ✅ | — |
@@ -253,6 +278,7 @@
 | ventas | DetalleFacturaFiscal | — | ✅ | — |
 | ventas | DetalleNotaCreditoFiscal | — | ✅ | — |
 | ventas | DetalleNotaCreditoVenta | — | ✅ | — |
+| ventas | DetalleNotaDebitoFiscal | — | ✅ | — |
 | ventas | DetalleNotaVenta | — | ✅ | — |
 | ventas | DetallePedido | — | ✅ | — |
 | ventas | DetallePrecio | — | ✅ | id_lista+id_producto |
@@ -263,7 +289,11 @@
 | ventas | ListaPrecio | ✅ | ✅ | id_empresa+codigo |
 | ventas | NotaCreditoFiscal | ✅ | ✅ | id_empresa+numero_nota_credito |
 | ventas | NotaCreditoVenta | ✅ | ✅ | id_empresa+numero_nota_credito |
+| ventas | NotaDebitoFiscal | ✅ | ✅ | — |
 | ventas | NotaVenta | ✅ | ✅ | id_empresa+numero_nota |
+| ventas | PagoPortalCliente | ✅ | ✅ | — |
 | ventas | Pedido | ✅ | ✅ | id_empresa+numero_pedido |
+| ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
+| ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 263_
+_Total modelos: 293_

@@ -91,6 +91,12 @@ class ProductoSerializer(serializers.ModelSerializer):
             "es_vendible",
             "es_comprable",
             "costo_promedio",
+            "costo_reposicion_usd",
+            "margen_minimo_pct",
+            "margen_alerta_pct",
+            "peso_unitario_kg",
+            "volumen_unitario_m3",
+            "codigo_barras",
             "metodo_valoracion",
             "precio_venta_sugerido",
             "punto_reorden",
@@ -203,6 +209,7 @@ class StockActualSerializer(serializers.ModelSerializer):
 
 
 class MovimientoInventarioSerializer(serializers.ModelSerializer):
+    ambito_display = serializers.CharField(source="get_ambito_display", read_only=True)
     producto_nombre = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
     almacen_origen_nombre = serializers.CharField(
         source="id_almacen_origen.nombre_almacen", read_only=True, allow_null=True
@@ -232,6 +239,8 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
             "costo_unitario_movimiento",
             "id_documento_origen",
             "nombre_modelo_origen",
+            "ambito",
+            "ambito_display",
             "observaciones",
             "id_empresa",
             "id_producto",
@@ -403,6 +412,7 @@ class OperacionInventarioLineaSerializer(serializers.ModelSerializer):
             "producto_nombre",
             "id_variante",
             "cantidad",
+            "cantidad_escaneada",
             "costo_unitario",
         ]
 

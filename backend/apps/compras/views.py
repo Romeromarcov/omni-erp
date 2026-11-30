@@ -7,7 +7,12 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
-from apps.core.viewsets import BaseModelViewSet, EmpresaInjectMixin, get_empresas_visible
+from apps.core.viewsets import (
+    BaseModelViewSet,
+    EmpresaInjectMixin,
+    filtrar_ambito_queryset,
+    get_empresas_visible,
+)
 
 from .models import (
     DetalleFacturaCompra,
@@ -78,7 +83,10 @@ class OrdenCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
 
     def get_queryset(self):
         # R-CODE-1
-        return OrdenCompra.objects.filter(id_empresa__in=_empresas(self.request))
+        return filtrar_ambito_queryset(
+            OrdenCompra.objects.filter(id_empresa__in=_empresas(self.request)),
+            self.request,
+        )
 
     @action(detail=True, methods=["post"], url_path="aprobar")
     def aprobar(self, request, pk=None):
@@ -112,7 +120,10 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
 
     def get_queryset(self):
         # R-CODE-1
-        return RecepcionMercancia.objects.filter(id_empresa__in=_empresas(self.request))
+        return filtrar_ambito_queryset(
+            RecepcionMercancia.objects.filter(id_empresa__in=_empresas(self.request)),
+            self.request,
+        )
 
     @action(detail=False, methods=["post"], url_path="recepcionar")
     def recepcionar(self, request):
@@ -189,12 +200,16 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
 class FacturaCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-2
     queryset = FacturaCompra.objects.all()
     serializer_class = FacturaCompraSerializer
+    filterset_fields = ["ambito", "id_empresa", "id_proveedor", "id_orden_compra"]
     search_fields = ["numero_factura", "observaciones"]
     ordering_fields = ["fecha_emision", "numero_factura", "monto_total", "fecha_creacion"]
 
     def get_queryset(self):
         # R-CODE-1
-        return FacturaCompra.objects.filter(id_empresa__in=_empresas(self.request))
+        return filtrar_ambito_queryset(
+            FacturaCompra.objects.filter(id_empresa__in=_empresas(self.request)),
+            self.request,
+        )
 
     @action(detail=False, methods=["post"], url_path="facturar")
     def facturar(self, request):
@@ -226,6 +241,7 @@ class FacturaCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelVie
                 numero_factura=numero_factura,
                 fecha_emision=request.data.get("fecha_emision"),
                 usuario=request.user,
+                ambito=request.data.get("ambito"),
             )
         except CompraError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
@@ -238,6 +254,37 @@ class FacturaCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelVie
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["get", "post"], url_path="validar-three-way-matching")
+    def validar_three_way_matching(self, request, pk=None):
+        """Cruza OrdenCompra ↔ RecepcionMercancia ↔ FacturaCompra (3-Way Matching)."""
+        from decimal import Decimal
+
+        from .serializers_supply_chain import ValidarThreeWayMatchingInputSerializer
+        from .services_supply_chain import SupplyChainCompraError, validar_three_way_matching
+
+        factura = self.get_object()
+        raw = request.data if request.method == "POST" and isinstance(request.data, dict) else {}
+        if request.method == "GET":
+            for k in ("tolerancia_cantidad_pct", "tolerancia_precio_pct"):
+                val = request.query_params.get(k)
+                if val is not None:
+                    if "\x00" in val:
+                        raise ValidationError({k: "Parámetro inválido."})
+                    raw = {**raw, k: val}
+
+        ser = ValidarThreeWayMatchingInputSerializer(data=raw)
+        ser.is_valid(raise_exception=True)
+        vd = ser.validated_data
+        try:
+            res = validar_three_way_matching(
+                factura,
+                tolerancia_cantidad_pct=vd.get("tolerancia_cantidad_pct", Decimal("0")),
+                tolerancia_precio_pct=vd.get("tolerancia_precio_pct", Decimal("1.00")),
+            )
+        except SupplyChainCompraError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(res, status=status.HTTP_200_OK)
 
 
 class RequisicionCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-2

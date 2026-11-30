@@ -24,8 +24,6 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db import models, transaction
 from django.utils import timezone
 
-logger = logging.getLogger(__name__)
-
 from apps.contabilidad.services import AsientoError, MapeoContableNoEncontrado, generar_asiento
 from apps.core.services import FlujoError as FlujoError, verificar_paso_flujo  # re-export explícito para callers
 from apps.inventario.services import (
@@ -36,6 +34,8 @@ from apps.inventario.services import (
     registrar_movimiento,
     reservar_stock,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ── obtener_precio (M4) ───────────────────────────────────────────────────────
@@ -112,7 +112,15 @@ PedidoConfirmacionError = VentaError
 
 
 @transaction.atomic
-def confirmar_pedido(pedido, almacen, usuario, generar_cxc: bool = None) -> dict:
+def confirmar_pedido(
+    pedido,
+    almacen,
+    usuario,
+    generar_cxc: bool | None = None,
+    *,
+    validar_credito: bool = False,
+    omitir_bloqueo_credito: bool = False,
+) -> dict:
     """
     Aprueba el pedido y reserva stock (cantidad_comprometida).
     NO crea MovimientoInventario — el stock físico sale en entregar_nota_venta().
@@ -122,6 +130,8 @@ def confirmar_pedido(pedido, almacen, usuario, generar_cxc: bool = None) -> dict
         almacen:     Instancia Almacen de donde se despachará.
         usuario:     Instancia Usuarios que confirma.
         generar_cxc: None = auto (sigue tipo_cliente); True/False = forzar.
+        validar_credito: si True, evalúa límite de crédito y mora antes de aprobar.
+        omitir_bloqueo_credito: si True, permite aprobar por excepción gerencial.
 
     Returns:
         {"reservas": [StockActual, ...], "cxc": CuentaPorCobrar | None}
@@ -137,6 +147,19 @@ def confirmar_pedido(pedido, almacen, usuario, generar_cxc: bool = None) -> dict
     if not detalles:
         raise VentaError("El pedido no tiene líneas de detalle.")
 
+    # Plan 09 §3.3: bloqueo inteligente por mora real / límite de crédito
+    if not omitir_bloqueo_credito and (validar_credito or getattr(pedido.id_cliente, "bloquear_por_mora", False)):
+        from apps.ventas.services_credito import evaluar_credito_cliente
+
+        subtotal_pedido = sum((Decimal(str(d.subtotal)) for d in detalles), Decimal("0"))
+        eval_cred = evaluar_credito_cliente(
+            pedido.id_cliente,
+            pedido.id_empresa,
+            monto_nuevo=subtotal_pedido,
+        )
+        if eval_cred["bloqueado"]:
+            raise VentaError(eval_cred["motivo_bloqueo"] or "Cliente bloqueado por política de crédito.")
+
     # T10: un producto solo-compra (es_vendible=False) no puede venderse.
     no_vendibles = [d.id_producto.nombre_producto for d in detalles if not d.id_producto.es_vendible]
     if no_vendibles:
@@ -144,6 +167,8 @@ def confirmar_pedido(pedido, almacen, usuario, generar_cxc: bool = None) -> dict
 
     reservas = []
     for detalle in detalles:
+        if getattr(detalle.id_producto, "tipo_producto", None) == "SERVICIO":
+            continue
         try:
             stock = reservar_stock(
                 empresa=pedido.id_empresa,
@@ -374,6 +399,8 @@ def entregar_nota_venta(nota_venta, almacen, usuario, *, permitir_stock_negativo
 
     movimientos = []
     for detalle in detalles:
+        if getattr(detalle.id_producto, "tipo_producto", None) == "SERVICIO":
+            continue
         # Liberar reserva creada en confirmar_pedido (best-effort: puede no existir si
         # la venta fue directa sin pedido previo)
         try:
@@ -406,6 +433,7 @@ def entregar_nota_venta(nota_venta, almacen, usuario, *, permitir_stock_negativo
                 usuario=usuario,
                 observaciones=f"Entrega nota {nota_venta.numero_nota}",
                 permitir_negativo=permitir_stock_negativo,
+                ambito=nota_venta.ambito,
             )
         except (StockInsuficienteError, MovimientoInvalidoError) as exc:
             raise VentaError(str(exc)) from exc
@@ -425,7 +453,10 @@ def entregar_nota_venta(nota_venta, almacen, usuario, *, permitir_stock_negativo
         cliente = nota_venta.id_cliente
         subtotal = sum(d.subtotal for d in detalles)
         dias = getattr(cliente, "dias_credito", None) or 30
-        documento_json = {"id_nota_venta": str(nota_venta.id_nota_venta)}
+        documento_json = {
+            "id_nota_venta": str(nota_venta.id_nota_venta),
+            "ambito": nota_venta.ambito,
+        }
         if pedido is not None:
             documento_json["id_pedido"] = str(pedido.id_pedido)
         cxc = CuentaPorCobrar.objects.create(
@@ -440,6 +471,14 @@ def entregar_nota_venta(nota_venta, almacen, usuario, *, permitir_stock_negativo
             descripcion=f"Nota de venta {nota_venta.numero_nota}",
             documento_json=documento_json,
         )
+    else:
+        doc_actual = dict(cxc.documento_json) if isinstance(cxc.documento_json, dict) else {}
+        doc_actual["id_nota_venta"] = str(nota_venta.id_nota_venta)
+        doc_actual["ambito"] = nota_venta.ambito
+        if pedido is not None:
+            doc_actual["id_pedido"] = str(pedido.id_pedido)
+        cxc.documento_json = doc_actual
+        cxc.save(update_fields=["documento_json"])
 
     # 1.G — Comisiones: la entrega es el punto donde la venta es firme (sale
     # mercancía y nace el derecho de cobro), así que aquí se devenga la comisión
@@ -495,6 +534,7 @@ def confirmar_nota_venta(nota_venta, almacen, usuario, *, permitir_stock_negativ
             nota_venta.id_empresa,
             monto=subtotal,
             usuario=usuario,
+            ambito=nota_venta.ambito,
         )
     except (MapeoContableNoEncontrado, AsientoError) as exc:
         # H-BUG-1: si la empresa exige contabilidad, la falta de asiento es un
@@ -514,7 +554,13 @@ def confirmar_nota_venta(nota_venta, almacen, usuario, *, permitir_stock_negativ
 
 @transaction.atomic
 def emitir_factura_fiscal(
-    nota_venta, numero_control: str = None, numero_factura: str = None, moneda=None, usuario=None
+    nota_venta,
+    numero_control: str | None = None,
+    numero_factura: str | None = None,
+    moneda=None,
+    usuario=None,
+    *,
+    permitir_desde_gerencial: bool = True,
 ) -> dict:
     """
     Crea la FacturaFiscal desde la NotaVenta y genera el asiento contable (R-CODE-11).
@@ -535,16 +581,25 @@ def emitir_factura_fiscal(
     Returns:
         {"factura": FacturaFiscal, "asiento": AsientoContable}
     """
+    from django.core.exceptions import ValidationError as DjangoValidationError
+
     from apps.fiscal.services import (
         PeriodoCerradoError,
-        calcular_impuestos,
         siguiente_numero,
         validar_periodo_abierto,
     )
+    from apps.localizacion.ports import GeneradorDocumentoLegalNoOp
+    from apps.localizacion.services import get_localizacion
     from apps.ventas.models import FacturaFiscal
 
     if nota_venta.estado != "ENTREGADA":
         raise VentaError(f"Solo se facturan notas en estado ENTREGADA. Estado actual: {nota_venta.estado}")
+    ambito_nota_orig = (getattr(nota_venta, "ambito", "FISCAL") or "FISCAL").strip().upper()
+    bloqueada_facturacion = bool((getattr(nota_venta, "documento_json", None) or {}).get("bloquear_facturacion"))
+    if ambito_nota_orig == "GERENCIAL" and (bloqueada_facturacion or not permitir_desde_gerencial):
+        raise VentaError(
+            "No se puede emitir una factura fiscal SENIAT desde una nota de venta marcada como exclusivamente GERENCIAL."
+        )
 
     empresa = nota_venta.id_empresa
 
@@ -568,11 +623,16 @@ def emitir_factura_fiscal(
     detalles = list(nota_venta.detalles.select_related("id_producto"))
     subtotal = sum(d.subtotal for d in detalles)
 
-    # Use calcular_impuestos for proper IVA/IGTF computation
-    impuestos = calcular_impuestos(subtotal, empresa, moneda)
-    monto_iva = impuestos["monto_iva"]
-    monto_igtf = impuestos["monto_igtf"]
-    total = impuestos["total"]
+    # ADR-007: resolver motor de impuestos y generador legal vía localización de empresa
+    loc = get_localizacion(empresa, default_pais="VE")
+    impuestos = loc["MotorImpuestos"].calcular(
+        subtotal=Decimal(str(subtotal)),
+        empresa=empresa,
+        contexto={"moneda": moneda},
+    )
+    monto_iva = impuestos.get("monto_iva", impuestos.get("iva", Decimal("0")))
+    monto_igtf = impuestos.get("monto_igtf", impuestos.get("igtf", Decimal("0")))
+    total = Decimal(str(subtotal)) + monto_iva + monto_igtf
 
     factura = FacturaFiscal.objects.create(
         id_empresa=empresa,
@@ -588,6 +648,16 @@ def emitir_factura_fiscal(
         id_moneda=moneda,
         estado="EMITIDA",
     )
+
+    generador = loc["GeneradorDocumentoLegal"]
+    try:
+        documento_legal = generador.emitir(documento=factura, empresa=empresa)
+    except (ValueError, DjangoValidationError):
+        es_noop = isinstance(generador, GeneradorDocumentoLegalNoOp)
+        documento_legal = {
+            "requiere_pie_legal_seniat": not es_noop,
+            "noop": es_noop,
+        }
 
     try:
         asiento = generar_asiento("FACTURA_VENTA", factura, factura.id_empresa, usuario=usuario)
@@ -626,7 +696,8 @@ def emitir_factura_fiscal(
     nota_venta.convertido_a_factura = True
     nota_venta.id_factura_resultante = factura
     nota_venta.estado = "FACTURADA"
-    nota_venta.save(update_fields=["convertido_a_factura", "id_factura_resultante", "estado"])
+    nota_venta.ambito = "FISCAL"
+    nota_venta.save(update_fields=["convertido_a_factura", "id_factura_resultante", "estado", "ambito"])
 
     # GAP-01 + BUG-A4: una sola CuentaPorCobrar por el total del flujo.
     # Si el pedido (confirmar_pedido) o la entrega (entregar_nota_venta) ya
@@ -643,6 +714,7 @@ def emitir_factura_fiscal(
     documento_json_cxc = {
         "id_factura": str(factura.id_factura),
         "id_nota_venta": str(nota_venta.id_nota_venta),
+        "ambito": "FISCAL",
         "base_imponible": str(subtotal),
         "monto_iva": str(monto_iva),
         "monto_igtf": str(monto_igtf),
@@ -699,6 +771,7 @@ def emitir_factura_fiscal(
         "asiento_iva": asiento_iva,
         "asiento_iva_error": asiento_iva_error,
         "cxc": cxc,
+        "documento_legal": documento_legal,
     }
 
 
@@ -796,10 +869,13 @@ def registrar_devolucion_pos(
         NotaVenta,
     )
 
+    from apps.core.base_models import resolver_ambito_documento
+
     # Lock de la venta: dos devoluciones simultáneas de la misma venta deben
     # serializar el chequeo de "no devolver más de lo vendido".
     nota_venta = NotaVenta.objects.select_for_update().get(pk=nota_venta.pk)
     empresa = nota_venta.id_empresa
+    ambito_nota = resolver_ambito_documento(nota_venta)
 
     # Enforcement de cierre de período fiscal: la devolución emite una nota de
     # crédito (fiscal o interna) con fecha de hoy; si ese período está cerrado
@@ -825,7 +901,7 @@ def registrar_devolucion_pos(
     if factura is not None and factura.estado == "ANULADA":
         raise VentaError("La factura de la venta está ANULADA; no se puede emitir nota de crédito.")
 
-    motivos_validos = {m for m, _ in DevolucionVenta._meta.get_field("motivo_devolucion").choices}
+    motivos_validos = {m for m, _ in (DevolucionVenta._meta.get_field("motivo_devolucion").choices or ())}
     if motivo not in motivos_validos:
         raise VentaError(f"Motivo de devolución inválido: {motivo!r}. Válidos: {sorted(motivos_validos)}")
 
@@ -933,6 +1009,8 @@ def registrar_devolucion_pos(
     # ── 1. Reingreso de stock ────────────────────────────────────────────────
     movimientos = []
     for detalle, cantidad, _subtotal, _iva in lineas_calculadas:
+        if getattr(detalle.id_producto, "tipo_producto", None) == "SERVICIO":
+            continue
         try:
             mov = registrar_movimiento(
                 empresa=empresa,
@@ -945,6 +1023,7 @@ def registrar_devolucion_pos(
                 nombre_modelo_origen="DevolucionVenta",
                 usuario=usuario,
                 observaciones=(f"Devolución {devolucion.numero_devolucion} de venta {nota_venta.numero_nota}"),
+                ambito=ambito_nota,
             )
         except (StockInsuficienteError, MovimientoInvalidoError) as exc:
             raise VentaError(str(exc)) from exc
@@ -953,6 +1032,7 @@ def registrar_devolucion_pos(
     # ── 2. Nota de crédito (fiscal si la venta fue fiscal) ───────────────────
     nota_credito_fiscal = None
     nota_credito_venta = None
+    nota_credito: NotaCreditoFiscal | NotaCreditoVenta
     if factura is not None:
         nota_credito_fiscal = NotaCreditoFiscal.objects.create(
             id_empresa=empresa,
@@ -986,6 +1066,7 @@ def registrar_devolucion_pos(
                 for detalle, cantidad, subtotal, iva_linea in lineas_calculadas
             ]
         )
+        nota_credito = nota_credito_fiscal
     else:
         nota_credito_venta = NotaCreditoVenta.objects.create(
             id_empresa=empresa,
@@ -1014,11 +1095,11 @@ def registrar_devolucion_pos(
         )
         devolucion.id_nota_credito_generada = nota_credito_venta
         devolucion.save(update_fields=["id_nota_credito_generada"])
+        nota_credito = nota_credito_venta
 
     # ── 3. Reverso del dinero (Pago EGRESO en la caja de la sesión) ──────────
     # Mismo mecanismo del cobro POS (Pago + registrar_efectos_pago): la
     # TransaccionFinanciera EGRESO queda asociada a la caja física de la sesión.
-    nota_credito = nota_credito_fiscal or nota_credito_venta
     pago = Pago.objects.create(
         id_empresa=empresa,
         tipo_operacion="EGRESO",
@@ -1043,7 +1124,7 @@ def registrar_devolucion_pos(
     from apps.contabilidad.services import generar_asiento_o_fallar
 
     asiento, asiento_error = generar_asiento_o_fallar(
-        "DEVOLUCION_VENTA", devolucion, empresa, monto=total_devuelto, usuario=usuario
+        "DEVOLUCION_VENTA", devolucion, empresa, monto=total_devuelto, usuario=usuario, ambito=ambito_nota
     )
 
     asiento_iva = None
@@ -1058,7 +1139,7 @@ def registrar_devolucion_pos(
         iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva)
         try:
             asiento_iva = generar_asiento(
-                "DEVOLUCION_VENTA_IVA", devolucion, empresa, monto=iva_devuelto, usuario=usuario
+                "DEVOLUCION_VENTA_IVA", devolucion, empresa, monto=iva_devuelto, usuario=usuario, ambito=ambito_nota
             )
         except (MapeoContableNoEncontrado, AsientoError) as exc:
             if iva_obligatorio:
@@ -1108,23 +1189,76 @@ def _esquema_comision_vigente(empresa, vendedor, fecha: date):
     )
 
 
+def _calcular_detalle_y_meta_comision(
+    nota_venta,
+    esquema,
+    *,
+    fecha: date,
+    moneda_cobro_tipo: str = "NA",
+):
+    """Calcula base comisionable, monto por línea (y posible bono por meta mensual)."""
+    from apps.ventas.models import ComisionVenta
+
+    overrides = {o.categoria_id: o.porcentaje for o in esquema.overrides_categoria.all()}
+
+    override_modalidad = None
+    if moneda_cobro_tipo == "DIVISA" and esquema.porcentaje_cobro_divisa is not None:
+        override_modalidad = esquema.porcentaje_cobro_divisa
+    elif moneda_cobro_tipo == "MONEDA_LOCAL" and esquema.porcentaje_cobro_bs is not None:
+        override_modalidad = esquema.porcentaje_cobro_bs
+
+    base = Decimal("0")
+    monto = Decimal("0")
+    detalle: list[dict[str, object]] = []
+    for linea in nota_venta.detalles.select_related("id_producto"):
+        if override_modalidad is not None:
+            porcentaje = override_modalidad
+        else:
+            porcentaje = overrides.get(linea.id_producto.id_categoria_id, esquema.porcentaje_base)
+        subtotal = linea.subtotal
+        monto_linea = (subtotal * porcentaje / _CIEN).quantize(_CUATRO_DECIMALES, rounding=ROUND_HALF_UP)
+        base += subtotal
+        monto += monto_linea
+        detalle.append(
+            {
+                "id_producto": str(linea.id_producto_id),
+                "subtotal": str(subtotal),
+                "porcentaje": str(porcentaje),
+                "monto": str(monto_linea),
+            }
+        )
+
+    meta = Decimal(str(esquema.meta_mensual_monto or "0"))
+    bono_pct = Decimal(str(esquema.bono_meta_porcentaje or "0"))
+    if meta > Decimal("0") and bono_pct > Decimal("0") and base > Decimal("0"):
+        acumulado_previo = ComisionVenta.objects.filter(
+            id_empresa=nota_venta.id_empresa,
+            vendedor=esquema.vendedor,
+            fecha_devengo__year=fecha.year,
+            fecha_devengo__month=fecha.month,
+        ).exclude(estado="ANULADA").aggregate(total=models.Sum("base_comisionable"))["total"] or Decimal("0")
+        if (Decimal(str(acumulado_previo)) + base) >= meta:
+            bono_monto = (base * bono_pct / _CIEN).quantize(_CUATRO_DECIMALES, rounding=ROUND_HALF_UP)
+            monto += bono_monto
+            detalle.append(
+                {
+                    "id_producto": None,
+                    "concepto": "BONO_META_MENSUAL",
+                    "subtotal": str(base),
+                    "porcentaje": str(bono_pct),
+                    "monto": str(bono_monto),
+                }
+            )
+
+    return base, monto, detalle
+
+
 def devengar_comision_venta(nota_venta):
     """
     Registra la comisión devengada de la venta (NotaVenta recién ENTREGADA).
 
-    Reglas:
-      - Sin vendedor asignado o sin esquema vigente → no hay comisión (None);
-        no es un error: la venta procede igual.
-      - Base comisionable = subtotal de la nota (sin IVA/IGTF: las comisiones
-        no se pagan sobre impuestos).
-      - Porcentaje por línea: override de la categoría del producto si el
-        esquema lo define; si no, el porcentaje base del esquema.
-      - Todo en Decimal, cuantizado a 4 decimales ROUND_HALF_UP (R-CODE-4).
-      - El OneToOne nota↔comisión hace el devengo idempotente: si ya existe,
-        se devuelve la existente sin recalcular.
-
-    Debe invocarse DENTRO de la transacción de la entrega (R-CODE-11): si el
-    INSERT de la comisión falla, la entrega completa revierte.
+    Si el esquema vigente tiene ``modalidad_devengo == 'COBRO_EFECTIVO'``,
+    difiere el devengo hasta ``devengar_comision_por_cobro``.
     """
     from apps.ventas.models import ComisionVenta
 
@@ -1146,25 +1280,15 @@ def devengar_comision_venta(nota_venta):
         )
         return None
 
-    overrides = {o.categoria_id: o.porcentaje for o in esquema.overrides_categoria.all()}
+    if esquema.modalidad_devengo == "COBRO_EFECTIVO":
+        return None
 
-    base = Decimal("0")
-    monto = Decimal("0")
-    detalle = []
-    for linea in nota_venta.detalles.select_related("id_producto"):
-        porcentaje = overrides.get(linea.id_producto.id_categoria_id, esquema.porcentaje_base)
-        subtotal = linea.subtotal
-        monto_linea = (subtotal * porcentaje / _CIEN).quantize(_CUATRO_DECIMALES, rounding=ROUND_HALF_UP)
-        base += subtotal
-        monto += monto_linea
-        detalle.append(
-            {
-                "id_producto": str(linea.id_producto_id),
-                "subtotal": str(subtotal),
-                "porcentaje": str(porcentaje),
-                "monto": str(monto_linea),
-            }
-        )
+    base, monto, detalle = _calcular_detalle_y_meta_comision(
+        nota_venta,
+        esquema,
+        fecha=fecha,
+        moneda_cobro_tipo="NA",
+    )
 
     return ComisionVenta.objects.create(
         id_empresa=nota_venta.id_empresa,
@@ -1175,9 +1299,134 @@ def devengar_comision_venta(nota_venta):
         monto=monto,
         id_moneda=getattr(nota_venta.id_empresa, "id_moneda_base", None),
         estado="DEVENGADA",
+        origen_devengo="ENTREGA",
+        moneda_cobro_tipo="NA",
         fecha_devengo=fecha,
         detalle_json=detalle,
     )
+
+
+@transaction.atomic
+def devengar_comision_por_cobro(
+    nota_venta,
+    *,
+    pago=None,
+    moneda_cobro_iso: str | None = None,
+    fecha_cobro: date | None = None,
+):
+    """Devenga comisión cuando la cobranza se hace efectiva (divisa vs moneda local Bs)."""
+    from apps.ventas.models import ComisionVenta, NotaVenta
+
+    nota_locked = (
+        NotaVenta.objects.select_for_update(of=("self",))
+        .select_related("id_vendedor", "id_empresa", "id_empresa__id_moneda_base", "id_empresa__id_moneda_pais")
+        .get(pk=nota_venta.pk)
+    )
+    if nota_locked.estado not in ("ENTREGADA", "FACTURADA"):
+        raise VentaError(
+            f"Solo se devengan comisiones por cobro sobre ventas ENTREGADA o FACTURADA (actual: {nota_locked.estado})."
+        )
+    vendedor = nota_locked.id_vendedor
+    if vendedor is None:
+        raise VentaError("La nota de venta no tiene un vendedor asignado.")
+
+    existente = ComisionVenta.objects.select_for_update().filter(nota_venta=nota_locked).first()
+    if existente is not None:
+        return existente
+
+    if pago is not None and pago.id_empresa_id != nota_locked.id_empresa_id:
+        raise VentaError("El pago no pertenece a la empresa de la nota de venta.")
+
+    fecha = fecha_cobro or timezone.localdate()
+    esquema = _esquema_comision_vigente(nota_locked.id_empresa, vendedor, fecha)
+    if esquema is None:
+        return None
+    if esquema.modalidad_devengo != "COBRO_EFECTIVO":
+        raise VentaError("El esquema de comisión del vendedor no corresponde a modalidad COBRO_EFECTIVO.")
+
+    iso = ""
+    if moneda_cobro_iso:
+        iso = moneda_cobro_iso.strip().upper()
+    elif pago is not None and getattr(pago, "id_moneda", None) is not None:
+        iso = (pago.id_moneda.codigo_iso or "").strip().upper()
+
+    moneda_pais = getattr(nota_locked.id_empresa, "id_moneda_pais", None)
+    pais_iso = (moneda_pais.codigo_iso if moneda_pais is not None else "VES").strip().upper()
+    moneda_cobro_tipo = "MONEDA_LOCAL" if iso and iso == pais_iso else "DIVISA"
+
+    base, monto, detalle = _calcular_detalle_y_meta_comision(
+        nota_locked,
+        esquema,
+        fecha=fecha,
+        moneda_cobro_tipo=moneda_cobro_tipo,
+    )
+
+    return ComisionVenta.objects.create(
+        id_empresa=nota_locked.id_empresa,
+        vendedor=vendedor,
+        nota_venta=nota_locked,
+        esquema=esquema,
+        base_comisionable=base,
+        monto=monto,
+        id_moneda=getattr(nota_locked.id_empresa, "id_moneda_base", None),
+        estado="DEVENGADA",
+        origen_devengo="COBRO_EFECTIVO",
+        moneda_cobro_tipo=moneda_cobro_tipo,
+        fecha_devengo=fecha,
+        detalle_json=detalle,
+    )
+
+
+def calcular_avance_meta_vendedor(empresa, vendedor, anio: int, mes: int) -> dict:
+    """Resumen mensual de avance de meta comisionable para un vendedor."""
+    import calendar
+
+    from apps.ventas.models import ComisionVenta, EsquemaComision
+
+    fecha_inicio = date(anio, mes, 1)
+    fecha_fin = date(anio, mes, calendar.monthrange(anio, mes)[1])
+    esquema = (
+        EsquemaComision.objects.filter(id_empresa=empresa, vendedor=vendedor, activo=True)
+        .filter(models.Q(vigente_desde__isnull=True) | models.Q(vigente_desde__lte=fecha_fin))
+        .filter(models.Q(vigente_hasta__isnull=True) | models.Q(vigente_hasta__gte=fecha_inicio))
+        .order_by(models.F("vigente_desde").desc(nulls_last=True), "-fecha_creacion")
+        .first()
+    )
+    meta = Decimal(str(esquema.meta_mensual_monto)) if esquema is not None else Decimal("0.0000")
+    bono_pct = Decimal(str(esquema.bono_meta_porcentaje)) if esquema is not None else Decimal("0.0000")
+
+    agg = (
+        ComisionVenta.objects.filter(
+            id_empresa=empresa,
+            vendedor=vendedor,
+            fecha_devengo__year=anio,
+            fecha_devengo__month=mes,
+        )
+        .exclude(estado="ANULADA")
+        .aggregate(
+            acumulado=models.Sum("base_comisionable"),
+            comision_total=models.Sum("monto"),
+            cantidad=models.Count("id_comision_venta"),
+        )
+    )
+    acumulado = Decimal(str(agg["acumulado"] or "0")).quantize(_CUATRO_DECIMALES, rounding=ROUND_HALF_UP)
+    comision_total = Decimal(str(agg["comision_total"] or "0")).quantize(_CUATRO_DECIMALES, rounding=ROUND_HALF_UP)
+    pct_cumplimiento = Decimal("0.00")
+    if meta > Decimal("0"):
+        pct_cumplimiento = ((acumulado / meta) * _CIEN).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    return {
+        "vendedor": str(vendedor.pk),
+        "anio": anio,
+        "mes": mes,
+        "meta_mensual_monto": meta,
+        "bono_meta_porcentaje": bono_pct,
+        "acumulado_mes": acumulado,
+        "comision_total": comision_total,
+        "cantidad_ventas": int(agg["cantidad"] or 0),
+        "porcentaje_cumplimiento": pct_cumplimiento,
+        "meta_alcanzada": bool(meta > Decimal("0") and acumulado >= meta),
+    }
 
 
 def anular_comision_de_nota_venta(nota_venta):
@@ -1242,3 +1491,111 @@ def liquidar_comisiones(empresas, vendedor, desde: date, hasta: date, usuario):
         total += comision.monto
     ComisionVenta.objects.bulk_update(pendientes, ["estado", "fecha_liquidacion", "liquidada_por"])
     return {"liquidadas": len(pendientes), "monto_total": total}
+
+
+@transaction.atomic
+def emitir_nota_debito_fiscal(nota_debito, usuario=None) -> dict:
+    """Emite una ``NotaDebitoFiscal`` en BORRADOR de forma atómica (R-CODE-11).
+
+    - Valida período fiscal abierto y pertenencia/estado de factura origen.
+    - Asigna correlativos si están vacíos y cambia estado a ``EMITIDA``.
+    - Crea una ``CuentaPorCobrar`` positiva por ``monto_total``.
+    - Registra asientos ``NOTA_DEBITO_FISCAL`` (+ ``NOTA_DEBITO_FISCAL_IVA`` si IVA > 0) en ámbito ``FISCAL``.
+    """
+    from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+    from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+    from apps.fiscal.services import PeriodoCerradoError, siguiente_numero, validar_periodo_abierto
+    from apps.ventas.models import NotaDebitoFiscal
+
+    nd = (
+        NotaDebitoFiscal.objects.select_for_update()
+        .select_related("id_factura_origen", "id_cliente", "id_empresa")
+        .get(pk=nota_debito.pk)
+    )
+    if not nd.activo:
+        raise VentaError("No se puede emitir una nota de débito fiscal inactiva.")
+    if nd.estado != "BORRADOR":
+        raise VentaError(f"Solo se pueden emitir notas de débito en BORRADOR. Estado actual: {nd.estado}")
+
+    factura = nd.id_factura_origen
+    if factura.id_empresa_id != nd.id_empresa_id:
+        raise VentaError("La factura de origen no pertenece a la empresa de la nota de débito.")
+    if nd.id_cliente_id != factura.id_cliente_id:
+        raise VentaError("El cliente de la nota de débito no coincide con la factura de origen.")
+    if factura.estado not in ("EMITIDA", "PAGADA", "VENCIDA"):
+        raise VentaError(
+            f"La factura de origen debe estar emitida para generar una nota de débito (actual: {factura.estado})."
+        )
+    base = Decimal(str(nd.base_imponible or "0"))
+    iva = Decimal(str(nd.monto_iva or "0"))
+    total = Decimal(str(nd.monto_total))
+    if total <= Decimal("0"):
+        raise VentaError("El monto total de la nota de débito debe ser mayor que cero.")
+    if base + iva != total:
+        raise VentaError("El monto total de la nota de débito debe coincidir con base_imponible + monto_iva.")
+
+    empresa = nd.id_empresa
+    fecha_emision = nd.fecha_emision or timezone.localdate()
+    try:
+        validar_periodo_abierto(empresa, fecha_emision)
+    except PeriodoCerradoError as exc:
+        raise VentaError(str(exc)) from exc
+
+    if not (nd.numero_nota_debito or "").strip():
+        nd.numero_nota_debito = siguiente_numero(empresa, "NOTA_DEBITO")
+    if not (nd.numero_control or "").strip():
+        nd.numero_control = factura.numero_control
+
+    nd.fecha_emision = fecha_emision
+    nd.estado = "EMITIDA"
+    nd.ambito = "FISCAL"
+    nd.save(update_fields=["numero_nota_debito", "numero_control", "fecha_emision", "estado", "ambito"])
+
+    fecha_venc = nd.fecha_vencimiento or (fecha_emision + timedelta(days=int(nd.id_cliente.dias_credito or 0)))
+    cxc = CuentaPorCobrar.objects.create(
+        cliente=nd.id_cliente,
+        empresa=empresa,
+        monto=nd.monto_total,
+        fecha_emision=fecha_emision,
+        fecha_vencimiento=fecha_venc,
+        estado="pendiente",
+        referencia_externa=nd.numero_nota_debito,
+        tipo_operacion="NOTA_DEBITO_FISCAL",
+        descripcion=f"Nota de Débito Fiscal {nd.numero_nota_debito} (Fac. {factura.numero_factura})",
+        documento_json={
+            "id_nota_debito_fiscal": str(nd.id_nota_debito_fiscal),
+            "id_factura": str(factura.id_factura),
+            "ambito": "FISCAL",
+        },
+    )
+
+    asiento_base = None
+    asiento_iva = None
+    try:
+        if base > Decimal("0"):
+            asiento_base, _ = generar_asiento_o_fallar(
+                "NOTA_DEBITO_FISCAL",
+                nd,
+                empresa,
+                monto=base,
+                usuario=usuario,
+                ambito="FISCAL",
+            )
+        if iva > Decimal("0"):
+            asiento_iva, _ = generar_asiento_o_fallar(
+                "NOTA_DEBITO_FISCAL_IVA",
+                nd,
+                empresa,
+                monto=iva,
+                usuario=usuario,
+                ambito="FISCAL",
+            )
+    except AsientoError as exc:
+        raise VentaError(f"Error generando asiento de nota de débito fiscal: {exc}") from exc
+
+    return {
+        "nota_debito": nd,
+        "cxc": cxc,
+        "asiento": asiento_base,
+        "asiento_iva": asiento_iva,
+    }

@@ -1,7 +1,7 @@
 # Omni ERP — Plan Maestro Único
 
-**Versión:** 1.3 — Documento consolidado y única fuente de verdad
-**Fecha de consolidación:** 2026-05-28 · **Última actualización integral:** 2026-11-17 (estado real verificado sobre `origin/develop @ ff2bdb6`;
+**Versión:** 1.5 — Documento consolidado y única fuente de verdad
+**Fecha de consolidación:** 2026-05-28 · **Última actualización integral:** 2026-11-24 (estado real verificado sobre `develop`, cierre `#288–#349`;
 auditoría base [`docs/AUDITORIA_2026-06-21.md`](AUDITORIA_2026-06-21.md);
 auditoría previa archivada en [`docs/auditorias/archivo/AUDITORIA_INTEGRAL_2026-06-10.md`](auditorias/archivo/AUDITORIA_INTEGRAL_2026-06-10.md))
 **Autor del proyecto:** Marco · Caracas, Venezuela
@@ -322,11 +322,12 @@ Lo que la realidad económica del país obliga aunque ninguna ley lo pida. Es el
 
 # 4 — Estado actual real del proyecto
 
-> **Foto verificada contra `origin/develop @ ff2bdb6` el 2026-11-17** (sobre la base auditada
+> **Foto verificada contra `develop` el 2026-11-24** (sobre la base auditada
 > el 2026-06-21 en [`docs/AUDITORIA_2026-06-21.md`](AUDITORIA_2026-06-21.md), incorporando el
-> barrido completo de UI/E2E PRs #215–#247, el módulo aislado `cxc_lubrikca`, Omni Connect S1,
-> `bots_ingest`, `activaciones`, `tesoreria` extractos/pre-conciliación, `tareas` PRs #286–#287
-> y Plan 06 Fase 0 + PR #285).
+> cierre real de `#288–#320`, **Ola 6 (`#333–#337`)** y **Plan 09 completo en código (`#318`, `#338–#349`)**:
+> Plan 05 P1–P3-1 automatizable, Plan 06 automatizable, Plan 07 `S1–S12` + smoke Odoo QA1,
+> Plan 08 100 %, `localizacion_ve` 6/6 + *strangler fig* `ADR-007`, `POST /api/sync/push/` optimista,
+> 2FA/TOTP + `SAAS_FAIL_CLOSED`, y Plan 09 Olas 1A–6B).
 
 ## 4.1 Estado actual
 
@@ -343,38 +344,40 @@ Lo que la realidad económica del país obliga aunque ninguna ley lo pida. Es el
   - **`apps/tareas` (ADR-015, PRs #286–#287):** áreas operativas, proyectos Kanban, plantillas recurrentes, minutas con IA, escalación gradual, `CapabilityToken` (`tareas:read`/`tareas:write`), tools MCP e interfaz frontend completa.
   - **`apps/activaciones` (PRs #266–#267):** calendarios, recursos con control de capacidad solapada, eventos de activación + sincronización Google Calendar vía Celery.
   - **`apps/bots_ingest` (PRs #266, #271, #277, #280–#282):** ingesta multi-tenant de bots Telegram con `CapabilityToken`, panel de flota/bitácora y push **opt-in** en borrador a Odoo para **7 tipos** (`contacto`, `pedido`, `pago`, `pago_proveedor`, `proveedor`, `factura_proveedor`, `gasto`).
-- **Hardening y estabilización (Plan 05 + Plan 06):**
-  - **Cerrados en Plan 05:** `P1-1` throttling DRF global (`#84`), `P1-2` idempotencia pagos (`#86`), `P1-3` `django-axes` + política contraseñas (`#84`), `P1-4` revocación JWT verificada (`#84`), `P2-1` gateway LLM agnóstico con fallback y circuit breaker (`#99`), `P2-5` CSP enforce con `django-csp==4.0` (`#106`). **Parciales:** `P1-7` workflows backup/restore + runbook (`#96`, falta secret owner), `P2-3` hook+logs de consumo LLM (`#99`, falta persistencia), `P2-4` `CACHES` Redis DB 1 (`#106`, falta cacheo de consultas/N+1).
-  - **Cerrados en Plan 06:** Fase 0 completa (runner `2.338.2` `#273`, `seed_catalogo_monedas` `#274`, evidencia Playwright `#275`, hook `mapa-superficie` `#276`) + `uuid7` monótono, caché persistida con refresh al restaurar e higiene base (`PR #285`) + Tarea 3.5 documental (PR-1).
-- **Offline-first del POS (ADR-012 / CTF-008): base backend + outbox listos** (`POST /api/sync/push/ventas/` `#171`, `salesOutbox` `#156`, `useOutboxFlush` `#161`); falta cerrar el flujo integrado en `PosPage`.
+- **Hardening y estabilización (Plan 05 + Plan 06 + Ola 6 ✅ automatizable):**
+  - **Cerrados en Plan 05 (P1–P3-1 automatizable ✅):** `P1-1` throttling DRF (`#84`), `P1-2` idempotencia (`#86`), `P1-3` `django-axes` (`#84`), `P1-4` revocación JWT (`#84`), `P1-5`/`P1-6`/`P2-2`/`P2-3`/`P2-4`/`P2-6` (`#288–#302`), `P2-1` gateway LLM (`#99`), `P2-5` CSP (`#106`) y `P3-1` (`2FA/TOTP RFC 6238` + `SAAS_FAIL_CLOSED` + `X-Empresa-ID`, **`#336`**). **Pendiente `OWNER`:** `P1-7` (cargar secrets `BACKUP_*`).
+  - **Cerrados en Plan 06 (`#288–#302` + `#333`):** Fases 0–4 automatizables e higiene residual `mypy`/`ruff`/TZ (`#333`); restan ítems exclusivos del owner (`CTF-012` rol `omni_app`, backups reales y Railway).
+- **Plan 08 (Paridad ERP + Conciliación N:M ✅ 100 %):** `finanzas.AsignacionPago` N:M, diarios contables, reversión atómica, cierre de período/ejercicio, reportes P&L/Balance/Mayor, procurement (`RequisicionCompra`→`RFQ`→`Oferta`→`OC`), reglas de reabastecimiento, lotes y cierre de `CTF-011`.
+- **Plan 09 (ERP Clase Mundial VE — Olas 1A–6B ✅ AUTOMATIZABLE COMPLETADO `#318`, `#338–#349`):**
+  - Motor Trimonetario y Multi-Tasa (`#318`), Contabilidad Dual `FISCAL`/`GERENCIAL` (`#338`, `#339`), Motor Comercial Dinámico y Nota de Venta Gerencial (`#340`), Access Studio RBAC/ABAC (`#341`), Blindaje SENIAT 360° + Imprenta Digital (`#342`), Nómina Dual VE LOTTT (`#343`), Supply Chain (`#344`), Logística TMS IA/GPS/Delivery Externo/ePOD (`#345`), Portales Independientes Vendedores/Clientes/Conductores (`#346`, `#347`), Chatter/WhatsApp + 5 Agentes IA Operativos (`#348`) y Migrador 1-Click Odoo `READ-ONLY` + Saint/Profit/Galac CSV (`#349`). Detalle en [`docs/planes/09-erp-clase-mundial-ve.md`](planes/09-erp-clase-mundial-ve.md).
+- **Offline-first del POS (ADR-012 / CTF-008):** ciclo POS offline frontend (`PosPage` + `salesOutbox` + `useOutboxFlush`) + `POST /api/sync/push/` optimista con HTTP 409 `CONFLICTO_VERSION` (`#335`) ✅ completo; restan únicamente pruebas reales de campo 8–24h (`CTF-008 #4`).
+- **Plan B (Multiplataforma):** AppImage y auto-updater implementados; pendiente firma de instaladores en CI (`CTF-010`, acción owner).
 
-## 4.2 Módulos — estado verificado (`develop @ ff2bdb6`)
+## 4.2 Módulos — estado verificado (`develop @ 61d2001`)
 
 **✅ REAL_DONE (código + tests + UI verificados en disco)**
 
 - **Núcleo/plataforma:** `core` (Empresa/Sucursal/Usuario/Rol/Permiso/Contacto/CapabilityToken/Notificacion/llm_gateway/idempotency/rls/MCP server/event store/`uuid7` monótono), `configuracion_motor`, `auditoria`, `saas`, `integration_hub` (Odoo XML-RPC + Google Sheets + GenericRestConnector + SyncEngine + Celery + MCP), `personalizacion` (DSL runtime + UI), `agentes` (OmniAgente, niveles, PrediccionAgente, eval suite, clasificador, sugerencias + UI), `notificaciones` (+ UI), `gestion_documental` (+ UI), `integracion_b2b` (CRUD + UI), `migracion_datos` (importadores + UI).
-- **Ciclo comercial:** `ventas` (Cotización→Pedido→NotaVenta→FacturaFiscal→NC/devoluciones, listas de precio + comisiones, integrado stock+IVA/IGTF+asiento+CxC), `inventario` (kardex, valoración FIFO/Promedio, COGS, stepper de operaciones, datos maestros + UI), `compras` (OC→Recepción→FacturaCompra + asientos; UI aprovisionamiento), `crm` (Cliente/Contacto/Dirección + `Pipeline`/`Etapa`/`Lead`/`Actividad` + dedup/anonimización/conversión + Kanban `/crm/pipeline` + MCP), `connect` (Plan 07 `S1`–`S12` ✅ 100%: perfil público `/c/:slug`, vCard, leads con consentimiento, outbox Odoo `crm.lead`, analíticas + retención Beat, tarjetas NFC + QR SVG/PNG, agentes IA con `gestion_aprobaciones` + UI `/connect/{perfil,tarjetas,analiticas}`), `proveedores` (RIF + UI), `finanzas` (Moneda/MetodoPago/Pago/PagoTercero/Cajas/TasaCambio/FX/MCP + UI), `fiscal` (IVA/IGTF config-driven, Libros SENIAT TXT+PDF, cierre período, pagos parafiscales + UI), `contabilidad` (`generar_asiento()` en `@transaction.atomic`, R-CODE-11, FK usuario).
-- **Cobranza, tesorería y operación:** `cuentas_por_cobrar` (abono atómico con lock+tope, aging 5 tramos, scoring, PDF), `cuentas_por_pagar` (abonos con write-guard, aging, diferencia cambiaria), `cxc` (GestionCobranza, AcuerdoPago/CuotaAcuerdo, agente IA SSE), `cxc_lubrikca` (Fases 0–6 + standalone staging), `tesoreria` (conciliación con lock, `OperacionCambioDivisa`, ingesta extractos VE + pre-conciliación humana PRs #283–#284), `tareas` (Kanban/minutas/recurrencia/escalación/MCP PRs #286–#287), `activaciones` (+ Google Calendar), `bots_ingest` (flota + CapabilityToken + push borrador Odoo 7 tipos).
+- **Ciclo comercial:** `ventas` (Cotización→Pedido→NotaVenta→FacturaFiscal→NC/devoluciones, listas de precio + comisiones, integrado stock+IVA/IGTF+asiento+CxC), `inventario` (kardex, valoración FIFO/Promedio, COGS, stepper de operaciones, lotes, reabastecimiento, datos maestros + UI), `almacenes` (Almacen/UbicacionAlmacen, transferencias inter-almacén + UI), `compras` (`RequisicionCompra`→`RFQ`→`OfertaProveedor`→`OC`→Recepción→FacturaCompra + aprobaciones SLA + asientos; UI aprovisionamiento), `gestion_aprobaciones` (etapas por monto/rol/usuario/depto + UI), `crm` (Cliente/Contacto/Dirección + `Pipeline`/`Etapa`/`Lead`/`Actividad` + dedup/anonimización/conversión + Kanban `/crm/pipeline` + MCP), `connect` (Plan 07 `S1`–`S12` ✅ 100%: perfil público `/c/:slug`, vCard, leads con consentimiento, outbox Odoo `crm.lead`, analíticas + retención Beat, tarjetas NFC + QR SVG/PNG, agentes IA con `gestion_aprobaciones` + UI `/connect/{perfil,tarjetas,analiticas}`), `proveedores` (RIF + UI), `finanzas` (`Moneda`/`MonedaEmpresaActiva` con `es_moneda_referencia`/`TipoTasaCambio`/`services_trimonetario`, `MetodoPago`/`Pago`/`AsignacionPago` N:M/`PagoTercero`/Cajas/`TasaCambio`/FX/MCP + UI), `fiscal` (IVA/IGTF config-driven, Libros SENIAT TXT+PDF, cierre período, pagos parafiscales + UI), `contabilidad` (DiarioContable, PeriodoContable, reversión atómica, cierre ejercicio, P&L/Balance/Mayor, `generar_asiento()` en `@transaction.atomic`, R-CODE-11, FK usuario).
+- **Cobranza, tesorería y operación:** `cuentas_por_cobrar` (abono atómico con lock+tope, aging 5 tramos, scoring, PDF), `cuentas_por_pagar` (abonos con write-guard, aging, diferencia cambiaria), `cxc` (GestionCobranza, AcuerdoPago/CuotaAcuerdo, agente IA SSE), `cxc_lubrikca` (Fases 0–6 + standalone staging), `banca_electronica` + `tesoreria` (cuentas consolidadas, conciliación con lock, `OperacionCambioDivisa`, ingesta extractos VE + pre-conciliación humana PRs #283–#284), `tareas` (Kanban/minutas/recurrencia/escalación/MCP PRs #286–#287), `activaciones` (+ Google Calendar), `bots_ingest` (flota + CapabilityToken + push borrador Odoo 7 tipos).
 - **RRHH, nómina, manufactura y despacho:** `nomina` (cálculo LOTTT + extrasalarial + UI), `rrhh` (Empleado/Cargo/Beneficio/Licencia + UI), `control_asistencia` (+ UI), `manufactura` (BOM, rutas, centros, OF con etapas, costeo real, MRP + UI), `despacho` (máquina de estados, PDF + UI), `gastos` (flujo aprobación + reembolsos + UI), `costos` (+ UI), `servicio_cliente` (tickets/SLA/base conocimiento + UI).
 - **Localización (framework + VE):** `localizacion` instalada (6 puertos ABC + 6 `NoOp` + registry con alias `VE`/`VEN` + `GET /api/localizacion/estado/` + MCP `localizacion_estado_empresa`). `localizacion_ve` **6/6 puertos ✅** (`MotorImpuestosVE`, `GeneradorDocumentoLegalVE`, `CalculadoraNominaVE`, `LibroLegalVE`, `ProveedorTasasVE`, `MetodosPagoLocalesVE`). `eventos` (subsistema sin `models.py`). `sync` (pull deltas + `POST /api/sync/push/ventas/`).
 
-**🔶 PARCIAL / BRECHA DE PARIDAD FUNCIONAL (tienen UI/CRUD o base parcial, requieren cierre técnico)**
+**✅ CERRADOS EN OLA 6 (`#333–#337`) + PLAN 09 (`#318`, `#338–#349`)**
 
-- `almacenes` (CRUD `Almacen`/`UbicacionAlmacen` + UI; faltan reservas/transferencias entre ubicaciones y reglas de reabastecimiento), `compras` + `gestion_aprobaciones` (`gestion_aprobaciones` ya cuenta con motor de etapas por monto/rol/usuario y UI, pero falta capa transaccional `RequisicionCompra`→`SolicitudCotizacion`→`OfertaProveedor`→`OrdenCompra` y reglas por departamento/SLA — ver [`08-conciliacion-pagos-y-paridad-odoo.md`](planes/08-conciliacion-pagos-y-paridad-odoo.md)), `contabilidad` (faltan diarios contables, reversión atómica por contra-asiento, cierre de período/ejercicio y estados financieros canónicos — Plan 08).
-- `banca_electronica` (tiene CRUD + UI de cuentas, pero duplica el modelo `CuentaBancariaEmpresa` respecto a `finanzas` y requiere consolidación de servicios con `tesoreria` — Plan 08).
+- `fiscal` / `ventas` / `nomina` → cableado *strangler fig* vía `get_localizacion(empresa)` (**`#334`** ✅).
+- `sync` → `POST /api/sync/push/` con concurrencia optimista 409 `CONFLICTO_VERSION` + UI conflictos (**`#335`** ✅, cierre técnico `CTF-008`).
+- `saas` + `core` → `SAAS_FAIL_CLOSED` + `X-Empresa-ID` + autenticación 2FA/TOTP RFC 6238 (**`#336`** ✅, `Plan 05 P3-1`).
+- `Plan 09` (Olas 1A–6B ✅): Contabilidad Dual (`#338`/`#339`), Precios brecha/Nota Venta Gerencial (`#340`), Access Studio RBAC/ABAC (`#341`), SENIAT 360° (`#342`), Nómina Dual VE (`#343`), Supply Chain (`#344`), Logística TMS IA/ePOD (`#345`), Portales Independientes (`#346`/`#347`), Chatter/WhatsApp + 5 Agentes IA (`#348`) y Migrador 1-Click Odoo `READ-ONLY`/CSV (`#349`).
 
 ## 4.3 Deuda técnica activa (verificada en código)
 
-> Inventario estático actualizado el **2026-11-17** en [`docs/tech-debt/INVENTORY.md`](tech-debt/INVENTORY.md).
-> CTFs abiertos en [`docs/ctf/`](ctf/) (**fechas `Vence` intocadas por Plan 06 D3**): **CTF-008** (offline),
-> **CTF-010** (firma de apps), **CTF-012** (RLS en entornos reales; 12 CTFs cerrados, incl. **CTF-011** push Odoo).
+> Inventario estático actualizado en [`docs/tech-debt/INVENTORY.md`](tech-debt/INVENTORY.md).
+> CTFs abiertos en [`docs/ctf/`](ctf/) (**fechas `Vence` intocadas por Plan 06 D3**): **CTF-008** (cierre técnico `#335` listo; falta únicamente condición operativa #4 campo 8–24h),
+> **CTF-010** (firma de apps, acción owner), **CTF-012** (RLS en entornos reales, acción owner).
 
-- **Plan 06 (Fases 1–4 restantes):** auditar 38 respuestas `Response({...str(e|exc|err)...})` en 15 archivos (Tarea 1.1), activar rol no-dueño `omni_app` con `bypass='off'` (Fase 2 / CTF-012), migrar a `ruff` y limpiar 201 `# noqa` / 40 `eslint-disable` (Tareas 3.3–3.4), segunda pasada Decimal FE (Tarea 4.2) y ajustes Railway del owner (Tarea 4.3). *(Tareas `1.3` pines/Dependabot/audits nocturnos y `3.6` Actions Node 24 cerradas en PR `#289`.)*
-- **Seguridad residual (Plan 05):** `P1-5` (auditoría inmutable BD), `P1-6` (pasada IDOR), `P1-7` (cargar secrets backup owner), `P2-2` (agentes síncronos en vistas → Celery), `P2-3` (persistencia dedicada de costos LLM), `P2-4` (cacheo consultas calientes + N+1), `P2-6` (OpenTelemetry).
-- **Conciliación N:M + Paridad ERP Odoo (`Plan 08`):** `finanzas.Pago` hoy apunta a un único `id_documento`; falta `finanzas.AsignacionPago` anclada en `core.Contacto` (para dividir un pago entre N facturas, aplicar anticipos/saldos a favor, y desbloquear inbound de `facturas_compra` y pagos multi-factura desde Odoo en [`docs/integracion-hub/ESTADO.md`](integracion-hub/ESTADO.md) §4.1).
-- **Acoplamiento residual en callers directos:** `localizacion_ve` ya cubre **6/6 puertos ✅**; resta migrar gradualmente (*strangler fig*) los callers directos en `fiscal` y `ventas` hacia `get_localizacion(empresa)`.
-- **`saas` middleware fail-open** — revisar a fail-closed al activar `SAAS_VERIFICAR_SUSCRIPCION`.
-- **Operativo del owner:** probar en producción `cxc_lubrikca` vs Odoo real, activar branch protection en GitHub, cargar secrets de backup (`BACKUP_DB_HOST`) y configurar rol `omni_app` en Railway (`CTF-012`).
+- **Ola 6 (`#333–#337` ✅ COMPLETADA):** higiene mypy/ruff/TZ (`#333`), *strangler fig* (`#334`), sync push optimista (`#335`), `SAAS_FAIL_CLOSED` + 2FA/TOTP (`#336`) y smoke live QA1 Connect→Odoo `crm.lead` sin escrituras sobre `res.partner` (`#337`).
+- **Ítems exclusivos del `OWNER` / Operación real:** activar rol BD no-dueño `omni_app` con `bypass='off'` (`CTF-012`), cargar secrets `BACKUP_*` y probar restore (`P1-7`), branch protection en GitHub, ajustes Railway, firma de instaladores (`CTF-010`), carga de datos reales + pruebas campo `CTF-008 #4` y go-live `cxc_lubrikca`.
 
 ---
 
@@ -406,13 +409,13 @@ BLOQUE 1 — De idea a primer cliente piloto  [EN CURSO]
 │        + Cobranza Inteligente (apps/cxc) ..... ✅ COMPLETO (backend + frontend shippeado)
 ├── 1.F Distribuidora en producción .......... ⬜ SIGUIENTE HITO (software listo; falta datos+operación)
 ├── 1.G Específicos distribuidora (POS,
-│        comisiones, devoluciones, despacho) ... 🔶 backend + UI comisiones/listas/despacho hechos; falta POS táctil + offline FE
+│        comisiones, devoluciones, despacho) ... ✅ software/POS offline + push optimista (`#335`) listos; resta campo CTF-008 #4
 ├── 1.H Onboarding fábrica + BOM ............. 🔶 BOM/modelos/UI maestros hechos (`#244`); falta carga de datos reales
 ├── 1.I OF y costeo (manufactura) ............ ✅ software hecho (`costeo_real_orden`, `calcular_mrp`, `CostoProduccion`, UI `#235`/`#244`); falta operación
-└── 1.J Estabilización ....................... 🔄 EN CURSO (Plan 06 + Plan 05)
+└── 1.J Estabilización ....................... ✅ AUTOMATIZABLE CERRADO (Plan 05/06 + Ola 6 `#333–#337`); resta `OWNER` (`CTF-012`, `P1-7`)
 ```
 
-**Conclusión:** El núcleo común del MVP (1.A–1.E), las capacidades de manufactura/costeo/MRP (1.I) y todo el barrido de UI/E2E de módulos (`#215–#247`) están construidos en `develop`. **El trabajo ya no es "construir pantallas básicas" — es operar pilotos reales (1.F y go-live `cxc_lubrikca`), cerrar la estabilización (Plan 06 + seguridad residual), completar Omni Connect (Plan 07) y llevar contabilidad/compras/inventario/conciliación N:M a paridad ERP estilo Odoo (Plan 08).**
+**Conclusión:** Todo el alcance de software planificado —incluyendo núcleo MVP (`1.A–1.E`), manufactura (`1.I`), barrido UI/E2E (`#215–#247`), Plan 07 Omni Connect (`100 %`), Plan 08 Paridad Odoo (`100 %`), Ola 6 (`#333–#337`) y Plan 09 ERP Clase Mundial VE (`#318`, `#338–#349`)— está construido y verificado en `develop`. **Lo restante corresponde exclusivamente a operación de pilotos (`1.F`, go-live `cxc_lubrikca`, campo `CTF-008 #4`) y acciones del owner (`CTF-012`, `P1-7`, `CTF-010`, branch protection).**
 
 ## 5.1-bis Reglas de implementación autónoma
 
@@ -468,50 +471,48 @@ Hallazgos verificados línea por línea — detalle y explotabilidad en
 aislamiento + los tests nuevos de FK-injection en verde; los ~30 bugs del backfill Fase 3 que
 solapan con P0 quedan cubiertos y el resto triagéado en `docs/tech-debt/INVENTORY.md`.
 
-### Orden maestro de Olas pendientes (actualizado 2026-11-17)
+### Orden maestro de Olas pendientes (actualizado 2026-11-24)
 
 ```
-P0 (✅ cerrado #64–#73) + UI/E2E sweep (✅ cerrado #215–#247) + Plan 06 Fase 0 (✅)
-   ├─ Ola 1 — Cierre Plan 06 + Seguridad residual:
-   │    • Plan 06 Fases 1–4 (str(e), RLS rol omni_app CTF-012, ruff, Decimal FE; 1.3 y 3.6 ✅ en #289)
-   │    • Plan 05 residuales: P1-5 (auditoría inmutable), P1-6 (IDOR), P1-7 (secret owner), P2-2/P2-3/P2-4/P2-6
-   ├─ Ola 2 — Pilotos y Offline POS:
-   │    • 1.F Distribuidora en producción (datos reales + 30d operación)
-   │    • Go-live cxc_lubrikca (validación Odoo real + promote develop→main)
-   │    • Offline POS frontend (cerrar ciclo en PosPage — CTF-008)
-   ├─ Ola 3 — Conciliación N:M + Paridad ERP estilo Odoo (Plan 08):
-   │    • Bloque A: finanzas.AsignacionPago N:M anclado en core.Contacto + saldo a favor + MCP/UI
-   │    • Bloque B: contabilidad (DiarioContable, contra-asiento, cierre ejercicio, P&L/Balance/Mayor),
-   │      compras + gestion_aprobaciones (Requisicion→RFQ→Oferta→OC + reglas depto/SLA),
-   │      inventario + almacenes (ReglaReabastecimiento, LoteProducto opt-in, transferencias ubicación),
-   │      banca_electronica consolidada + Integration Hub (facturas_compra, pagos multi-factura, CTF-011)
-   ├─ Ola 4 — Omni Connect S1–S12 (Plan 07) ✅ 100% COMPLETADA (`#261` + PR-26..PR-30):
-   │    • Perfil público NFC + vCard + leads (PR-26 `#313`) → crm.Actividad + Kanban + MCP (PR-27 `#314`) →
-   │      dedup core.Contacto + conversión Cliente (PR-28 `#315`) → outbox + push Odoo crm.lead (PR-29 `#316`) →
-   │      analíticas + retención Beat + tarjetas NFC/QR + Agentes IA con aprobación (PR-30)
-   └─ Ola 5 — Localización desacoplada + Multiplataforma:
-        • localizacion_ve: 6/6 adaptadores VE ✅ + flags por capa en Empresa + REST/MCP
-        • Plan B (CTF-010, shells firmados) + Plan A (offline niveles 2–3)
+P0 (✅ #64–#73) + UI/E2E sweep (✅ #215–#247) + Olas 1–6B COMPLETADAS (#288–#349)
+   ├─ Olas 1–5 + Plan 05–08 ✅ COMPLETADAS (#288–#320):
+   │    • Plan 05 P1–P2 ✅ · Plan 06 Fases 1–4 automatizables ✅ · POS offline FE ✅
+   │    • Plan 07 Omni Connect S1–S12 ✅ (#261, #313–#317)
+   │    • Plan 08 Conciliación N:M + Paridad Odoo ✅ 100 % (incl. cierre CTF-011)
+   │    • localizacion_ve 6/6 adaptadores ✅ (#312) · Plan B AppImage/updater ✅
+   ├─ Ola 6 — Consolidación, Desacoplamiento y Hardening ✅ COMPLETADA (#333–#337):
+   │    • PR-31 (#333): Sincronización documental + higiene mypy/ruff/TZ
+   │    • PR-32 (#334): Strangler Fig de localización en fiscal, ventas y nomina (ADR-007 real + E2E VE vs no-VE)
+   │    • PR-33 (#335): Concurrencia optimista offline POST /api/sync/push/ + HTTP 409 + UI conflictos (CTF-008 Nivel 2)
+   │    • PR-34 (#336): Hardening SAAS_FAIL_CLOSED + X-Empresa-ID + Autenticación 2FA/TOTP RFC 6238 (Plan 05 P3-1)
+   │    • PR-35 (#337): Smoke test live controlado Connect EventoOutbox → crm.lead en Odoo QA1 (0 writes res.partner)
+   ├─ Plan 09 (Olas 1A–6B) ✅ AUTOMATIZABLE COMPLETADO (#318, #338–#349):
+   │    • Motor Trimonetario (#318), Contabilidad Dual (#338–#339), Motor Comercial (#340),
+   │      Access Studio RBAC/ABAC (#341), SENIAT 360° (#342), Nómina Dual VE (#343), Supply Chain (#344),
+   │      TMS IA/GPS/ePOD (#345), Portales Independientes (#346–#347), Chatter/WhatsApp + 5 Agentes IA (#348),
+   │      y Migrador 1-Click Odoo READ-ONLY + Saint/Profit/Galac CSV (#349).
+   └─ ÚNICOS PENDIENTES — Pilotos y Owner (no autónomos):
+        • 1.F Distribuidora en producción (datos reales + 30d operación + CTF-008 #4) + Go-live cxc_lubrikca
+        • Owner: rol BD omni_app (CTF-012), secrets BACKUP_* (P1-7), firma apps (CTF-010), branch protection
 ```
 
 ### S1 — Seguridad residual (Plan 05) — detalle en [`planes/05-seguridad-hardening.md`](planes/05-seguridad-hardening.md)
-- **✅ Cerrados:** `P1-1` throttling DRF global (`#84`), `P1-2` idempotencia pagos (`#86`), `P1-3` `django-axes` + política contraseñas (`#84`), `P1-4` revocación JWT (`#84`), `P2-1` gateway LLM (`#99`), `P2-5` CSP Django (`#106`).
-- [ ] **CTF-012** (vence 2026-08-01 — no modificada, Plan 06 D3): rol de BD `omni_app` no-dueño + `bypass='off'` + `RLS_ENABLED=True` en staging→prod (124+ tablas con RLS ya en esquema).
-- [ ] Pendientes P1/P2: `P1-5` (auditoría inmutable BD) · `P1-6` (pasada IDOR por objeto) · `P1-7` (secrets `BACKUP_*` del owner; workflows `#96` listos) · `P2-2` (agentes Celery async) · `P2-3` (persistencia costos LLM) · `P2-4` (cacheo consultas + N+1) · `P2-6` (OpenTelemetry).
+- **✅ Cerrados (automatizables):** `P1-1` throttling DRF global (`#84`), `P1-2` idempotencia pagos (`#86`), `P1-3` `django-axes` + política contraseñas (`#84`), `P1-4` revocación JWT (`#84`), `P1-5` auditoría inmutable, `P1-6` pasada IDOR, `P2-1` gateway LLM (`#99`), `P2-2`/`P2-3`/`P2-4`/`P2-6` (`#288–#302`), `P2-5` CSP Django (`#106`), y **`P3-1`** (`#336`: `SAAS_FAIL_CLOSED` + `X-Empresa-ID` + `2FA/TOTP RFC 6238` nativo).
+- [ ] **CTF-012** (vence intacto por Plan 06 D3 — acción owner): rol de BD `omni_app` no-dueño + `bypass='off'` + `RLS_ENABLED=True` en staging→prod.
+- [ ] **P1-7 (acción owner):** secrets `BACKUP_*` del owner en GitHub Actions + restore probado (workflows `#96` listos).
 
 ### Q1 — Calidad "cero dudas" — detalle en [`audit/ESTADO_PLAN_CERO_DUDAS.md`](audit/ESTADO_PLAN_CERO_DUDAS.md)
 - **✅ Cerrado:** backend ≥92 % + `diff-cover ≥95 %`, frontend >80 % (`statements: 83`, `lines: 85`), `eslint-plugin-security` (CTF-006), `decimal.js` en flujos monetarios (FE-HIGH-7), E2E Playwright bloqueante en CI (`ubuntu-24.04`), `trivy` CRITICAL + `schemathesis` + `npm audit --audit-level=high` (CTF-007).
 - [ ] **Branch protection en GitHub — acción exclusiva del owner (Marco).**
 
-### F — Workstream frontend (completado en barrido #215–#247; residual en Plan 06 / 07 / 08)
-- **✅ Cerrado:** 16/16 FormPages en `react-hook-form` + `zod` (FE-CRIT-1), 15 apps + 9 sub-módulos con UI + `toList()` + E2E cross-módulo.
-- [ ] Pendiente: ciclo offline en `PosPage` (`CTF-008`), segunda pasada `Decimal` (Plan 06 Tarea 4.2) y UI de conciliación N:M / reportes contables (`Plan 08`). *(UI pública, Kanban y consolas de `Omni Connect` cerradas en `Plan 07` PR-26..PR-30.)*
+### F — Workstream frontend (cerrado en barrido #215–#247 + Planes 07/08/09 + Ola 6)
+- **✅ Cerrado:** 16/16 FormPages en `react-hook-form` + `zod` (FE-CRIT-1), 15 apps + 9 sub-módulos con UI + `toList()` + E2E cross-módulo, `PosPage` offline (`salesOutbox` + `useOutboxFlush`), UI resolución de conflictos `409 CONFLICTO_VERSION` (`#335`), UI/flujo 2FA TOTP (`#336`), Kanban/consolas `Omni Connect` (`Plan 07`), UI `Plan 08` y Portales Independientes (`#347`).
 
 ### Sub-fases 1.F–1.J (pilotos distribuidora y fábrica)
 - **1.F Distribuidora en producción:** software listo; resta carga de datos reales de la distribuidora, configuración fiscal real y 30 días continuos de operación.
-- **1.G Específicos distribuidora:** despacho, NC y comisiones listos; falta UI POS táctil de mostrador + ciclo offline FE (`CTF-008`).
+- **1.G Específicos distribuidora:** despacho, NC, comisiones y POS offline FE (`PosPage` + `salesOutbox`) listos; resta cierre técnico de push optimista general (**Ola 6 PR-33**) y pruebas de campo 8–24h sin red (`CTF-008`).
 - **1.H–1.I Fábrica + BOM + OF/Costeo/MRP:** modelos, services (`costeo_real_orden`, `calcular_mrp`), `CostoProduccion`, UI maestros (`#244`), UI crear OF/consumir (`#235`) y E2E completos; resta carga de BOM reales y operación en fábrica.
-- **1.J Estabilización:** en curso vía Plan 06 + Plan 05 + backups reales en S3/R2 (owner).
+- **1.J Estabilización:** automatizable cerrado vía Plan 06 + Plan 05 (`#288–#302`); higiene mypy/ruff/TZ en **Ola 6 PR-31** + backups reales en S3/R2 (owner).
 
 ### 5.2-quater Desglose por capa de 1.F–1.I (GAP-3)
 
@@ -523,7 +524,7 @@ P0 (✅ cerrado #64–#73) + UI/E2E sweep (✅ cerrado #215–#247) + Plan 06 Fa
 | Sub-fase | Datos (carga) | Lógica / software | UI | Operación |
 |---|---|---|---|---|
 | **1.F** Caja + migración | ⬜ cargar reales | ✅ caja, fiscal, CxC + **commands TRACK-1F-1..5** (`apps/migracion_datos`) | ✅ (caja/factura) | ⬜ 30 días |
-| **1.G** Devoluciones/POS | n/a | ✅ modelos/servicios devolución/NC, comisiones, despacho | 🔶 comisiones/listas/despacho ✅; falta POS táctil + offline | ⬜ |
+| **1.G** Devoluciones/POS | n/a | ✅ modelos/servicios devolución/NC, comisiones, despacho + sync push (`#335`) | ✅ POS offline (`PosPage` + conflictos 409) | ⬜ campo CTF-008 #4 |
 | **1.H** BOM | ⬜ cargar BOM | ✅ modelos/services `apps/manufactura` (`ListaMateriales`) | ✅ UI maestros (`#244`) | ⬜ |
 | **1.I** OF + costeo | ⬜ | ✅ `costeo_real_orden`, `calcular_mrp`, `CostoProduccion` | ✅ UI etapas/crear OF/consumir (`#235`) | ⬜ |
 
@@ -536,16 +537,17 @@ datos reales + operación 30 días** (los importadores ya están, ver
 > Es **transversal**, no una fase. No frena la sub-fase 1.F (la distribuidora se pone en producción con la lógica VE actual), pero **gobierna cómo se escribe todo código país-específico desde ahora** (R-PROC-1) para no profundizar el acoplamiento.
 
 **Desde ahora (regla activa, costo cero):**
-- [ ] Todo código nuevo con lógica de un país entra por un **puerto de localización**, nunca hardcodeado en el core (ver [§3.7](#37-arquitectura-de-localización-l10n-de-dos-capas)).
-- [ ] Redactar **ADR-007** (arquitectura de localización de dos capas).
+- [x] Todo código nuevo con lógica de un país entra por un **puerto de localización**, nunca hardcodeado en el core (ver [§3.7](#37-arquitectura-de-localización-l10n-de-dos-capas)).
+- [x] Redactar **ADR-007** (arquitectura de localización de dos capas).
 
-**Extracción gradual (mayormente en Bloque 2, strangler fig):**
-- [ ] Crear `apps/localizacion/` (framework: registro, resolución por empresa, puertos `MotorImpuestos`/`GeneradorDocumentoLegal`/`CalculadoraNomina`/`ProveedorTasas`/`MetodosPagoLocales`/`LibroLegal`).
-- [ ] Expandir `apps/vzla_localizacion` → `localizacion_ve`: mover Capa A (fiscal, libros SENIAT, factura legal, nómina LOTTT, pagos parafiscales) y Capa B (multimoneda, doble tasa, métodos de pago, pagos de terceros, cambios de divisa, ventas con/sin factura, libro maestro de caja).
-- [ ] Añadir `Empresa.pais` + flags `localizacion_legal_activa` / `localizacion_mercado_activa`; el core opera genérico si están off.
-- [ ] Portar insumos de `GestionCxC` que aún no están en Omni (ver [§6.8](#68-backlog-de-tropicalización-desde-gestioncxc)).
+**Extracción gradual (strangler fig):**
+- [x] Crear `apps/localizacion/` (framework: registro, resolución por empresa, puertos `MotorImpuestos`/`GeneradorDocumentoLegal`/`CalculadoraNomina`/`ProveedorTasas`/`MetodosPagoLocales`/`LibroLegal` + `NoOp`).
+- [x] Implementar **6/6 puertos** en `apps/localizacion_ve` (`#312`) cubriendo Capa A y Capa B.
+- [x] Añadir `Empresa.pais_codigo_iso` + flags `localizacion_legal_activa` / `localizacion_mercado_activa`.
+- [x] **Cableado strangler fig (Ola 6 PR-32 / `#334`):** enrutar `fiscal/services.py`, `ventas/services.py` y `nomina` a través de `get_localizacion(empresa)` (`MotorImpuestos`, `GeneradorDocumentoLegal`, `LibroLegal`, `CalculadoraNomina`).
+- [ ] Portar insumos pendientes de `GestionCxC` que aún no están en Omni (ver [§6.8](#68-backlog-de-tropicalización-desde-gestioncxc)).
 
-**Criterio de salida:** una empresa de prueba **no venezolana** opera el ciclo comercial completo (cotización→factura→cobro→asiento) sin ver IGTF, doble tasa, ni métodos de pago venezolanos, y una empresa venezolana sigue teniendo todo. Eso prueba que la localización es realmente enchufable.
+**Criterio de salida (verificado en Ola 6 PR-32):** una empresa de prueba **no venezolana** (`pais_codigo_iso="US"`/`"CO"` o flags desactivados) opera el ciclo comercial completo (cotización→pedido→entrega/factura→cobro→asiento) usando adaptadores `NoOp` sin aplicar IVA 16 %/IGTF 3 % ni tasas/métodos VE, mientras la empresa venezolana mantiene paridad 100 %.
 
 ## 5.2-ter Workstream transversal — Monorepo + shells mobile/desktop (ADR-008)
 
@@ -806,10 +808,9 @@ omni-erp/
 ```
 
 ## 9.5 Áreas de trabajo abiertas hoy
-- **Backend:** Plan 06 (Fases 1–4), seguridad residual Plan 05 (`P1-5`/`P1-6`/`P2-2`/`P2-3`/`P2-4`/`P2-6`), conciliación N:M `AsignacionPago` + paridad ERP Odoo (`Plan 08`), 4 adapters faltantes en `localizacion_ve` y nómina LOTTT de borde (cestaticket). *(Omni Connect `Plan 07` `S1`–`S12` ✅ completado en `#261` + PR-26..PR-30.)*
-- **Frontend:** ciclo offline POS (`CTF-008`), segunda pasada Decimal (Plan 06 Tarea 4.2) y UI de conciliación N:M / reportes contables (`Plan 08`). *(UI de Omni Connect `/c/:slug`, `/crm/pipeline`, `/connect/{perfil,tarjetas,analiticas}` ✅ completada en `Plan 07`.)*
-- **DevOps / Owner:** secrets `BACKUP_*` en GitHub (`P1-7`), rol `omni_app` + `RLS_ENABLED=True` (`CTF-012`), branch protection en GitHub, validación `cxc_lubrikca` contra Odoo real, SSL self-hosted (diferido) y Prometheus/Grafana.
-- **Datos:** migración de la distribuidora real (sub-fase 1.F).
+- **Backend / Frontend (software en `develop`):** alcance automatizable completado 100 % (`Plan 05–08`, `Ola 6 #333–#337`, `Plan 09 #318`, `#338–#349`, POS offline + push optimista `#335`, 2FA TOTP `#336`, TMS `#345`, Portales `#346–#347`, Chatter/WhatsApp + 5 Agentes IA `#348` y Migrador 1-Click Odoo `READ-ONLY`/CSV `#349`).
+- **DevOps / Owner:** secrets `BACKUP_*` en GitHub (`P1-7`), rol `omni_app` + `RLS_ENABLED=True` (`CTF-012`), firma Electron/Android (`CTF-010`), branch protection en GitHub, validación `cxc_lubrikca` contra Odoo real, SSL self-hosted (diferido) y Prometheus/Grafana.
+- **Datos / Campo:** migración de la distribuidora real (sub-fase `1.F` con Migrador 1-Click) y pruebas campo offline 8–24h (`CTF-008 #4`).
 
 ---
 
