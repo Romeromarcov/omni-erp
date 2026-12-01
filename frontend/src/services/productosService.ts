@@ -5,6 +5,7 @@ export interface Producto {
   nombre_producto: string;
   precio_venta_sugerido?: number;
   sku?: string;
+  codigo_barras?: string | null;
 }
 
 interface ProductosPaginados {

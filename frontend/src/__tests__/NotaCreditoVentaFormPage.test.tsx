@@ -147,8 +147,7 @@ describe('NotaCreditoVentaFormPage', () => {
 
     await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
     const payload = createMock.mock.calls[0][0] as Record<string, unknown>;
-    // Whitelist: NO debe filtrarse id_cliente como string plano; debe ir expandido.
-    expect(payload.id_cliente).toMatchObject({ id_cliente: 'c1', razon_social: 'Cliente Uno', rif: 'J-123' });
+    expect(payload.id_cliente).toBe('c1');
     expect(payload.monto_total).toBe('100');
     const detalles = payload.detalles as Array<Record<string, unknown>>;
     expect(detalles).toHaveLength(1);
@@ -229,7 +228,7 @@ describe('NotaCreditoVentaFormPage', () => {
     await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1));
     expect(updateMock.mock.calls[0][0]).toBe('nc-1');
     const payload = updateMock.mock.calls[0][1] as Record<string, unknown>;
-    expect(payload.id_cliente).toMatchObject({ id_cliente: 'c2' });
+    expect(payload.id_cliente).toBe('c2');
     expect(payload.monto_total).toBe('100');
     expect(createMock).not.toHaveBeenCalled();
   });

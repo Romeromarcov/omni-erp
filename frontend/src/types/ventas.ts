@@ -162,6 +162,8 @@ export interface DetalleFacturaFiscal {
   monto_impuesto: string;
   total_linea: string;
   observaciones?: string;
+  sku?: string;
+  producto?: string;
 }
 
 export interface FacturaFiscal {
@@ -226,6 +228,8 @@ export interface DetalleNotaCreditoVenta {
   monto_impuesto: string;
   total_linea: string;
   observaciones?: string;
+  sku?: string;
+  producto?: string;
 }
 
 export interface NotaCreditoFiscal {
@@ -286,6 +290,8 @@ export interface DetalleNotaCreditoFiscal {
   monto_impuesto: string;
   total_linea: string;
   observaciones?: string;
+  sku?: string;
+  producto?: string;
 }
 
 export interface DevolucionVenta {

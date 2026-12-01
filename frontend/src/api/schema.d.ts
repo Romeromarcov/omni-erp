@@ -16691,6 +16691,26 @@ export interface paths {
         patch: operations["ventas_cotizaciones_partial_update"];
         trace?: never;
     };
+    "/ventas/cotizaciones/{id_cotizacion}/convertir-pedido/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cotización. */
+                id_cotizacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/cotizaciones/{pk}/convertir-pedido/ — Convierte cotización vigente en Pedido. */
+        post: operations["ventas_cotizaciones_convertir_pedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/cotizaciones/{id_cotizacion}/pdf/": {
         parameters: {
             query?: never;
@@ -17061,6 +17081,46 @@ export interface paths {
         patch: operations["ventas_devoluciones-venta_partial_update"];
         trace?: never;
     };
+    "/ventas/devoluciones-venta/{id_devolucion}/generar-nota-credito/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/devoluciones-venta/{pk}/generar-nota-credito/ — Genera NotaCreditoVenta desde devolución. */
+        post: operations["ventas_devoluciones-venta_generar_nota_credito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/devoluciones-venta/{id_devolucion}/procesar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/devoluciones-venta/{pk}/procesar/ — Reingresa inventario y contabiliza (R-CODE-11). */
+        post: operations["ventas_devoluciones-venta_procesar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/esquemas-comision-categorias/": {
         parameters: {
             query?: never;
@@ -17323,6 +17383,26 @@ export interface paths {
         patch: operations["ventas_notas-credito-fiscal_partial_update"];
         trace?: never;
     };
+    "/ventas/notas-credito-fiscal/{id_nota_credito_fiscal}/aplicar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
+                id_nota_credito_fiscal: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/notas-credito-fiscal/{pk}/aplicar/ — Aplica NC fiscal, abona CxC y contabiliza. */
+        post: operations["ventas_notas-credito-fiscal_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/notas-credito-venta/": {
         parameters: {
             query?: never;
@@ -17356,6 +17436,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["ventas_notas-credito-venta_partial_update"];
+        trace?: never;
+    };
+    "/ventas/notas-credito-venta/{id_nota_credito}/aplicar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/notas-credito-venta/{pk}/aplicar/ — Aplica NC a CxC y contabiliza (R-CODE-11). */
+        post: operations["ventas_notas-credito-venta_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/ventas/notas-debito-fiscales/": {
@@ -24597,7 +24697,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-11-30T15:40:42.293283-04:00
+             * @default 2026-12-01T15:11:09.748160-04:00
              */
             fecha_despacho: string;
             /**
@@ -33753,31 +33853,86 @@ export interface components {
              */
             readonly id_empresa?: string;
         };
+        DetalleCotizacionNested: {
+            /**
+             * Id detalle cotizacion
+             * Format: uuid
+             */
+            readonly id_detalle_cotizacion?: string;
+            /**
+             * Id cotizacion
+             * Format: uuid
+             */
+            id_cotizacion?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario: string;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             */
+            descuento_porcentaje?: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             */
+            descuento_monto?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal?: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
         Cotizacion: {
             /**
              * Id cotizacion
              * Format: uuid
              */
             readonly id_cotizacion?: string;
+            detalles?: components["schemas"]["DetalleCotizacionNested"][];
             /**
              * Id cliente
              * Format: uuid
              */
             id_cliente: string;
-            /** Convertido a pedido */
-            convertido_a_pedido?: boolean;
-            /** Numero cotizacion */
-            readonly numero_cotizacion?: string;
             /**
              * Fecha cotizacion
              * Format: date
              */
-            fecha_cotizacion: string;
+            fecha_cotizacion?: string;
             /**
              * Fecha vencimiento
              * Format: date
              */
-            fecha_vencimiento: string;
+            fecha_vencimiento?: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string;
+            /** Convertido a pedido */
+            convertido_a_pedido?: boolean;
+            /** Numero cotizacion */
+            readonly numero_cotizacion?: string;
             /**
              * Estado
              * @enum {string}
@@ -33814,11 +33969,6 @@ export interface components {
              * Format: uuid
              */
             id_pedido_resultante?: string | null;
-            /**
-             * Id moneda
-             * Format: uuid
-             */
-            id_moneda: string;
         };
         DetalleCotizacion: {
             /**
@@ -34408,32 +34558,96 @@ export interface components {
              */
             readonly id_empresa?: string;
         };
+        DetalleFacturaFiscalNested: {
+            /**
+             * Id detalle factura
+             * Format: uuid
+             */
+            readonly id_detalle_factura?: string;
+            /**
+             * Id factura
+             * Format: uuid
+             */
+            id_factura?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario: string;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             */
+            descuento_porcentaje?: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             */
+            descuento_monto?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal?: string;
+            /**
+             * Monto impuesto
+             * Format: decimal
+             */
+            monto_impuesto?: string;
+            /**
+             * Total linea
+             * Format: decimal
+             */
+            total_linea?: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
         FacturaFiscal: {
             /**
              * Id factura
              * Format: uuid
              */
             readonly id_factura?: string;
+            detalles?: components["schemas"]["DetalleFacturaFiscalNested"][];
             /**
              * Id cliente
              * Format: uuid
              */
             id_cliente: string;
-            /**
-             * Numero control
-             * @description Número de control compartido con notas de crédito
-             */
-            numero_control: string;
-            /**
-             * Numero factura
-             * @description Número individual de la factura
-             */
-            numero_factura: string;
+            /** Numero control */
+            numero_control?: string;
+            /** Numero factura */
+            numero_factura?: string;
             /**
              * Fecha emision
              * Format: date
              */
-            fecha_emision: string;
+            fecha_emision?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total?: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string;
             /**
              * Fecha vencimiento
              * Format: date
@@ -34454,11 +34668,6 @@ export interface components {
              * Format: decimal
              */
             monto_igtf?: string;
-            /**
-             * Monto total
-             * Format: decimal
-             */
-            monto_total: string;
             /**
              * Tasa cambio
              * Format: decimal
@@ -34490,11 +34699,6 @@ export interface components {
              * Format: uuid
              */
             id_nota_venta_origen?: string | null;
-            /**
-             * Id moneda
-             * Format: uuid
-             */
-            id_moneda: string;
         };
         ListaPrecio: {
             /**
@@ -34779,28 +34983,70 @@ export interface components {
             readonly fecha_creacion?: string;
             readonly detalles?: components["schemas"]["DetalleNotaDebitoFiscal"][];
         };
+        DetalleNotaVentaNested: {
+            /**
+             * Id detalle nota venta
+             * Format: uuid
+             */
+            readonly id_detalle_nota_venta?: string;
+            /**
+             * Id nota venta
+             * Format: uuid
+             */
+            id_nota_venta?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal?: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
         NotaVenta: {
             /**
              * Id nota venta
              * Format: uuid
              */
             readonly id_nota_venta?: string;
+            detalles?: components["schemas"]["DetalleNotaVentaNested"][];
             /** Ambito display */
             readonly ambito_display?: string;
+            /** Numero nota venta */
+            readonly numero_nota_venta?: string;
+            /**
+             * Fecha nota venta
+             * Format: date
+             */
+            readonly fecha_nota_venta?: string;
             /**
              * Id cliente
              * Format: uuid
              */
             id_cliente: string;
-            /** Convertido a factura */
-            convertido_a_factura?: boolean;
             /** Numero nota */
-            numero_nota: string;
+            numero_nota?: string;
             /**
              * Fecha nota
              * Format: date
              */
-            fecha_nota: string;
+            fecha_nota?: string;
+            /** Convertido a factura */
+            convertido_a_factura?: boolean;
             /**
              * Estado
              * @enum {string}
@@ -74550,6 +74796,28 @@ export interface operations {
             };
         };
     };
+    ventas_cotizaciones_convertir_pedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cotización. */
+                id_cotizacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Cotizacion"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cotizacion"];
+                };
+            };
+        };
+    };
     ventas_cotizaciones_pdf: {
         parameters: {
             query?: never;
@@ -75952,6 +76220,50 @@ export interface operations {
             };
         };
     };
+    "ventas_devoluciones-venta_generar_nota_credito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DevolucionVenta"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionVenta"];
+                };
+            };
+        };
+    };
+    "ventas_devoluciones-venta_procesar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DevolucionVenta"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionVenta"];
+                };
+            };
+        };
+    };
     "ventas_esquemas-comision-categorias_list": {
         parameters: {
             query?: {
@@ -76686,6 +76998,28 @@ export interface operations {
             };
         };
     };
+    "ventas_notas-credito-fiscal_aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
+                id_nota_credito_fiscal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["NotaCreditoFiscal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoFiscal"];
+                };
+            };
+        };
+    };
     "ventas_notas-credito-venta_list": {
         parameters: {
             query?: {
@@ -76815,6 +77149,28 @@ export interface operations {
         requestBody: components["requestBodies"]["NotaCreditoVenta"];
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoVenta"];
+                };
+            };
+        };
+    };
+    "ventas_notas-credito-venta_aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["NotaCreditoVenta"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

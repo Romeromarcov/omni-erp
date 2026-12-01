@@ -41,7 +41,7 @@ vi.mock('../services/sesionService', () => ({
 
 vi.mock('../services/productosService', () => ({
   fetchProductos: vi.fn().mockResolvedValue([
-    { id_producto: 'p1', nombre_producto: 'Harina PAN', sku: 'HAR001', precio_venta_sugerido: 1.1 },
+    { id_producto: 'p1', nombre_producto: 'Harina PAN', sku: 'HAR001', codigo_barras: '7590000123456', precio_venta_sugerido: 1.1 },
     { id_producto: 'p2', nombre_producto: 'Aceite Vatel', sku: 'ACE002', precio_venta_sugerido: 3.5 },
   ]),
 }));
@@ -167,6 +167,22 @@ describe('PosPage', () => {
     // Totales exactos con decimal.js: 3 × 1.1 = 3.30 (no 3.3000000000000003).
     expect(screen.getByTestId('pos-linea-total-p1').textContent).toBe('3.30');
     expect(screen.getByTestId('pos-subtotal').textContent).toContain('3.30');
+  });
+
+  it('agrega por codigo_barras + Enter y envía id_cliente como string UUID', async () => {
+    renderPos();
+    await screen.findByText('Harina PAN');
+
+    const input = screen.getByTestId('pos-busqueda');
+    fireEvent.change(input, { target: { value: '7590000123456' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(screen.getByTestId('pos-linea-total-p1').textContent).toBe('1.10');
+
+    fireEvent.click(screen.getByTestId('pos-cobrar'));
+    await waitFor(() => expect(createNotaMock).toHaveBeenCalledTimes(1));
+    const [, notaPayload] = createNotaMock.mock.calls[0] as [string, Record<string, unknown>];
+    expect(notaPayload.id_cliente).toBe('cli-cf');
   });
 
   it('muestra aviso si el código escaneado no tiene coincidencia exacta', async () => {

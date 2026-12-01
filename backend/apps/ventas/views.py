@@ -260,6 +260,7 @@ class NotaVentaViewSet(
         qs = (
             NotaVenta.objects.filter(id_empresa__in=_empresas(self.request))
             .select_related("id_cliente")
+            .prefetch_related(Prefetch("detalles", queryset=DetalleNotaVenta.objects.select_related("id_producto")))
             .order_by("-fecha_creacion")
         )
         # POS devoluciones (1.G): búsqueda de la venta original por número exacto.
@@ -566,6 +567,9 @@ class FacturaFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mode
         return (
             FacturaFiscal.objects.filter(id_empresa__in=empresas_visibles)
             .select_related("id_cliente")
+            .prefetch_related(
+                Prefetch("detalles", queryset=DetalleFacturaFiscal.objects.select_related("id_producto"))
+            )
             .order_by("-fecha_emision", "-fecha_creacion")
         )
 
@@ -615,6 +619,20 @@ class NotaCreditoVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.M
             .order_by("-fecha_emision", "-fecha_creacion")
         )
 
+    @idempotent("ventas:aplicar-nc-venta")
+    @action(detail=True, methods=["post"], url_path="aplicar")
+    def aplicar(self, request, pk=None):
+        """POST /api/ventas/notas-credito-venta/{pk}/aplicar/ — Aplica NC a CxC y contabiliza (R-CODE-11)."""
+        from .services import VentaError
+        from .services_flujo import aplicar_nota_credito_venta
+
+        nc = self.get_object()
+        try:
+            resultado = aplicar_nota_credito_venta(nc, usuario=request.user)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(NotaCreditoVentaSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
+
 
 class DetalleNotaCreditoVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     queryset = DetalleNotaCreditoVenta.objects.all()
@@ -643,6 +661,46 @@ class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
             .order_by("-fecha_devolucion", "-fecha_creacion")
         )
 
+    @idempotent("ventas:procesar-devolucion")
+    @action(detail=True, methods=["post"], url_path="procesar")
+    def procesar(self, request, pk=None):
+        """POST /api/ventas/devoluciones-venta/{pk}/procesar/ — Reingresa inventario y contabiliza (R-CODE-11)."""
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from apps.almacenes.models import Almacen
+
+        from .services import VentaError
+        from .services_flujo import procesar_devolucion_venta
+
+        devolucion = self.get_object()
+        almacen = None
+        almacen_id = request.data.get("almacen_id")
+        if almacen_id:
+            try:
+                almacen = Almacen.objects.get(pk=almacen_id, id_empresa=devolucion.id_empresa)
+            except (Almacen.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                raise ValidationError({"almacen_id": "Almacén no encontrado en esta empresa."})
+
+        try:
+            resultado = procesar_devolucion_venta(devolucion, almacen=almacen, usuario=request.user)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(DevolucionVentaSerializer(resultado["devolucion"]).data, status=status.HTTP_200_OK)
+
+    @idempotent("ventas:generar-nc-devolucion")
+    @action(detail=True, methods=["post"], url_path="generar-nota-credito")
+    def generar_nota_credito(self, request, pk=None):
+        """POST /api/ventas/devoluciones-venta/{pk}/generar-nota-credito/ — Genera NotaCreditoVenta desde devolución."""
+        from .services import VentaError
+        from .services_flujo import generar_nota_credito_desde_devolucion
+
+        devolucion = self.get_object()
+        try:
+            nc = generar_nota_credito_desde_devolucion(devolucion)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(NotaCreditoVentaSerializer(nc).data, status=status.HTTP_201_CREATED)
+
 
 class DetalleDevolucionVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     queryset = DetalleDevolucionVenta.objects.all()
@@ -668,8 +726,24 @@ class CotizacionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelVi
         return (
             Cotizacion.objects.filter(id_empresa__in=empresas_visibles)
             .select_related("id_cliente")
+            .prefetch_related(Prefetch("detalles", queryset=DetalleCotizacion.objects.select_related("id_producto")))
             .order_by("-fecha_cotizacion", "-fecha_creacion")
         )
+
+    @idempotent("ventas:convertir-pedido")
+    @action(detail=True, methods=["post"], url_path="convertir-pedido")
+    def convertir_pedido(self, request, pk=None):
+        """POST /api/ventas/cotizaciones/{pk}/convertir-pedido/ — Convierte cotización vigente en Pedido."""
+        from .services import VentaError
+        from .services_flujo import convertir_cotizacion_a_pedido
+
+        cotizacion = self.get_object()
+        observaciones = request.data.get("observaciones")
+        try:
+            pedido = convertir_cotizacion_a_pedido(cotizacion, usuario=request.user, observaciones=observaciones)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(PedidoSerializer(pedido).data, status=status.HTTP_201_CREATED)
 
     def perform_create(self, serializer):
         # FE-HIGH-5: el número de cotización se asigna en el backend de forma
@@ -731,6 +805,20 @@ class NotaCreditoFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.
             .select_related("id_cliente")
             .order_by("-fecha_emision", "-fecha_creacion")
         )
+
+    @idempotent("ventas:aplicar-nc-fiscal")
+    @action(detail=True, methods=["post"], url_path="aplicar")
+    def aplicar(self, request, pk=None):
+        """POST /api/ventas/notas-credito-fiscal/{pk}/aplicar/ — Aplica NC fiscal, abona CxC y contabiliza."""
+        from .services import VentaError
+        from .services_flujo import aplicar_nota_credito_fiscal
+
+        nc = self.get_object()
+        try:
+            resultado = aplicar_nota_credito_fiscal(nc, usuario=request.user)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(NotaCreditoFiscalSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
 
 
 class DetalleNotaCreditoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):

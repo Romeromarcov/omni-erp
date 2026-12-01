@@ -1,8 +1,14 @@
 
 import React, { useState } from 'react';
 import { D, sumDecimals, toFixedStr } from '../../../lib/decimal';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { get } from '../../../services/api';
+import {
+  cotizacionService,
+  resolverEmpresaId,
+  resolverEmpresaNombre,
+  type EmpresaRef,
+} from '../../../services/ventas';
 import { pagosService } from '../../../services/pagosService';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -10,8 +16,9 @@ import TablaProductos from '../../../components/Pedidos/TablaProductos';
 import ResumenTotales from '../../../components/Pedidos/ResumenTotales';
 import { fetchProductos } from '../../../services/productosService';
 import type { Producto } from '../../../services/productosService';
-import { toList } from '../../../utils/api';
+import { mensajeDeError, toList } from '../../../utils/api';
 import { ventasKeys, finanzasKeys } from '../../../lib/queryKeys';
+import { useSnackbar } from '../../../contexts/feedbackTypes';
 import { Alert, Box, Button, Card, Divider, List, ListItem, ListItemText, Typography } from '@mui/material';
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
@@ -40,11 +47,12 @@ interface CotizacionAPI {
   numero_cotizacion: string;
   fecha_cotizacion: string;
   estado: string;
-  id_empresa?: { id_empresa: string; nombre: string };
+  id_empresa?: EmpresaRef;
   id_sucursal?: { id_sucursal: string; nombre: string };
   id_caja?: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
   id_cliente?: ClienteInfoAPI | null;
+  convertido_a_pedido?: boolean;
   observaciones?: string;
   detalles: CotizacionDetalleAPI[];
 }
@@ -53,6 +61,7 @@ const CotizacionDetailPage: React.FC = () => {
   const { id_cotizacion } = useParams<{ id_cotizacion: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const snackbar = useSnackbar();
   const [showPagoModal, setShowPagoModal] = useState(false);
   const [pagoSuccess, setPagoSuccess] = useState('');
   const [pagoError, setPagoError] = useState('');
@@ -70,12 +79,24 @@ const CotizacionDetailPage: React.FC = () => {
     enabled: !!id_cotizacion,
   });
 
-  const empresaId = cotizacion?.id_empresa?.id_empresa;
+  const empresaId = resolverEmpresaId(cotizacion?.id_empresa);
   const { data: productos = [] } = useQuery<unknown, Error, Producto[]>({
     queryKey: ventasKeys.productos(empresaId),
     queryFn: () => fetchProductos(empresaId!),
     select: toList,
     enabled: !!empresaId,
+  });
+
+  const convertirPedidoMutation = useMutation({
+    mutationFn: (cotId: string) => cotizacionService.convertirAPedido(cotId, {}),
+    onSuccess: (pedido) => {
+      queryClient.invalidateQueries({ queryKey: ventasKeys.cotizaciones.detail(id_cotizacion!) });
+      snackbar.success(`Pedido ${pedido.numero_pedido} generado desde la cotización.`);
+      if (pedido.id_pedido) {
+        navigate(`/ventas/pedidos/${pedido.id_pedido}`);
+      }
+    },
+    onError: (err) => snackbar.error(mensajeDeError(err, 'Error al convertir cotización a pedido')),
   });
 
   function mapDetalles(detalles: CotizacionDetalleAPI[]) {
@@ -151,9 +172,21 @@ const CotizacionDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Cotización ${cotizacion.numero_cotizacion}`}
-            subtitle={`${cotizacion.fecha_cotizacion} · ${cotizacion.id_empresa?.nombre || ''}`}
+            subtitle={`${cotizacion.fecha_cotizacion}${resolverEmpresaNombre(cotizacion.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(cotizacion.id_empresa)}` : ''}`}
             actions={
-              <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {!cotizacion.convertido_a_pedido && !['ANULADA', 'RECHAZADA', 'VENCIDA'].includes(cotizacion.estado) && (
+                  <Button
+                    variant="contained"
+                    size="small"
+                    disabled={convertirPedidoMutation.isPending}
+                    onClick={() => convertirPedidoMutation.mutate(cotizacion.id_cotizacion)}
+                  >
+                    Convertir a Pedido
+                  </Button>
+                )}
+                <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
+              </Box>
             }
           />
           <Card sx={{ p: 3, mb: 2 }}>
@@ -168,7 +201,7 @@ const CotizacionDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{cotizacion.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(cotizacion.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -248,7 +281,7 @@ const CotizacionDetailPage: React.FC = () => {
           monto={calcularTotalCotizacion()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={cotizacion?.id_empresa?.id_empresa}
+          empresaId={empresaId}
           tipoDocumento="COTIZACION"
           idDocumento={cotizacion?.id_cotizacion}
           idCliente={cotizacion?.id_cliente?.id_cliente || undefined}

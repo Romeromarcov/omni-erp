@@ -347,6 +347,8 @@
 | `^costos-produccion\.(?P<format>[a-z0-9]+)/?$` | CostoProduccionViewSet | CostoProduccion | ✅ | ✅ | IsAuthenticated |
 | `^cotizaciones/$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
 | `^cotizaciones/(?P<pk>[^/.]+)/$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
+| `^cotizaciones/(?P<pk>[^/.]+)/convertir-pedido/$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
+| `^cotizaciones/(?P<pk>[^/.]+)/convertir-pedido\.(?P<format>[a-z0-9]+)/?$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
 | `^cotizaciones/(?P<pk>[^/.]+)/pdf/$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
 | `^cotizaciones/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
 | `^cotizaciones/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | CotizacionViewSet | Cotizacion | ✅ | ✅ | IsAuthenticated |
@@ -527,6 +529,10 @@
 | `^detalles-solicitud-cotizacion\.(?P<format>[a-z0-9]+)/?$` | DetalleSolicitudCotizacionViewSet | DetalleSolicitudCotizacion | — | ✅ | IsAuthenticated |
 | `^devoluciones-venta/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
 | `^devoluciones-venta/(?P<pk>[^/.]+)/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
+| `^devoluciones-venta/(?P<pk>[^/.]+)/generar-nota-credito/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
+| `^devoluciones-venta/(?P<pk>[^/.]+)/generar-nota-credito\.(?P<format>[a-z0-9]+)/?$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
+| `^devoluciones-venta/(?P<pk>[^/.]+)/procesar/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
+| `^devoluciones-venta/(?P<pk>[^/.]+)/procesar\.(?P<format>[a-z0-9]+)/?$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
 | `^devoluciones-venta/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
 | `^devoluciones-venta\.(?P<format>[a-z0-9]+)/?$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated |
 | `^diarios/$` | DiarioContableViewSet | DiarioContable | ✅ | ✅ | IsAuthenticated |
@@ -933,10 +939,14 @@
 | `^nominas\.(?P<format>[a-z0-9]+)/?$` | NominaViewSet | Nomina | — | ✅ | IsAuthenticated |
 | `^notas-credito-fiscal/$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)/$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated |
+| `^notas-credito-fiscal/(?P<pk>[^/.]+)/aplicar/$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated |
+| `^notas-credito-fiscal/(?P<pk>[^/.]+)/aplicar\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-fiscal\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-venta/$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-venta/(?P<pk>[^/.]+)/$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated |
+| `^notas-credito-venta/(?P<pk>[^/.]+)/aplicar/$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated |
+| `^notas-credito-venta/(?P<pk>[^/.]+)/aplicar\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-venta/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated |
 | `^notas-credito-venta\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated |
 | `^notas-debito-fiscales/$` | NotaDebitoFiscalViewSet | NotaDebitoFiscal | ✅ | ✅ | IsAuthenticated |

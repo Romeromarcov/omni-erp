@@ -6,12 +6,36 @@ import { useParams, useNavigate } from 'react-router-dom';
 import TablaProductos from '../../../components/Pedidos/TablaProductos';
 import ResumenTotales from '../../../components/Pedidos/ResumenTotales';
 import { fetchProductos } from '../../../services/productosService';
-import { toList } from '../../../utils/api';
-import { Alert, Box, Button, Card, Divider, List, ListItem, ListItemText, Typography } from '@mui/material';
+import { almacenesService, type Almacen } from '../../../services/almacenesService';
+import { mensajeDeError, toList } from '../../../utils/api';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControl,
+  InputLabel,
+  List,
+  ListItem,
+  ListItemText,
+  MenuItem,
+  Select,
+  Typography,
+} from '@mui/material';
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
-import { notaVentaService } from '../../../services/ventas';
+import {
+  notaVentaService,
+  resolverEmpresaId,
+  resolverEmpresaNombre,
+  type EmpresaRef,
+} from '../../../services/ventas';
 import type { NotaVenta } from '../../../types/ventas';
 import type { PedidoDetalleForm } from '../../../components/Pedidos/TablaProductos';
 import type { Producto as ProductoService } from '../../../services/productosService';
@@ -36,7 +60,7 @@ interface Detalle {
 }
 
 interface NotaVentaDetail extends Omit<NotaVenta, 'id_empresa' | 'id_sucursal' | 'id_caja' | 'detalles'> {
-  id_empresa: { id_empresa: string; nombre: string };
+  id_empresa: EmpresaRef;
   id_sucursal: { id_sucursal: string; nombre: string };
   id_caja: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
@@ -45,12 +69,15 @@ interface NotaVentaDetail extends Omit<NotaVenta, 'id_empresa' | 'id_sucursal' |
 
 
 const NotaVentaDetailPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id_nota_venta, id: idParam } = useParams<{ id_nota_venta?: string; id?: string }>();
+  const id = id_nota_venta ?? idParam;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const snackbar = useSnackbar();
   const [descuentoGeneral, setDescuentoGeneral] = useState<string>('');
   const [showPagoModal, setShowPagoModal] = useState(false);
+  const [entregarOpen, setEntregarOpen] = useState(false);
+  const [almacenIdSeleccionado, setAlmacenIdSeleccionado] = useState('');
   const [pagoSuccess, setPagoSuccess] = useState('');
   const [pagoError, setPagoError] = useState('');
 
@@ -66,12 +93,33 @@ const NotaVentaDetailPage: React.FC = () => {
     enabled: !!id,
   });
 
-  const empresaId = notaVenta?.id_empresa?.id_empresa;
+  const empresaId = resolverEmpresaId(notaVenta?.id_empresa);
   const { data: productos = [] } = useQuery<unknown, Error, ProductoService[]>({
     queryKey: productosKeys.porEmpresa(empresaId!),
     queryFn: () => fetchProductos(empresaId!),
     select: toList,
     enabled: !!empresaId,
+  });
+
+  const { data: almacenes = [] } = useQuery<Almacen[]>({
+    queryKey: ['almacenes', empresaId ?? 'all'],
+    queryFn: async () => {
+      const lista = await almacenesService.getAll();
+      return empresaId ? lista.filter((a) => a.id_empresa === empresaId && a.activo !== false) : lista;
+    },
+    enabled: !!empresaId && entregarOpen,
+  });
+
+  const entregarMutation = useMutation({
+    mutationFn: ({ notaId, almacenId }: { notaId: string; almacenId: string }) =>
+      notaVentaService.entregar(notaId, almacenId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notasVentaKeys.detail(id!) });
+      queryClient.invalidateQueries({ queryKey: notasVentaKeys.all() });
+      setEntregarOpen(false);
+      snackbar.success('Nota de venta entregada y stock despachado.');
+    },
+    onError: (err) => snackbar.error(mensajeDeError(err, 'Error al entregar la nota de venta')),
   });
 
   const convertirMutation = useMutation({
@@ -173,9 +221,21 @@ const NotaVentaDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Nota de Venta ${notaVenta.numero_nota}`}
-            subtitle={`${notaVenta.fecha_nota} · ${notaVenta.id_empresa?.nombre || ''}`}
+            subtitle={`${notaVenta.fecha_nota}${resolverEmpresaNombre(notaVenta.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(notaVenta.id_empresa)}` : ''}`}
             actions={
-              <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                {notaVenta.estado === 'BORRADOR' && (
+                  <Button
+                    variant="contained"
+                    size="small"
+                    color="success"
+                    onClick={() => setEntregarOpen(true)}
+                  >
+                    Entregar Nota de Venta
+                  </Button>
+                )}
+                <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
+              </Box>
             }
           />
           <Card sx={{ p: 3, mb: 2 }}>
@@ -190,7 +250,7 @@ const NotaVentaDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{notaVenta.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(notaVenta.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -289,13 +349,49 @@ const NotaVentaDetailPage: React.FC = () => {
           monto={calcularTotalNotaVenta()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={notaVenta?.id_empresa?.id_empresa}
+          empresaId={empresaId}
           tipoDocumento="NOTA_VENTA"
           idDocumento={notaVenta?.id_nota_venta}
           idCliente={notaVenta?.id_cliente?.id_cliente || undefined}
           tipoOperacionInicial="INGRESO"
         />
       )}
+      <Dialog open={entregarOpen} onClose={() => setEntregarOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Entregar Nota de Venta</DialogTitle>
+        <DialogContent sx={{ pt: 2 }}>
+          <FormControl fullWidth size="small" sx={{ mt: 1 }}>
+            <InputLabel id="almacen-entrega-label">Almacén de despacho</InputLabel>
+            <Select
+              labelId="almacen-entrega-label"
+              label="Almacén de despacho"
+              value={almacenIdSeleccionado || almacenes[0]?.id_almacen || ''}
+              onChange={(e) => setAlmacenIdSeleccionado(e.target.value)}
+            >
+              {almacenes.map((alm) => (
+                <MenuItem key={alm.id_almacen} value={alm.id_almacen}>
+                  {alm.nombre_almacen}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEntregarOpen(false)}>Cancelar</Button>
+          <Button
+            variant="contained"
+            color="success"
+            disabled={entregarMutation.isPending || !(almacenIdSeleccionado || almacenes[0]?.id_almacen)}
+            onClick={() => {
+              const almId = almacenIdSeleccionado || almacenes[0]?.id_almacen;
+              if (id && almId) {
+                entregarMutation.mutate({ notaId: id, almacenId: almId });
+              }
+            }}
+          >
+            Confirmar Entrega
+          </Button>
+        </DialogActions>
+      </Dialog>
     </PageContainer>
   );
 };

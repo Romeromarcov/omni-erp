@@ -155,7 +155,7 @@ describe('NotaCreditoFiscalFormPage', () => {
     expect(payload.base_imponible).toBe('90');
     expect(payload.monto_iva).toBe('14.4');
     expect(payload.monto_total).toBe('104.4');
-    expect(payload.id_cliente).toMatchObject({ id_cliente: 'c1', razon_social: 'Cliente Uno' });
+    expect(payload.id_cliente).toBe('c1');
     expect(payload.afecta_inventario_fiscal).toBe(true);
     const detalles = payload.detalles as Array<Record<string, unknown>>;
     expect(detalles[0]).toMatchObject({

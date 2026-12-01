@@ -1693,8 +1693,8 @@ def test_e2e_empresa_venezolana_completa_desde_cero(db, moneda_usd, empresa_b):
     assert factura_fis.numero_factura in lv_txt
     assert "FC-FIS-0001" in lc_txt
 
-    ret_iva_txt = generar_txt_retenciones_iva_seniat(empresa, f"{hoy:%Y%m}")
-    ret_islr_xml = generar_xml_retenciones_islr_seniat(empresa, f"{hoy:%Y%m}")
+    ret_iva_txt = generar_txt_retenciones_iva_seniat(empresa, f"{f_t0:%Y%m}")
+    ret_islr_xml = generar_xml_retenciones_islr_seniat(empresa, f"{f_t0:%Y%m}")
     assert "FC-FIS-0001" in ret_iva_txt
     assert "FC-FIS-0001" in ret_islr_xml
 
