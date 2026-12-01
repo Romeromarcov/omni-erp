@@ -259,6 +259,16 @@ class SignupView(APIView):
                 usuario.save()
                 usuario.empresas.add(empresa)
 
+                from apps.core.services_onboarding import inicializar_empresa_operativa
+
+                inicializar_empresa_operativa(
+                    empresa,
+                    pais_codigo_iso="VE",
+                    activar_contabilidad=False,
+                    crear_plan_cuentas=True,
+                    marcar_completado=False,
+                )
+
                 suscripcion = Suscripcion.objects.create(
                     id_empresa=empresa,
                     id_plan=plan,

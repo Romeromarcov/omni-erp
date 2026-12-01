@@ -35,8 +35,14 @@ export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
   const location = useLocation();
   const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
-  const empresaId = user?.empresas?.[0]?.id_empresa || '';
-  const sections = buildNavigation(empresaId, { esSuperusuarioOmni: user?.es_superusuario_omni ?? false });
+  const storedId = typeof window !== 'undefined' ? window.localStorage.getItem('id_empresa') : null;
+  const empresaActiva =
+    user?.empresas?.find((e) => e.id_empresa === storedId) ?? user?.empresas?.[0];
+  const empresaId = empresaActiva?.id_empresa || '';
+  const sections = buildNavigation(empresaId, {
+    esSuperusuarioOmni: user?.es_superusuario_omni ?? false,
+    modulosActivos: empresaActiva?.modulos_activos ?? null,
+  });
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 

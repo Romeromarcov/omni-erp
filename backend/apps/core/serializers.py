@@ -31,12 +31,13 @@ class EmpresaSerializer(BaseModelSerializer):
         pais_empresa = data.get("pais_codigo_iso", getattr(self.instance, "pais_codigo_iso", None))
         if id_moneda_pais and pais_empresa:
             from apps.finanzas.models import Moneda
+            from apps.localizacion.registry import normalizar_codigo_pais
 
             try:
                 moneda = Moneda.objects.get(
                     id_moneda=id_moneda_pais.id_moneda if hasattr(id_moneda_pais, "id_moneda") else id_moneda_pais
                 )
-                if moneda.pais_codigo_iso != pais_empresa:
+                if normalizar_codigo_pais(moneda.pais_codigo_iso) != normalizar_codigo_pais(pais_empresa):
                     raise serializers.ValidationError(
                         {
                             "id_moneda_pais": f"La moneda seleccionada ({moneda.codigo_iso}) no corresponde al país de la empresa ({pais_empresa})."
@@ -45,6 +46,14 @@ class EmpresaSerializer(BaseModelSerializer):
             except Moneda.DoesNotExist:
                 raise serializers.ValidationError({"id_moneda_pais": "La moneda país seleccionada no existe."})
         return super().validate(data)
+
+    def validate_modulos_activos(self, value):
+        from .services_onboarding import OnboardingError, validar_modulos_activos
+
+        try:
+            return validar_modulos_activos(value)
+        except OnboardingError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
 
     id_moneda_pais = serializers.UUIDField(source="id_moneda_pais.id_moneda", read_only=True)
     moneda_pais_codigo_iso = serializers.CharField(source="id_moneda_pais.codigo_iso", read_only=True)
@@ -524,3 +533,35 @@ class EvaluarAccesoInputSerializer(serializers.Serializer):
     alcance_requerido = serializers.ChoiceField(
         choices=PoliticaAccesoRol.ALCANCE_CHOICES, required=False, allow_null=True
     )
+
+
+class InicializarOperacionInputSerializer(serializers.Serializer):
+    pais_codigo_iso = serializers.CharField(max_length=3, required=False, default="VE")
+    pais_nombre = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+    moneda_base_iso = serializers.CharField(max_length=5, required=False, default="USD")
+    moneda_pais_iso = serializers.CharField(max_length=5, required=False, default="VES")
+    moneda_referencia_iso = serializers.CharField(
+        max_length=5, required=False, allow_blank=True, allow_null=True, default="USDT"
+    )
+    nombre_sucursal = serializers.CharField(max_length=100, required=False, default="Principal")
+    nombre_almacen = serializers.CharField(max_length=100, required=False, default="Almacén Principal")
+    nombre_caja = serializers.CharField(max_length=100, required=False, default="Caja Principal")
+    activar_contabilidad = serializers.BooleanField(required=False, default=True)
+    crear_plan_cuentas = serializers.BooleanField(required=False, default=True)
+    contribuyente_iva = serializers.BooleanField(required=False, default=True)
+    aplica_igtf = serializers.BooleanField(required=False, default=True)
+    modulos_activos = serializers.ListField(
+        child=serializers.CharField(max_length=50),
+        required=False,
+        allow_null=True,
+    )
+
+
+class OnboardingMensajeSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=[("user", "Usuario"), ("assistant", "Asistente")], default="user")
+    content = serializers.CharField(max_length=4000, allow_blank=True)
+
+
+class OnboardingChatInputSerializer(serializers.Serializer):
+    mensajes = OnboardingMensajeSerializer(many=True)
+    borrador_actual = serializers.DictField(required=False, allow_null=True)

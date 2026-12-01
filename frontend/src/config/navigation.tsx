@@ -54,7 +54,21 @@ export interface NavSection {
 export interface NavOptions {
   /** Si el usuario es el dueño del software (Omni), se muestra el Panel SaaS. */
   esSuperusuarioOmni?: boolean;
+  /** Lista de micro-apps activas en la empresa (vacío/null = todas habilitadas). */
+  modulosActivos?: string[] | null;
 }
+
+/** Secciones base del shell que nunca se ocultan por configuración modular. */
+const CORE_SHELL_MODULES = new Set([
+  'inicio',
+  'dashboard',
+  'empresas',
+  'usuarios',
+  'configuracion',
+  'integraciones',
+  'notificaciones',
+  'admin-saas',
+]);
 
 /**
  * Fuente única de verdad de la navegación del ERP.
@@ -333,6 +347,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       label: 'Configuración',
       icon: <SettingsOutlined />,
       items: [
+        { label: 'Asistente IA (Día 1)', path: '/onboarding' },
         { label: 'Tipos de Documento', path: '/configuracion/tipos-documento' },
         { label: 'Parámetros del Sistema', path: '/configuracion/parametros-sistema' },
         { label: 'Catálogos de Valor', path: '/configuracion/catalogos-valor' },
@@ -410,10 +425,18 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
   // imprescindibles (ventas, inventario, fiscal, escáner). En 'full' pasa todo.
   // Además, CxC Lubrikca (subproyecto de un cliente) solo se ve para las empresas
   // habilitadas o el admin del sistema (no para toda empresa en el build 'full').
+  const activos =
+    options.modulosActivos && options.modulosActivos.length > 0
+      ? new Set(options.modulosActivos)
+      : null;
+
   return sections.filter((s) => {
     if (!isModuleEnabled(s.id)) return false;
     if (s.id === 'cxc-lubrikca') {
       return isCxcLubrikcaVisible(empresaId, options.esSuperusuarioOmni ?? false);
+    }
+    if (activos && !CORE_SHELL_MODULES.has(s.id) && !activos.has(s.id)) {
+      return false;
     }
     return true;
   });

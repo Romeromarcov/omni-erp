@@ -77,6 +77,16 @@ class Command(BaseCommand):
             help="Código ISO de la moneda base (se crea como pública si no existe).",
         )
         parser.add_argument("--caja-nombre", default="Caja Principal")
+        parser.add_argument(
+            "--con-plan-cuentas",
+            action="store_true",
+            help="Siembra Plan de Cuentas VE, diarios, 27 mapeos contables, tasas IVA y períodos abiertos.",
+        )
+        parser.add_argument(
+            "--activar-contabilidad",
+            action="store_true",
+            help="Activa contabilidad_activa=True en la empresa (requiere --con-plan-cuentas).",
+        )
 
     # ── helpers ────────────────────────────────────────────────────────────
 
@@ -189,6 +199,18 @@ class Command(BaseCommand):
                 if usuario.id_sucursal_predeterminada is None:
                     usuario.id_sucursal_predeterminada = sucursal
                     usuario.save(update_fields=["id_sucursal_predeterminada"])
+
+                if options["con_plan_cuentas"]:
+                    from apps.core.services_onboarding import inicializar_empresa_operativa
+
+                    inicializar_empresa_operativa(
+                        empresa,
+                        moneda_base_iso=moneda.codigo_iso,
+                        nombre_sucursal=sucursal.nombre,
+                        nombre_caja=caja_virtual.nombre,
+                        activar_contabilidad=bool(options["activar_contabilidad"]),
+                        crear_plan_cuentas=True,
+                    )
 
         # ── Reporte ──────────────────────────────────────────────────────────
         self.stdout.write(

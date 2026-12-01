@@ -10,6 +10,8 @@ export interface EmpresaRef {
   nombre: string;
   nombre_legal?: string;
   nombre_comercial?: string;
+  modulos_activos?: string[];
+  onboarding_completado?: boolean;
 }
 
 export interface SucursalRef {

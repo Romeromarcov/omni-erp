@@ -418,6 +418,50 @@ class EmpresaViewSet(BaseModelViewSet):
     def get_queryset(self):
         return get_empresas_visible(self.request.user)
 
+    @action(detail=True, methods=["get"], url_path="estado-onboarding")
+    def estado_onboarding(self, request, pk=None):
+        """GET /core/empresas/{id}/estado-onboarding/ — Estado de preparación Día 1 y micro-apps."""
+        from .services_onboarding import obtener_estado_onboarding
+
+        empresa = self.get_object()
+        return Response(obtener_estado_onboarding(empresa))
+
+    @action(detail=True, methods=["post"], url_path="inicializar-operacion")
+    def inicializar_operacion(self, request, pk=None):
+        """POST /core/empresas/{id}/inicializar-operacion/ — Siembra Plan de Cuentas, Diarios, Mapeos y micro-apps."""
+        from .exceptions import domain_error_response
+        from .serializers import InicializarOperacionInputSerializer
+        from .services_onboarding import OnboardingError, inicializar_empresa_operativa
+
+        empresa = self.get_object()
+        inp = InicializarOperacionInputSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        try:
+            estado = inicializar_empresa_operativa(empresa, **inp.validated_data)
+        except OnboardingError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(estado, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["post"], url_path="onboarding-chat")
+    def onboarding_chat(self, request, pk=None):
+        """POST /core/empresas/{id}/onboarding-chat/ — Chat IA para configurar la empresa y sus micro-apps."""
+        from .exceptions import domain_error_response
+        from .serializers import OnboardingChatInputSerializer
+        from .services_onboarding import OnboardingError, asistente_onboarding_chat
+
+        empresa = self.get_object()
+        inp = OnboardingChatInputSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        try:
+            respuesta = asistente_onboarding_chat(
+                empresa,
+                mensajes=inp.validated_data["mensajes"],
+                borrador_actual=inp.validated_data.get("borrador_actual"),
+            )
+        except OnboardingError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(respuesta, status=status.HTTP_200_OK)
+
 
 def get_all_subsucursales(sucursal):
     ids = set()

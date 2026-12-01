@@ -21,6 +21,7 @@ const BranchDetailPage = lazy(() => import('../pages/Core/Sucursales/BranchDetai
 const BranchCreatePage = lazy(() => import('../pages/Core/Sucursales/BranchCreatePage'));
 const DepartmentListPage = lazy(() => import('../pages/Core/Departamentos/DepartmentListPage'));
 const DepartmentDetailPage = lazy(() => import('../pages/Core/Departamentos/DepartmentDetailPage'));
+const OnboardingIAPage = lazy(() => import('../pages/Core/OnboardingIAPage'));
 
 function DashboardRoute() {
   // FE-HIGH-13: user/empresa/sucursal come from the in-memory session, not
@@ -59,6 +60,7 @@ export function coreRoutes() {
   return (
     <>
       <Route path="/inicio" element={<HomePage />} />
+      <Route path="/onboarding" element={<OnboardingIAPage />} />
       <Route path="/dashboard" element={<DashboardRoute />} />
       <Route path="/roles" element={<RoleListPage />} />
       <Route path="/roles/new" element={<RoleCreatePage />} />

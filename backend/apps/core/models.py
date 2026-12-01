@@ -85,6 +85,15 @@ class Empresa(OmniBaseModel, IntegrationFieldsMixin):
         default=False,
         help_text="Si True, se recomienda/exige 2FA TOTP para administradores y superusuarios de esta empresa.",
     )
+    modulos_activos = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Lista de IDs de micro-apps habilitadas para esta empresa (vacío = todas habilitadas).",
+    )
+    onboarding_completado = models.BooleanField(
+        default=False,
+        help_text="Indica si la empresa completó la inicialización operativa Día 1.",
+    )
 
     class Meta:
         db_table = "empresas"
