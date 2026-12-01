@@ -125,7 +125,6 @@ def procesar_devolucion_venta(devolucion, *, almacen=None, usuario: Any = None) 
     recalcula el monto si es 0, genera asiento contable R-CODE-11 y marca ``PROCESADA``.
     """
     from apps.almacenes.models import Almacen
-    from apps.contabilidad.services import generar_asiento_o_fallar
     from apps.inventario.services import MovimientoInvalidoError, StockInsuficienteError, registrar_movimiento
     from apps.ventas.models import DevolucionVenta
 
@@ -191,7 +190,7 @@ def procesar_devolucion_venta(devolucion, *, almacen=None, usuario: Any = None) 
     dev.estado = "PROCESADA"
     dev.save(update_fields=["estado", "monto_total"])
 
-    asiento, _ = generar_asiento_o_fallar(
+    asiento, _ = _contabilizar_o_venta_error(
         "DEVOLUCION_VENTA",
         dev,
         empresa,
@@ -200,6 +199,23 @@ def procesar_devolucion_venta(devolucion, *, almacen=None, usuario: Any = None) 
         ambito=ambito,
     )
     return {"devolucion": dev, "movimientos": movimientos, "asiento": asiento}
+
+
+def _contabilizar_o_venta_error(tipo_operacion: str, documento, empresa, *, monto, usuario, ambito: str):
+    """Ejecuta generar_asiento_o_fallar traduciendo AsientoError a VentaError (R-CODE-8/11)."""
+    from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+
+    try:
+        return generar_asiento_o_fallar(
+            tipo_operacion,
+            documento,
+            empresa,
+            monto=monto,
+            usuario=usuario,
+            ambito=ambito,
+        )
+    except AsientoError as exc:
+        raise VentaError(f"Error generando asiento contable: {exc}") from exc
 
 
 @transaction.atomic
@@ -257,7 +273,6 @@ def generar_nota_credito_desde_devolucion(devolucion):
 @transaction.atomic
 def aplicar_nota_credito_venta(nota_credito, *, usuario: Any = None) -> dict[str, Any]:
     """Aplica una NotaCreditoVenta: abona CxC asociada, genera asiento R-CODE-11 y marca APLICADA."""
-    from apps.contabilidad.services import generar_asiento_o_fallar
     from apps.ventas.models import NotaCreditoVenta
 
     nc = NotaCreditoVenta.objects.select_for_update().get(pk=nota_credito.pk)
@@ -271,7 +286,7 @@ def aplicar_nota_credito_venta(nota_credito, *, usuario: Any = None) -> dict[str
         Decimal(str(nc.monto_total)),
         usuario=usuario,
     )
-    asiento, _ = generar_asiento_o_fallar(
+    asiento, _ = _contabilizar_o_venta_error(
         "DEVOLUCION_VENTA",
         nc,
         nc.id_empresa,
@@ -287,7 +302,6 @@ def aplicar_nota_credito_venta(nota_credito, *, usuario: Any = None) -> dict[str
 @transaction.atomic
 def aplicar_nota_credito_fiscal(nota_credito_fiscal, *, usuario: Any = None) -> dict[str, Any]:
     """Aplica una NotaCreditoFiscal SENIAT: valida período, abona CxC, genera asientos R-CODE-11 y marca APLICADA."""
-    from apps.contabilidad.services import generar_asiento_o_fallar
     from apps.fiscal.services import PeriodoCerradoError, validar_periodo_abierto
     from apps.ventas.models import NotaCreditoFiscal
 
@@ -311,7 +325,7 @@ def aplicar_nota_credito_fiscal(nota_credito_fiscal, *, usuario: Any = None) -> 
     if monto_base <= Decimal("0"):
         monto_base = Decimal(str(nc.monto_total))
 
-    asiento, _ = generar_asiento_o_fallar(
+    asiento, _ = _contabilizar_o_venta_error(
         "DEVOLUCION_VENTA",
         nc,
         nc.id_empresa,
@@ -322,7 +336,7 @@ def aplicar_nota_credito_fiscal(nota_credito_fiscal, *, usuario: Any = None) -> 
     asiento_iva = None
     monto_iva = Decimal(str(nc.monto_iva or 0))
     if monto_iva > Decimal("0"):
-        asiento_iva, _ = generar_asiento_o_fallar(
+        asiento_iva, _ = _contabilizar_o_venta_error(
             "DEVOLUCION_VENTA_IVA",
             nc,
             nc.id_empresa,

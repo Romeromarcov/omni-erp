@@ -79,6 +79,16 @@ class BaseVentasService<T> {
   }
 }
 
+export type EmpresaRef = string | { id_empresa?: string; nombre?: string } | null | undefined;
+
+export function resolverEmpresaId(raw: EmpresaRef): string {
+  return typeof raw === 'string' ? raw : (raw?.id_empresa ?? '');
+}
+
+export function resolverEmpresaNombre(raw: EmpresaRef): string {
+  return typeof raw === 'object' && raw ? (raw.nombre || '-') : '-';
+}
+
 // Servicios específicos para cada tipo de documento
 export class CotizacionService extends BaseVentasService<Cotizacion> {
   constructor() {
@@ -86,7 +96,9 @@ export class CotizacionService extends BaseVentasService<Cotizacion> {
   }
 
   async convertirAPedido(id: string, data: ConversionData): Promise<Pedido> {
-    return post<Pedido>(`/ventas/cotizaciones/${id}/convertir-pedido/`, data);
+    return post<Pedido>(`/ventas/cotizaciones/${id}/convertir-pedido/`, data, {
+      headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
+    });
   }
 
   async getByCliente(clienteId: string): Promise<Cotizacion[]> {
@@ -109,12 +121,18 @@ export class PedidoService extends BaseVentasService<Pedido> {
   }
 
   async convertirANotaVenta(id: string, data: ConversionData): Promise<NotaVenta> {
-    return post<NotaVenta>(`/ventas/pedidos/${id}/convertir-nota-venta/`, data);
+    return post<NotaVenta>(`/ventas/pedidos/${id}/convertir-nota-venta/`, data, {
+      headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
+    });
   }
 
   /** Confirma el pedido (APROBADO): reserva stock en el almacén y genera CxC si aplica. */
   async confirmar(id: string, almacenId: string): Promise<ConfirmacionPedido> {
-    return post<ConfirmacionPedido>(`/ventas/pedidos/${id}/confirmar/`, { almacen_id: almacenId });
+    return post<ConfirmacionPedido>(
+      `/ventas/pedidos/${id}/confirmar/`,
+      { almacen_id: almacenId },
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
   }
 
   async getByCliente(clienteId: string): Promise<Pedido[]> {
@@ -143,7 +161,9 @@ export class NotaVentaService extends BaseVentasService<NotaVenta> {
   }
 
   async convertirAFactura(id: string, data: ConversionData): Promise<FacturaFiscal> {
-    return post<FacturaFiscal>(`/ventas/notas-venta/${id}/convertir-factura/`, data);
+    return post<FacturaFiscal>(`/ventas/notas-venta/${id}/convertir-factura/`, data, {
+      headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
+    });
   }
 
   async getByCliente(clienteId: string): Promise<NotaVenta[]> {
@@ -174,7 +194,11 @@ export class NotaCreditoVentaService extends BaseVentasService<NotaCreditoVenta>
   }
 
   async aplicar(id: string): Promise<NotaCreditoVenta> {
-    return post<NotaCreditoVenta>(`/ventas/notas-credito-venta/${id}/aplicar/`, {});
+    return post<NotaCreditoVenta>(
+      `/ventas/notas-credito-venta/${id}/aplicar/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
   }
 }
 
@@ -184,7 +208,11 @@ export class NotaCreditoFiscalService extends BaseVentasService<NotaCreditoFisca
   }
 
   async aplicar(id: string): Promise<NotaCreditoFiscal> {
-    return post<NotaCreditoFiscal>(`/ventas/notas-credito-fiscal/${id}/aplicar/`, {});
+    return post<NotaCreditoFiscal>(
+      `/ventas/notas-credito-fiscal/${id}/aplicar/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
   }
 }
 
@@ -193,12 +221,20 @@ export class DevolucionVentaService extends BaseVentasService<DevolucionVenta> {
     super('ventas/devoluciones-venta');
   }
 
-  async procesar(id: string): Promise<DevolucionVenta> {
-    return post<DevolucionVenta>(`/ventas/devoluciones-venta/${id}/procesar/`, {});
+  async procesar(id: string, almacenId?: string): Promise<DevolucionVenta> {
+    return post<DevolucionVenta>(
+      `/ventas/devoluciones-venta/${id}/procesar/`,
+      almacenId ? { almacen_id: almacenId } : {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
   }
 
-  async generarNotaCredito(id: string): Promise<NotaCreditoFiscal> {
-    return post<NotaCreditoFiscal>(`/ventas/devoluciones-venta/${id}/generar-nota-credito/`, {});
+  async generarNotaCredito(id: string): Promise<NotaCreditoVenta> {
+    return post<NotaCreditoVenta>(
+      `/ventas/devoluciones-venta/${id}/generar-nota-credito/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
   }
 }
 

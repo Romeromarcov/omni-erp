@@ -3,7 +3,12 @@ import React, { useState } from 'react';
 import { D, sumDecimals, toFixedStr } from '../../../lib/decimal';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { get } from '../../../services/api';
-import { cotizacionService } from '../../../services/ventas';
+import {
+  cotizacionService,
+  resolverEmpresaId,
+  resolverEmpresaNombre,
+  type EmpresaRef,
+} from '../../../services/ventas';
 import { pagosService } from '../../../services/pagosService';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -42,7 +47,7 @@ interface CotizacionAPI {
   numero_cotizacion: string;
   fecha_cotizacion: string;
   estado: string;
-  id_empresa?: { id_empresa: string; nombre: string };
+  id_empresa?: EmpresaRef;
   id_sucursal?: { id_sucursal: string; nombre: string };
   id_caja?: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
@@ -74,7 +79,7 @@ const CotizacionDetailPage: React.FC = () => {
     enabled: !!id_cotizacion,
   });
 
-  const empresaId = cotizacion?.id_empresa?.id_empresa;
+  const empresaId = resolverEmpresaId(cotizacion?.id_empresa);
   const { data: productos = [] } = useQuery<unknown, Error, Producto[]>({
     queryKey: ventasKeys.productos(empresaId),
     queryFn: () => fetchProductos(empresaId!),
@@ -167,7 +172,7 @@ const CotizacionDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Cotización ${cotizacion.numero_cotizacion}`}
-            subtitle={`${cotizacion.fecha_cotizacion} · ${cotizacion.id_empresa?.nombre || ''}`}
+            subtitle={`${cotizacion.fecha_cotizacion}${resolverEmpresaNombre(cotizacion.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(cotizacion.id_empresa)}` : ''}`}
             actions={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 {!cotizacion.convertido_a_pedido && !['ANULADA', 'RECHAZADA', 'VENCIDA'].includes(cotizacion.estado) && (
@@ -196,7 +201,7 @@ const CotizacionDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{cotizacion.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(cotizacion.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -276,7 +281,7 @@ const CotizacionDetailPage: React.FC = () => {
           monto={calcularTotalCotizacion()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={cotizacion?.id_empresa?.id_empresa}
+          empresaId={empresaId}
           tipoDocumento="COTIZACION"
           idDocumento={cotizacion?.id_cotizacion}
           idCliente={cotizacion?.id_cliente?.id_cliente || undefined}

@@ -676,3 +676,157 @@ class TestCicloComercialCompletoVentas:
             client_a.post(f"/api/ventas/notas-credito-fiscal/{ncf_cerrada.pk}/aplicar/", {}, format="json").status_code
             == 400
         )
+
+    def test_reglas_revision_seguridad_y_validaciones(self, user_a, client_a, empresa_b, entorno_ventas):
+        from apps.contabilidad.models import MapeoContable
+        from apps.fiscal.models import PeriodoFiscal
+
+        empresa = entorno_ventas["empresa"]
+        cliente = entorno_ventas["cliente"]
+        producto = entorno_ventas["producto"]
+        almacen = entorno_ventas["almacen"]
+        moneda = entorno_ventas["moneda"]
+
+        # 1) AsientoError traducido a HTTP 400 (nunca 500) con contabilidad_activa=True sin mapeo
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
+        MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="DEVOLUCION_VENTA").delete()
+        ncv_err = NotaCreditoVenta.objects.create(
+            id_empresa=empresa,
+            id_cliente=cliente,
+            numero_nota_credito="NCV-ERR-400",
+            fecha_emision=date.today(),
+            motivo="OTRO",
+            monto_total=Decimal("10.00"),
+            id_moneda=moneda,
+            estado="BORRADOR",
+        )
+        resp_asiento_err = client_a.post(
+            f"/api/ventas/notas-credito-venta/{ncv_err.pk}/aplicar/",
+            {},
+            format="json",
+        )
+        assert resp_asiento_err.status_code == 400
+        empresa.contabilidad_activa = False
+        empresa.save(update_fields=["contabilidad_activa"])
+
+        # 2) almacen_id no-UUID en procesar devolucion -> 400
+        dev_bad_uuid = DevolucionVenta.objects.create(
+            id_empresa=empresa,
+            id_cliente=cliente,
+            numero_devolucion="DEV-BADUUID-1",
+            fecha_devolucion=date.today(),
+            motivo_devolucion="OTRO",
+            estado="PENDIENTE",
+            monto_total=Decimal("10.00"),
+            id_moneda=moneda,
+        )
+        resp_bad_uuid = client_a.post(
+            f"/api/ventas/devoluciones-venta/{dev_bad_uuid.pk}/procesar/",
+            {"almacen_id": "no-es-uuid"},
+            format="json",
+        )
+        assert resp_bad_uuid.status_code == 400
+
+        # 3) FacturaFiscal rechaza periodo cerrado, recalcula PATCH BORRADOR y bloquea PATCH EMITIDA
+        PeriodoFiscal.objects.update_or_create(
+            id_empresa=empresa,
+            año=2025,
+            mes=2,
+            defaults={"cerrado": True},
+        )
+        resp_fac_cerrada = client_a.post(
+            "/api/ventas/facturas-fiscales/",
+            {
+                "id_cliente": str(cliente.pk),
+                "fecha_emision": "2025-02-10",
+                "detalles": [{"id_producto": str(producto.pk), "cantidad": "1", "precio_unitario": "10.00"}],
+            },
+            format="json",
+        )
+        assert resp_fac_cerrada.status_code == 400
+
+        resp_fac_borr = client_a.post(
+            "/api/ventas/facturas-fiscales/",
+            {
+                "id_cliente": str(cliente.pk),
+                "estado": "BORRADOR",
+                "detalles": [{"id_producto": str(producto.pk), "cantidad": "1", "precio_unitario": "10.00"}],
+            },
+            format="json",
+        )
+        assert resp_fac_borr.status_code == 201
+        fac_id = resp_fac_borr.json()["id_factura"]
+
+        resp_patch_borr = client_a.patch(
+            f"/api/ventas/facturas-fiscales/{fac_id}/",
+            {"detalles": [{"id_producto": str(producto.pk), "cantidad": "3", "precio_unitario": "20.00"}]},
+            format="json",
+        )
+        assert resp_patch_borr.status_code == 200
+        assert Decimal(str(resp_patch_borr.json()["base_imponible"])) == Decimal("60.0000")
+
+        FacturaFiscal.objects.filter(pk=fac_id).update(estado="EMITIDA")
+        resp_patch_emitida = client_a.patch(
+            f"/api/ventas/facturas-fiscales/{fac_id}/",
+            {"detalles": [{"id_producto": str(producto.pk), "cantidad": "5", "precio_unitario": "20.00"}]},
+            format="json",
+        )
+        assert resp_patch_emitida.status_code == 400
+
+        # 4) NotaVenta ENTREGADA bloquea edicion de detalles; cantidad <= 0 bloqueada
+        resp_nv = client_a.post(
+            "/api/ventas/notas-venta/",
+            {
+                "id_cliente": str(cliente.pk),
+                "detalles": [{"id_producto": str(producto.pk), "cantidad": "1", "precio_unitario": "15.00"}],
+            },
+            format="json",
+        )
+        assert resp_nv.status_code == 201
+        nv_id = resp_nv.json()["id_nota_venta"]
+        assert (
+            client_a.post(
+                f"/api/ventas/notas-venta/{nv_id}/entregar/", {"almacen_id": str(almacen.pk)}, format="json"
+            ).status_code
+            == 200
+        )
+        assert (
+            client_a.patch(
+                f"/api/ventas/notas-venta/{nv_id}/",
+                {"detalles": [{"id_producto": str(producto.pk), "cantidad": "2", "precio_unitario": "15.00"}]},
+                format="json",
+            ).status_code
+            == 400
+        )
+
+        assert (
+            client_a.post(
+                "/api/ventas/cotizaciones/",
+                {
+                    "id_cliente": str(cliente.pk),
+                    "detalles": [{"id_producto": str(producto.pk), "cantidad": "0", "precio_unitario": "10.00"}],
+                },
+                format="json",
+            ).status_code
+            == 400
+        )
+
+        # 5) R-CODE-1: cliente de empresa_b rechazado aunque user_a pueda existir
+        cli_b = Cliente.objects.create(
+            id_empresa=empresa_b,
+            razon_social="Cli B S.A.",
+            rif="J-99999999-1",
+            tipo_cliente="CREDITO",
+        )
+        assert (
+            client_a.post(
+                "/api/ventas/cotizaciones/",
+                {
+                    "id_cliente": str(cli_b.pk),
+                    "detalles": [{"id_producto": str(producto.pk), "cantidad": "1", "precio_unitario": "10.00"}],
+                },
+                format="json",
+            ).status_code
+            == 400
+        )

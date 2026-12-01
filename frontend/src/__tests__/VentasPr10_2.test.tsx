@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FeedbackProvider } from '../contexts/FeedbackContext';
@@ -8,6 +8,7 @@ import CotizacionDetailPage from '../pages/Ventas/Cotizaciones/CotizacionDetailP
 import FacturaFiscalDetailPage from '../pages/Ventas/FacturasFiscales/FacturaFiscalDetailPage';
 import { buildNavigation } from '../config/navigation';
 import { cotizacionService, notaVentaService } from '../services/ventas';
+import { useCotizacionForm } from '../hooks/useCotizacionForm';
 import { almacenesService } from '../services/almacenesService';
 import * as apiModule from '../services/api';
 import { pagosService } from '../services/pagosService';
@@ -52,7 +53,7 @@ describe('PR-10.2 Ventas UI y navegación', () => {
       fecha_nota: '2026-12-01',
       fecha_nota_venta: '2026-12-01',
       estado: 'BORRADOR',
-      id_empresa: { id_empresa: 'emp-1', nombre: 'Demo C.A.' } as never,
+      id_empresa: 'emp-1',
       id_sucursal: { id_sucursal: 'suc-1', nombre: 'Principal' } as never,
       id_caja: { id_caja: 'caj-1', nombre: 'Caja 1' } as never,
       id_cliente: { id_cliente: 'cli-1', nombre: 'Cliente Uno', razon_social: 'Cliente Uno' },
@@ -88,7 +89,7 @@ describe('PR-10.2 Ventas UI y navegación', () => {
       fecha_cotizacion: '2026-12-01',
       estado: 'BORRADOR',
       convertido_a_pedido: false,
-      id_empresa: { id_empresa: 'emp-1', nombre: 'Demo C.A.' },
+      id_empresa: 'emp-1',
       detalles: [],
     });
     const convSpy = vi.spyOn(cotizacionService, 'convertirAPedido').mockResolvedValue({
@@ -117,7 +118,7 @@ describe('PR-10.2 Ventas UI y navegación', () => {
       monto_igtf: '3.48',
       monto_total: '119.48',
       tasa_cambio: '45.50',
-      id_empresa: { id_empresa: 'emp-1', nombre: 'Demo C.A.' },
+      id_empresa: 'emp-1',
       id_cliente: { id_cliente: 'cli-1', razon_social: 'Cliente Uno' },
       detalles: [],
     });
@@ -129,5 +130,38 @@ describe('PR-10.2 Ventas UI y navegación', () => {
     expect(screen.getByText('3.48')).toBeInTheDocument();
     expect(screen.getByText('119.48')).toBeInTheDocument();
     expect(screen.getByText('45.50')).toBeInTheDocument();
+  });
+
+  it('useCotizacionForm normaliza id_producto anidado a UUID plano al editar', async () => {
+    vi.spyOn(apiModule, 'get').mockResolvedValue({
+      id_cotizacion: 'cot-edit-1',
+      numero_cotizacion: 'COT-E1',
+      fecha_cotizacion: '2026-12-01',
+      fecha_vencimiento: '2026-12-15',
+      estado: 'BORRADOR',
+      id_empresa: 'emp-1',
+      id_cliente: { id_cliente: 'cli-1', nombre: 'Cli Uno' },
+      id_moneda: 'mon-1',
+      detalles: [
+        {
+          id_producto: { id_producto: 'prod-uuid-99', sku: 'SKU-99', nombre_producto: 'Producto 99' },
+          cantidad: '2',
+          precio_unitario: '15.00',
+          descuento_porcentaje: '0',
+          subtotal: '30.00',
+        },
+      ],
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>{children}</MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useCotizacionForm('cot-edit-1'), { wrapper });
+    await waitFor(() => expect(result.current.getValues('detalles')?.[0]?.id_producto).toBe('prod-uuid-99'));
+    expect(result.current.getValues('detalles')?.[0]?.sku).toBe('SKU-99');
   });
 });

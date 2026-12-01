@@ -2,7 +2,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get } from '../../../services/api';
 import { pagosService } from '../../../services/pagosService';
-import { pedidoService } from '../../../services/ventas';
+import {
+  pedidoService,
+  resolverEmpresaId,
+  resolverEmpresaNombre,
+  type EmpresaRef,
+} from '../../../services/ventas';
 import { almacenesService } from '../../../services/almacenesService';
 import { useParams, useNavigate } from 'react-router-dom';
 import TablaProductos from '../../../components/Pedidos/TablaProductos';
@@ -55,7 +60,7 @@ interface Pedido {
   numero_pedido: string;
   fecha_pedido: string;
   estado: string;
-  id_empresa: { id_empresa: string; nombre: string };
+  id_empresa: EmpresaRef;
   id_sucursal?: { id_sucursal: string; nombre: string };
   id_caja?: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
@@ -131,8 +136,9 @@ const PedidoDetailPage: React.FC = () => {
     enabled: showConfirmarDialog,
   });
 
+  const pedidoEmpresaId = resolverEmpresaId(pedido?.id_empresa);
   const almacenesEmpresa = almacenes.filter(
-    (a) => !pedido?.id_empresa?.id_empresa || a.id_empresa === pedido.id_empresa.id_empresa,
+    (a) => !pedidoEmpresaId || a.id_empresa === pedidoEmpresaId,
   );
 
   const confirmarMutation = useMutation({
@@ -157,8 +163,9 @@ const PedidoDetailPage: React.FC = () => {
   const puedeConfirmar = pedido?.estado === 'PENDIENTE' || pedido?.estado === 'ENVIADO';
 
   useEffect(() => {
-    if (pedido?.id_empresa && pedido.id_empresa.id_empresa) {
-      fetchProductos(pedido.id_empresa.id_empresa)
+    const empId = resolverEmpresaId(pedido?.id_empresa);
+    if (empId) {
+      fetchProductos(empId)
         .then((res) => {
           setProductos(toList<ProductoItem>(res));
         })
@@ -251,7 +258,7 @@ const PedidoDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Pedido ${pedido.numero_pedido}`}
-            subtitle={`${pedido.fecha_pedido} · ${pedido.id_empresa?.nombre || ''}`}
+            subtitle={`${pedido.fecha_pedido}${resolverEmpresaNombre(pedido.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(pedido.id_empresa)}` : ''}`}
             actions={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 {puedeConfirmar && (
@@ -282,7 +289,7 @@ const PedidoDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{pedido.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(pedido.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -417,7 +424,7 @@ const PedidoDetailPage: React.FC = () => {
           monto={calcularTotalPedido()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={pedido?.id_empresa?.id_empresa}
+          empresaId={pedidoEmpresaId}
           tipoDocumento="PEDIDO"
           idDocumento={pedido?.id_pedido}
           idCliente={pedido?.id_cliente?.id_cliente || undefined}

@@ -665,6 +665,8 @@ class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
     @action(detail=True, methods=["post"], url_path="procesar")
     def procesar(self, request, pk=None):
         """POST /api/ventas/devoluciones-venta/{pk}/procesar/ — Reingresa inventario y contabiliza (R-CODE-11)."""
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
         from apps.almacenes.models import Almacen
 
         from .services import VentaError
@@ -676,7 +678,7 @@ class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
         if almacen_id:
             try:
                 almacen = Almacen.objects.get(pk=almacen_id, id_empresa=devolucion.id_empresa)
-            except Almacen.DoesNotExist:
+            except (Almacen.DoesNotExist, DjangoValidationError, ValueError, TypeError):
                 raise ValidationError({"almacen_id": "Almacén no encontrado en esta empresa."})
 
         try:

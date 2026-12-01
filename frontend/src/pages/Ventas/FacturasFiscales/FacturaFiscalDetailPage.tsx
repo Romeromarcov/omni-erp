@@ -13,6 +13,7 @@ import { Alert, Box, Button, Card, Divider, List, ListItem, ListItemText, Typogr
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
+import { resolverEmpresaId, resolverEmpresaNombre, type EmpresaRef } from '../../../services/ventas';
 import { PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface FacturaFiscalDetalle {
@@ -45,7 +46,7 @@ interface FacturaFiscal {
   monto_igtf?: string;
   monto_total?: string;
   tasa_cambio?: string;
-  id_empresa: { id_empresa: string; nombre: string };
+  id_empresa: EmpresaRef;
   id_sucursal?: { id_sucursal: string; nombre: string };
   id_caja?: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
@@ -76,7 +77,7 @@ const FacturaFiscalDetailPage: React.FC = () => {
     enabled: !!id_factura,
   });
 
-  const empresaId = factura?.id_empresa?.id_empresa;
+  const empresaId = resolverEmpresaId(factura?.id_empresa);
   const { data: productos = [] } = useQuery<unknown, Error, Producto[]>({
     queryKey: [`/ventas/productos/?id_empresa=${empresaId}`],
     queryFn: () => fetchProductos(empresaId!),
@@ -190,7 +191,7 @@ const FacturaFiscalDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Factura Fiscal ${factura.numero_factura}`}
-            subtitle={`${factura.fecha_emision} · ${factura.id_empresa?.nombre || ''}`}
+            subtitle={`${factura.fecha_emision}${resolverEmpresaNombre(factura.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(factura.id_empresa)}` : ''}`}
             actions={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
@@ -212,7 +213,7 @@ const FacturaFiscalDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{factura.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(factura.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -324,7 +325,7 @@ const FacturaFiscalDetailPage: React.FC = () => {
           monto={calcularTotalFactura()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={factura?.id_empresa?.id_empresa}
+          empresaId={empresaId}
           tipoDocumento="FACTURA"
           idDocumento={factura?.id_factura}
           idCliente={factura?.id_cliente?.id_cliente || undefined}

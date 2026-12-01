@@ -30,7 +30,12 @@ import {
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
-import { notaVentaService } from '../../../services/ventas';
+import {
+  notaVentaService,
+  resolverEmpresaId,
+  resolverEmpresaNombre,
+  type EmpresaRef,
+} from '../../../services/ventas';
 import type { NotaVenta } from '../../../types/ventas';
 import type { PedidoDetalleForm } from '../../../components/Pedidos/TablaProductos';
 import type { Producto as ProductoService } from '../../../services/productosService';
@@ -55,7 +60,7 @@ interface Detalle {
 }
 
 interface NotaVentaDetail extends Omit<NotaVenta, 'id_empresa' | 'id_sucursal' | 'id_caja' | 'detalles'> {
-  id_empresa: { id_empresa: string; nombre: string };
+  id_empresa: EmpresaRef;
   id_sucursal: { id_sucursal: string; nombre: string };
   id_caja: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
@@ -88,7 +93,7 @@ const NotaVentaDetailPage: React.FC = () => {
     enabled: !!id,
   });
 
-  const empresaId = notaVenta?.id_empresa?.id_empresa;
+  const empresaId = resolverEmpresaId(notaVenta?.id_empresa);
   const { data: productos = [] } = useQuery<unknown, Error, ProductoService[]>({
     queryKey: productosKeys.porEmpresa(empresaId!),
     queryFn: () => fetchProductos(empresaId!),
@@ -216,7 +221,7 @@ const NotaVentaDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Nota de Venta ${notaVenta.numero_nota}`}
-            subtitle={`${notaVenta.fecha_nota} · ${notaVenta.id_empresa?.nombre || ''}`}
+            subtitle={`${notaVenta.fecha_nota}${resolverEmpresaNombre(notaVenta.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(notaVenta.id_empresa)}` : ''}`}
             actions={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 {notaVenta.estado === 'BORRADOR' && (
@@ -245,7 +250,7 @@ const NotaVentaDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{notaVenta.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(notaVenta.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -344,7 +349,7 @@ const NotaVentaDetailPage: React.FC = () => {
           monto={calcularTotalNotaVenta()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={notaVenta?.id_empresa?.id_empresa}
+          empresaId={empresaId}
           tipoDocumento="NOTA_VENTA"
           idDocumento={notaVenta?.id_nota_venta}
           idCliente={notaVenta?.id_cliente?.id_cliente || undefined}

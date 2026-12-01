@@ -319,8 +319,31 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
         return value
 
 
+class _DetalleCantidadPrecioValidationMixin:
+    """Valida cantidad > 0 y precio_unitario >= 0 en detalles nested."""
+
+    def validate_cantidad(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("La cantidad debe ser mayor que cero.")
+        return value
+
+    def validate_precio_unitario(self, value):
+        if value < 0:
+            raise serializers.ValidationError("El precio unitario debe ser mayor o igual a cero.")
+        return value
+
+
+def _validar_cliente_empresa(cliente, empresa):
+    """R-CODE-1: impide asociar un cliente de otra empresa a documentos de la empresa activa."""
+    if cliente is None or empresa is None:
+        return
+    empresa_pk = getattr(empresa, "pk", empresa)
+    if getattr(cliente, "id_empresa_id", None) != empresa_pk:
+        raise serializers.ValidationError({"id_cliente": "El cliente no pertenece a la empresa activa."})
+
+
 def _validar_productos_detalle_empresa(detalles_data, empresa):
-    """R-CODE-1: impide inyectar productos de otra empresa en líneas nested."""
+    """R-CODE-1: impide inyectar productos o variantes ajenas a la empresa activa."""
     if empresa is None:
         return
     empresa_pk = getattr(empresa, "pk", empresa)
@@ -328,6 +351,9 @@ def _validar_productos_detalle_empresa(detalles_data, empresa):
         prod = det.get("id_producto")
         if prod is not None and getattr(prod, "id_empresa_id", None) != empresa_pk:
             raise serializers.ValidationError({"detalles": "Uno o más productos no pertenecen a la empresa activa."})
+        variante = det.get("id_variante")
+        if variante is not None and prod is not None and getattr(variante, "id_producto_id", None) != prod.pk:
+            raise serializers.ValidationError({"detalles": "La variante no pertenece al producto indicado."})
 
 
 def _serializar_producto_detalle(rep, instance):
@@ -344,7 +370,7 @@ def _serializar_producto_detalle(rep, instance):
     return rep
 
 
-class DetalleFacturaFiscalNestedSerializer(serializers.ModelSerializer):
+class DetalleFacturaFiscalNestedSerializer(_DetalleCantidadPrecioValidationMixin, serializers.ModelSerializer):
     id_factura = serializers.PrimaryKeyRelatedField(queryset=FacturaFiscal.objects.all(), required=False)
     id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
     subtotal = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
@@ -427,14 +453,40 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
             iva_sum += imp
         return lineas, base_sum, iva_sum
 
+    @staticmethod
+    def _calcular_totales_factura(base_sum, iva_lineas, empresa, moneda, monto_igtf_actual=None):
+        from apps.fiscal.services import calcular_impuestos
+
+        if base_sum > Decimal("0") and iva_lineas == Decimal("0") and empresa is not None:
+            imp = calcular_impuestos(base_sum, empresa, moneda=moneda)
+            return {
+                "base_imponible": imp["base_imponible"],
+                "monto_iva": imp["monto_iva"],
+                "monto_igtf": imp["monto_igtf"],
+                "monto_total": imp["total"],
+            }
+        igtf = Decimal(str(monto_igtf_actual or 0))
+        return {
+            "base_imponible": base_sum,
+            "monto_iva": iva_lineas,
+            "monto_igtf": igtf,
+            "monto_total": base_sum + iva_lineas + igtf,
+        }
+
     @transaction.atomic
     def create(self, validated_data):
-        from apps.fiscal.services import calcular_impuestos, siguiente_numero
+        from apps.fiscal.services import PeriodoCerradoError, siguiente_numero, validar_periodo_abierto
 
         detalles_data = validated_data.pop("detalles", [])
         empresa = validated_data.get("id_empresa")
+        _validar_cliente_empresa(validated_data.get("id_cliente"), empresa)
         if not validated_data.get("fecha_emision"):
             validated_data["fecha_emision"] = timezone.localdate()
+        if empresa is not None:
+            try:
+                validar_periodo_abierto(empresa, validated_data["fecha_emision"])
+            except PeriodoCerradoError as exc:
+                raise serializers.ValidationError({"fecha_emision": str(exc)}) from exc
         if not validated_data.get("id_moneda") and empresa is not None:
             moneda = getattr(empresa, "id_moneda_base", None)
             if moneda is None:
@@ -447,18 +499,18 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
 
         lineas, base_sum, iva_lineas = self._preparar_lineas(detalles_data, empresa=empresa)
         if validated_data.get("monto_total") is None:
-            if base_sum > Decimal("0") and iva_lineas == Decimal("0") and empresa is not None:
-                imp = calcular_impuestos(base_sum, empresa, moneda=validated_data.get("id_moneda"))
-                validated_data.setdefault("base_imponible", imp["base_imponible"])
-                validated_data.setdefault("monto_iva", imp["monto_iva"])
-                validated_data.setdefault("monto_igtf", imp["monto_igtf"])
-                validated_data["monto_total"] = imp["total"]
-            else:
-                validated_data.setdefault("base_imponible", base_sum)
-                validated_data.setdefault("monto_iva", iva_lineas)
-                validated_data["monto_total"] = (
-                    base_sum + iva_lineas + Decimal(str(validated_data.get("monto_igtf") or 0))
-                )
+            totales = self._calcular_totales_factura(
+                base_sum,
+                iva_lineas,
+                empresa,
+                validated_data.get("id_moneda"),
+                validated_data.get("monto_igtf"),
+            )
+            for campo, val in totales.items():
+                if campo == "monto_total":
+                    validated_data["monto_total"] = val
+                else:
+                    validated_data.setdefault(campo, val)
 
         factura = super().create(validated_data)
         for linea in lineas:
@@ -468,12 +520,30 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         detalles_data = validated_data.pop("detalles", None)
+        if "id_cliente" in validated_data:
+            _validar_cliente_empresa(validated_data["id_cliente"], instance.id_empresa)
+        if detalles_data is not None and instance.estado != "BORRADOR":
+            raise serializers.ValidationError(
+                {"detalles": "No se pueden modificar los detalles de una factura fiscal fuera de BORRADOR."}
+            )
         factura = super().update(instance, validated_data)
         if detalles_data is not None:
-            lineas, _, _ = self._preparar_lineas(detalles_data, empresa=instance.id_empresa)
+            lineas, base_sum, iva_lineas = self._preparar_lineas(detalles_data, empresa=instance.id_empresa)
             factura.detalles.all().delete()
             for linea in lineas:
                 DetalleFacturaFiscal.objects.create(id_factura=factura, **linea)
+            totales = self._calcular_totales_factura(
+                base_sum,
+                iva_lineas,
+                instance.id_empresa,
+                factura.id_moneda,
+                factura.monto_igtf,
+            )
+            factura.base_imponible = totales["base_imponible"]
+            factura.monto_iva = totales["monto_iva"]
+            factura.monto_igtf = totales["monto_igtf"]
+            factura.monto_total = totales["monto_total"]
+            factura.save(update_fields=["base_imponible", "monto_iva", "monto_igtf", "monto_total"])
         return factura
 
 
@@ -615,7 +685,7 @@ class DetalleDevolucionVentaSerializer(serializers.ModelSerializer):
         ]
 
 
-class DetalleCotizacionNestedSerializer(serializers.ModelSerializer):
+class DetalleCotizacionNestedSerializer(_DetalleCantidadPrecioValidationMixin, serializers.ModelSerializer):
     id_cotizacion = serializers.PrimaryKeyRelatedField(queryset=Cotizacion.objects.all(), required=False)
     id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
     subtotal = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
@@ -694,6 +764,7 @@ class CotizacionSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         detalles_data = validated_data.pop("detalles", [])
         empresa = validated_data.get("id_empresa")
+        _validar_cliente_empresa(validated_data.get("id_cliente"), empresa)
         if not validated_data.get("fecha_cotizacion"):
             validated_data["fecha_cotizacion"] = timezone.localdate()
         if not validated_data.get("fecha_vencimiento"):
@@ -716,6 +787,12 @@ class CotizacionSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         detalles_data = validated_data.pop("detalles", None)
+        if "id_cliente" in validated_data:
+            _validar_cliente_empresa(validated_data["id_cliente"], instance.id_empresa)
+        if detalles_data is not None and instance.estado not in ("BORRADOR", "PENDIENTE"):
+            raise serializers.ValidationError(
+                {"detalles": "No se pueden modificar los detalles de una cotización en su estado actual."}
+            )
         cot = super().update(instance, validated_data)
         if detalles_data is not None:
             lineas, total_calc = self._preparar_lineas(detalles_data, empresa=cot.id_empresa)
@@ -746,7 +823,7 @@ class DetalleCotizacionSerializer(serializers.ModelSerializer):
         ]
 
 
-class DetalleNotaVentaNestedSerializer(serializers.ModelSerializer):
+class DetalleNotaVentaNestedSerializer(_DetalleCantidadPrecioValidationMixin, serializers.ModelSerializer):
     id_nota_venta = serializers.PrimaryKeyRelatedField(queryset=NotaVenta.objects.all(), required=False)
     id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
     subtotal = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
@@ -831,6 +908,7 @@ class NotaVentaSerializer(serializers.ModelSerializer):
 
         detalles_data = validated_data.pop("detalles", [])
         empresa = validated_data.get("id_empresa")
+        _validar_cliente_empresa(validated_data.get("id_cliente"), empresa)
         if not validated_data.get("fecha_nota"):
             validated_data["fecha_nota"] = timezone.localdate()
         if not validated_data.get("numero_nota"):
@@ -846,6 +924,12 @@ class NotaVentaSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def update(self, instance, validated_data):
         detalles_data = validated_data.pop("detalles", None)
+        if "id_cliente" in validated_data:
+            _validar_cliente_empresa(validated_data["id_cliente"], instance.id_empresa)
+        if detalles_data is not None and instance.estado != "BORRADOR":
+            raise serializers.ValidationError(
+                {"detalles": "No se pueden modificar los detalles de una nota de venta fuera de BORRADOR."}
+            )
         nota = super().update(instance, validated_data)
         if detalles_data is not None:
             nota.detalles.all().delete()
