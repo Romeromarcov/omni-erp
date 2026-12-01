@@ -50,13 +50,20 @@ const ESTRATEGIAS_SALIDA: { value: EstrategiaSalida; label: string }[] = [
 interface FormState {
   nombre_producto: string;
   sku: string;
+  codigo_barras: string;
+  descripcion: string;
   id_categoria: string;
   id_unidad_medida_base: string;
   tipo_producto: string;
   maneja_lotes: boolean;
   maneja_seriales: boolean;
   estrategia_salida: EstrategiaSalida;
+  es_vendible: boolean;
+  es_comprable: boolean;
   costo_promedio: string;
+  costo_reposicion_usd: string;
+  margen_minimo_pct: string;
+  margen_alerta_pct: string;
   precio_venta_sugerido: string;
   punto_reorden: string;
   metodo_valoracion: MetodoValoracion;
@@ -66,13 +73,20 @@ interface FormState {
 const FORM_VACIO: FormState = {
   nombre_producto: '',
   sku: '',
+  codigo_barras: '',
+  descripcion: '',
   id_categoria: '',
   id_unidad_medida_base: '',
   tipo_producto: 'PRODUCTO_FISICO',
   maneja_lotes: false,
   maneja_seriales: false,
   estrategia_salida: 'FIFO',
+  es_vendible: true,
+  es_comprable: true,
   costo_promedio: '0',
+  costo_reposicion_usd: '',
+  margen_minimo_pct: '15.00',
+  margen_alerta_pct: '25.00',
   precio_venta_sugerido: '0',
   punto_reorden: '',
   metodo_valoracion: 'PROMEDIO',
@@ -119,13 +133,20 @@ const ProductosPage: React.FC = () => {
     setForm({
       nombre_producto: p.nombre_producto,
       sku: p.sku ?? '',
+      codigo_barras: p.codigo_barras ?? '',
+      descripcion: p.descripcion ?? '',
       id_categoria: p.id_categoria,
       id_unidad_medida_base: p.id_unidad_medida_base,
       tipo_producto: p.tipo_producto,
       maneja_lotes: p.maneja_lotes,
       maneja_seriales: p.maneja_seriales,
       estrategia_salida: p.estrategia_salida ?? 'FIFO',
+      es_vendible: p.es_vendible ?? true,
+      es_comprable: p.es_comprable ?? true,
       costo_promedio: p.costo_promedio,
+      costo_reposicion_usd: p.costo_reposicion_usd ?? '',
+      margen_minimo_pct: p.margen_minimo_pct ?? '15.00',
+      margen_alerta_pct: p.margen_alerta_pct ?? '25.00',
       precio_venta_sugerido: p.precio_venta_sugerido,
       punto_reorden: p.punto_reorden ?? '',
       metodo_valoracion: p.metodo_valoracion,
@@ -162,13 +183,20 @@ const ProductosPage: React.FC = () => {
       id_empresa: empresaId,
       nombre_producto: form.nombre_producto.trim(),
       sku: form.sku.trim() || null,
+      codigo_barras: form.codigo_barras.trim() || null,
+      descripcion: form.descripcion.trim() || null,
       id_categoria: form.id_categoria,
       id_unidad_medida_base: form.id_unidad_medida_base,
       tipo_producto: form.tipo_producto,
       maneja_lotes: form.maneja_lotes,
       maneja_seriales: form.maneja_seriales,
       estrategia_salida: form.estrategia_salida,
+      es_vendible: form.es_vendible,
+      es_comprable: form.es_comprable,
       costo_promedio: form.costo_promedio || '0',
+      costo_reposicion_usd: form.costo_reposicion_usd.trim() || null,
+      margen_minimo_pct: form.margen_minimo_pct || '15.00',
+      margen_alerta_pct: form.margen_alerta_pct || '25.00',
       precio_venta_sugerido: form.precio_venta_sugerido || '0',
       punto_reorden: form.punto_reorden.trim() || null,
       metodo_valoracion: form.metodo_valoracion,
@@ -180,6 +208,7 @@ const ProductosPage: React.FC = () => {
   const columns: Column<Producto>[] = [
     { key: 'nombre', header: 'Nombre', render: (p) => p.nombre_producto },
     { key: 'sku', header: 'SKU', render: (p) => p.sku || '—' },
+    { key: 'codigo_barras', header: 'Código de barras', render: (p) => p.codigo_barras || '—' },
     { key: 'categoria', header: 'Categoría', render: (p) => p.nombre_categoria || '—' },
     { key: 'tipo', header: 'Tipo', render: (p) => p.tipo_producto },
     { key: 'metodo', header: 'Valoración', render: (p) => p.metodo_valoracion },
@@ -247,6 +276,21 @@ const ProductosPage: React.FC = () => {
               label="SKU"
               value={form.sku}
               onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
+              fullWidth
+            />
+            <TextField
+              label="Código de barras"
+              value={form.codigo_barras}
+              onChange={(e) => setForm((f) => ({ ...f, codigo_barras: e.target.value }))}
+              placeholder="EAN-13 / UPC / Code128"
+              fullWidth
+            />
+            <TextField
+              label="Descripción"
+              value={form.descripcion}
+              onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
+              multiline
+              minRows={2}
               fullWidth
             />
             <TextField
@@ -332,6 +376,47 @@ const ProductosPage: React.FC = () => {
               onChange={(e) => setForm((f) => ({ ...f, precio_venta_sugerido: e.target.value }))}
               inputMode="decimal"
               fullWidth
+            />
+            <TextField
+              label="Costo reposición (USD)"
+              value={form.costo_reposicion_usd}
+              onChange={(e) => setForm((f) => ({ ...f, costo_reposicion_usd: e.target.value }))}
+              inputMode="decimal"
+              fullWidth
+            />
+            <Stack direction="row" spacing={2}>
+              <TextField
+                label="Margen mínimo (%)"
+                value={form.margen_minimo_pct}
+                onChange={(e) => setForm((f) => ({ ...f, margen_minimo_pct: e.target.value }))}
+                inputMode="decimal"
+                fullWidth
+              />
+              <TextField
+                label="Margen alerta (%)"
+                value={form.margen_alerta_pct}
+                onChange={(e) => setForm((f) => ({ ...f, margen_alerta_pct: e.target.value }))}
+                inputMode="decimal"
+                fullWidth
+              />
+            </Stack>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={form.es_vendible}
+                  onChange={(e) => setForm((f) => ({ ...f, es_vendible: e.target.checked }))}
+                />
+              }
+              label="Disponible para la venta (desmarcar para consumo interno / solo compra)"
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={form.es_comprable}
+                  onChange={(e) => setForm((f) => ({ ...f, es_comprable: e.target.checked }))}
+                />
+              }
+              label="Disponible para compra"
             />
             <TextField
               label="Punto de reorden"

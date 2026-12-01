@@ -10,6 +10,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
+from apps.core.idempotency import idempotent
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     BaseModelViewSet,
@@ -25,12 +26,14 @@ from apps.almacenes.models import Almacen
 from .models import (
     CategoriaProducto,
     ConversionUnidadMedida,
+    DetalleRequisicion,
     LoteProducto,
     MovimientoInventario,
     OperacionInventario,
     PasoOperacion,
     Producto,
     ReglaReabastecimiento,
+    RequisicionInterna,
     StockActual,
     StockConsignacionCliente,
     StockConsignacionProveedor,
@@ -51,6 +54,7 @@ from .serializers import (
     PasoOperacionSerializer,
     ProductoSerializer,
     ReglaReabastecimientoSerializer,
+    RequisicionInternaSerializer,
     StockActualSerializer,
     StockConsignacionClienteSerializer,
     StockConsignacionProveedorSerializer,
@@ -400,6 +404,10 @@ class _OperacionInventarioBaseViewSet(BaseModelViewSet):
                     "variante": variante,
                     "cantidad": ln["cantidad"],
                     "costo_unitario": ln.get("costo_unitario"),
+                    "numero_lote": ln.get("numero_lote"),
+                    "fecha_fabricacion": ln.get("fecha_fabricacion"),
+                    "fecha_vencimiento": ln.get("fecha_vencimiento"),
+                    "seriales_json": ln.get("seriales_json") or [],
                 }
             )
 
@@ -740,3 +748,72 @@ class LoteProductoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
             qs = qs.filter(cantidad_disponible__gt=0)
 
         return qs.order_by(F("fecha_vencimiento").asc(nulls_last=True), "numero_lote", "pk")
+
+
+class RequisicionInternaViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
+    queryset = RequisicionInterna.objects.all()
+    serializer_class = RequisicionInternaSerializer
+    filterset_fields = ["estado", "id_almacen_origen", "id_departamento_destino"]
+    search_fields = ["numero_requisicion", "observaciones"]
+    ordering_fields = ["fecha_solicitud", "numero_requisicion", "estado", "fecha_creacion"]
+
+    def get_queryset(self):
+        return (
+            RequisicionInterna.objects.filter(id_empresa__in=_empresas(self.request))
+            .select_related("id_almacen_origen", "id_departamento_destino", "solicitado_por", "aprobado_por")
+            .prefetch_related(
+                Prefetch("detalles", queryset=DetalleRequisicion.objects.select_related("id_producto", "id_variante"))
+            )
+            .order_by("-fecha_solicitud", "-fecha_creacion")
+        )
+
+    def perform_create(self, serializer):
+        empresa = get_empresa_primaria(self.request.user)
+        if empresa is None:
+            raise PermissionDenied("El usuario no tiene empresa asignada.")
+        serializer.save(id_empresa=empresa, solicitado_por=self.request.user)
+
+    @idempotent("inventario:aprobar-requisicion")
+    @action(detail=True, methods=["post"], url_path="aprobar")
+    def aprobar(self, request, pk=None):
+        """POST /api/inventario/requisiciones-internas/{pk}/aprobar/ — Aprueba una requisición BORRADOR."""
+        from .services import RequisicionError, aprobar_requisicion
+
+        req = self.get_object()
+        try:
+            aprobar_requisicion(req, request.user)
+        except RequisicionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        req.refresh_from_db()
+        return Response(RequisicionInternaSerializer(req, context={"request": request}).data)
+
+    @idempotent("inventario:despachar-requisicion")
+    @action(detail=True, methods=["post"], url_path="despachar")
+    def despachar(self, request, pk=None):
+        """POST /api/inventario/requisiciones-internas/{pk}/despachar/ — Despacha una requisición APROBADA."""
+        from .services import RequisicionError, despachar_requisicion_interna
+
+        req = self.get_object()
+        try:
+            despachar_requisicion_interna(req, request.user)
+        except RequisicionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        req.refresh_from_db()
+        return Response(RequisicionInternaSerializer(req, context={"request": request}).data)
+
+    @idempotent("inventario:cancelar-requisicion")
+    @action(detail=True, methods=["post"], url_path="cancelar")
+    def cancelar(self, request, pk=None):
+        """POST /api/inventario/requisiciones-internas/{pk}/cancelar/ — Cancela una requisición BORRADOR/APROBADA."""
+        from .services import RequisicionError
+
+        req = self.get_object()
+        if req.estado not in ("BORRADOR", "APROBADA"):
+            return domain_error_response(
+                RequisicionError(f"No se puede cancelar una requisición en estado {req.estado}."),
+                status_code=status.HTTP_400_BAD_REQUEST,
+                key="detail",
+            )
+        req.estado = "CANCELADA"
+        req.save(update_fields=["estado"])
+        return Response(RequisicionInternaSerializer(req, context={"request": request}).data)

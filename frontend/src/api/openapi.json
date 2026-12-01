@@ -38781,6 +38781,299 @@
             },
             "parameters": []
         },
+        "/inventario/requisiciones-internas/": {
+            "get": {
+                "operationId": "inventario_requisiciones-internas_list",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/RequisicionInterna"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "post": {
+                "operationId": "inventario_requisiciones-internas_create",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "parameters": []
+        },
+        "/inventario/requisiciones-internas/{id_requisicion}/": {
+            "get": {
+                "operationId": "inventario_requisiciones-internas_read",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "put": {
+                "operationId": "inventario_requisiciones-internas_update",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "patch": {
+                "operationId": "inventario_requisiciones-internas_partial_update",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "delete": {
+                "operationId": "inventario_requisiciones-internas_delete",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_requisicion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Requisición Interna.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/inventario/requisiciones-internas/{id_requisicion}/aprobar/": {
+            "post": {
+                "operationId": "inventario_requisiciones-internas_aprobar",
+                "description": "POST /api/inventario/requisiciones-internas/{pk}/aprobar/ — Aprueba una requisición BORRADOR.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_requisicion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Requisición Interna.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/inventario/requisiciones-internas/{id_requisicion}/cancelar/": {
+            "post": {
+                "operationId": "inventario_requisiciones-internas_cancelar",
+                "description": "POST /api/inventario/requisiciones-internas/{pk}/cancelar/ — Cancela una requisición BORRADOR/APROBADA.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_requisicion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Requisición Interna.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/inventario/requisiciones-internas/{id_requisicion}/despachar/": {
+            "post": {
+                "operationId": "inventario_requisiciones-internas_despachar",
+                "description": "POST /api/inventario/requisiciones-internas/{pk}/despachar/ — Despacha una requisición APROBADA.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RequisicionInterna"
+                        }
+                    }
+                },
+                "tags": [
+                    "inventario"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_requisicion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Requisición Interna.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/inventario/stock-actual/": {
             "get": {
                 "operationId": "inventario_stock-actual_list",
@@ -69659,7 +69952,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-01T15:11:09.748160-04:00"
+                    "default": "2026-12-01T17:40:32.904718-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -77007,6 +77300,28 @@
                     "type": "string",
                     "format": "decimal",
                     "x-nullable": true
+                },
+                "numero_lote": {
+                    "title": "Numero lote",
+                    "type": "string",
+                    "maxLength": 80,
+                    "x-nullable": true
+                },
+                "fecha_fabricacion": {
+                    "title": "Fecha fabricacion",
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "fecha_vencimiento": {
+                    "title": "Fecha vencimiento",
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "seriales_json": {
+                    "title": "Seriales json",
+                    "type": "object"
                 }
             }
         },
@@ -78062,6 +78377,177 @@
                     "type": "string",
                     "format": "uuid",
                     "x-nullable": true
+                }
+            }
+        },
+        "DetalleRequisicionNested": {
+            "required": [
+                "id_producto",
+                "cantidad_solicitada"
+            ],
+            "type": "object",
+            "properties": {
+                "id_detalle": {
+                    "title": "Id detalle",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_producto": {
+                    "title": "Id producto",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "producto_nombre": {
+                    "title": "Producto nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "producto_sku": {
+                    "title": "Producto sku",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1,
+                    "x-nullable": true
+                },
+                "id_variante": {
+                    "title": "Id variante",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "cantidad_solicitada": {
+                    "title": "Cantidad solicitada",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "cantidad_despachada": {
+                    "title": "Cantidad despachada",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                }
+            }
+        },
+        "RequisicionInterna": {
+            "required": [
+                "id_almacen_origen"
+            ],
+            "type": "object",
+            "properties": {
+                "id_requisicion": {
+                    "title": "Id requisicion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "numero_requisicion": {
+                    "title": "Numero requisicion",
+                    "type": "string",
+                    "maxLength": 30
+                },
+                "id_almacen_origen": {
+                    "title": "Id almacen origen",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "almacen_origen_nombre": {
+                    "title": "Almacen origen nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "id_departamento_destino": {
+                    "title": "Id departamento destino",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "departamento_nombre": {
+                    "title": "Departamento nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1,
+                    "x-nullable": true
+                },
+                "solicitado_por": {
+                    "title": "Solicitado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "solicitado_por_nombre": {
+                    "title": "Solicitado por nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "aprobado_por": {
+                    "title": "Aprobado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "BORRADOR",
+                        "APROBADA",
+                        "DESPACHADA",
+                        "CANCELADA"
+                    ],
+                    "readOnly": true
+                },
+                "fecha_solicitud": {
+                    "title": "Fecha solicitud",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
+                "fecha_aprobacion": {
+                    "title": "Fecha aprobacion",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string"
+                },
+                "detalles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DetalleRequisicionNested"
+                    }
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
                 }
             }
         },

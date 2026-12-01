@@ -136,6 +136,10 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
             "items": [{"producto_id": "<uuid>", "cantidad": 10, "costo_unitario": "25.00"}, ...]
         }
         """
+        from datetime import date as _date
+
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
         from apps.almacenes.models import Almacen
         from .models import OrdenCompra
         from .services import CompraError, registrar_recepcion
@@ -152,8 +156,13 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
 
         try:
             oc = OrdenCompra.objects.get(pk=oc_id, id_empresa__in=_empresas(request))
-            # H-SEC-11: el almacén debe ser de una empresa visible del usuario.
-            almacen = Almacen.objects.get(pk=almacen_id, id_empresa__in=_empresas(request))
+            # H-SEC-11: el almacén debe pertenecer a la misma empresa de la OC (R-CODE-1).
+            almacen = Almacen.objects.get(pk=almacen_id, id_empresa=oc.id_empresa)
+        except (DjangoValidationError, ValueError, TypeError):
+            return Response(
+                {"detail": "Identificador de orden de compra o almacén inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except (OrdenCompra.DoesNotExist, Almacen.DoesNotExist):
             return Response(
                 {"detail": "Orden de compra o almacén no encontrado."},
@@ -163,14 +172,34 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
         # Resolve product instances for each item
         from apps.inventario.models import Producto
 
+        def _parse_opt_date(raw_val, field_name):
+            if not raw_val:
+                return None
+            if isinstance(raw_val, _date):
+                return raw_val
+            try:
+                return _date.fromisoformat(str(raw_val).strip()[:10])
+            except ValueError as exc:
+                raise CompraError(f"{field_name} inválida: use formato YYYY-MM-DD.") from exc
+
         items = []
         for it in items_raw:
             try:
-                # H-SEC-11: el producto debe ser de una empresa visible del usuario.
-                producto = Producto.objects.get(pk=it["producto_id"], id_empresa__in=_empresas(request))
-            except (Producto.DoesNotExist, KeyError):
+                # H-SEC-11: el producto debe pertenecer a la empresa de la OC (R-CODE-1).
+                producto = Producto.objects.get(pk=it["producto_id"], id_empresa=oc.id_empresa)
+            except (Producto.DoesNotExist, KeyError, DjangoValidationError, ValueError, TypeError):
                 return Response(
                     {"detail": f"Producto '{it.get('producto_id')}' no encontrado."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                fecha_fab = _parse_opt_date(it.get("fecha_fabricacion"), "fecha_fabricacion")
+                fecha_ven = _parse_opt_date(it.get("fecha_vencimiento"), "fecha_vencimiento")
+            except CompraError as exc:
+                return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+            if fecha_fab is not None and fecha_ven is not None and fecha_ven < fecha_fab:
+                return Response(
+                    {"detail": "La fecha de vencimiento no puede ser anterior a la de fabricación."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             items.append(
@@ -178,6 +207,10 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
                     "producto": producto,
                     "cantidad": it.get("cantidad"),
                     "costo_unitario": it.get("costo_unitario", "0"),
+                    "numero_lote": it.get("numero_lote") or it.get("lote"),
+                    "fecha_fabricacion": fecha_fab,
+                    "fecha_vencimiento": fecha_ven,
+                    "seriales": it.get("seriales") or [],
                 }
             )
 
@@ -192,6 +225,8 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
                 "movimientos": len(resultado["movimientos"]),
                 "cxp_id": str(resultado["cxp"].pk) if resultado.get("cxp") else None,
                 "monto_total": str(resultado["recepcion"].monto_total),
+                "orden_cerrada": bool(resultado.get("orden_cerrada")),
+                "orden_estado": oc.estado,
             },
             status=status.HTTP_201_CREATED,
         )

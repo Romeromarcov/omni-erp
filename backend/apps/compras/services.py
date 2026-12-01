@@ -148,6 +148,10 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
         if getattr(producto, "tipo_producto", None) == "SERVICIO":
             continue
 
+        raw_seriales = it.get("seriales") or []
+        seriales = [str(s).strip() for s in raw_seriales if str(s).strip()]
+        obs_extra = f" | Seriales: {', '.join(seriales)}" if seriales else ""
+
         try:
             mov = registrar_movimiento(
                 empresa=empresa,
@@ -160,12 +164,37 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
                 documento_origen_id=recepcion.id_recepcion,
                 nombre_modelo_origen="RecepcionMercancia",
                 usuario=usuario,
-                observaciones=f"Recepción OC {orden_compra.numero_orden}",
+                observaciones=f"Recepción OC {orden_compra.numero_orden}{obs_extra}",
+                lote=(it.get("numero_lote") or it.get("lote") or "").strip() or None,
+                fecha_fabricacion=it.get("fecha_fabricacion"),
+                fecha_vencimiento=it.get("fecha_vencimiento"),
                 ambito=ambito,
             )
         except (StockInsuficienteError, MovimientoInvalidoError) as exc:
             raise CompraError(str(exc)) from exc
         movimientos.append(mov)
+
+    from django.db.models import Sum
+
+    from apps.compras.models import DetalleOrdenCompra
+
+    orden_cerrada = False
+    detalles_oc = list(
+        DetalleOrdenCompra.objects.filter(id_orden_compra=orden_compra)
+        .values("id_producto")
+        .annotate(ord=Sum("cantidad"))
+    )
+    if detalles_oc:
+        recibidos_map = {
+            row["id_producto"]: Decimal(str(row["rec"] or 0))
+            for row in DetalleRecepcionMercancia.objects.filter(id_recepcion__id_orden_compra=orden_compra)
+            .values("id_producto")
+            .annotate(rec=Sum("cantidad_recibida"))
+        }
+        if all(recibidos_map.get(d["id_producto"], Decimal("0")) >= Decimal(str(d["ord"] or 0)) for d in detalles_oc):
+            orden_compra.estado = "CERRADA"
+            orden_compra.save(update_fields=["estado"])
+            orden_cerrada = True
 
     dias_pago = getattr(orden_compra.id_proveedor, "dias_pago", None) or 30
     cxp = CuentaPorPagar.objects.create(
@@ -193,7 +222,13 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
     except AsientoError as exc:
         raise CompraError(f"Error generando asiento de recepción: {exc}") from exc
 
-    return {"recepcion": recepcion, "movimientos": movimientos, "cxp": cxp, "asiento": asiento}
+    return {
+        "recepcion": recepcion,
+        "movimientos": movimientos,
+        "cxp": cxp,
+        "asiento": asiento,
+        "orden_cerrada": orden_cerrada,
+    }
 
 
 # ── registrar_factura_compra ──────────────────────────────────────────────────

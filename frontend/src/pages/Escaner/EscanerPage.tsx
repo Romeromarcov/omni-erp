@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -28,9 +29,11 @@ import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import PageContainer from '../../components/ui/PageContainer';
 import PageHeader from '../../components/ui/PageHeader';
 import {
-  RECENT_SCANS,
   SCAN_MODES,
+  getRecentScans,
+  recordRecentScan,
   resolveScan,
+  type RecentScan,
   type ScanMode,
   type ScanResult,
 } from '../../services/scannerService';
@@ -105,6 +108,8 @@ export default function EscanerPage() {
   const [mode, setMode] = useState<ScanMode>('barcode');
   const [code, setCode] = useState('');
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScan[]>(() => getRecentScans());
+  const [notFoundMsg, setNotFoundMsg] = useState('');
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -112,11 +117,23 @@ export default function EscanerPage() {
   const nfcAbortRef = useRef<AbortController | null>(null);
 
   const resolveAndShow = useCallback(async (m: ScanMode, raw: string) => {
+    const trimmed = raw.trim();
     setCode(raw);
+    if (!trimmed) {
+      setResult(null);
+      setNotFoundMsg('Ingrese o escanee un código para buscar.');
+      return;
+    }
+    setNotFoundMsg('');
     setScanning(true);
     try {
-      const r = await resolveScan(m, raw);
+      const r = await resolveScan(m, trimmed);
       setResult(r);
+      if (r) {
+        setRecentScans(recordRecentScan(r));
+      } else {
+        setNotFoundMsg(`No se encontró ningún registro para "${trimmed}".`);
+      }
     } finally {
       setScanning(false);
     }
@@ -138,7 +155,8 @@ export default function EscanerPage() {
     stopCamera();
     setMode(next);
     setResult(null);
-    setCode(next === 'barcode' ? '7591234008821' : '');
+    setNotFoundMsg('');
+    setCode('');
   };
 
   const doScan = async () => {
@@ -187,9 +205,7 @@ export default function EscanerPage() {
 
   const runAction = () => {
     if (!result) return;
-    if (result.entity === 'documento') navigate('/ventas/facturas-fiscales');
-    else if (result.entity === 'cliente') navigate('/cobranza/dashboard');
-    else navigate('/inventario/stock');
+    navigate(result.route);
   };
 
   return (
@@ -347,6 +363,12 @@ export default function EscanerPage() {
             Buscar / Escanear
           </Button>
 
+          {notFoundMsg && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              {notFoundMsg}
+            </Alert>
+          )}
+
           {result ? (
             <Box sx={{ mt: 2 }}>
               <Divider sx={{ mb: 2 }} />
@@ -423,49 +445,71 @@ export default function EscanerPage() {
               <Button fullWidth variant="contained" sx={{ mt: 1.5 }} startIcon={<AddOutlined />} onClick={runAction}>
                 {result.action}
               </Button>
+              {result.entity === 'producto' && (
+                <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                  <Button
+                    fullWidth
+                    size="small"
+                    variant="outlined"
+                    onClick={() => navigate(`/inventario/ajustes?producto=${result.entityId}`)}
+                  >
+                    Ajustar Stock
+                  </Button>
+                  <Button fullWidth size="small" variant="outlined" onClick={() => navigate('/pos')}>
+                    Ir al POS
+                  </Button>
+                </Stack>
+              )}
             </Box>
           ) : (
             <Box sx={{ mt: 2 }}>
               <Typography variant="overline" color="text.secondary">
                 Escaneos recientes
               </Typography>
-              {RECENT_SCANS.map((r) => (
-                <Stack
-                  key={r.code}
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                  sx={{ py: 1.25, borderTop: '1px solid', borderColor: 'divider' }}
-                >
-                  <Box
-                    sx={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: 'background.default',
-                      color: 'text.secondary',
-                    }}
+              {recentScans.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
+                  Aún no hay escaneos en esta sesión.
+                </Typography>
+              ) : (
+                recentScans.map((r) => (
+                  <Stack
+                    key={`${r.entity}-${r.code}`}
+                    direction="row"
+                    alignItems="center"
+                    spacing={1.5}
+                    onClick={() => navigate(r.route)}
+                    sx={{ py: 1.25, borderTop: '1px solid', borderColor: 'divider', cursor: 'pointer' }}
                   >
-                    {ENTITY_ICON[r.entity]}
-                  </Box>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" fontWeight={600} noWrap>
-                      {r.title}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ fontFamily: 'var(--font-mono, monospace)' }}
+                    <Box
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: 'background.default',
+                        color: 'text.secondary',
+                      }}
                     >
-                      {r.code}
-                    </Typography>
-                  </Box>
-                  <ArrowForwardOutlined fontSize="small" sx={{ color: 'grey.400' }} />
-                </Stack>
-              ))}
+                      {ENTITY_ICON[r.entity]}
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={600} noWrap>
+                        {r.title}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ fontFamily: 'var(--font-mono, monospace)' }}
+                      >
+                        {r.code}
+                      </Typography>
+                    </Box>
+                    <ArrowForwardOutlined fontSize="small" sx={{ color: 'grey.400' }} />
+                  </Stack>
+                ))
+              )}
             </Box>
           )}
         </Card>

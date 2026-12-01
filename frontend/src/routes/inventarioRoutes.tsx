@@ -14,6 +14,7 @@ const ProductosPage = lazy(() => import('../pages/Inventario/ProductosPage'));
 const AlmacenesPage = lazy(() => import('../pages/Inventario/AlmacenesPage'));
 const UbicacionesAlmacenPage = lazy(() => import('../pages/Inventario/UbicacionesAlmacenPage'));
 const InventarioMaestrosPage = lazy(() => import('../pages/Inventario/InventarioMaestrosPage'));
+const RequisicionesInternasPage = lazy(() => import('../pages/Inventario/RequisicionesInternasPage'));
 
 export function inventarioRoutes() {
   return (
@@ -24,6 +25,7 @@ export function inventarioRoutes() {
       <Route path="/inventario/ajustes" element={<AjusteInventarioPage />} />
       <Route path="/inventario/recepciones" element={<RecepcionesPage />} />
       <Route path="/inventario/entregas" element={<EntregasPage />} />
+      <Route path="/inventario/requisiciones" element={<RequisicionesInternasPage />} />
       <Route path="/inventario/valoracion" element={<ValoracionPage />} />
       <Route path="/inventario/pasos-operacion" element={<PasosOperacionPage />} />
       <Route path="/inventario/productos" element={<ProductosPage />} />

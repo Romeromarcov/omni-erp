@@ -12261,6 +12261,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventario/requisiciones-internas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventario_requisiciones-internas_list"];
+        put?: never;
+        post: operations["inventario_requisiciones-internas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get: operations["inventario_requisiciones-internas_read"];
+        put: operations["inventario_requisiciones-internas_update"];
+        post?: never;
+        delete: operations["inventario_requisiciones-internas_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["inventario_requisiciones-internas_partial_update"];
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/inventario/requisiciones-internas/{pk}/aprobar/ — Aprueba una requisición BORRADOR. */
+        post: operations["inventario_requisiciones-internas_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/cancelar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/inventario/requisiciones-internas/{pk}/cancelar/ — Cancela una requisición BORRADOR/APROBADA. */
+        post: operations["inventario_requisiciones-internas_cancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/despachar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/inventario/requisiciones-internas/{pk}/despachar/ — Despacha una requisición APROBADA. */
+        post: operations["inventario_requisiciones-internas_despachar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inventario/stock-actual/": {
         parameters: {
             query?: never;
@@ -24697,7 +24792,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-01T15:11:09.748160-04:00
+             * @default 2026-12-01T17:40:32.904718-04:00
              */
             fecha_despacho: string;
             /**
@@ -29205,6 +29300,20 @@ export interface components {
              * @description Costo de recepción; en entregas lo calcula la valoración.
              */
             costo_unitario?: string | null;
+            /** Numero lote */
+            numero_lote?: string | null;
+            /**
+             * Fecha fabricacion
+             * Format: date
+             */
+            fecha_fabricacion?: string | null;
+            /**
+             * Fecha vencimiento
+             * Format: date
+             */
+            fecha_vencimiento?: string | null;
+            /** Seriales json */
+            seriales_json?: Record<string, never>;
         };
         OperacionInventario: {
             /**
@@ -29856,6 +29965,112 @@ export interface components {
              * Format: uuid
              */
             lista_materiales_id?: string | null;
+        };
+        DetalleRequisicionNested: {
+            /**
+             * Id detalle
+             * Format: uuid
+             */
+            readonly id_detalle?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /** Producto sku */
+            readonly producto_sku?: string | null;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad solicitada
+             * Format: decimal
+             */
+            cantidad_solicitada: string;
+            /**
+             * Cantidad despachada
+             * Format: decimal
+             */
+            readonly cantidad_despachada?: string;
+        };
+        RequisicionInterna: {
+            /**
+             * Id requisicion
+             * Format: uuid
+             */
+            readonly id_requisicion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Numero requisicion */
+            numero_requisicion?: string;
+            /**
+             * Id almacen origen
+             * Format: uuid
+             */
+            id_almacen_origen: string;
+            /** Almacen origen nombre */
+            readonly almacen_origen_nombre?: string;
+            /**
+             * Id departamento destino
+             * Format: uuid
+             */
+            id_departamento_destino?: string | null;
+            /** Departamento nombre */
+            readonly departamento_nombre?: string | null;
+            /**
+             * Solicitado por
+             * Format: uuid
+             */
+            readonly solicitado_por?: string;
+            /** Solicitado por nombre */
+            readonly solicitado_por_nombre?: string;
+            /**
+             * Aprobado por
+             * Format: uuid
+             */
+            readonly aprobado_por?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "DESPACHADA" | "CANCELADA";
+            /**
+             * Fecha solicitud
+             * Format: date
+             */
+            readonly fecha_solicitud?: string;
+            /**
+             * Fecha aprobacion
+             * Format: date
+             */
+            readonly fecha_aprobacion?: string | null;
+            /** Observaciones */
+            observaciones?: string;
+            detalles?: components["schemas"]["DetalleRequisicionNested"][];
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
         };
         StockActual: {
             /**
@@ -36430,6 +36645,11 @@ export interface components {
         LoteProducto: {
             content: {
                 "application/json": components["schemas"]["LoteProducto"];
+            };
+        };
+        RequisicionInterna: {
+            content: {
+                "application/json": components["schemas"]["RequisicionInterna"];
             };
         };
         StockActual: {
@@ -63998,6 +64218,210 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "inventario_requisiciones-internas_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["RequisicionInterna"][];
+                    };
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "inventario_requisiciones-internas_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_despachar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
             };
         };
     };

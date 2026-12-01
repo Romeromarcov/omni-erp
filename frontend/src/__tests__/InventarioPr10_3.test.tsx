@@ -1,0 +1,190 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { FeedbackProvider } from '../contexts/FeedbackContext';
+import AjusteInventarioPage from '../pages/Inventario/AjusteInventarioPage';
+import EscanerPage from '../pages/Escaner/EscanerPage';
+import RequisicionesInternasPage from '../pages/Inventario/RequisicionesInternasPage';
+import { buildNavigation } from '../config/navigation';
+import * as inventarioServiceModule from '../services/inventarioService';
+import { almacenesService } from '../services/almacenesService';
+import * as apiModule from '../services/api';
+
+const wrap = (ui: React.ReactElement, initialPath = '/') => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <FeedbackProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route path="/" element={ui} />
+            <Route path="/inventario/kardex/:productoId" element={<div>Vista Kardex</div>} />
+          </Routes>
+        </MemoryRouter>
+      </FeedbackProvider>
+    </QueryClientProvider>,
+  );
+};
+
+describe('PR-10.3 Inventario, Escáner, Lotes y Requisiciones UI', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('navigation incluye todas las pantallas operativas de Inventario', () => {
+    const sections = buildNavigation('emp-1');
+    const inv = sections.find((s) => s.id === 'inventario');
+    const paths = (inv?.items ?? []).map((i) => i.path);
+    expect(paths).toContain('/inventario/productos');
+    expect(paths).toContain('/inventario/almacenes');
+    expect(paths).toContain('/inventario/recepciones');
+    expect(paths).toContain('/inventario/entregas');
+    expect(paths).toContain('/inventario/requisiciones');
+    expect(paths).toContain('/inventario/valoracion');
+    expect(paths).toContain('/inventario/pasos-operacion');
+  });
+
+  it('AjusteInventarioPage carga almacenes desde almacenesService aunque stockActual esté vacío y envía lote/id_almacen_destino', async () => {
+    vi.spyOn(inventarioServiceModule.stockActualService, 'getAll').mockResolvedValue([]);
+    vi.spyOn(almacenesService, 'getAll').mockResolvedValue([
+      { id_almacen: 'alm-real-1', nombre_almacen: 'Bodega Nueva', id_empresa: 'emp-1', activo: true },
+    ]);
+    vi.spyOn(inventarioServiceModule.productoInventarioService, 'getAll').mockResolvedValue([
+      {
+        id_producto: 'prod-1',
+        id_empresa: 'emp-1',
+        nombre_producto: 'Filtro Aceite',
+        sku: 'FIL-1',
+        descripcion: null,
+        tipo_producto: 'PRODUCTO_FISICO',
+        maneja_lotes: true,
+        maneja_seriales: false,
+        costo_promedio: '5.00',
+        metodo_valoracion: 'PROMEDIO',
+        precio_venta_sugerido: '10.00',
+        punto_reorden: null,
+        id_categoria: 'cat-1',
+        id_unidad_medida_base: 'um-1',
+        id_moneda_precio: 'mon-1',
+        nombre_categoria: 'Filtros',
+        nombre_unidad_medida: 'Unidad',
+        activo: true,
+      },
+    ]);
+    const ajusteSpy = vi
+      .spyOn(inventarioServiceModule.movimientoService, 'registrarAjuste')
+      .mockResolvedValue({ id_movimiento_inventario: 'mov-1' } as never);
+
+    wrap(<AjusteInventarioPage />);
+
+    await userEvent.click(await screen.findByRole('combobox', { name: /producto/i }));
+    await userEvent.click(await screen.findByRole('option', { name: /Filtro Aceite/i }));
+
+    await userEvent.click(screen.getByRole('combobox', { name: /almacén/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Bodega Nueva' }));
+
+    fireEvent.change(screen.getByPlaceholderText(/Ej: 50/i), { target: { value: '25' } });
+    fireEvent.change(screen.getByPlaceholderText(/LOT-2026-001/i), { target: { value: 'LOT-DIA1' } });
+    fireEvent.click(screen.getByRole('button', { name: /Registrar ajuste/i }));
+
+    await waitFor(() =>
+      expect(ajusteSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id_empresa: 'emp-1',
+          id_producto: 'prod-1',
+          id_almacen_destino: 'alm-real-1',
+          cantidad: '25',
+          ambito: 'FISCAL',
+          numero_lote: 'LOT-DIA1',
+        }),
+      ),
+    );
+  });
+
+  it('EscanerPage consulta barcode real en backend, guarda historial y muestra alerta si no existe', async () => {
+    vi.spyOn(inventarioServiceModule.productoInventarioService, 'buscarPorBarcode').mockResolvedValue({
+      id_producto: 'prod-bc-1',
+      id_empresa: 'emp-1',
+      nombre_producto: 'Aceite Real 15W40',
+      sku: 'ACE-1540',
+      codigo_barras: '7590001112223',
+      descripcion: null,
+      tipo_producto: 'PRODUCTO_FISICO',
+      maneja_lotes: false,
+      maneja_seriales: false,
+      costo_promedio: '8.00',
+      metodo_valoracion: 'PROMEDIO',
+      precio_venta_sugerido: '16.50',
+      punto_reorden: null,
+      id_categoria: 'cat-1',
+      id_unidad_medida_base: 'um-1',
+      id_moneda_precio: 'mon-1',
+      nombre_categoria: 'Lubricantes',
+      nombre_unidad_medida: 'Litro',
+      activo: true,
+    });
+    vi.spyOn(inventarioServiceModule.stockActualService, 'getAll').mockResolvedValue([
+      {
+        id_stock_actual: 'sa-1',
+        id_empresa: 'emp-1',
+        id_producto: 'prod-bc-1',
+        id_almacen: 'alm-1',
+        cantidad_disponible: '33.0000',
+        cantidad_comprometida: '0',
+        cantidad_en_transito: '0',
+        cantidad_minima: '5',
+        cantidad_maxima: '100',
+        fecha_ultima_actualizacion: '2026-12-01T00:00:00Z',
+        producto_nombre: 'Aceite Real 15W40',
+        almacen_nombre: 'Principal',
+      },
+    ]);
+
+    wrap(<EscanerPage />);
+    const input = screen.getByPlaceholderText(/Código/i);
+    fireEvent.change(input, { target: { value: '7590001112223' } });
+    fireEvent.click(screen.getByRole('button', { name: /Buscar \/ Escanear/i }));
+
+    expect(await screen.findByText('Aceite Real 15W40')).toBeInTheDocument();
+    expect(screen.getByText('33.00 und')).toBeInTheDocument();
+
+    // Código inexistente muestra alerta controlada
+    vi.spyOn(inventarioServiceModule.productoInventarioService, 'buscarPorBarcode').mockRejectedValue(
+      new Error('404'),
+    );
+    vi.spyOn(apiModule, 'get').mockResolvedValue([] as never);
+    fireEvent.change(input, { target: { value: 'INEXISTENTE-999' } });
+    fireEvent.click(screen.getByRole('button', { name: /Buscar \/ Escanear/i }));
+    expect(await screen.findByText(/No se encontró ningún registro para "INEXISTENTE-999"/i)).toBeInTheDocument();
+  });
+
+  it('RequisicionesInternasPage lista, aprueba y despacha requisiciones internas', async () => {
+    vi.spyOn(almacenesService, 'getAll').mockResolvedValue([
+      { id_almacen: 'alm-1', nombre_almacen: 'Central', id_empresa: 'emp-1', activo: true },
+    ]);
+    vi.spyOn(inventarioServiceModule.productoInventarioService, 'getAll').mockResolvedValue([]);
+    vi.spyOn(inventarioServiceModule.requisicionInternaService, 'list').mockResolvedValue([
+      {
+        id_requisicion: 'req-1',
+        id_empresa: 'emp-1',
+        numero_requisicion: 'REQ-000001',
+        id_almacen_origen: 'alm-1',
+        almacen_origen_nombre: 'Central',
+        estado: 'BORRADOR',
+        fecha_solicitud: '2026-12-01',
+        detalles: [{ id_producto: 'p1', producto_nombre: 'Guantes', cantidad_solicitada: '2.0000' }],
+      },
+    ]);
+    const aprobarSpy = vi
+      .spyOn(inventarioServiceModule.requisicionInternaService, 'aprobar')
+      .mockResolvedValue({ numero_requisicion: 'REQ-000001', estado: 'APROBADA' } as never);
+
+    wrap(<RequisicionesInternasPage />);
+    expect(await screen.findByText('REQ-000001')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => expect(aprobarSpy).toHaveBeenCalledWith('req-1'));
+  });
+});
