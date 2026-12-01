@@ -10496,6 +10496,27 @@ export interface paths {
         patch: operations["gastos_gastos_partial_update"];
         trace?: never;
     };
+    "/gastos/gastos/{id_gasto}/adjunto/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        /** @description Sube (POST) o descarga (GET) el archivo de respaldo del gasto. */
+        get: operations["gastos_gastos_adjunto_read"];
+        put?: never;
+        /** @description Sube (POST) o descarga (GET) el archivo de respaldo del gasto. */
+        post: operations["gastos_gastos_adjunto_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gastos/gastos/{id_gasto}/aprobar/": {
         parameters: {
             query?: never;
@@ -10514,6 +10535,26 @@ export interface paths {
          *     la generación de asientos viven en ``services.aprobar_gasto`` (atómico).
          */
         post: operations["gastos_gastos_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gastos/gastos/{id_gasto}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Paga un gasto APROBADO/CONTABILIZADO descontando caja o banco con asiento atómico. */
+        post: operations["gastos_gastos_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10624,7 +10665,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Procesa el pago de un reembolso */
+        /** @description Procesa atómicamente el pago de un reembolso, descontando caja/banco si aplica. */
         post: operations["gastos_reembolsos-gasto_procesar_pago"];
         delete?: never;
         options?: never;
@@ -24792,7 +24833,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-01T18:07:09.881389-04:00
+             * @default 2026-12-01T19:32:58.162272-04:00
              */
             fecha_despacho: string;
             /**
@@ -28038,6 +28079,15 @@ export interface components {
              * Format: uuid
              */
             id_proveedor?: string | null;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string | null;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            id_centro_costo?: string | null;
+            /** Centro costo nombre */
+            readonly centro_costo_nombre?: string | null;
             /**
              * Id producto
              * Format: uuid
@@ -28049,6 +28099,20 @@ export interface components {
             numero_factura?: string | null;
             /** Sin respaldo */
             readonly sin_respaldo?: boolean;
+            /** Adjunto nombre */
+            readonly adjunto_nombre?: string | null;
+            /** Tiene adjunto */
+            readonly tiene_adjunto?: boolean;
+            /**
+             * Id movimiento pago
+             * Format: uuid
+             */
+            readonly id_movimiento_pago?: string | null;
+            /**
+             * Fecha pago
+             * Format: date
+             */
+            readonly fecha_pago?: string | null;
             /**
              * Ambito
              * @enum {string}
@@ -28067,7 +28131,7 @@ export interface components {
              * Estado gasto
              * @enum {string}
              */
-            readonly estado_gasto?: "PENDIENTE_APROBACION" | "APROBADO" | "RECHAZADO" | "REEMBOLSADO" | "CONTABILIZADO";
+            readonly estado_gasto?: "PENDIENTE_APROBACION" | "APROBADO" | "RECHAZADO" | "REEMBOLSADO" | "CONTABILIZADO" | "PAGADO";
             /** Estado gasto display */
             readonly estado_gasto_display?: string;
             /**
@@ -28155,6 +28219,8 @@ export interface components {
              * Format: uuid
              */
             id_gasto: string;
+            /** Gasto descripcion */
+            readonly gasto_descripcion?: string | null;
             /**
              * Id moneda
              * Format: uuid
@@ -28165,6 +28231,21 @@ export interface components {
              * Format: uuid
              */
             id_metodo_pago: string;
+            /**
+             * Id caja
+             * Format: uuid
+             */
+            id_caja?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /**
+             * Id movimiento pago
+             * Format: uuid
+             */
+            readonly id_movimiento_pago?: string | null;
         };
         FlujoAprobacion: {
             /**
@@ -60132,7 +60213,112 @@ export interface operations {
             };
         };
     };
+    gastos_gastos_adjunto_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gasto"];
+                };
+            };
+        };
+    };
+    gastos_gastos_adjunto_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: uuid */
+                    id_gasto?: string;
+                    /** Format: date */
+                    fecha_gasto: string;
+                    descripcion: string;
+                    /** Format: decimal */
+                    monto: string;
+                    /** Format: decimal */
+                    monto_iva?: string;
+                    /** Format: decimal */
+                    tasa_cambio?: string;
+                    /** Format: uuid */
+                    id_proveedor?: string;
+                    /** Format: uuid */
+                    id_centro_costo?: string;
+                    /** Format: uuid */
+                    id_producto?: string;
+                    tiene_factura?: boolean;
+                    numero_factura?: string;
+                    /** @enum {string} */
+                    ambito?: "FISCAL" | "GERENCIAL";
+                    id_empleado_responsable?: number;
+                    /** Format: uuid */
+                    id_empleado_responsable_temp?: string;
+                    /** Format: uuid */
+                    id_usuario_registro?: string;
+                    /** Format: uuid */
+                    id_usuario_registro_temp?: string;
+                    /** Format: uuid */
+                    id_empresa: string;
+                    /** Format: uuid */
+                    id_moneda: string;
+                    /** Format: uuid */
+                    id_categoria_gasto: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gasto"];
+                };
+            };
+        };
+    };
     gastos_gastos_aprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Gasto"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gasto"];
+                };
+            };
+        };
+    };
+    gastos_gastos_pagar: {
         parameters: {
             query?: never;
             header?: never;

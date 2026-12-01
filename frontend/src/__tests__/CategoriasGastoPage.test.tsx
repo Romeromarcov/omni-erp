@@ -8,6 +8,8 @@ vi.mock('../services/api', () => ({
   post: vi.fn(),
   patch: vi.fn(),
   del: vi.fn(),
+  postForm: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 vi.mock('../utils/empresa', () => ({ getEmpresaId: () => 'e1' }));
 

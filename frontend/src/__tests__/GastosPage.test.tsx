@@ -8,6 +8,8 @@ vi.mock('../services/api', () => ({
   post: vi.fn(),
   patch: vi.fn(),
   del: vi.fn(),
+  postForm: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 vi.mock('../utils/empresa', () => ({ getEmpresaId: () => 'e1' }));
 
@@ -51,11 +53,19 @@ const cuentaApi = {
 
 let gastosResult = [gastoPendiente, gastoAprobado];
 
+const cajaApi = { id_caja: 'caja-1', nombre: 'Caja Principal', moneda_codigo_iso: 'USD', saldo_actual: '500.00' };
+const ccApi = { id_centro_costo: 'cc-1', id_empresa: 'e1', codigo: 'CC-1', nombre: 'Logística', tipo: 'LOGISTICA', id_padre: null, activo: true, fecha_creacion: '' };
+const provApi = { id_proveedor: 'prov-1', id_empresa: 'e1', razon_social: 'Suplidor Norte CA', rif: 'J-30111222-3' };
+
 function setupGet() {
   vi.mocked(get).mockImplementation((url: string) => {
     if (url.startsWith('/gastos/categorias-gasto/activas')) return Promise.resolve([categoriaApi]);
     if (url.startsWith('/finanzas/monedas')) return Promise.resolve([monedaApi]);
     if (url.startsWith('/contabilidad/plan-cuentas')) return Promise.resolve([cuentaApi]);
+    if (url.startsWith('/contabilidad/centros-costo')) return Promise.resolve([ccApi]);
+    if (url.startsWith('/proveedores/proveedores')) return Promise.resolve([provApi]);
+    if (url.startsWith('/finanzas/cajas')) return Promise.resolve([cajaApi]);
+    if (url.startsWith('/finanzas/cuentas-bancarias-empresa')) return Promise.resolve([]);
     if (url.startsWith('/gastos/detalles-gasto')) return Promise.resolve([]);
     if (url.startsWith('/gastos/gastos')) return Promise.resolve(gastosResult);
     return Promise.resolve([]);
@@ -261,5 +271,26 @@ describe('GastosPage', () => {
     fireEvent.click(within(fila).getByRole('button', { name: 'Aprobar' }));
     expect(await screen.findByText(/Falta respaldo/)).toBeInTheDocument();
     confirmSpy.mockRestore();
+  });
+
+  it('paga un gasto aprobado seleccionando Caja y referencia', async () => {
+    vi.mocked(post).mockResolvedValue({ id_gasto: 'g2', estado_gasto: 'PAGADO' });
+    renderPage();
+    await screen.findByText('Servicio aprobado');
+    const fila = screen.getByText('Servicio aprobado').closest('tr')!;
+    fireEvent.click(within(fila).getByRole('button', { name: 'Pagar' }));
+
+    fireEvent.mouseDown(await screen.findByLabelText(/^Caja$/));
+    fireEvent.click(await screen.findByRole('option', { name: /Caja Principal/ }));
+    fireEvent.change(screen.getByLabelText('Referencia'), { target: { value: 'REC-77' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar pago' }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/gastos/gastos/g2/pagar/',
+        { id_caja: 'caja-1', referencia: 'REC-77' },
+        { headers: { 'Idempotency-Key': expect.any(String) } },
+      ),
+    );
   });
 });

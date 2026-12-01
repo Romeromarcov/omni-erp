@@ -24,9 +24,11 @@ import {
 } from '../../services/gastosService';
 import { fetchMonedas } from '../../services/monedas';
 import { fetchMetodosPagoEmpresaActivos } from '../../services/metodosPagoEmpresaActiva';
+import { getCajas } from '../../services/cajaService';
+import { getCuentasBancarias } from '../../services/cuentaBancariaService';
 import { gastosKeys, finanzasKeys } from '../../lib/queryKeys';
 import { getEmpresaId } from '../../utils/empresa';
-import { mensajeDeError } from '../../utils/api';
+import { mensajeDeError, toList } from '../../utils/api';
 
 const ESTADOS: { value: EstadoReembolso | ''; label: string }[] = [
   { value: '', label: 'Todos' },
@@ -49,6 +51,8 @@ interface FormState {
   fecha_reembolso: string;
   id_moneda: string;
   id_metodo_pago: string;
+  id_caja: string;
+  id_cuenta_bancaria: string;
 }
 
 const formVacio = (): FormState => ({
@@ -57,6 +61,8 @@ const formVacio = (): FormState => ({
   fecha_reembolso: hoy(),
   id_moneda: '',
   id_metodo_pago: '',
+  id_caja: '',
+  id_cuenta_bancaria: '',
 });
 
 const ReembolsosPage: React.FC = () => {
@@ -76,9 +82,27 @@ const ReembolsosPage: React.FC = () => {
       }),
   });
 
-  const { data: gastos = [] } = useQuery<Gasto[]>({
-    queryKey: gastosKeys.gastos(empresaId, 'APROBADO'),
-    queryFn: () => gastosService.getAll({ empresa: empresaId || undefined, estado: 'APROBADO' }),
+  const { data: gastosRaw = [] } = useQuery<Gasto[]>({
+    queryKey: gastosKeys.gastos(empresaId, 'APROBADO,CONTABILIZADO'),
+    queryFn: () =>
+      gastosService.getAll({ empresa: empresaId || undefined, estado: 'APROBADO,CONTABILIZADO' }),
+  });
+  const gastos = gastosRaw.filter(
+    (g) => g.estado_gasto === 'APROBADO' || g.estado_gasto === 'CONTABILIZADO',
+  );
+
+  const { data: cajas = [] } = useQuery<Array<{ id_caja: string; nombre: string; saldo_actual?: string }>>({
+    queryKey: ['finanzas', 'cajas', empresaId],
+    queryFn: async () => toList((await getCajas(empresaId)) as never),
+    enabled: Boolean(empresaId),
+  });
+
+  const { data: cuentasBancarias = [] } = useQuery<
+    Array<{ id_cuenta_bancaria: string; nombre_banco: string; numero_cuenta: string; saldo_actual?: string }>
+  >({
+    queryKey: ['finanzas', 'cuentas-bancarias', empresaId],
+    queryFn: async () => toList((await getCuentasBancarias(empresaId)) as never),
+    enabled: Boolean(empresaId),
   });
 
   const { data: monedas = [] } = useQuery({
@@ -134,6 +158,8 @@ const ReembolsosPage: React.FC = () => {
       fecha_reembolso: form.fecha_reembolso,
       id_moneda: form.id_moneda,
       id_metodo_pago: form.id_metodo_pago,
+      ...(form.id_caja ? { id_caja: form.id_caja } : {}),
+      ...(form.id_cuenta_bancaria ? { id_cuenta_bancaria: form.id_cuenta_bancaria } : {}),
       estado_reembolso: 'PENDIENTE',
     });
   };
@@ -150,12 +176,12 @@ const ReembolsosPage: React.FC = () => {
     }
   };
 
-  const descripcionGasto = (id: string) =>
-    gastos.find((g) => g.id_gasto === id)?.descripcion ?? id;
+  const descripcionGasto = (r: ReembolsoGasto) =>
+    r.gasto_descripcion ?? gastosRaw.find((g) => g.id_gasto === r.id_gasto)?.descripcion ?? r.id_gasto;
 
   const columns: Column<ReembolsoGasto>[] = [
     { key: 'fecha_reembolso', header: 'Fecha', render: (r) => r.fecha_reembolso },
-    { key: 'id_gasto', header: 'Gasto', render: (r) => descripcionGasto(r.id_gasto) },
+    { key: 'id_gasto', header: 'Gasto', render: (r) => descripcionGasto(r) },
     { key: 'monto_reembolso', header: 'Monto', render: (r) => r.monto_reembolso },
     {
       key: 'estado_reembolso',
@@ -294,6 +320,40 @@ const ReembolsosPage: React.FC = () => {
                 </MenuItem>
               ))}
             </TextField>
+            <Stack direction="row" spacing={1}>
+              <TextField
+                select
+                label="Caja de desembolso (opcional)"
+                value={form.id_caja}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, id_caja: e.target.value, id_cuenta_bancaria: '' }))
+                }
+                fullWidth
+              >
+                <MenuItem value="">Sin caja específica</MenuItem>
+                {cajas.map((c) => (
+                  <MenuItem key={c.id_caja} value={c.id_caja}>
+                    {c.nombre} · Saldo: {c.saldo_actual ?? '0'}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                label="Cuenta bancaria (opcional)"
+                value={form.id_cuenta_bancaria}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, id_cuenta_bancaria: e.target.value, id_caja: '' }))
+                }
+                fullWidth
+              >
+                <MenuItem value="">Sin cuenta bancaria</MenuItem>
+                {cuentasBancarias.map((b) => (
+                  <MenuItem key={b.id_cuenta_bancaria} value={b.id_cuenta_bancaria}>
+                    {b.nombre_banco} ({b.numero_cuenta})
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
           </Stack>
         </DialogContent>
         <DialogActions>
