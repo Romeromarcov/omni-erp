@@ -855,9 +855,12 @@ class NotaVentaSerializer(serializers.ModelSerializer):
     fecha_nota = serializers.DateField(required=False)
 
     def to_internal_value(self, data):
-        if hasattr(data, "get") and "fecha_emision" in data and "fecha_nota" not in data:
+        if hasattr(data, "get"):
             mutable = data.copy() if hasattr(data, "copy") else dict(data)
-            mutable["fecha_nota"] = mutable.get("fecha_emision")
+            if "fecha_emision" in mutable and "fecha_nota" not in mutable:
+                mutable["fecha_nota"] = mutable.get("fecha_emision")
+            if "numero_nota" in mutable and not str(mutable.get("numero_nota") or "").strip():
+                mutable.pop("numero_nota", None)
             data = mutable
         return super().to_internal_value(data)
 
@@ -881,6 +884,11 @@ class NotaVentaSerializer(serializers.ModelSerializer):
         exclude = ("referencia_externa", "documento_json")  # SEC-NEW-3: ocultar campos internos
         # H-API-1: id_empresa nunca lo fija el cliente; lo inyecta el ViewSet.
         read_only_fields = ("id_empresa", "id_nota_venta", "fecha_creacion")
+
+    def validate_numero_nota(self, value):
+        if not value:
+            raise serializers.ValidationError("El número de nota es obligatorio.")
+        return value
 
     def validate_ambito(self, value):
         if self.instance is not None and self.instance.estado != "BORRADOR" and value != self.instance.ambito:

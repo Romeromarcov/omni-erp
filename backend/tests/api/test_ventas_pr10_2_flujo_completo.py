@@ -779,6 +779,7 @@ class TestCicloComercialCompletoVentas:
             "/api/ventas/notas-venta/",
             {
                 "id_cliente": str(cliente.pk),
+                "numero_nota": "",
                 "detalles": [{"id_producto": str(producto.pk), "cantidad": "1", "precio_unitario": "15.00"}],
             },
             format="json",
