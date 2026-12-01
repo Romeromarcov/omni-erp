@@ -12,6 +12,7 @@ from .views import (
     RecepcionViewSet,
     ReglaReabastecimientoViewSet,
     ReportesInventarioViewSet,
+    RequisicionInternaViewSet,
     StockActualViewSet,
     StockConsignacionClienteViewSet,
     StockConsignacionProveedorViewSet,
@@ -36,6 +37,7 @@ router.register(r"entregas", EntregaViewSet, basename="entrega")
 router.register(r"reportes", ReportesInventarioViewSet, basename="reportes-inventario")
 router.register(r"reglas-reabastecimiento", ReglaReabastecimientoViewSet)
 router.register(r"lotes-producto", LoteProductoViewSet)
+router.register(r"requisiciones-internas", RequisicionInternaViewSet)
 router.register(r"conteos-inventario", ConteoInventarioViewSet, basename="conteo-inventario")
 
 urlpatterns = [

@@ -41,7 +41,21 @@ interface LineaForm {
   producto: string;
   cantidad: string;
   costo_unitario: string;
+  numero_lote: string;
+  fecha_fabricacion: string;
+  fecha_vencimiento: string;
+  seriales: string;
 }
+
+const LINEA_VACIA: LineaForm = {
+  producto: '',
+  cantidad: '',
+  costo_unitario: '',
+  numero_lote: '',
+  fecha_fabricacion: '',
+  fecha_vencimiento: '',
+  seriales: '',
+};
 
 function origenesPara(tipo: TipoOperacion): { value: string; label: string }[] {
   return tipo === 'RECEPCION'
@@ -72,7 +86,7 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
   const [contraparte, setContraparte] = useState('');
   const [origenId, setOrigenId] = useState('');
   const [motivo, setMotivo] = useState('');
-  const [lineas, setLineas] = useState<LineaForm[]>([{ producto: '', cantidad: '', costo_unitario: '' }]);
+  const [lineas, setLineas] = useState<LineaForm[]>([{ ...LINEA_VACIA }]);
 
   const { data: operaciones = [] } = useQuery({
     queryKey: listKey,
@@ -97,7 +111,7 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
     onSuccess: (op) => {
       setSeleccion(op.id_operacion);
       setErrorMsg('');
-      setLineas([{ producto: '', cantidad: '', costo_unitario: '' }]);
+      setLineas([{ ...LINEA_VACIA }]);
       queryClient.invalidateQueries({ queryKey: listKey });
     },
     onError: (e: unknown) => setErrorMsg(e instanceof Error ? e.message : 'No se pudo crear la operación.'),
@@ -115,11 +129,21 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
   const handleCrear = () => {
     const lns: CrearOperacionLinea[] = lineas
       .filter((l) => l.producto && l.cantidad)
-      .map((l) => ({
-        producto: l.producto,
-        cantidad: l.cantidad,
-        costo_unitario: l.costo_unitario || null,
-      }));
+      .map((l) => {
+        const serialesArr = l.seriales
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        return {
+          producto: l.producto,
+          cantidad: l.cantidad,
+          costo_unitario: l.costo_unitario || null,
+          ...(l.numero_lote.trim() ? { numero_lote: l.numero_lote.trim() } : {}),
+          ...(l.fecha_fabricacion ? { fecha_fabricacion: l.fecha_fabricacion } : {}),
+          ...(l.fecha_vencimiento ? { fecha_vencimiento: l.fecha_vencimiento } : {}),
+          ...(serialesArr.length > 0 ? { seriales_json: serialesArr } : {}),
+        };
+      });
     if (!almacen || lns.length === 0) {
       setErrorMsg('Seleccione almacén y al menos una línea con producto y cantidad.');
       return;
@@ -223,50 +247,90 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
 
             <Divider>Líneas</Divider>
             {lineas.map((l, i) => (
-              <Stack direction="row" spacing={1} key={i} alignItems="center">
-                <TextField
-                  select
-                  label="Producto"
-                  value={l.producto}
-                  onChange={(e) => setLinea(i, { producto: e.target.value })}
-                  sx={{ flex: 2 }}
-                  size="small"
-                >
-                  {productos.map((p) => (
-                    <MenuItem key={p.id_producto} value={p.id_producto}>
-                      {p.nombre_producto}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  label="Cant."
-                  value={l.cantidad}
-                  onChange={(e) => setLinea(i, { cantidad: e.target.value })}
-                  sx={{ flex: 1 }}
-                  size="small"
-                />
-                {tipo === 'RECEPCION' && (
+              <Stack spacing={1} key={i} sx={{ p: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+                <Stack direction="row" spacing={1} alignItems="center">
                   <TextField
-                    label="Costo"
-                    value={l.costo_unitario}
-                    onChange={(e) => setLinea(i, { costo_unitario: e.target.value })}
+                    select
+                    label="Producto"
+                    value={l.producto}
+                    onChange={(e) => setLinea(i, { producto: e.target.value })}
+                    sx={{ flex: 2 }}
+                    size="small"
+                  >
+                    {productos.map((p) => (
+                      <MenuItem key={p.id_producto} value={p.id_producto}>
+                        {p.nombre_producto}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    label="Cant."
+                    value={l.cantidad}
+                    onChange={(e) => setLinea(i, { cantidad: e.target.value })}
                     sx={{ flex: 1 }}
                     size="small"
                   />
+                  {tipo === 'RECEPCION' && (
+                    <TextField
+                      label="Costo"
+                      value={l.costo_unitario}
+                      onChange={(e) => setLinea(i, { costo_unitario: e.target.value })}
+                      sx={{ flex: 1 }}
+                      size="small"
+                    />
+                  )}
+                  <IconButton
+                    aria-label="eliminar línea"
+                    onClick={() => setLineas((prev) => prev.filter((_, idx) => idx !== i))}
+                    disabled={lineas.length === 1}
+                    size="small"
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                </Stack>
+                {tipo === 'RECEPCION' && (
+                  <Stack direction="row" spacing={1}>
+                    <TextField
+                      label="Lote"
+                      value={l.numero_lote}
+                      onChange={(e) => setLinea(i, { numero_lote: e.target.value })}
+                      sx={{ flex: 1 }}
+                      size="small"
+                      placeholder="Opcional"
+                    />
+                    <TextField
+                      type="date"
+                      label="Fab."
+                      value={l.fecha_fabricacion}
+                      onChange={(e) => setLinea(i, { fecha_fabricacion: e.target.value })}
+                      sx={{ flex: 1 }}
+                      size="small"
+                      InputLabelProps={{ shrink: true }}
+                    />
+                    <TextField
+                      type="date"
+                      label="Vence"
+                      value={l.fecha_vencimiento}
+                      onChange={(e) => setLinea(i, { fecha_vencimiento: e.target.value })}
+                      sx={{ flex: 1 }}
+                      size="small"
+                      InputLabelProps={{ shrink: true }}
+                    />
+                    <TextField
+                      label="Seriales (coma)"
+                      value={l.seriales}
+                      onChange={(e) => setLinea(i, { seriales: e.target.value })}
+                      sx={{ flex: 1.5 }}
+                      size="small"
+                      placeholder="SN-1, SN-2"
+                    />
+                  </Stack>
                 )}
-                <IconButton
-                  aria-label="eliminar línea"
-                  onClick={() => setLineas((prev) => prev.filter((_, idx) => idx !== i))}
-                  disabled={lineas.length === 1}
-                  size="small"
-                >
-                  <DeleteOutlineIcon fontSize="small" />
-                </IconButton>
               </Stack>
             ))}
             <Button
               startIcon={<AddIcon />}
-              onClick={() => setLineas((prev) => [...prev, { producto: '', cantidad: '', costo_unitario: '' }])}
+              onClick={() => setLineas((prev) => [...prev, { ...LINEA_VACIA }])}
               size="small"
             >
               Agregar línea
@@ -314,6 +378,20 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
               <Typography variant="subtitle1" gutterBottom>
                 {opActual.numero} — {opActual.estado}
               </Typography>
+              {(opActual.lineas ?? []).length > 0 && (
+                <Stack spacing={0.5} sx={{ mb: 2 }}>
+                  {(opActual.lineas ?? []).map((ln) => (
+                    <Typography key={ln.id_linea} variant="caption" color="text.secondary">
+                      • {ln.producto_nombre ?? ln.id_producto}: {ln.cantidad}
+                      {ln.numero_lote ? ` · Lote ${ln.numero_lote}` : ''}
+                      {ln.fecha_vencimiento ? ` · Vence ${ln.fecha_vencimiento}` : ''}
+                      {ln.seriales_json && ln.seriales_json.length > 0
+                        ? ` · Seriales: ${ln.seriales_json.join(', ')}`
+                        : ''}
+                    </Typography>
+                  ))}
+                </Stack>
+              )}
               <Stepper activeStep={activeStep < 0 ? opActual.pasos.length : activeStep} orientation="vertical">
                 {opActual.pasos.map((paso, idx) => (
                   <Step key={paso.id_operacion_paso} completed={paso.confirmado}>

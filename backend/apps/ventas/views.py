@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from django.db.models import Prefetch
-from rest_framework import status, viewsets
+from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -246,11 +246,13 @@ class DetallePedidoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 
 
 class NotaVentaViewSet(
-    IdempotentCreateMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet
+    NulSafeFilterMixin, IdempotentCreateMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet
 ):  # H-API-1
     queryset = NotaVenta.objects.all()
     serializer_class = NotaVentaSerializer
     permission_classes = [IsAuthenticated]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["numero_nota", "id_cliente__razon_social"]
     # POS/web: un reintento de creación con la misma Idempotency-Key no
     # duplica la nota (opt-in del cliente, PR #86).
     idempotency_scope = "ventas:nota-venta-create"
@@ -553,10 +555,14 @@ class DetalleNotaVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return DetalleNotaVenta.objects.filter(id_nota_venta__id_empresa__in=_empresas(self.request))
 
 
-class FacturaFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class FacturaFiscalViewSet(
+    NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet
+):  # H-API-1
     queryset = FacturaFiscal.objects.all()
     serializer_class = FacturaFiscalSerializer
     permission_classes = [IsAuthenticated]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["numero_factura", "numero_control", "id_cliente__razon_social"]
 
     def get_queryset(self):
         """Filtrar facturas por empresas visibles del usuario"""

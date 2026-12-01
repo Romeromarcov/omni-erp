@@ -505,7 +505,9 @@ def registrar_movimiento(
         from .models import RequisicionInterna
 
         try:
-            req = RequisicionInterna.objects.get(id_requisicion=documento_origen_id, id_empresa=empresa)
+            req = RequisicionInterna.objects.select_for_update().get(
+                id_requisicion=documento_origen_id, id_empresa=empresa
+            )
         except RequisicionInterna.DoesNotExist:
             raise MovimientoInvalidoError(f"RequisicionInterna '{documento_origen_id}' no existe.")
         if req.estado != "APROBADA":
@@ -755,12 +757,27 @@ def aprobar_requisicion(requisicion, aprobado_por) -> None:
     """
     from datetime import date
 
+    from .models import RequisicionInterna
+
+    requisicion = RequisicionInterna.objects.select_for_update().get(pk=requisicion.pk)
     if requisicion.estado != "BORRADOR":
         raise RequisicionError(f"Solo se aprueban requisiciones en BORRADOR. Estado: {requisicion.estado}")
     requisicion.estado = "APROBADA"
     requisicion.aprobado_por = aprobado_por
     requisicion.fecha_aprobacion = date.today()
     requisicion.save(update_fields=["estado", "aprobado_por", "fecha_aprobacion"])
+
+
+@transaction.atomic
+def cancelar_requisicion(requisicion) -> None:
+    """Cancela una RequisicionInterna en estado BORRADOR o APROBADA."""
+    from .models import RequisicionInterna
+
+    requisicion = RequisicionInterna.objects.select_for_update().get(pk=requisicion.pk)
+    if requisicion.estado not in ("BORRADOR", "APROBADA"):
+        raise RequisicionError(f"No se puede cancelar una requisición en estado {requisicion.estado}.")
+    requisicion.estado = "CANCELADA"
+    requisicion.save(update_fields=["estado"])
 
 
 @transaction.atomic
@@ -776,6 +793,9 @@ def despachar_requisicion_interna(requisicion, usuario) -> list:
     """
     from django.utils import timezone
 
+    from .models import RequisicionInterna
+
+    requisicion = RequisicionInterna.objects.select_for_update().get(pk=requisicion.pk)
     if requisicion.estado != "APROBADA":
         raise RequisicionError(f"Solo se despachan requisiciones APROBADAS. Estado: {requisicion.estado}")
 

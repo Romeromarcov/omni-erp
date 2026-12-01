@@ -1431,6 +1431,16 @@
 | `^requisiciones-compra/(?P<pk>[^/.]+)/enviar-aprobacion\.(?P<format>[a-z0-9]+)/?$` | RequisicionCompraViewSet | RequisicionCompra | ✅ | ✅ | IsAuthenticated |
 | `^requisiciones-compra/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | RequisicionCompraViewSet | RequisicionCompra | ✅ | ✅ | IsAuthenticated |
 | `^requisiciones-compra\.(?P<format>[a-z0-9]+)/?$` | RequisicionCompraViewSet | RequisicionCompra | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/aprobar/$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/cancelar/$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/cancelar\.(?P<format>[a-z0-9]+)/?$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/despachar/$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)/despachar\.(?P<format>[a-z0-9]+)/?$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
+| `^requisiciones-internas\.(?P<format>[a-z0-9]+)/?$` | RequisicionInternaViewSet | RequisicionInterna | ✅ | ✅ | IsAuthenticated |
 | `^resumenes-asistencia-diario/$` | ResumenAsistenciaDiarioViewSet | ResumenAsistenciaDiario | — | ✅ | IsAuthenticated |
 | `^resumenes-asistencia-diario/(?P<pk>[^/.]+)/$` | ResumenAsistenciaDiarioViewSet | ResumenAsistenciaDiario | — | ✅ | IsAuthenticated |
 | `^resumenes-asistencia-diario/(?P<pk>[^/.]+)/aprobar/$` | ResumenAsistenciaDiarioViewSet | ResumenAsistenciaDiario | — | ✅ | IsAuthenticated |
@@ -1769,4 +1779,4 @@
 | `validar-cuenta-ve/` | ValidarCuentaVeView | — | — | — | IsAuthenticated |
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated |
 
-_Total ViewSets: 313_
+_Total ViewSets: 314_

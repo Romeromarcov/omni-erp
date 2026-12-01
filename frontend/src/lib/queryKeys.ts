@@ -19,6 +19,8 @@ export const inventarioKeys = {
   recepciones: () => ['inv-recepciones'] as const,
   entregas: () => ['inv-entregas'] as const,
   valoracion: () => ['inv-valoracion'] as const,
+  requisicionesInternas: (estado?: string | null) =>
+    ['inv-requisiciones-internas', estado ?? null] as const,
   pasosOperacion: (almacen: string, tipo: string) =>
     ['inv-pasos-operacion', almacen, tipo] as const,
 };

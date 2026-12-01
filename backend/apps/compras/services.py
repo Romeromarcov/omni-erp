@@ -9,7 +9,7 @@ Flujo:
 """
 
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
@@ -98,9 +98,10 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
     Returns:
         {"recepcion": RecepcionMercancia, "movimientos": [...], "cxp": CuentaPorPagar, "asiento": AsientoContable}
     """
-    from apps.compras.models import DetalleRecepcionMercancia, RecepcionMercancia
+    from apps.compras.models import DetalleRecepcionMercancia, OrdenCompra, RecepcionMercancia
     from apps.cuentas_por_pagar.models import CuentaPorPagar
 
+    orden_compra = OrdenCompra.objects.select_for_update().get(pk=orden_compra.pk)
     if orden_compra.estado != "APROBADA":
         raise CompraError(f"Solo se puede recepcionar contra una OC APROBADA. Estado: {orden_compra.estado}")
     if not items:
@@ -120,7 +121,36 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
         except PeriodoCerradoError as exc:
             raise CompraError(str(exc)) from exc
 
-    monto_total = sum(Decimal(str(it["cantidad"])) * Decimal(str(it["costo_unitario"])) for it in items)
+    parsed_items = []
+    monto_total = Decimal("0")
+    for it in items:
+        raw_cant = it.get("cantidad")
+        raw_costo = it.get("costo_unitario", "0")
+        if raw_cant is None or isinstance(raw_cant, bool):
+            raise CompraError("Cantidad inválida en ítem de recepción.")
+        if raw_costo is None or isinstance(raw_costo, bool):
+            raise CompraError("Costo unitario inválido en ítem de recepción.")
+        try:
+            cantidad = Decimal(str(raw_cant).strip())
+            costo_u = Decimal(str(raw_costo).strip())
+        except (InvalidOperation, ValueError, TypeError) as exc:
+            raise CompraError("Cantidad y costo unitario deben ser valores numéricos válidos.") from exc
+        if cantidad <= 0:
+            raise CompraError("La cantidad recibida debe ser mayor a cero.")
+        if costo_u < 0:
+            raise CompraError("El costo unitario no puede ser negativo.")
+
+        raw_seriales = it.get("seriales")
+        if raw_seriales is None:
+            raw_seriales = []
+        if not isinstance(raw_seriales, list):
+            raise CompraError("El campo seriales debe ser una lista de códigos.")
+        seriales = [str(s).strip() for s in raw_seriales if str(s).strip()]
+        if len(seriales) != len(set(seriales)):
+            raise CompraError("Los seriales en una línea de recepción no pueden repetirse.")
+
+        monto_total += cantidad * costo_u
+        parsed_items.append((it, cantidad, costo_u, seriales))
 
     recepcion = RecepcionMercancia.objects.create(
         id_empresa=empresa,
@@ -131,10 +161,8 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
     )
 
     movimientos = []
-    for it in items:
+    for it, cantidad, costo_u, seriales in parsed_items:
         producto = it["producto"]
-        cantidad = Decimal(str(it["cantidad"]))
-        costo_u = Decimal(str(it["costo_unitario"]))
         subtotal = cantidad * costo_u
 
         DetalleRecepcionMercancia.objects.create(
@@ -148,6 +176,8 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
         if getattr(producto, "tipo_producto", None) == "SERVICIO":
             continue
 
+        obs_extra = f" | Seriales: {', '.join(seriales)}" if seriales else ""
+
         try:
             mov = registrar_movimiento(
                 empresa=empresa,
@@ -160,12 +190,37 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
                 documento_origen_id=recepcion.id_recepcion,
                 nombre_modelo_origen="RecepcionMercancia",
                 usuario=usuario,
-                observaciones=f"Recepción OC {orden_compra.numero_orden}",
+                observaciones=f"Recepción OC {orden_compra.numero_orden}{obs_extra}",
+                lote=(it.get("numero_lote") or it.get("lote") or "").strip() or None,
+                fecha_fabricacion=it.get("fecha_fabricacion"),
+                fecha_vencimiento=it.get("fecha_vencimiento"),
                 ambito=ambito,
             )
         except (StockInsuficienteError, MovimientoInvalidoError) as exc:
             raise CompraError(str(exc)) from exc
         movimientos.append(mov)
+
+    from django.db.models import Sum
+
+    from apps.compras.models import DetalleOrdenCompra
+
+    orden_cerrada = False
+    detalles_oc = list(
+        DetalleOrdenCompra.objects.filter(id_orden_compra=orden_compra)
+        .values("id_producto")
+        .annotate(ord=Sum("cantidad"))
+    )
+    if detalles_oc:
+        recibidos_map = {
+            row["id_producto"]: Decimal(str(row["rec"] or 0))
+            for row in DetalleRecepcionMercancia.objects.filter(id_recepcion__id_orden_compra=orden_compra)
+            .values("id_producto")
+            .annotate(rec=Sum("cantidad_recibida"))
+        }
+        if all(recibidos_map.get(d["id_producto"], Decimal("0")) >= Decimal(str(d["ord"] or 0)) for d in detalles_oc):
+            orden_compra.estado = "CERRADA"
+            orden_compra.save(update_fields=["estado"])
+            orden_cerrada = True
 
     dias_pago = getattr(orden_compra.id_proveedor, "dias_pago", None) or 30
     cxp = CuentaPorPagar.objects.create(
@@ -193,7 +248,13 @@ def registrar_recepcion(orden_compra, almacen, usuario, items: list[dict]) -> di
     except AsientoError as exc:
         raise CompraError(f"Error generando asiento de recepción: {exc}") from exc
 
-    return {"recepcion": recepcion, "movimientos": movimientos, "cxp": cxp, "asiento": asiento}
+    return {
+        "recepcion": recepcion,
+        "movimientos": movimientos,
+        "cxp": cxp,
+        "asiento": asiento,
+        "orden_cerrada": orden_cerrada,
+    }
 
 
 # ── registrar_factura_compra ──────────────────────────────────────────────────

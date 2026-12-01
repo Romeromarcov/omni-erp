@@ -138,12 +138,24 @@ def crear_operacion(
         if cantidad <= 0:
             raise OperacionError("La cantidad de cada línea debe ser mayor a cero.")
         costo = ln.get("costo_unitario")
+        fecha_fab = ln.get("fecha_fabricacion")
+        fecha_ven = ln.get("fecha_vencimiento")
+        if fecha_fab is not None and fecha_ven is not None and fecha_ven < fecha_fab:
+            raise OperacionError("La fecha de vencimiento no puede ser anterior a la de fabricación.")
+        raw_seriales = ln.get("seriales_json") or []
+        seriales = [str(s).strip() for s in raw_seriales if str(s).strip()]
+        if len(seriales) != len(set(seriales)):
+            raise OperacionError("Los números de serie no pueden estar duplicados en una misma línea.")
         OperacionInventarioLinea.objects.create(
             id_operacion=operacion,
             id_producto=ln["producto"],
             id_variante=ln.get("variante"),
             cantidad=cantidad,
             costo_unitario=Decimal(str(costo)) if costo is not None else None,
+            numero_lote=(ln.get("numero_lote") or "").strip() or None,
+            fecha_fabricacion=fecha_fab,
+            fecha_vencimiento=fecha_ven,
+            seriales_json=seriales,
         )
 
     return operacion
@@ -210,6 +222,7 @@ def _completar_operacion(operacion: OperacionInventario, usuario) -> None:
     valor_recepcion = CERO
 
     for ln in lineas:
+        sufijo_seriales = f" | Seriales: {', '.join(ln.seriales_json)}" if ln.seriales_json else ""
         if operacion.tipo_operacion == "RECEPCION":
             mov = registrar_movimiento(
                 empresa=empresa,
@@ -223,7 +236,10 @@ def _completar_operacion(operacion: OperacionInventario, usuario) -> None:
                 documento_origen_id=operacion.id_operacion,
                 nombre_modelo_origen="OperacionInventario",
                 usuario=usuario,
-                observaciones=f"Recepción {operacion.numero}",
+                observaciones=f"Recepción {operacion.numero}{sufijo_seriales}",
+                lote=ln.numero_lote,
+                fecha_fabricacion=ln.fecha_fabricacion,
+                fecha_vencimiento=ln.fecha_vencimiento,
             )
             # Fuente de verdad del monto = la capa de valoración creada (no un
             # re-cálculo de costo_promedio, que podría divergir del stock real).
@@ -244,7 +260,10 @@ def _completar_operacion(operacion: OperacionInventario, usuario) -> None:
                 documento_origen_id=operacion.id_operacion,
                 nombre_modelo_origen="OperacionInventario",
                 usuario=usuario,
-                observaciones=f"Transferencia {operacion.numero}",
+                observaciones=f"Transferencia {operacion.numero}{sufijo_seriales}",
+                lote=ln.numero_lote,
+                fecha_fabricacion=ln.fecha_fabricacion,
+                fecha_vencimiento=ln.fecha_vencimiento,
             )
 
         else:  # RETURN / SCRAP → salida simple
@@ -259,7 +278,10 @@ def _completar_operacion(operacion: OperacionInventario, usuario) -> None:
                 documento_origen_id=operacion.id_operacion,
                 nombre_modelo_origen="OperacionInventario",
                 usuario=usuario,
-                observaciones=f"{operacion.get_origen_tipo_display()} {operacion.numero}: {operacion.motivo}",
+                observaciones=f"{operacion.get_origen_tipo_display()} {operacion.numero}: {operacion.motivo}{sufijo_seriales}",
+                lote=ln.numero_lote,
+                fecha_fabricacion=ln.fecha_fabricacion,
+                fecha_vencimiento=ln.fecha_vencimiento,
             )
 
     # DR Inventario / CR Cuentas por Pagar (al valor realmente layereado).

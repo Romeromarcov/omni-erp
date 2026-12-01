@@ -627,6 +627,10 @@ class OperacionInventarioLinea(models.Model):
         blank=True,
         help_text="Costo de recepción; en entregas lo calcula la valoración.",
     )
+    numero_lote = models.CharField(max_length=80, null=True, blank=True)
+    fecha_fabricacion = models.DateField(null=True, blank=True)
+    fecha_vencimiento = models.DateField(null=True, blank=True)
+    seriales_json = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "inventario_operacion_inventario_linea"

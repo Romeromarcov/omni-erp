@@ -19,18 +19,25 @@ import {
   stockActualService,
   movimientoService,
 } from '../../services/inventarioService';
-import { inventarioKeys } from '../../lib/queryKeys';
+import { almacenesService } from '../../services/almacenesService';
+import { almacenesKeys, inventarioKeys } from '../../lib/queryKeys';
+import { getEmpresaId } from '../../utils/empresa';
 import { formatoDecimal } from '../../lib/decimal';
 import { parseDecimalSeguro } from '../../schemas/decimal.schemas';
 
 type TipoAjuste = 'ENTRADA' | 'SALIDA';
+type AmbitoAjuste = 'FISCAL' | 'GERENCIAL';
 
 interface FormState {
   id_producto: string;
   id_almacen: string;
   tipo_ajuste: TipoAjuste;
+  ambito: AmbitoAjuste;
   cantidad: string;
   costo_unitario: string;
+  numero_lote: string;
+  fecha_fabricacion: string;
+  fecha_vencimiento: string;
   observaciones: string;
   fecha_hora: string;
 }
@@ -50,13 +57,19 @@ const AjusteInventarioPage: React.FC = () => {
     id_producto: searchParams.get('producto') ?? '',
     id_almacen: searchParams.get('almacen') ?? '',
     tipo_ajuste: 'ENTRADA',
+    ambito: 'FISCAL',
     cantidad: '',
     costo_unitario: '',
+    numero_lote: '',
+    fecha_fabricacion: '',
+    fecha_vencimiento: '',
     observaciones: '',
     fecha_hora: nowISOLocal(),
   });
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  const empresaActiva = getEmpresaId() || '';
 
   const { data: productos = [] } = useQuery({
     queryKey: inventarioKeys.productosInventario(),
@@ -68,17 +81,36 @@ const AjusteInventarioPage: React.FC = () => {
     queryFn: () => stockActualService.getAll(),
   });
 
-  const almacenes = [
-    ...new Map(
-      stockList.map((s) => [s.id_almacen, s.almacen_nombre ?? s.id_almacen]),
-    ).entries(),
-  ];
+  const { data: almacenesCatalogo = [] } = useQuery({
+    queryKey: almacenesKeys.all(),
+    queryFn: () => almacenesService.getAll(),
+  });
 
+  const almacenesMap = new Map<string, string>();
+  for (const a of almacenesCatalogo) {
+    if (a.activo === false) continue;
+    if (empresaActiva && a.id_empresa && a.id_empresa !== empresaActiva) continue;
+    almacenesMap.set(a.id_almacen, a.nombre_almacen);
+  }
+  for (const s of stockList) {
+    if (!almacenesMap.has(s.id_almacen)) {
+      almacenesMap.set(s.id_almacen, s.almacen_nombre ?? s.id_almacen);
+    }
+  }
+  const almacenes = [...almacenesMap.entries()];
+
+  const productoSeleccionado = productos.find((p) => p.id_producto === form.id_producto);
+  const almacenSeleccionado = almacenesCatalogo.find((a) => a.id_almacen === form.id_almacen);
   const stockActual = stockList.find(
     (s) => s.id_producto === form.id_producto && s.id_almacen === form.id_almacen,
   );
 
-  const empresaId = stockList[0]?.id_empresa ?? '';
+  const empresaId =
+    almacenSeleccionado?.id_empresa ||
+    productoSeleccionado?.id_empresa ||
+    empresaActiva ||
+    stockList[0]?.id_empresa ||
+    '';
 
   const ajusteMutation = useMutation({
     mutationFn: () => {
@@ -91,18 +123,31 @@ const AjusteInventarioPage: React.FC = () => {
       }
       if (!form.id_producto) throw new Error('Seleccione un producto.');
       if (!form.id_almacen) throw new Error('Seleccione un almacén.');
+      const loteLimpio = form.numero_lote.trim();
+      if (productoSeleccionado?.maneja_lotes && form.tipo_ajuste === 'ENTRADA' && !loteLimpio) {
+        throw new Error('Este producto maneja lotes; indique el número de lote para el ajuste.');
+      }
+      if (
+        form.fecha_fabricacion &&
+        form.fecha_vencimiento &&
+        form.fecha_vencimiento < form.fecha_fabricacion
+      ) {
+        throw new Error('La fecha de vencimiento no puede ser anterior a la de fabricación.');
+      }
 
       return movimientoService.registrarAjuste({
         id_empresa: empresaId,
         id_producto: form.id_producto,
+        id_almacen_destino: form.id_almacen,
         tipo_movimiento: 'AJUSTE',
         cantidad: form.tipo_ajuste === 'SALIDA' ? cantidad.negated().toString() : cantidad.toString(),
         fecha_hora_movimiento: new Date(form.fecha_hora).toISOString(),
         observaciones: form.observaciones || undefined,
         costo_unitario_movimiento: costoUnitario ? costoUnitario.toString() : undefined,
-        ...(form.tipo_ajuste === 'ENTRADA'
-          ? { id_almacen_destino: form.id_almacen }
-          : { id_almacen_origen: form.id_almacen }),
+        ambito: form.ambito,
+        numero_lote: loteLimpio || undefined,
+        fecha_fabricacion: form.fecha_fabricacion || undefined,
+        fecha_vencimiento: form.fecha_vencimiento || undefined,
       });
     },
     onSuccess: () => {
@@ -114,6 +159,9 @@ const AjusteInventarioPage: React.FC = () => {
         ...f,
         cantidad: '',
         costo_unitario: '',
+        numero_lote: '',
+        fecha_fabricacion: '',
+        fecha_vencimiento: '',
         observaciones: '',
         fecha_hora: nowISOLocal(),
       }));
@@ -191,6 +239,39 @@ const AjusteInventarioPage: React.FC = () => {
           <TextField type="number" label="Cantidad" value={form.cantidad} onChange={(e) => handleChange('cantidad', e.target.value)} required placeholder="Ej: 50" inputProps={{ min: '0.0001', step: 'any' }} fullWidth />
 
           <TextField type="number" label="Costo unitario (opcional)" value={form.costo_unitario} onChange={(e) => handleChange('costo_unitario', e.target.value)} placeholder="Ej: 12.50" inputProps={{ min: '0', step: 'any' }} fullWidth />
+
+          <TextField select label="Ámbito contable" value={form.ambito} onChange={(e) => handleChange('ambito', e.target.value)} fullWidth>
+            <MenuItem value="FISCAL">Fiscal (SENIAT / VEN-NIF)</MenuItem>
+            <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
+          </TextField>
+
+          <TextField
+            label={productoSeleccionado?.maneja_lotes ? 'Número de lote *' : 'Número de lote (opcional)'}
+            value={form.numero_lote}
+            onChange={(e) => handleChange('numero_lote', e.target.value)}
+            required={Boolean(productoSeleccionado?.maneja_lotes && form.tipo_ajuste === 'ENTRADA')}
+            placeholder="Ej: LOT-2026-001"
+            fullWidth
+          />
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <TextField
+              type="date"
+              label="Fecha fabricación (opcional)"
+              value={form.fecha_fabricacion}
+              onChange={(e) => handleChange('fecha_fabricacion', e.target.value)}
+              fullWidth
+              InputLabelProps={{ shrink: true }}
+            />
+            <TextField
+              type="date"
+              label="Fecha vencimiento (opcional)"
+              value={form.fecha_vencimiento}
+              onChange={(e) => handleChange('fecha_vencimiento', e.target.value)}
+              fullWidth
+              InputLabelProps={{ shrink: true }}
+            />
+          </Stack>
 
           <TextField type="datetime-local" label="Fecha y hora del movimiento" value={form.fecha_hora} onChange={(e) => handleChange('fecha_hora', e.target.value)} required fullWidth InputLabelProps={{ shrink: true }} />
 
