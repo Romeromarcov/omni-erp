@@ -68,6 +68,7 @@ const CLIENTE_MOSTRADOR = 'Consumidor Final';
 
 interface NotaVentaCreada {
   id_nota_venta?: string;
+  numero_nota?: string;
   numero_nota_venta?: string;
   monto_total?: number | string;
   monto_impuesto?: number | string;
@@ -198,7 +199,8 @@ export default function PosPage() {
     return productos.filter(
       (p) =>
         p.nombre_producto?.toLowerCase().includes(q) ||
-        p.sku?.toLowerCase().includes(q),
+        p.sku?.toLowerCase().includes(q) ||
+        p.codigo_barras?.toLowerCase().includes(q),
     );
   }, [productos, busqueda]);
 
@@ -238,7 +240,10 @@ export default function PosPage() {
     e.preventDefault();
     const codigo = busqueda.trim();
     if (!codigo) return;
-    const porSku = productos.find((p) => p.sku?.toLowerCase() === codigo.toLowerCase());
+    const codigoLower = codigo.toLowerCase();
+    const porSku = productos.find(
+      (p) => p.sku?.toLowerCase() === codigoLower || p.codigo_barras?.toLowerCase() === codigoLower,
+    );
     if (porSku) {
       agregarAlCarrito(porSku);
       setBusqueda('');
@@ -395,10 +400,11 @@ export default function PosPage() {
         subtotal: toFixedStr(subtotalLinea(item.cantidad, item.precio)),
       }));
       const payload = {
+        fecha_nota: new Date().toISOString().slice(0, 10),
         fecha_emision: new Date().toISOString().slice(0, 10),
         id_empresa: empresaId,
         id_sucursal: sesion.caja_fisica_principal.sucursal.id_sucursal,
-        id_cliente: { id_cliente: idClienteResuelto },
+        id_cliente: idClienteResuelto,
         id_caja: sesion.caja_fisica_principal.id_caja,
         observaciones: 'Venta POS mostrador',
         detalles,
@@ -576,7 +582,7 @@ export default function PosPage() {
         );
       }
       setRecibo({
-        numero: notaCreada!.numero_nota_venta ?? '',
+        numero: notaCreada!.numero_nota_venta ?? notaCreada!.numero_nota ?? '',
         fecha: new Date().toLocaleString(),
         empresaNombre: sesion?.caja_fisica_principal.sucursal.empresa.nombre ?? '',
         cajaNombre: sesion?.caja_fisica_principal.nombre ?? '',

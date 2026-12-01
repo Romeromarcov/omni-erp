@@ -26,7 +26,8 @@ const getFieldString = (obj: unknown, key: string) => {
 const CotizacionFormPage: React.FC = () => {
   const navigate = useNavigate();
   const snackbar = useSnackbar();
-  const { id } = useParams<{ id: string }>();
+  const { id_cotizacion, id: idParam } = useParams<{ id_cotizacion?: string; id?: string }>();
+  const id = id_cotizacion ?? idParam;
   const isEditing = !!id && id !== 'new';
   const [showClienteModal, setShowClienteModal] = useState(false);
   const [showProductoModal, setShowProductoModal] = useState(false);

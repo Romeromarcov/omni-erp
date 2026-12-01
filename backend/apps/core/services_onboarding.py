@@ -119,9 +119,11 @@ DIARIOS_ESTANDAR: tuple[tuple[str, str, str, str, str], ...] = (
     ("GER-I", "Diario Operativo Gerencial Interno", "VARIOS", "GERENCIAL", "ASI-GR-"),
 )
 
-# Los 27 TIPOS_ASIENTO de MapeoContable -> (cuenta_debe, cuenta_haber, codigo_diario)
+# Los 27 TIPOS_ASIENTO de MapeoContable + claves operativas de ventas -> (cuenta_debe, cuenta_haber, codigo_diario)
 MAPEOS_CONTABLES_ESTANDAR: dict[str, tuple[str, str, str]] = {
     "FACTURA_VENTA": ("1.1.03", "4.1.01", "VTA-F"),
+    "FACTURA_VENTA_IVA": ("1.1.03", "2.1.02", "VTA-F"),
+    "NOTA_VENTA": ("1.1.03", "4.1.01", "GER-I"),
     "DEVOLUCION_VENTA": ("4.1.02", "1.1.03", "VTA-F"),
     "DEVOLUCION_VENTA_IVA": ("2.1.02", "1.1.03", "VTA-F"),
     "NOTA_DEBITO_FISCAL": ("1.1.03", "4.1.01", "VTA-F"),

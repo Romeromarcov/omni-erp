@@ -37,8 +37,14 @@ interface ClienteInfoFactura {
 interface FacturaFiscal {
   id_factura: string;
   numero_factura: string;
+  numero_control?: string;
   fecha_emision: string;
   estado: string;
+  base_imponible?: string;
+  monto_iva?: string;
+  monto_igtf?: string;
+  monto_total?: string;
+  tasa_cambio?: string;
   id_empresa: { id_empresa: string; nombre: string };
   id_sucursal?: { id_sucursal: string; nombre: string };
   id_caja?: { id_caja: string; nombre: string };
@@ -223,6 +229,38 @@ const FacturaFiscalDetailPage: React.FC = () => {
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Cliente</Typography>
                 <Typography variant="body1">{getClienteInfo(factura.id_cliente)}</Typography>
+              </Box>
+              <Box sx={{ flex: '1 1 200px' }}>
+                <Typography variant="body2" color="text.secondary">N° de Control SENIAT</Typography>
+                <Typography variant="body1">{factura.numero_control || '-'}</Typography>
+              </Box>
+              <Box sx={{ flex: '1 1 160px' }}>
+                <Typography variant="body2" color="text.secondary">Base Imponible</Typography>
+                <Typography variant="body1">
+                  {factura.base_imponible != null ? toFixedStr(factura.base_imponible) : '-'}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: '1 1 140px' }}>
+                <Typography variant="body2" color="text.secondary">IVA</Typography>
+                <Typography variant="body1">
+                  {factura.monto_iva != null ? toFixedStr(factura.monto_iva) : '-'}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: '1 1 140px' }}>
+                <Typography variant="body2" color="text.secondary">IGTF</Typography>
+                <Typography variant="body1">
+                  {factura.monto_igtf != null ? toFixedStr(factura.monto_igtf) : '-'}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: '1 1 160px' }}>
+                <Typography variant="body2" color="text.secondary">Total Fiscal</Typography>
+                <Typography variant="body1" fontWeight={600}>
+                  {factura.monto_total != null ? toFixedStr(factura.monto_total) : '-'}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: '1 1 140px' }}>
+                <Typography variant="body2" color="text.secondary">Tasa de Cambio</Typography>
+                <Typography variant="body1">{factura.tasa_cambio != null ? String(factura.tasa_cambio) : '-'}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 100%' }}>
                 <Typography variant="body2" color="text.secondary">Observaciones</Typography>

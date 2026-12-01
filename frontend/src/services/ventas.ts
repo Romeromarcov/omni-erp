@@ -1,4 +1,5 @@
 import { get, post, patch, fetcher } from './api';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { toList } from '../utils/api';
 import type {
   Cotizacion,
@@ -128,6 +129,17 @@ export class PedidoService extends BaseVentasService<Pedido> {
 export class NotaVentaService extends BaseVentasService<NotaVenta> {
   constructor() {
     super('ventas/notas-venta');
+  }
+
+  async entregar(
+    id: string,
+    almacenId: string,
+  ): Promise<{ nota_venta_id: string; numero_nota: string; estado: string }> {
+    return post<{ nota_venta_id: string; numero_nota: string; estado: string }>(
+      `/ventas/notas-venta/${id}/entregar/`,
+      { almacen_id: almacenId },
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
   }
 
   async convertirAFactura(id: string, data: ConversionData): Promise<FacturaFiscal> {

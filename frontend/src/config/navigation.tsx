@@ -95,6 +95,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       label: 'Ventas',
       icon: <PointOfSaleOutlined />,
       items: [
+        { label: 'Punto de Venta (POS)', path: '/pos' },
         { label: 'Cotizaciones', path: '/ventas/cotizaciones' },
         { label: 'Pedidos', path: '/ventas/pedidos' },
         { label: 'Notas de Venta', path: '/ventas/notas-venta' },

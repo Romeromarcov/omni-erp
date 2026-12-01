@@ -86,7 +86,7 @@ class TestEstadoEInicializacionOnboarding:
 
         assert PlanCuentas.objects.filter(id_empresa=empresa_a).count() >= 37
         assert DiarioContable.objects.filter(id_empresa=empresa_a).count() == 7
-        assert MapeoContable.objects.filter(id_empresa=empresa_a).count() == len(MapeoContable.TIPOS_ASIENTO)
+        assert MapeoContable.objects.filter(id_empresa=empresa_a).count() >= len(MapeoContable.TIPOS_ASIENTO)
         assert CentroCosto.objects.filter(id_empresa=empresa_a, codigo="CC-GEN").exists()
         assert ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa_a).exists()
         assert TasaIVAEmpresa.objects.filter(id_empresa=empresa_a).count() == 3
@@ -324,7 +324,7 @@ class TestSignupYSeedInicial:
         emp = Empresa.objects.get(identificador_fiscal="J-55555555-1")
         assert emp.contabilidad_activa is True
         assert PlanCuentas.objects.filter(id_empresa=emp).count() >= 37
-        assert MapeoContable.objects.filter(id_empresa=emp).count() == len(MapeoContable.TIPOS_ASIENTO)
+        assert MapeoContable.objects.filter(id_empresa=emp).count() >= len(MapeoContable.TIPOS_ASIENTO)
         assert DiarioContable.objects.filter(id_empresa=emp).count() == 7
         assert Sucursal.objects.filter(id_empresa=emp).exists()
         assert Almacen.objects.filter(id_empresa=emp).exists()
@@ -360,6 +360,6 @@ class TestSignupYSeedInicial:
         assert emp.contabilidad_activa is False
         assert emp.onboarding_completado is False
         assert PlanCuentas.objects.filter(id_empresa=emp).count() >= 37
-        assert MapeoContable.objects.filter(id_empresa=emp).count() == len(MapeoContable.TIPOS_ASIENTO)
+        assert MapeoContable.objects.filter(id_empresa=emp).count() >= len(MapeoContable.TIPOS_ASIENTO)
         assert Sucursal.objects.filter(id_empresa=emp).exists()
         assert Almacen.objects.filter(id_empresa=emp).exists()

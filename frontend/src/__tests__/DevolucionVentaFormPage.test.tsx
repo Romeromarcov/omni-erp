@@ -154,7 +154,7 @@ describe('DevolucionVentaFormPage', () => {
     const payload = createMock.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.monto_total).toBe('100');
     expect(payload.generar_nota_credito).toBe(true);
-    expect(payload.id_cliente).toMatchObject({ id_cliente: 'c1', razon_social: 'Cliente Uno' });
+    expect(payload.id_cliente).toBe('c1');
     const detalles = payload.detalles as Array<Record<string, unknown>>;
     expect(detalles[0]).toMatchObject({
       id_producto: 'p1',

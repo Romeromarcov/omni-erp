@@ -53923,6 +53923,43 @@
                 }
             ]
         },
+        "/ventas/cotizaciones/{id_cotizacion}/convertir-pedido/": {
+            "post": {
+                "operationId": "ventas_cotizaciones_convertir_pedido",
+                "description": "POST /api/ventas/cotizaciones/{pk}/convertir-pedido/ — Convierte cotización vigente en Pedido.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Cotizacion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Cotizacion"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_cotizacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Cotización.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/ventas/cotizaciones/{id_cotizacion}/pdf/": {
             "get": {
                 "operationId": "ventas_cotizaciones_pdf",
@@ -55771,6 +55808,80 @@
                 }
             ]
         },
+        "/ventas/devoluciones-venta/{id_devolucion}/generar-nota-credito/": {
+            "post": {
+                "operationId": "ventas_devoluciones-venta_generar_nota_credito",
+                "description": "POST /api/ventas/devoluciones-venta/{pk}/generar-nota-credito/ — Genera NotaCreditoVenta desde devolución.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionVenta"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionVenta"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_devolucion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Devolución de Venta.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/ventas/devoluciones-venta/{id_devolucion}/procesar/": {
+            "post": {
+                "operationId": "ventas_devoluciones-venta_procesar",
+                "description": "POST /api/ventas/devoluciones-venta/{pk}/procesar/ — Reingresa inventario y contabiliza (R-CODE-11).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionVenta"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionVenta"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_devolucion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Devolución de Venta.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/ventas/esquemas-comision-categorias/": {
             "get": {
                 "operationId": "ventas_esquemas-comision-categorias_list",
@@ -56753,6 +56864,43 @@
                 }
             ]
         },
+        "/ventas/notas-credito-fiscal/{id_nota_credito_fiscal}/aplicar/": {
+            "post": {
+                "operationId": "ventas_notas-credito-fiscal_aplicar",
+                "description": "POST /api/ventas/notas-credito-fiscal/{pk}/aplicar/ — Aplica NC fiscal, abona CxC y contabiliza.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/NotaCreditoFiscal"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/NotaCreditoFiscal"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_nota_credito_fiscal",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Nota de Crédito Fiscal.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/ventas/notas-credito-venta/": {
             "get": {
                 "operationId": "ventas_notas-credito-venta_list",
@@ -56918,6 +57066,43 @@
                 "responses": {
                     "204": {
                         "description": ""
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_nota_credito",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Nota de Crédito de Venta.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/ventas/notas-credito-venta/{id_nota_credito}/aplicar/": {
+            "post": {
+                "operationId": "ventas_notas-credito-venta_aplicar",
+                "description": "POST /api/ventas/notas-credito-venta/{pk}/aplicar/ — Aplica NC a CxC y contabiliza (R-CODE-11).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/NotaCreditoVenta"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/NotaCreditoVenta"
+                        }
                     }
                 },
                 "tags": [
@@ -69474,7 +69659,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-11-30T15:40:42.293283-04:00"
+                    "default": "2026-12-01T15:11:09.748160-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -84653,12 +84838,71 @@
                 }
             }
         },
+        "DetalleCotizacionNested": {
+            "required": [
+                "id_producto",
+                "cantidad",
+                "precio_unitario"
+            ],
+            "type": "object",
+            "properties": {
+                "id_detalle_cotizacion": {
+                    "title": "Id detalle cotizacion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_cotizacion": {
+                    "title": "Id cotizacion",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "id_producto": {
+                    "title": "Id producto",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "id_variante": {
+                    "title": "Id variante",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "cantidad": {
+                    "title": "Cantidad",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "precio_unitario": {
+                    "title": "Precio unitario",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "descuento_porcentaje": {
+                    "title": "Descuento porcentaje",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "descuento_monto": {
+                    "title": "Descuento monto",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "subtotal": {
+                    "title": "Subtotal",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
         "Cotizacion": {
             "required": [
-                "id_cliente",
-                "fecha_cotizacion",
-                "fecha_vencimiento",
-                "id_moneda"
+                "id_cliente"
             ],
             "type": "object",
             "properties": {
@@ -84668,8 +84912,29 @@
                     "format": "uuid",
                     "readOnly": true
                 },
+                "detalles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DetalleCotizacionNested"
+                    }
+                },
                 "id_cliente": {
                     "title": "Id cliente",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "fecha_cotizacion": {
+                    "title": "Fecha cotizacion",
+                    "type": "string",
+                    "format": "date"
+                },
+                "fecha_vencimiento": {
+                    "title": "Fecha vencimiento",
+                    "type": "string",
+                    "format": "date"
+                },
+                "id_moneda": {
+                    "title": "Id moneda",
                     "type": "string",
                     "format": "uuid"
                 },
@@ -84682,16 +84947,6 @@
                     "type": "string",
                     "readOnly": true,
                     "minLength": 1
-                },
-                "fecha_cotizacion": {
-                    "title": "Fecha cotizacion",
-                    "type": "string",
-                    "format": "date"
-                },
-                "fecha_vencimiento": {
-                    "title": "Fecha vencimiento",
-                    "type": "string",
-                    "format": "date"
                 },
                 "estado": {
                     "title": "Estado",
@@ -84747,11 +85002,6 @@
                     "type": "string",
                     "format": "uuid",
                     "x-nullable": true
-                },
-                "id_moneda": {
-                    "title": "Id moneda",
-                    "type": "string",
-                    "format": "uuid"
                 }
             }
         },
@@ -85572,14 +85822,81 @@
                 }
             }
         },
+        "DetalleFacturaFiscalNested": {
+            "required": [
+                "id_producto",
+                "cantidad",
+                "precio_unitario"
+            ],
+            "type": "object",
+            "properties": {
+                "id_detalle_factura": {
+                    "title": "Id detalle factura",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_factura": {
+                    "title": "Id factura",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "id_producto": {
+                    "title": "Id producto",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "id_variante": {
+                    "title": "Id variante",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "cantidad": {
+                    "title": "Cantidad",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "precio_unitario": {
+                    "title": "Precio unitario",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "descuento_porcentaje": {
+                    "title": "Descuento porcentaje",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "descuento_monto": {
+                    "title": "Descuento monto",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "subtotal": {
+                    "title": "Subtotal",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "monto_impuesto": {
+                    "title": "Monto impuesto",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "total_linea": {
+                    "title": "Total linea",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
         "FacturaFiscal": {
             "required": [
-                "id_cliente",
-                "numero_control",
-                "numero_factura",
-                "fecha_emision",
-                "monto_total",
-                "id_moneda"
+                "id_cliente"
             ],
             "type": "object",
             "properties": {
@@ -85589,6 +85906,12 @@
                     "format": "uuid",
                     "readOnly": true
                 },
+                "detalles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DetalleFacturaFiscalNested"
+                    }
+                },
                 "id_cliente": {
                     "title": "Id cliente",
                     "type": "string",
@@ -85596,22 +85919,28 @@
                 },
                 "numero_control": {
                     "title": "Numero control",
-                    "description": "Número de control compartido con notas de crédito",
                     "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
+                    "maxLength": 50
                 },
                 "numero_factura": {
                     "title": "Numero factura",
-                    "description": "Número individual de la factura",
                     "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
+                    "maxLength": 50
                 },
                 "fecha_emision": {
                     "title": "Fecha emision",
                     "type": "string",
                     "format": "date"
+                },
+                "monto_total": {
+                    "title": "Monto total",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "id_moneda": {
+                    "title": "Id moneda",
+                    "type": "string",
+                    "format": "uuid"
                 },
                 "fecha_vencimiento": {
                     "title": "Fecha vencimiento",
@@ -85631,11 +85960,6 @@
                 },
                 "monto_igtf": {
                     "title": "Monto igtf",
-                    "type": "string",
-                    "format": "decimal"
-                },
-                "monto_total": {
-                    "title": "Monto total",
                     "type": "string",
                     "format": "decimal"
                 },
@@ -85685,11 +86009,6 @@
                     "type": "string",
                     "format": "uuid",
                     "x-nullable": true
-                },
-                "id_moneda": {
-                    "title": "Id moneda",
-                    "type": "string",
-                    "format": "uuid"
                 }
             }
         },
@@ -86132,11 +86451,55 @@
                 }
             }
         },
+        "DetalleNotaVentaNested": {
+            "required": [
+                "id_producto",
+                "cantidad",
+                "precio_unitario"
+            ],
+            "type": "object",
+            "properties": {
+                "id_detalle_nota_venta": {
+                    "title": "Id detalle nota venta",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_nota_venta": {
+                    "title": "Id nota venta",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "id_producto": {
+                    "title": "Id producto",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "cantidad": {
+                    "title": "Cantidad",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "precio_unitario": {
+                    "title": "Precio unitario",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "subtotal": {
+                    "title": "Subtotal",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
         "NotaVenta": {
             "required": [
-                "id_cliente",
-                "numero_nota",
-                "fecha_nota"
+                "id_cliente"
             ],
             "type": "object",
             "properties": {
@@ -86146,31 +86509,48 @@
                     "format": "uuid",
                     "readOnly": true
                 },
+                "detalles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DetalleNotaVentaNested"
+                    }
+                },
                 "ambito_display": {
                     "title": "Ambito display",
                     "type": "string",
                     "readOnly": true,
                     "minLength": 1
                 },
+                "numero_nota_venta": {
+                    "title": "Numero nota venta",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "fecha_nota_venta": {
+                    "title": "Fecha nota venta",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
                 "id_cliente": {
                     "title": "Id cliente",
                     "type": "string",
                     "format": "uuid"
                 },
-                "convertido_a_factura": {
-                    "title": "Convertido a factura",
-                    "type": "boolean"
-                },
                 "numero_nota": {
                     "title": "Numero nota",
                     "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
+                    "maxLength": 50
                 },
                 "fecha_nota": {
                     "title": "Fecha nota",
                     "type": "string",
                     "format": "date"
+                },
+                "convertido_a_factura": {
+                    "title": "Convertido a factura",
+                    "type": "boolean"
                 },
                 "estado": {
                     "title": "Estado",
