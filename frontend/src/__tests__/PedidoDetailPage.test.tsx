@@ -25,11 +25,15 @@ vi.mock('../services/productosService', () => ({
   fetchProductos: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock('../services/ventas', () => ({
-  pedidoService: {
-    confirmar: vi.fn(),
-  },
-}));
+vi.mock('../services/ventas', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/ventas')>();
+  return {
+    ...actual,
+    pedidoService: {
+      confirmar: vi.fn(),
+    },
+  };
+});
 
 vi.mock('../services/almacenesService', () => ({
   almacenesService: {
