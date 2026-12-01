@@ -291,6 +291,31 @@ class TestPR103InventarioEscanerYLotes:
         assert r_create.json()["numero_requisicion"].startswith("REQ-")
         assert r_create.json()["estado"] == "BORRADOR"
 
+        # Filtro ?estado=, ?id_almacen_origen=, ?id_departamento_destino= funciona realmente
+        r_f_borr = client_a.get(
+            f"/api/inventario/requisiciones-internas/?estado=BORRADOR"
+            f"&id_almacen_origen={almacen.pk}&id_departamento_destino={depto.pk}"
+        )
+        assert r_f_borr.status_code == 200
+        assert any(r["id_requisicion"] == req_id for r in r_f_borr.json()["results"])
+        r_f_aprob = client_a.get("/api/inventario/requisiciones-internas/?estado=APROBADA")
+        assert r_f_aprob.status_code == 200
+        assert not any(r["id_requisicion"] == req_id for r in r_f_aprob.json()["results"])
+        assert client_a.get("/api/inventario/requisiciones-internas/?estado=INVALIDO").status_code == 400
+
+        # Número explícito en creación
+        r_explicit = client_a.post(
+            "/api/inventario/requisiciones-internas/",
+            {
+                "numero_requisicion": "REQ-EXPLICITO-01",
+                "id_almacen_origen": str(almacen.pk),
+                "detalles": [{"id_producto": str(prod_int.pk), "cantidad_solicitada": "1.0000"}],
+            },
+            format="json",
+        )
+        assert r_explicit.status_code == 201
+        assert r_explicit.json()["numero_requisicion"] == "REQ-EXPLICITO-01"
+
         # No se puede despachar en BORRADOR ni PATCH detalles vacío
         assert (
             client_a.post(f"/api/inventario/requisiciones-internas/{req_id}/despachar/", {}, format="json").status_code
@@ -590,7 +615,31 @@ class TestPR103InventarioEscanerYLotes:
             == 400
         )
 
-        # 1) Recepción parcial: 6 de 10 -> OC permanece APROBADA
+        # 1) Validaciones de fecha/cantidad/seriales en compras
+        for bad_item in (
+            {"producto_id": str(prod.pk), "cantidad": None, "costo_unitario": "10.00"},
+            {"producto_id": str(prod.pk), "cantidad": "1", "costo_unitario": None},
+            {"producto_id": str(prod.pk), "cantidad": "abc", "costo_unitario": "10.00"},
+            {"producto_id": str(prod.pk), "cantidad": "0", "costo_unitario": "10.00"},
+            {"producto_id": str(prod.pk), "cantidad": "1", "costo_unitario": "-5.00"},
+            {"producto_id": str(prod.pk), "cantidad": "1", "costo_unitario": "10.00", "seriales": "SN-1"},
+            {"producto_id": str(prod.pk), "cantidad": "1", "costo_unitario": "10.00", "seriales": ["SN-1", "SN-1"]},
+            {"producto_id": str(prod.pk), "cantidad": "1", "fecha_fabricacion": "2026-12-01xyz"},
+        ):
+            assert (
+                client_a.post(
+                    "/api/compras/recepciones-mercancia/recepcionar/",
+                    {
+                        "orden_compra_id": str(oc.pk),
+                        "almacen_id": str(almacen.pk),
+                        "items": [bad_item],
+                    },
+                    format="json",
+                ).status_code
+                == 400
+            )
+
+        # 2) Recepción parcial: 6 de 10 -> OC permanece APROBADA
         r_parcial = client_a.post(
             "/api/compras/recepciones-mercancia/recepcionar/",
             {
@@ -617,7 +666,7 @@ class TestPR103InventarioEscanerYLotes:
         assert oc.estado == "APROBADA"
         assert LoteProducto.objects.filter(id_empresa=empresa, id_producto=prod, numero_lote="LOT-OC-1").exists()
 
-        # 2) Recepción completando los 4 restantes -> OC se cierra automáticamente (CERRADA)
+        # 3) Recepción completando los 4 restantes -> OC se cierra automáticamente (CERRADA)
         r_final = client_a.post(
             "/api/compras/recepciones-mercancia/recepcionar/",
             {
@@ -642,3 +691,37 @@ class TestPR103InventarioEscanerYLotes:
 
         stock = StockActual.objects.get(id_empresa=empresa, id_producto=prod, id_almacen=almacen)
         assert stock.cantidad_disponible == Decimal("10.0000")
+
+    def test_search_ventas_escaner_filtra_sin_falsos_positivos(self, client_a, entorno_inv):
+        from apps.crm.models import Cliente
+        from apps.ventas.models import FacturaFiscal, NotaVenta
+
+        empresa = entorno_inv["empresa"]
+        moneda = entorno_inv["moneda"]
+        cliente = Cliente.objects.create(
+            id_empresa=empresa,
+            razon_social="Cliente Scan PR103",
+            rif="J-99900103-1",
+        )
+        NotaVenta.objects.create(
+            id_empresa=empresa,
+            id_cliente=cliente,
+            numero_nota="NV-EXISTE-001",
+            fecha_nota=date.today(),
+            estado="ENTREGADA",
+        )
+        FacturaFiscal.objects.create(
+            id_empresa=empresa,
+            id_cliente=cliente,
+            numero_control="00-000123",
+            numero_factura="FAC-EXISTE-001",
+            fecha_emision=date.today(),
+            monto_total=Decimal("100.00"),
+            id_moneda=moneda,
+            tasa_cambio=Decimal("1.0000"),
+            estado="EMITIDA",
+        )
+        assert client_a.get("/api/ventas/notas-venta/?search=INEXISTENTE-XYZ").json()["results"] == []
+        assert client_a.get("/api/ventas/facturas-fiscales/?search=INEXISTENTE-XYZ").json()["results"] == []
+        assert len(client_a.get("/api/ventas/notas-venta/?search=NV-EXISTE-001").json()["results"]) == 1
+        assert len(client_a.get("/api/ventas/facturas-fiscales/?search=FAC-EXISTE-001").json()["results"]) == 1

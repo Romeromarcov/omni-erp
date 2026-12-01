@@ -178,7 +178,7 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
             if isinstance(raw_val, _date):
                 return raw_val
             try:
-                return _date.fromisoformat(str(raw_val).strip()[:10])
+                return _date.fromisoformat(str(raw_val).strip())
             except ValueError as exc:
                 raise CompraError(f"{field_name} inválida: use formato YYYY-MM-DD.") from exc
 
@@ -219,6 +219,7 @@ class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseMod
         except CompraError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
 
+        oc.refresh_from_db()
         return Response(
             {
                 "recepcion_id": str(resultado["recepcion"].pk),

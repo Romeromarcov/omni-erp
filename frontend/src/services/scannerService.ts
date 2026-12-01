@@ -105,12 +105,29 @@ async function buscarDocumentoScan(codigo: string): Promise<ScanResult | null> {
 
   try {
     const facRes = await get<
-      | DocListResponse<{ id_factura: string; numero_factura: string; estado: string; monto_total?: string }>
-      | Array<{ id_factura: string; numero_factura: string; estado: string; monto_total?: string }>
+      | DocListResponse<{
+          id_factura: string;
+          numero_factura: string;
+          numero_control?: string;
+          estado: string;
+          monto_total?: string;
+        }>
+      | Array<{
+          id_factura: string;
+          numero_factura: string;
+          numero_control?: string;
+          estado: string;
+          monto_total?: string;
+        }>
     >(`/ventas/facturas-fiscales/?search=${qs}`);
     const facturas = Array.isArray(facRes) ? facRes : (facRes.results ?? []);
     if (facturas.length > 0) {
-      const f = facturas[0];
+      const f =
+        facturas.find(
+          (item) =>
+            item.numero_factura?.toUpperCase() === limpio.toUpperCase() ||
+            item.numero_control?.toUpperCase() === limpio.toUpperCase(),
+        ) ?? facturas[0];
       return {
         code: limpio,
         kind: 'Código QR · Factura Fiscal',
@@ -137,7 +154,10 @@ async function buscarDocumentoScan(codigo: string): Promise<ScanResult | null> {
     >(`/ventas/notas-venta/?search=${qs}`);
     const notas = Array.isArray(nvRes) ? nvRes : (nvRes.results ?? []);
     if (notas.length > 0) {
-      const nv = notas[0];
+      const nv =
+        notas.find(
+          (item) => (item.numero_nota || item.numero_nota_venta || '').toUpperCase() === limpio.toUpperCase(),
+        ) ?? notas[0];
       const num = nv.numero_nota || nv.numero_nota_venta || limpio;
       return {
         code: limpio,
@@ -175,7 +195,7 @@ async function buscarClienteScan(codigo: string): Promise<ScanResult | null> {
       action: 'Ir a Clientes / Cartera',
       entity: 'cliente',
       entityId: c.id_cliente,
-      route: '/clientes',
+      route: '/crm/clientes',
     };
   } catch {
     return null;

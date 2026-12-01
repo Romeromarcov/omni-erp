@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from apps.almacenes.models import Almacen
@@ -856,9 +856,21 @@ class RequisicionInternaSerializer(serializers.ModelSerializer):
         if not detalles_data:
             raise serializers.ValidationError({"detalles": "Debe incluir al menos un producto."})
         self._validar_lineas(detalles_data, empresa, empresas_visibles_contexto(self))
-        numero = (validated_data.get("numero_requisicion") or "").strip()
-        validated_data["numero_requisicion"] = numero or self._siguiente_numero_req(empresa)
-        req = super().create(validated_data)
+        numero_explicit = (validated_data.get("numero_requisicion") or "").strip()
+        if numero_explicit:
+            validated_data["numero_requisicion"] = numero_explicit
+            req = super().create(validated_data)
+        else:
+            req = None
+            for intento in range(5):
+                validated_data["numero_requisicion"] = self._siguiente_numero_req(empresa)
+                try:
+                    with transaction.atomic():
+                        req = super().create(validated_data)
+                    break
+                except IntegrityError:
+                    if intento == 4:
+                        raise
         for det in detalles_data:
             DetalleRequisicion.objects.create(id_requisicion=req, **det)
         return req

@@ -753,19 +753,36 @@ class LoteProductoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
 class RequisicionInternaViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     queryset = RequisicionInterna.objects.all()
     serializer_class = RequisicionInternaSerializer
-    filterset_fields = ["estado", "id_almacen_origen", "id_departamento_destino"]
     search_fields = ["numero_requisicion", "observaciones"]
     ordering_fields = ["fecha_solicitud", "numero_requisicion", "estado", "fecha_creacion"]
 
     def get_queryset(self):
-        return (
+        qs = (
             RequisicionInterna.objects.filter(id_empresa__in=_empresas(self.request))
             .select_related("id_almacen_origen", "id_departamento_destino", "solicitado_por", "aprobado_por")
             .prefetch_related(
                 Prefetch("detalles", queryset=DetalleRequisicion.objects.select_related("id_producto", "id_variante"))
             )
-            .order_by("-fecha_solicitud", "-fecha_creacion")
         )
+        estado = self.request.query_params.get("estado")
+        if estado is not None and estado != "":
+            if "\x00" in estado:
+                raise ValidationError({"estado": "Parámetro inválido."})
+            estado_norm = estado.strip().upper()
+            validos = {"BORRADOR", "APROBADA", "DESPACHADA", "CANCELADA"}
+            if estado_norm not in validos:
+                raise ValidationError({"estado": f"Estado inválido. Opciones: {', '.join(sorted(validos))}."})
+            qs = qs.filter(estado=estado_norm)
+
+        raw_almacen = self.request.query_params.get("id_almacen_origen")
+        if raw_almacen is not None and raw_almacen != "":
+            qs = qs.filter(id_almacen_origen_id=validar_uuid_param(raw_almacen, "id_almacen_origen"))
+
+        raw_depto = self.request.query_params.get("id_departamento_destino")
+        if raw_depto is not None and raw_depto != "":
+            qs = qs.filter(id_departamento_destino_id=validar_uuid_param(raw_depto, "id_departamento_destino"))
+
+        return qs.order_by("-fecha_solicitud", "-fecha_creacion")
 
     def perform_create(self, serializer):
         empresa = get_empresa_primaria(self.request.user)
@@ -805,15 +822,12 @@ class RequisicionInternaViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseMode
     @action(detail=True, methods=["post"], url_path="cancelar")
     def cancelar(self, request, pk=None):
         """POST /api/inventario/requisiciones-internas/{pk}/cancelar/ — Cancela una requisición BORRADOR/APROBADA."""
-        from .services import RequisicionError
+        from .services import RequisicionError, cancelar_requisicion
 
         req = self.get_object()
-        if req.estado not in ("BORRADOR", "APROBADA"):
-            return domain_error_response(
-                RequisicionError(f"No se puede cancelar una requisición en estado {req.estado}."),
-                status_code=status.HTTP_400_BAD_REQUEST,
-                key="detail",
-            )
-        req.estado = "CANCELADA"
-        req.save(update_fields=["estado"])
+        try:
+            cancelar_requisicion(req)
+        except RequisicionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        req.refresh_from_db()
         return Response(RequisicionInternaSerializer(req, context={"request": request}).data)

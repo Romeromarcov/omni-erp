@@ -180,7 +180,7 @@ const ProductosPage: React.FC = () => {
       return;
     }
     const payload: ProductoPayload = {
-      id_empresa: empresaId,
+      id_empresa: editando?.id_empresa || empresaId,
       nombre_producto: form.nombre_producto.trim(),
       sku: form.sku.trim() || null,
       codigo_barras: form.codigo_barras.trim() || null,

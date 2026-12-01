@@ -69952,7 +69952,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-01T17:40:32.904718-04:00"
+                    "default": "2026-12-01T18:07:09.881389-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",

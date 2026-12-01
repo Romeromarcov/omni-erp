@@ -159,6 +159,20 @@ describe('PR-10.3 Inventario, Escáner, Lotes y Requisiciones UI', () => {
     fireEvent.change(input, { target: { value: 'INEXISTENTE-999' } });
     fireEvent.click(screen.getByRole('button', { name: /Buscar \/ Escanear/i }));
     expect(await screen.findByText(/No se encontró ningún registro para "INEXISTENTE-999"/i)).toBeInTheDocument();
+
+    // Cliente NFC apunta a ruta válida /crm/clientes
+    const clientesModule = await import('../services/clientesService');
+    vi.spyOn(clientesModule, 'buscarClientes').mockResolvedValue([
+      {
+        id_cliente: 'cli-1',
+        razon_social: 'Industrias Alfa CA',
+        rif: 'J-12345678-9',
+        limite_credito: '1500.00',
+      } as never,
+    ]);
+    const scannerSvc = await import('../services/scannerService');
+    const nfcRes = await scannerSvc.resolveScan('nfc', 'J-12345678-9');
+    expect(nfcRes?.route).toBe('/crm/clientes');
   });
 
   it('RequisicionesInternasPage lista, aprueba y despacha requisiciones internas', async () => {

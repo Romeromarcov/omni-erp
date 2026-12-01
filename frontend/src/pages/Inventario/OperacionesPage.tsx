@@ -42,6 +42,7 @@ interface LineaForm {
   cantidad: string;
   costo_unitario: string;
   numero_lote: string;
+  fecha_fabricacion: string;
   fecha_vencimiento: string;
   seriales: string;
 }
@@ -51,6 +52,7 @@ const LINEA_VACIA: LineaForm = {
   cantidad: '',
   costo_unitario: '',
   numero_lote: '',
+  fecha_fabricacion: '',
   fecha_vencimiento: '',
   seriales: '',
 };
@@ -137,6 +139,7 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
           cantidad: l.cantidad,
           costo_unitario: l.costo_unitario || null,
           ...(l.numero_lote.trim() ? { numero_lote: l.numero_lote.trim() } : {}),
+          ...(l.fecha_fabricacion ? { fecha_fabricacion: l.fecha_fabricacion } : {}),
           ...(l.fecha_vencimiento ? { fecha_vencimiento: l.fecha_vencimiento } : {}),
           ...(serialesArr.length > 0 ? { seriales_json: serialesArr } : {}),
         };
@@ -297,6 +300,15 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
                     />
                     <TextField
                       type="date"
+                      label="Fab."
+                      value={l.fecha_fabricacion}
+                      onChange={(e) => setLinea(i, { fecha_fabricacion: e.target.value })}
+                      sx={{ flex: 1 }}
+                      size="small"
+                      InputLabelProps={{ shrink: true }}
+                    />
+                    <TextField
+                      type="date"
                       label="Vence"
                       value={l.fecha_vencimiento}
                       onChange={(e) => setLinea(i, { fecha_vencimiento: e.target.value })}
@@ -366,6 +378,20 @@ const OperacionesPage: React.FC<OperacionesPageProps> = ({ tipo, titulo }) => {
               <Typography variant="subtitle1" gutterBottom>
                 {opActual.numero} — {opActual.estado}
               </Typography>
+              {(opActual.lineas ?? []).length > 0 && (
+                <Stack spacing={0.5} sx={{ mb: 2 }}>
+                  {(opActual.lineas ?? []).map((ln) => (
+                    <Typography key={ln.id_linea} variant="caption" color="text.secondary">
+                      • {ln.producto_nombre ?? ln.id_producto}: {ln.cantidad}
+                      {ln.numero_lote ? ` · Lote ${ln.numero_lote}` : ''}
+                      {ln.fecha_vencimiento ? ` · Vence ${ln.fecha_vencimiento}` : ''}
+                      {ln.seriales_json && ln.seriales_json.length > 0
+                        ? ` · Seriales: ${ln.seriales_json.join(', ')}`
+                        : ''}
+                    </Typography>
+                  ))}
+                </Stack>
+              )}
               <Stepper activeStep={activeStep < 0 ? opActual.pasos.length : activeStep} orientation="vertical">
                 {opActual.pasos.map((paso, idx) => (
                   <Step key={paso.id_operacion_paso} completed={paso.confirmado}>
