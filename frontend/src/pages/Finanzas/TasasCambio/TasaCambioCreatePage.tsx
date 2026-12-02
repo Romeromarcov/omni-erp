@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { get, post } from '../../../services/api';
 import { toList } from '../../../utils/api';
+import { OPCIONES_TIPO_TASA_VE } from '../../../utils/tasasVE';
 import { PageContainer, PageHeader } from '../../../components/ui';
 import {
   Alert,
@@ -19,12 +20,11 @@ interface Moneda {
   nombre: string;
 }
 
-const TIPO_TASA = [
-  { value: 'OFICIAL_BCV', label: 'Oficial BCV' },
-  { value: 'ESPECIAL_USUARIO', label: 'Especial Usuario' },
-  { value: 'PROMEDIO_MERCADO', label: 'Promedio Mercado' },
-  { value: 'FIJA', label: 'Fija' },
-];
+interface TipoTasaExtensible {
+  id_tipo_tasa: string;
+  codigo: string;
+  nombre: string;
+}
 
 const TasaCambioCreatePage: React.FC = () => {
   const { id_empresa } = useParams();
@@ -32,6 +32,7 @@ const TasaCambioCreatePage: React.FC = () => {
   const [form, setForm] = useState({
     id_moneda_origen: '',
     id_moneda_destino: '',
+    id_tipo_tasa: '',
     tipo_tasa: '',
     valor_tasa: '',
     fecha_tasa: '',
@@ -46,6 +47,12 @@ const TasaCambioCreatePage: React.FC = () => {
     enabled: !!id_empresa,
   });
 
+  const { data: tiposExtensibles = [] } = useQuery<unknown, Error, TipoTasaExtensible[]>({
+    queryKey: ['/finanzas/tipos-tasa-cambio/', id_empresa],
+    queryFn: () => get('/finanzas/tipos-tasa-cambio/?page_size=100'),
+    select: toList,
+  });
+
   const createMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) => post('/finanzas/tasas-cambio/', payload),
     onSuccess: () => navigate(-1),
@@ -57,7 +64,12 @@ const TasaCambioCreatePage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    createMutation.mutate({ id_empresa, ...form });
+    const { id_tipo_tasa, ...rest } = form;
+    createMutation.mutate({
+      id_empresa,
+      ...rest,
+      ...(id_tipo_tasa ? { id_tipo_tasa } : {}),
+    });
   };
 
   return (
@@ -99,8 +111,24 @@ const TasaCambioCreatePage: React.FC = () => {
             fullWidth
           >
             <MenuItem value="">Seleccione</MenuItem>
-            {TIPO_TASA.map(t => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
+            {OPCIONES_TIPO_TASA_VE.map(t => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
           </TextField>
+          {tiposExtensibles.length > 0 && (
+            <TextField
+              select
+              label="Tipo de Tasa Extensible VE (opcional)"
+              value={form.id_tipo_tasa}
+              onChange={e => setForm(f => ({ ...f, id_tipo_tasa: e.target.value }))}
+              fullWidth
+            >
+              <MenuItem value="">Usar clasificación estándar</MenuItem>
+              {tiposExtensibles.map(tp => (
+                <MenuItem key={tp.id_tipo_tasa} value={tp.id_tipo_tasa}>
+                  {tp.nombre} ({tp.codigo})
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             label="Valor"
             required

@@ -270,4 +270,23 @@ describe('acciones específicas de cada documento de venta', () => {
     await notaDebitoFiscalService.deleteDetalle('det1');
     expect(mockFetcher).toHaveBeenCalledWith('/ventas/detalles-nota-debito-fiscal/det1/', { method: 'DELETE' });
   });
+
+  it('pedidoService.confirmar soporta validar_credito/omitir_bloqueo_credito y evaluarCredito', async () => {
+    mockPost.mockResolvedValueOnce({ estado: 'APROBADO', reservas_creadas: 1, cxc_generada: true });
+    mockGet.mockResolvedValueOnce({ pedido_id: 'p1', bloqueado: false, saldo_pendiente: '0.00' });
+
+    await pedidoService.confirmar('p1', 'alm-1', {
+      validar_credito: true,
+      omitir_bloqueo_credito: false,
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/ventas/pedidos/p1/confirmar/',
+      { almacen_id: 'alm-1', validar_credito: true, omitir_bloqueo_credito: false },
+      idempotencyHeaders,
+    );
+
+    const ev = await pedidoService.evaluarCredito('p1');
+    expect(mockGet).toHaveBeenCalledWith('/ventas/pedidos/p1/evaluar-credito/');
+    expect(ev.bloqueado).toBe(false);
+  });
 });

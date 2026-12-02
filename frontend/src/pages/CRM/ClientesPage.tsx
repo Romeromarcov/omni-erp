@@ -15,6 +15,7 @@ import {
   IconButton,
   MenuItem,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -62,6 +63,8 @@ interface FormState {
   tipo_cliente: TipoCliente;
   limite_credito: string;
   dias_credito: string;
+  bloquear_por_mora: boolean;
+  dias_gracia_mora: string;
 }
 
 const FORM_VACIO: FormState = {
@@ -74,6 +77,8 @@ const FORM_VACIO: FormState = {
   tipo_cliente: 'CONTADO',
   limite_credito: '0',
   dias_credito: '0',
+  bloquear_por_mora: false,
+  dias_gracia_mora: '0',
 };
 
 const ClientesPage: React.FC = () => {
@@ -117,6 +122,8 @@ const ClientesPage: React.FC = () => {
       tipo_cliente: c.tipo_cliente ?? 'CONTADO',
       limite_credito: c.limite_credito ?? '0',
       dias_credito: String(c.dias_credito ?? 0),
+      bloquear_por_mora: Boolean(c.bloquear_por_mora),
+      dias_gracia_mora: String(c.dias_gracia_mora ?? 0),
     });
     setErrorMsg('');
     setDialogOpen(true);
@@ -158,6 +165,8 @@ const ClientesPage: React.FC = () => {
       // Crédito y días solo aplican a clientes de crédito; contado siempre 0.
       limite_credito: esCredito ? form.limite_credito.trim() || '0' : '0',
       dias_credito: esCredito ? Number(form.dias_credito) || 0 : 0,
+      bloquear_por_mora: esCredito ? form.bloquear_por_mora : false,
+      dias_gracia_mora: esCredito ? Math.max(0, Number(form.dias_gracia_mora) || 0) : 0,
     };
     guardar.mutate(payload);
   };
@@ -315,6 +324,23 @@ const ClientesPage: React.FC = () => {
                   inputMode="numeric"
                   fullWidth
                 />
+                <TextField
+                  label="Días de gracia mora"
+                  value={form.dias_gracia_mora}
+                  onChange={(e) => setForm((f) => ({ ...f, dias_gracia_mora: e.target.value }))}
+                  inputMode="numeric"
+                  helperText="Días de tolerancia sobre facturas vencidas antes de bloquear."
+                  fullWidth
+                />
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={form.bloquear_por_mora}
+                      onChange={(e) => setForm((f) => ({ ...f, bloquear_por_mora: e.target.checked }))}
+                    />
+                  }
+                  label="Bloquear por mora"
+                />
               </>
             )}
           </Stack>
@@ -381,11 +407,21 @@ const DetalleCliente: React.FC<DetalleClienteProps> = ({ cliente, onClose }) => 
             {credito?.detalle || 'Cliente de contado.'}
           </Typography>
         ) : (
-          <Typography variant="body2">
-            Disponible: {credito.credito_disponible} · Límite: {credito.limite_credito} · Saldo
-            pendiente: {credito.saldo_pendiente}
-            {credito.bloqueado ? ' · BLOQUEADO' : ''}
-          </Typography>
+          <Stack spacing={1}>
+            <Typography variant="body2">
+              Disponible: {credito.credito_disponible} · Límite: {credito.limite_credito} · Saldo
+              pendiente: {credito.saldo_pendiente}
+              {credito.bloqueado ? ' · BLOQUEADO' : ''}
+            </Typography>
+            {(credito.monto_vencido !== undefined || credito.dias_mora_max !== undefined) && (
+              <Typography variant="caption" color="text.secondary">
+                Monto vencido: {credito.monto_vencido ?? '0'} · Mora máxima: {credito.dias_mora_max ?? 0} d · Gracia: {credito.dias_gracia_mora ?? cliente.dias_gracia_mora ?? 0} d
+              </Typography>
+            )}
+            {(credito.bloqueado || credito.bloqueado_por_mora) && credito.motivo_bloqueo && (
+              <Alert severity="error">{credito.motivo_bloqueo}</Alert>
+            )}
+          </Stack>
         )}
       </Box>
 

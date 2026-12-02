@@ -41,7 +41,7 @@ import type { PedidoDetalleForm } from '../../../components/Pedidos/TablaProduct
 import type { Producto as ProductoService } from '../../../services/productosService';
 import { notasVentaKeys, pagosKeys, productosKeys } from '../../../lib/queryKeys';
 import { useSnackbar } from '../../../contexts/feedbackTypes';
-import { AmbitoChip, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
+import { AmbitoChip, ChatterDocumentoPanel, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface ProductoDisplay {
   id_producto: string;
@@ -368,6 +368,15 @@ const NotaVentaDetailPage: React.FC = () => {
               <Typography>No hay pagos registrados para esta nota de venta.</Typography>
             )}
           </Card>
+
+          <ChatterDocumentoPanel
+            tipoDocumento="NOTA_VENTA"
+            documentoId={notaVenta.id_nota_venta}
+            empresaId={empresaId || undefined}
+            telefonoDefault={notaVenta.id_cliente?.telefono || ''}
+            emailDefault={notaVenta.id_cliente?.email || ''}
+            referenciaDocumento={notaVenta.numero_nota || notaVenta.numero_nota_venta}
+          />
         </>
       )}
       {!loading && notaVenta && (
