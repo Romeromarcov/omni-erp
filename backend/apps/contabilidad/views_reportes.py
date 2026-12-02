@@ -33,7 +33,7 @@ from rest_framework.views import APIView
 from apps.core.exceptions import domain_error_response
 from apps.core.viewsets import get_empresas_visible
 
-from .exportadores_reportes import exportar_reporte_csv, exportar_reporte_pdf
+from .exportadores_reportes import exportar_reporte_csv, exportar_reporte_pdf, exportar_reporte_xlsx
 from .serializers_reportes import (
     BalanceComprobacionResponseSerializer,
     BalanceGeneralResponseSerializer,
@@ -122,8 +122,8 @@ def _parse_formato_param(raw: str | None) -> str:
     if raw is None or not raw.strip():
         return "json"
     limpio = raw.strip().lower()
-    if limpio not in ("json", "csv", "pdf"):
-        raise ValidationError({"formato": "Formato inválido. Valores permitidos: json, csv, pdf."})
+    if limpio not in ("json", "csv", "pdf", "xlsx"):
+        raise ValidationError({"formato": "Formato inválido. Valores permitidos: json, csv, pdf, xlsx."})
     return limpio
 
 
@@ -158,6 +158,17 @@ def _responder_reporte(
         csv_bytes = exportar_reporte_csv(tipo_reporte, data)
         resp = HttpResponse(csv_bytes, content_type="text/csv; charset=utf-8")
         resp["Content-Disposition"] = f'attachment; filename="{tipo_reporte}_{empresa.pk}.csv"'
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+    if formato == "xlsx":
+        xlsx_bytes = exportar_reporte_xlsx(tipo_reporte, data)
+        resp = HttpResponse(
+            xlsx_bytes,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        resp["Content-Disposition"] = f'attachment; filename="{tipo_reporte}_{empresa.pk}.xlsx"'
+        resp["X-Content-Type-Options"] = "nosniff"
         return resp
 
     if formato == "pdf":
@@ -176,6 +187,7 @@ def _responder_reporte(
             )
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
         resp["Content-Disposition"] = f'attachment; filename="{tipo_reporte}_{empresa.pk}.pdf"'
+        resp["X-Content-Type-Options"] = "nosniff"
         return resp
 
     return Response(serializar_reporte_json(data), status=status.HTTP_200_OK)
@@ -192,9 +204,9 @@ _PARAM_EMPRESA = openapi.Parameter(
 _PARAM_FORMATO = openapi.Parameter(
     "formato",
     openapi.IN_QUERY,
-    description="Formato de salida: json (default), csv o pdf.",
+    description="Formato de salida: json (default), csv, pdf o xlsx.",
     type=openapi.TYPE_STRING,
-    enum=["json", "csv", "pdf"],
+    enum=["json", "csv", "pdf", "xlsx"],
     default="json",
 )
 _PARAM_USD = openapi.Parameter(
@@ -245,7 +257,7 @@ class ReporteContableBaseView(APIView):
         try:
             return super().perform_content_negotiation(request, force=force)
         except NotAcceptable:
-            if (request.query_params.get("formato") or "").strip().lower() in ("csv", "pdf"):
+            if (request.query_params.get("formato") or "").strip().lower() in ("csv", "pdf", "xlsx"):
                 renderer = self.renderer_classes[0]()
                 return (renderer, renderer.media_type)
             raise

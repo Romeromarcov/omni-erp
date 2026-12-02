@@ -676,7 +676,7 @@ class TestSeguridadTenantSubsidiariaYHardening:
             assert client_a.get(url, {"empresa_id": "no-es-uuid"}).status_code == 404
             assert client_a.get(url, {"empresa_id": str(empresa_b.pk)}).status_code == 404
             # 4) Formato o booleano o NUL byte inválidos -> 400 (jamás 500)
-            assert client_a.get(url, {"empresa_id": str(empresa_a.pk), "formato": "xlsx"}).status_code == 400
+            assert client_a.get(url, {"empresa_id": str(empresa_a.pk), "formato": "docx"}).status_code == 400
             assert (
                 client_a.get(url, {"empresa_id": str(empresa_a.pk), "incluir_equivalentes_usd": "quizas"}).status_code
                 == 400

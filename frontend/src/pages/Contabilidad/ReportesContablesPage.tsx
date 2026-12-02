@@ -443,6 +443,15 @@ export default function ReportesContablesPage({ initialTab }: ReportesContablesP
               {t('contabilidad.reportes.exportarCsv')}
             </Button>
             <Button
+              variant="outlined"
+              color="success"
+              startIcon={<DownloadOutlined />}
+              disabled={!empresaId || exportando !== null}
+              onClick={() => void handleExport('xlsx')}
+            >
+              Exportar Excel (.xlsx)
+            </Button>
+            <Button
               variant="contained"
               startIcon={<PictureAsPdfOutlined />}
               disabled={!empresaId || exportando !== null}

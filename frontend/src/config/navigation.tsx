@@ -238,6 +238,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
         { label: 'Plan de Cuentas', path: '/contabilidad/plan-cuentas' },
         { label: 'Diarios Contables', path: '/contabilidad/diarios' },
         { label: 'Asientos Contables', path: '/contabilidad/asientos' },
+        { label: 'Centros de Costo', path: '/contabilidad/centros-costo' },
         { label: 'Períodos y Cierre', path: '/contabilidad/periodos' },
         { label: 'Reportes Financieros', path: '/contabilidad/reportes' },
         { label: 'Mapeos Contables', path: '/contabilidad/mapeos' },

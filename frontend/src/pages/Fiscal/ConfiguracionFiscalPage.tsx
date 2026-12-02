@@ -7,9 +7,15 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
+  MenuItem,
   Paper,
   Stack,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -21,6 +27,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { D } from '../../lib/decimal';
+import { mensajeDeError } from '../../utils/api';
 import { PageContainer, PageHeader } from '../../components/ui';
 import {
   configuracionFiscalService,
@@ -49,6 +56,16 @@ const ConfiguracionFiscalPage: React.FC = () => {
   });
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // CRUD Tasas IVA
+  const [tasaDialogOpen, setTasaDialogOpen] = useState(false);
+  const [tasaEditando, setTasaEditando] = useState<TasaIVAEmpresa | null>(null);
+  const [tasaTipo, setTasaTipo] = useState<TasaIVAEmpresa['tipo']>('GENERAL');
+  const [tasaNombre, setTasaNombre] = useState('');
+  const [tasaValor, setTasaValor] = useState('0.16');
+  const [tasaActivo, setTasaActivo] = useState(true);
+  const [tasaError, setTasaError] = useState('');
+  const [tasaEliminar, setTasaEliminar] = useState<TasaIVAEmpresa | null>(null);
 
   // ── Load existing config ──────────────────────────────────────────────────
 
@@ -99,6 +116,75 @@ const ConfiguracionFiscalPage: React.FC = () => {
       setSuccessMsg('');
     },
   });
+
+  const tasaGuardarMutation = useMutation({
+    mutationFn: async () => {
+      if (!empresaId) throw new Error('No hay empresa activa.');
+      const payload = {
+        id_empresa: empresaId,
+        tipo: tasaTipo,
+        nombre: tasaNombre.trim(),
+        tasa: D(tasaValor || '0').toFixed(4),
+        activo: tasaActivo,
+      };
+      if (tasaEditando) {
+        return tasaIVAService.update(tasaEditando.id, payload);
+      }
+      return tasaIVAService.create(payload);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasas-iva', empresaId] });
+      setTasaDialogOpen(false);
+      setSuccessMsg(tasaEditando ? 'Tasa de IVA actualizada.' : 'Tasa de IVA creada.');
+      setErrorMsg('');
+    },
+    onError: (err) => setTasaError(mensajeDeError(err, 'No se pudo guardar la tasa de IVA.')),
+  });
+
+  const tasaToggleMutation = useMutation({
+    mutationFn: (tasa: TasaIVAEmpresa) =>
+      tasaIVAService.update(tasa.id, {
+        id_empresa: empresaId,
+        tipo: tasa.tipo,
+        nombre: tasa.nombre,
+        tasa: tasa.tasa,
+        activo: !tasa.activo,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasas-iva', empresaId] });
+    },
+    onError: (err) => setErrorMsg(mensajeDeError(err, 'No se pudo actualizar el estado de la tasa.')),
+  });
+
+  const tasaEliminarMutation = useMutation({
+    mutationFn: (id: string) => tasaIVAService.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasas-iva', empresaId] });
+      setTasaEliminar(null);
+      setSuccessMsg('Tasa de IVA eliminada.');
+    },
+    onError: (err) => setErrorMsg(mensajeDeError(err, 'No se pudo eliminar la tasa de IVA.')),
+  });
+
+  function abrirNuevaTasa() {
+    setTasaEditando(null);
+    setTasaTipo('GENERAL');
+    setTasaNombre('');
+    setTasaValor('0.16');
+    setTasaActivo(true);
+    setTasaError('');
+    setTasaDialogOpen(true);
+  }
+
+  function abrirEditarTasa(t: TasaIVAEmpresa) {
+    setTasaEditando(t);
+    setTasaTipo(t.tipo);
+    setTasaNombre(t.nombre);
+    setTasaValor(String(t.tasa));
+    setTasaActivo(t.activo);
+    setTasaError('');
+    setTasaDialogOpen(true);
+  }
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -177,18 +263,28 @@ const ConfiguracionFiscalPage: React.FC = () => {
               )}
             </Paper>
 
-            {/* Section: Tasas IVA */}
-            {tasas.length > 0 && (
-              <Paper variant="outlined" sx={{ p: 2.5 }}>
-                <Typography variant="h6" sx={{ color: 'success.dark' }} mb={1.5}>Tasas de IVA configuradas</Typography>
+            {/* Section: Tasas IVA (CRUD completo) */}
+            <Paper variant="outlined" sx={{ p: 2.5 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
+                <Typography variant="h6" sx={{ color: 'success.dark' }}>Tasas de IVA configuradas</Typography>
+                <Button size="small" variant="outlined" onClick={abrirNuevaTasa} disabled={!empresaId}>
+                  Nueva tasa IVA
+                </Button>
+              </Stack>
+              {tasas.length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  No hay tasas de IVA registradas aún.
+                </Typography>
+              ) : (
                 <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
-                  <Table size="small" sx={{ minWidth: 360 }}>
+                  <Table size="small" sx={{ minWidth: 460 }}>
                     <TableHead>
                       <TableRow>
                         <TableCell>Tipo</TableCell>
                         <TableCell>Nombre</TableCell>
                         <TableCell>Tasa</TableCell>
                         <TableCell>Estado</TableCell>
+                        <TableCell align="right">Acciones</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -206,13 +302,32 @@ const ConfiguracionFiscalPage: React.FC = () => {
                           <TableCell>
                             <Chip size="small" label={t.activo ? 'Activo' : 'Inactivo'} color={t.activo ? 'success' : 'error'} variant="outlined" />
                           </TableCell>
+                          <TableCell align="right">
+                            <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                              <Button size="small" onClick={() => abrirEditarTasa(t)}>Editar</Button>
+                              <Button
+                                size="small"
+                                onClick={() => tasaToggleMutation.mutate(t)}
+                                disabled={tasaToggleMutation.isPending}
+                              >
+                                {t.activo ? 'Desactivar' : 'Activar'}
+                              </Button>
+                              <Button
+                                size="small"
+                                color="error"
+                                onClick={() => setTasaEliminar(t)}
+                              >
+                                Eliminar
+                              </Button>
+                            </Stack>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </TableContainer>
-              </Paper>
-            )}
+              )}
+            </Paper>
 
             <Stack direction="row" justifyContent="flex-start">
               <Button type="submit" variant="contained" disabled={saveMutation.isPending || !empresaId}>
@@ -222,6 +337,88 @@ const ConfiguracionFiscalPage: React.FC = () => {
           </Stack>
         </Box>
       )}
+
+      <Dialog open={tasaDialogOpen} onClose={() => !tasaGuardarMutation.isPending && setTasaDialogOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>{tasaEditando ? 'Editar tasa de IVA' : 'Nueva tasa de IVA'}</DialogTitle>
+        <DialogContent>
+          {tasaError && <Alert severity="error" sx={{ mb: 2, mt: 1 }}>{tasaError}</Alert>}
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <TextField
+              select
+              label="Tipo de tasa"
+              size="small"
+              fullWidth
+              value={tasaTipo}
+              onChange={(e) => setTasaTipo(e.target.value as TasaIVAEmpresa['tipo'])}
+            >
+              {TIPOS_IVA.map((tp) => (
+                <MenuItem key={tp} value={tp}>{tp}</MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              label="Nombre"
+              size="small"
+              required
+              fullWidth
+              placeholder="Ej. IVA General 16%"
+              value={tasaNombre}
+              onChange={(e) => setTasaNombre(e.target.value)}
+            />
+            <TextField
+              label="Alícuota (decimal, ej: 0.16 = 16%)"
+              type="number"
+              size="small"
+              required
+              fullWidth
+              inputProps={{ min: 0, max: 1, step: 0.01 }}
+              value={tasaValor}
+              onChange={(e) => setTasaValor(e.target.value)}
+              helperText={`Equivalente: ${D(tasaValor || '0').times(100).toFixed(2)}%`}
+            />
+            <FormControlLabel
+              control={<Switch checked={tasaActivo} onChange={(e) => setTasaActivo(e.target.checked)} />}
+              label="Activa"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setTasaDialogOpen(false)} disabled={tasaGuardarMutation.isPending}>Cancelar</Button>
+          <Button
+            variant="contained"
+            disabled={tasaGuardarMutation.isPending}
+            onClick={() => {
+              if (!tasaNombre.trim()) {
+                setTasaError('El nombre de la tasa es requerido.');
+                return;
+              }
+              setTasaError('');
+              tasaGuardarMutation.mutate();
+            }}
+          >
+            {tasaGuardarMutation.isPending ? 'Guardando…' : 'Guardar'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(tasaEliminar)} onClose={() => setTasaEliminar(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Eliminar tasa de IVA</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">
+            ¿Confirma eliminar la tasa <strong>{tasaEliminar?.nombre}</strong> ({tasaEliminar?.tipo})?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setTasaEliminar(null)} disabled={tasaEliminarMutation.isPending}>Cancelar</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={tasaEliminarMutation.isPending}
+            onClick={() => tasaEliminar && tasaEliminarMutation.mutate(tasaEliminar.id)}
+          >
+            Eliminar
+          </Button>
+        </DialogActions>
+      </Dialog>
     </PageContainer>
   );
 };

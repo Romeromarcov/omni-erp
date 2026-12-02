@@ -2389,6 +2389,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/ordenes-compra/{id_orden_compra}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
+                id_orden_compra: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/compras/ordenes-compra/{pk}/pdf/ — Descarga PDF de la orden de compra. */
+        get: operations["compras_ordenes-compra_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/recepciones-mercancia/": {
         parameters: {
             query?: never;
@@ -3046,6 +3066,23 @@ export interface paths {
         get: operations["contabilidad_asientos-contables_balance_comprobacion"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/asientos-contables/manual/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Crea atómicamente un asiento contable manual cuadrado (FISCAL o GERENCIAL). */
+        post: operations["contabilidad_asientos-contables_manual"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9326,6 +9363,26 @@ export interface paths {
         put?: never;
         /** @description Aplica un ``Pago`` a 1..N documentos abiertos en una transacción atómica. */
         post: operations["finanzas_pagos_conciliar_documentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzas/pagos/{id_pago}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago. */
+                id_pago: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/finanzas/pagos/{pk}/pdf/ — Descarga Recibo de Pago PDF. */
+        get: operations["finanzas_pagos_pdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17778,6 +17835,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ventas/notas-venta/{id_nota_venta}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
+                id_nota_venta: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/ventas/notas-venta/{pk}/pdf/ — Descarga PDF de la nota de venta. */
+        get: operations["ventas_notas-venta_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/pedidos/": {
         parameters: {
             query?: never;
@@ -17870,6 +17947,26 @@ export interface paths {
         };
         /** @description GET /api/ventas/pedidos/{pk}/evaluar-credito/ — Evalúa mora real y límite del cliente. */
         get: operations["ventas_pedidos_evaluar_credito"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/pedidos/{id_pedido}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pedido. */
+                id_pedido: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/ventas/pedidos/{pk}/pdf/ — Descarga PDF del pedido. */
+        get: operations["ventas_pedidos_pdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21134,6 +21231,76 @@ export interface components {
             readonly contra_asiento_id?: string | null;
             /** Es cierre */
             readonly es_cierre?: boolean;
+        };
+        DetalleAsientoManualInput: {
+            /**
+             * Id cuenta contable
+             * Format: uuid
+             */
+            id_cuenta_contable: string;
+            /**
+             * Debe
+             * Format: decimal
+             * @default 0.00
+             */
+            debe: string;
+            /**
+             * Haber
+             * Format: decimal
+             * @default 0.00
+             */
+            haber: string;
+            /**
+             * Descripcion detalle
+             * @default
+             */
+            descripcion_detalle: string;
+            /**
+             * Id contacto
+             * Format: uuid
+             */
+            id_contacto?: string | null;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            id_centro_costo?: string | null;
+        };
+        AsientoManualCreate: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /**
+             * Fecha asiento
+             * Format: date
+             */
+            fecha_asiento: string;
+            /** Descripcion */
+            descripcion: string;
+            /**
+             * Ambito
+             * @default FISCAL
+             * @enum {string}
+             */
+            ambito: "FISCAL" | "GERENCIAL";
+            /**
+             * Id diario
+             * Format: uuid
+             */
+            id_diario?: string | null;
+            /**
+             * Numero asiento
+             * @default
+             */
+            numero_asiento: string;
+            /**
+             * Aprobar
+             * @default false
+             */
+            aprobar: boolean;
+            lineas: components["schemas"]["DetalleAsientoManualInput"][];
         };
         RevertirAsientoInput: {
             /**
@@ -24833,7 +25000,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-01T20:02:51.655941-04:00
+             * @default 2026-12-01T21:37:08.688868-04:00
              */
             fecha_despacho: string;
             /**
@@ -41943,6 +42110,28 @@ export interface operations {
             };
         };
     };
+    "compras_ordenes-compra_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
+                id_orden_compra: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdenCompra"];
+                };
+            };
+        };
+    };
     "compras_recepciones-mercancia_list": {
         parameters: {
             query?: {
@@ -43681,6 +43870,29 @@ export interface operations {
             };
         };
     };
+    "contabilidad_asientos-contables_manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsientoManualCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsientoContable"];
+                };
+            };
+        };
+    };
     "contabilidad_asientos-contables_read": {
         parameters: {
             query?: never;
@@ -44966,8 +45178,8 @@ export interface operations {
                 id_centro_costo?: string;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -44999,8 +45211,8 @@ export interface operations {
                 id_centro_costo?: string;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -45033,8 +45245,8 @@ export interface operations {
                 id_centro_costo?: string;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -45071,8 +45283,8 @@ export interface operations {
                 id_centro_costo?: string;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -57562,6 +57774,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConciliarDocumentosResponse"];
+                };
+            };
+        };
+    };
+    finanzas_pagos_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago. */
+                id_pago: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pago"];
                 };
             };
         };
@@ -78176,6 +78410,28 @@ export interface operations {
             };
         };
     };
+    "ventas_notas-venta_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
+                id_nota_venta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaVenta"];
+                };
+            };
+        };
+    };
     ventas_pedidos_list: {
         parameters: {
             query?: {
@@ -78359,6 +78615,28 @@ export interface operations {
         };
     };
     ventas_pedidos_evaluar_credito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pedido. */
+                id_pedido: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    ventas_pedidos_pdf: {
         parameters: {
             query?: never;
             header?: never;

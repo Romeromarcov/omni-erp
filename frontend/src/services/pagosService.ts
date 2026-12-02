@@ -1,6 +1,7 @@
 import { get, post, put, del } from './api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { D } from '../lib/decimal';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 import type { NotaCredito, Pago as PagoModal } from '../components/Pedidos/ModalPago';
 
 export interface Pago {
@@ -356,5 +357,9 @@ export const pagosService = {
       void error;
       return { codigo_iso: idMoneda }; // Fallback al ID
     }
+  },
+
+  async descargarReciboPdf(idPago: string): Promise<void> {
+    await descargarArchivoAutenticado(`/finanzas/pagos/${idPago}/pdf/`, `recibo_pago_${idPago}.pdf`);
   },
 };

@@ -1,5 +1,7 @@
+import logging
 import uuid
 
+from django.http import HttpResponse
 from drf_yasg.utils import no_body, swagger_auto_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -46,6 +48,8 @@ from .serializers import (
     RequisicionCompraSerializer,
     SolicitudCotizacionSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _empresas(request):
@@ -99,6 +103,23 @@ class OrdenCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
         except CompraError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
         return Response({"detail": "Orden aprobada.", "estado": oc.estado})
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/compras/ordenes-compra/{pk}/pdf/ — Descarga PDF de la orden de compra."""
+        from .pdf_orden_compra import generar_pdf_orden_compra
+
+        oc = self.get_object()
+        try:
+            pdf_bytes = generar_pdf_orden_compra(oc)
+        except ImportError:
+            logger.exception("Generación de PDF de orden de compra no disponible")
+            return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
+
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="orden_compra_{oc.numero_orden}.pdf"'
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
 
 
 class DetalleOrdenCompraViewSet(_NulSafeFilterMixin, BaseModelViewSet):

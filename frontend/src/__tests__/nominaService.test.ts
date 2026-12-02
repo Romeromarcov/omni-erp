@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post } from '../services/api';
+import { get, post, fetchBlob } from '../services/api';
 import { nominaService } from '../services/nominaService';
 import type { ProcesoNomina, ReciboNomina } from '../services/nominaService';
 
@@ -178,5 +179,18 @@ describe('nominaService', () => {
       fecha_pago: '2026-07-31',
       tipo_periodo: 'MENSUAL',
     });
+  });
+
+  it('descargarReciboPdf descarga recibo autenticado con modo', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:nom'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await nominaService.descargarReciboPdf('nom-1', 'CONSOLIDADO');
+    expect(fetchBlob).toHaveBeenCalledWith('/nomina/nominas/nom-1/recibo-pdf/?modo=CONSOLIDADO', {
+      headers: { Accept: '*/*' },
+    });
+    clickSpy.mockRestore();
   });
 });

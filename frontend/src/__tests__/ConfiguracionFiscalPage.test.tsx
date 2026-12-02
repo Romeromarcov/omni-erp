@@ -13,12 +13,15 @@ vi.mock('../services/fiscalService', () => ({
     getByEmpresa: vi.fn(),
     update: vi.fn(),
     create: vi.fn(),
+    delete: vi.fn(),
   },
   libroService: {
     fetchLibroVentasTxt: vi.fn(),
     fetchLibroComprasTxt: vi.fn(),
     downloadLibroVentasTxt: vi.fn(),
     downloadLibroComprasTxt: vi.fn(),
+    downloadLibroVentasPdf: vi.fn(),
+    downloadLibroComprasPdf: vi.fn(),
   },
 }));
 

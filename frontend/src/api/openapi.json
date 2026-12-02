@@ -7002,6 +7002,34 @@
                 }
             ]
         },
+        "/compras/ordenes-compra/{id_orden_compra}/pdf/": {
+            "get": {
+                "operationId": "compras_ordenes-compra_pdf",
+                "description": "GET /api/compras/ordenes-compra/{pk}/pdf/ — Descarga PDF de la orden de compra.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/OrdenCompra"
+                        }
+                    }
+                },
+                "tags": [
+                    "compras"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_orden_compra",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Orden de Compra.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/compras/recepciones-mercancia/": {
             "get": {
                 "operationId": "compras_recepciones-mercancia_list",
@@ -9287,6 +9315,34 @@
             },
             "parameters": []
         },
+        "/contabilidad/asientos-contables/manual/": {
+            "post": {
+                "operationId": "contabilidad_asientos-contables_manual",
+                "description": "Crea atómicamente un asiento contable manual cuadrado (FISCAL o GERENCIAL).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AsientoManualCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AsientoContable"
+                        }
+                    }
+                },
+                "tags": [
+                    "contabilidad"
+                ]
+            },
+            "parameters": []
+        },
         "/contabilidad/asientos-contables/{id_asiento}/": {
             "get": {
                 "operationId": "contabilidad_asientos-contables_read",
@@ -11112,12 +11168,13 @@
                     {
                         "name": "formato",
                         "in": "query",
-                        "description": "Formato de salida: json (default), csv o pdf.",
+                        "description": "Formato de salida: json (default), csv, pdf o xlsx.",
                         "type": "string",
                         "enum": [
                             "json",
                             "csv",
-                            "pdf"
+                            "pdf",
+                            "xlsx"
                         ],
                         "default": "json"
                     }
@@ -11197,12 +11254,13 @@
                     {
                         "name": "formato",
                         "in": "query",
-                        "description": "Formato de salida: json (default), csv o pdf.",
+                        "description": "Formato de salida: json (default), csv, pdf o xlsx.",
                         "type": "string",
                         "enum": [
                             "json",
                             "csv",
-                            "pdf"
+                            "pdf",
+                            "xlsx"
                         ],
                         "default": "json"
                     }
@@ -11288,12 +11346,13 @@
                     {
                         "name": "formato",
                         "in": "query",
-                        "description": "Formato de salida: json (default), csv o pdf.",
+                        "description": "Formato de salida: json (default), csv, pdf o xlsx.",
                         "type": "string",
                         "enum": [
                             "json",
                             "csv",
-                            "pdf"
+                            "pdf",
+                            "xlsx"
                         ],
                         "default": "json"
                     }
@@ -11403,12 +11462,13 @@
                     {
                         "name": "formato",
                         "in": "query",
-                        "description": "Formato de salida: json (default), csv o pdf.",
+                        "description": "Formato de salida: json (default), csv, pdf o xlsx.",
                         "type": "string",
                         "enum": [
                             "json",
                             "csv",
-                            "pdf"
+                            "pdf",
+                            "xlsx"
                         ],
                         "default": "json"
                     }
@@ -29176,6 +29236,34 @@
                         "description": "",
                         "schema": {
                             "$ref": "#/definitions/ConciliarDocumentosResponse"
+                        }
+                    }
+                },
+                "tags": [
+                    "finanzas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_pago",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Pago.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/finanzas/pagos/{id_pago}/pdf/": {
+            "get": {
+                "operationId": "finanzas_pagos_pdf",
+                "description": "GET /api/finanzas/pagos/{pk}/pdf/ — Descarga Recibo de Pago PDF.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Pago"
                         }
                     }
                 },
@@ -58188,6 +58276,34 @@
                 }
             ]
         },
+        "/ventas/notas-venta/{id_nota_venta}/pdf/": {
+            "get": {
+                "operationId": "ventas_notas-venta_pdf",
+                "description": "GET /api/ventas/notas-venta/{pk}/pdf/ — Descarga PDF de la nota de venta.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/NotaVenta"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_nota_venta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Nota de Venta.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/ventas/pedidos/": {
             "get": {
                 "operationId": "ventas_pedidos_list",
@@ -58449,6 +58565,34 @@
             "get": {
                 "operationId": "ventas_pedidos_evaluar_credito",
                 "description": "GET /api/ventas/pedidos/{pk}/evaluar-credito/ — Evalúa mora real y límite del cliente.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Pedido"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_pedido",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Pedido.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/ventas/pedidos/{id_pedido}/pdf/": {
+            "get": {
+                "operationId": "ventas_pedidos_pdf",
+                "description": "GET /api/ventas/pedidos/{pk}/pdf/ — Descarga PDF del pedido.",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -64161,6 +64305,108 @@
                     "title": "Es cierre",
                     "type": "boolean",
                     "readOnly": true
+                }
+            }
+        },
+        "DetalleAsientoManualInput": {
+            "required": [
+                "id_cuenta_contable"
+            ],
+            "type": "object",
+            "properties": {
+                "id_cuenta_contable": {
+                    "title": "Id cuenta contable",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "debe": {
+                    "title": "Debe",
+                    "type": "string",
+                    "format": "decimal",
+                    "default": "0.00"
+                },
+                "haber": {
+                    "title": "Haber",
+                    "type": "string",
+                    "format": "decimal",
+                    "default": "0.00"
+                },
+                "descripcion_detalle": {
+                    "title": "Descripcion detalle",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 500
+                },
+                "id_contacto": {
+                    "title": "Id contacto",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_centro_costo": {
+                    "title": "Id centro costo",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                }
+            }
+        },
+        "AsientoManualCreate": {
+            "required": [
+                "fecha_asiento",
+                "descripcion",
+                "lineas"
+            ],
+            "type": "object",
+            "properties": {
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "fecha_asiento": {
+                    "title": "Fecha asiento",
+                    "type": "string",
+                    "format": "date"
+                },
+                "descripcion": {
+                    "title": "Descripcion",
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 1
+                },
+                "ambito": {
+                    "title": "Ambito",
+                    "type": "string",
+                    "enum": [
+                        "FISCAL",
+                        "GERENCIAL"
+                    ],
+                    "default": "FISCAL"
+                },
+                "id_diario": {
+                    "title": "Id diario",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "numero_asiento": {
+                    "title": "Numero asiento",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 100
+                },
+                "aprobar": {
+                    "title": "Aprobar",
+                    "type": "boolean",
+                    "default": false
+                },
+                "lineas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DetalleAsientoManualInput"
+                    }
                 }
             }
         },
@@ -70184,7 +70430,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-01T20:02:51.655941-04:00"
+                    "default": "2026-12-01T21:37:08.688868-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",

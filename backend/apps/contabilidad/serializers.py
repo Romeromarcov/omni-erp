@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from django.core.exceptions import ObjectDoesNotExist
@@ -439,3 +440,31 @@ class CerrarEjercicioResponseSerializer(serializers.Serializer):
     resultado_ejercicio = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
     cantidad_cuentas_saldadas = serializers.IntegerField(read_only=True)
     periodos_cerrados = PeriodoContableSerializer(many=True, read_only=True)
+
+
+class DetalleAsientoManualInputSerializer(serializers.Serializer):
+    """Línea de entrada para ``POST /api/contabilidad/asientos-contables/manual/``."""
+
+    id_cuenta_contable = serializers.UUIDField()
+    debe = serializers.DecimalField(
+        max_digits=18, decimal_places=2, min_value=Decimal("0.00"), default=Decimal("0.00")
+    )
+    haber = serializers.DecimalField(
+        max_digits=18, decimal_places=2, min_value=Decimal("0.00"), default=Decimal("0.00")
+    )
+    descripcion_detalle = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    id_contacto = serializers.UUIDField(required=False, allow_null=True)
+    id_centro_costo = serializers.UUIDField(required=False, allow_null=True)
+
+
+class AsientoManualCreateSerializer(serializers.Serializer):
+    """Payload de creación atómica de asiento contable manual multi-línea."""
+
+    id_empresa = serializers.UUIDField(required=False, allow_null=True)
+    fecha_asiento = serializers.DateField()
+    descripcion = serializers.CharField(max_length=500)
+    ambito = serializers.ChoiceField(choices=["FISCAL", "GERENCIAL"], default="FISCAL")
+    id_diario = serializers.UUIDField(required=False, allow_null=True)
+    numero_asiento = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    aprobar = serializers.BooleanField(required=False, default=False)
+    lineas = DetalleAsientoManualInputSerializer(many=True)

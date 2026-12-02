@@ -145,6 +145,19 @@ export default function CuentasPorCobrarPage() {
       align: 'right',
       render: (c) => (
         <Stack direction="row" spacing={1} justifyContent="flex-end">
+          {c.cliente && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() =>
+                void cuentasPorCobrarService
+                  .descargarEstadoCuentaPdf(c.cliente!, c.cliente_nombre || undefined)
+                  .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el estado de cuenta.')))
+              }
+            >
+              Estado de Cuenta PDF
+            </Button>
+          )}
           {c.contacto_id && (
             <Button
               size="small"

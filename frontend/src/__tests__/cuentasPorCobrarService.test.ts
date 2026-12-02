@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post } from '../services/api';
+import { get, post, fetchBlob } from '../services/api';
 import { cuentasPorCobrarService } from '../services/cuentasPorCobrarService';
 import { almacenesService } from '../services/almacenesService';
 
@@ -56,6 +57,19 @@ describe('cuentasPorCobrarService', () => {
       monto: '40.00',
       descripcion: 'abono',
     });
+  });
+
+  it('descargarEstadoCuentaPdf descarga el estado de cuenta autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:cxc'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await cuentasPorCobrarService.descargarEstadoCuentaPdf('cli-1', 'ACME');
+    expect(fetchBlob).toHaveBeenCalledWith('/cxc/cuentas-por-cobrar/estado-cuenta/cli-1/pdf/', {
+      headers: { Accept: '*/*' },
+    });
+    clickSpy.mockRestore();
   });
 });
 

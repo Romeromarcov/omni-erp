@@ -1,5 +1,6 @@
 import { get, post } from './api';
 import type { PaginatedResponse } from '../utils/api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -57,5 +58,13 @@ export const cuentasPorCobrarService = {
    */
   crearAbono: async (payload: AbonoCxCPayload): Promise<AbonoCxC> => {
     return post<AbonoCxC>('/cxc/abonos-cxc/', payload as unknown as Record<string, unknown>);
+  },
+
+  /** Descarga el Estado de Cuenta PDF autenticado de un cliente. */
+  descargarEstadoCuentaPdf: async (clienteId: string, label?: string): Promise<void> => {
+    await descargarArchivoAutenticado(
+      `/cxc/cuentas-por-cobrar/estado-cuenta/${clienteId}/pdf/`,
+      `estado_cuenta_${label || clienteId}.pdf`,
+    );
   },
 };

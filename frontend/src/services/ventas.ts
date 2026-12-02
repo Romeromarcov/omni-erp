@@ -1,6 +1,7 @@
 import { get, post, patch, fetcher } from './api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { toList } from '../utils/api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 import type {
   Cotizacion,
   Pedido,
@@ -104,6 +105,10 @@ export class CotizacionService extends BaseVentasService<Cotizacion> {
   async getByCliente(clienteId: string): Promise<Cotizacion[]> {
     return get<Cotizacion[]>(`/ventas/cotizaciones/?id_cliente=${clienteId}`);
   }
+
+  async descargarPdf(id: string, numero?: string): Promise<void> {
+    await descargarArchivoAutenticado(`/ventas/cotizaciones/${id}/pdf/`, `cotizacion_${numero || id}.pdf`);
+  }
 }
 
 export interface ConfirmacionPedido {
@@ -142,6 +147,10 @@ export class PedidoService extends BaseVentasService<Pedido> {
   async agregarPago(id: string, pagoData: PagoData): Promise<Pedido> {
     return post<Pedido>(`/ventas/pedidos/${id}/agregar-pago/`, pagoData as unknown as Record<string, unknown>);
   }
+
+  async descargarPdf(id: string, numero?: string): Promise<void> {
+    await descargarArchivoAutenticado(`/ventas/pedidos/${id}/pdf/`, `pedido_${numero || id}.pdf`);
+  }
 }
 
 export class NotaVentaService extends BaseVentasService<NotaVenta> {
@@ -168,6 +177,10 @@ export class NotaVentaService extends BaseVentasService<NotaVenta> {
 
   async getByCliente(clienteId: string): Promise<NotaVenta[]> {
     return get<NotaVenta[]>(`/ventas/notas-venta/?id_cliente=${clienteId}`);
+  }
+
+  async descargarPdf(id: string, numero?: string): Promise<void> {
+    await descargarArchivoAutenticado(`/ventas/notas-venta/${id}/pdf/`, `nota_venta_${numero || id}.pdf`);
   }
 }
 

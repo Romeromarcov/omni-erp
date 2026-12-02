@@ -306,9 +306,22 @@ const FacturaFiscalDetailPage: React.FC = () => {
                       secondary={pago.referencia ? `Ref: ${pago.referencia}` : undefined}
                     />
                     {pago.observaciones && (
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
                         Obs: {pago.observaciones}
                       </Typography>
+                    )}
+                    {pago.id_pago && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          void pagosService
+                            .descargarReciboPdf(pago.id_pago!)
+                            .catch(() => setPagoError('No se pudo descargar el recibo de pago.'))
+                        }
+                      >
+                        Recibo PDF
+                      </Button>
                     )}
                   </ListItem>
                 ))}

@@ -4,12 +4,13 @@ vi.mock('../services/api', () => ({
   get: vi.fn(),
   put: vi.fn(),
   post: vi.fn(),
+  del: vi.fn(),
   fetchText: vi.fn(),
   fetchBlob: vi.fn(),
 }));
 
-import { fetchText, fetchBlob } from '../services/api';
-import { libroService } from '../services/fiscalService';
+import { del, fetchText, fetchBlob } from '../services/api';
+import { libroService, tasaIVAService } from '../services/fiscalService';
 
 const TXT_VENTAS = [
   'rif_emisor|rif_receptor|fecha|nro_ctrl|nro_fac|base_imponible|iva|total',
@@ -89,5 +90,30 @@ describe('libroService — descarga TXT con Accept compatible (no 406)', () => {
     expect(options?.headers).toEqual({ Accept: '*/*' });
 
     clickSpy.mockRestore();
+  });
+
+  it('downloadLibroVentasPdf y downloadLibroComprasPdf descargan PDFs autenticados', async () => {
+    const blob = new Blob(['%PDF-'], { type: 'application/pdf' });
+    vi.mocked(fetchBlob).mockResolvedValue(blob);
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:pdf'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await libroService.downloadLibroVentasPdf('emp1', '2026-06');
+    await libroService.downloadLibroComprasPdf('emp1', '2026-06');
+
+    expect(fetchBlob).toHaveBeenNthCalledWith(1, '/fiscal/libro-ventas-pdf/?empresa=emp1&periodo=2026-06', {
+      headers: { Accept: '*/*' },
+    });
+    expect(fetchBlob).toHaveBeenNthCalledWith(2, '/fiscal/libro-compras-pdf/?empresa=emp1&periodo=2026-06', {
+      headers: { Accept: '*/*' },
+    });
+    clickSpy.mockRestore();
+  });
+
+  it('tasaIVAService.delete llama DELETE en /fiscal/tasas-iva/{id}/', async () => {
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+    await tasaIVAService.delete('tasa-1');
+    expect(del).toHaveBeenCalledWith('/fiscal/tasas-iva/tasa-1/');
   });
 });

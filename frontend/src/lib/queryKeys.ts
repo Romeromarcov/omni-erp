@@ -482,7 +482,7 @@ export const contabilidadKeys = {
   periodosAll: () => ['contabilidad', 'periodos'] as const,
   periodos: (anio?: number | null) => ['contabilidad', 'periodos', 'list', anio ?? null] as const,
   asientosAll: () => ['contabilidad', 'asientos'] as const,
-  asientos: (page?: number, filtros?: { estado?: string; fechaDesde?: string; fechaHasta?: string }) =>
+  asientos: (page?: number, filtros?: { estado?: string; ambito?: string; fechaDesde?: string; fechaHasta?: string }) =>
     [
       'contabilidad',
       'asientos',
@@ -491,6 +491,7 @@ export const contabilidadKeys = {
       filtros?.estado ?? null,
       filtros?.fechaDesde ?? null,
       filtros?.fechaHasta ?? null,
+      ...(filtros?.ambito ? [filtros.ambito] : []),
     ] as const,
   asiento: (id: string) => ['contabilidad', 'asientos', 'detail', id] as const,
   detallesAsiento: (asientoId: string) => ['contabilidad', 'asientos', 'detalles', asientoId] as const,
