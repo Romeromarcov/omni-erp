@@ -163,7 +163,10 @@ const ConfiguracionFiscalPage: React.FC = () => {
       setTasaEliminar(null);
       setSuccessMsg('Tasa de IVA eliminada.');
     },
-    onError: (err) => setErrorMsg(mensajeDeError(err, 'No se pudo eliminar la tasa de IVA.')),
+    onError: (err) => {
+      setTasaEliminar(null);
+      setErrorMsg(mensajeDeError(err, 'No se pudo eliminar la tasa de IVA.'));
+    },
   });
 
   function abrirNuevaTasa() {

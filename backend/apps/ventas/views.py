@@ -1,4 +1,5 @@
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -90,8 +91,9 @@ def _responder_pdf(pdf_callable, obj, filename: str):
         logger.exception("Generación de PDF no disponible")
         return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
 
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename)
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
-    resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+    resp["Content-Disposition"] = f'attachment; filename="{safe_name}"'
     resp["X-Content-Type-Options"] = "nosniff"
     return resp
 

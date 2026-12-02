@@ -625,13 +625,19 @@ def crear_asiento_manual(
 
         contacto = linea.get("contacto")
         if contacto is not None:
-            if not isinstance(contacto, Contacto) or contacto.id_empresa_id != empresa.pk:
-                raise AsientoError(f"Línea {idx}: el contacto no pertenece a la empresa activa.")
+            if not isinstance(contacto, Contacto) or contacto.id_empresa_id != empresa.pk or not contacto.activo:
+                raise AsientoError(f"Línea {idx}: el contacto no pertenece a la empresa activa o está inactivo.")
 
         centro_costo = linea.get("centro_costo")
         if centro_costo is not None:
-            if not isinstance(centro_costo, CentroCosto) or centro_costo.id_empresa_id != empresa.pk:
-                raise AsientoError(f"Línea {idx}: el centro de costo no pertenece a la empresa activa.")
+            if (
+                not isinstance(centro_costo, CentroCosto)
+                or centro_costo.id_empresa_id != empresa.pk
+                or not centro_costo.activo
+            ):
+                raise AsientoError(
+                    f"Línea {idx}: el centro de costo no pertenece a la empresa activa o está inactivo."
+                )
 
         debe = Decimal(str(linea.get("debe", "0"))).quantize(_CENT, rounding=ROUND_HALF_UP)
         haber = Decimal(str(linea.get("haber", "0"))).quantize(_CENT, rounding=ROUND_HALF_UP)

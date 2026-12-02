@@ -71,7 +71,13 @@ def _build_documento_venta_pdf(
         str(getattr(cliente, "razon_social", None) or getattr(cliente, "nombre", None) or cliente or "N/A")
     )
     rif_cli = html.escape(str(getattr(cliente, "rif", None) or "N/A"))
-    t_cli = Table([["Razón Social / Nombre:", nombre_cli], ["RIF / Doc.:", rif_cli]], colWidths=[4.5 * cm, 12 * cm])
+    t_cli = Table(
+        [
+            ["Razón Social / Nombre:", Paragraph(nombre_cli, styles["Normal"])],
+            ["RIF / Doc.:", Paragraph(rif_cli, styles["Normal"])],
+        ],
+        colWidths=[4.5 * cm, 12 * cm],
+    )
     t_cli.setStyle(
         TableStyle(
             [

@@ -359,8 +359,8 @@ def _col_letter(col_idx: int) -> str:
     return "".join(reversed(chars))
 
 
-def _xml_celda(ref: str, valor: str, *, es_header: bool = False) -> str:
-    if not es_header and valor and _DECIMAL_PURO_RE.match(valor):
+def _xml_celda(ref: str, valor: str, *, es_header: bool = False, forzar_texto: bool = False) -> str:
+    if not es_header and not forzar_texto and valor and _DECIMAL_PURO_RE.match(valor):
         return f'<c r="{ref}" t="n"><v>{_xml_escape(valor)}</v></c>'
     texto_seguro = _celda_texto(valor) if not es_header else str(valor)
     style_attr = ' s="1"' if es_header else ""
@@ -371,13 +371,17 @@ def exportar_reporte_xlsx(tipo_reporte: str, data: dict[str, Any]) -> bytes:
     """Exporta un reporte contable canónico a Excel OOXML (.xlsx) usando stdlib zipfile."""
     tipo, headers, rows = _construir_tabla_plana(tipo_reporte, data)
     sheet_title = _xml_escape(tipo.replace("-", " ").title()[:31])
+    cols_texto = {ci for ci, h in enumerate(headers, 1) if "código" in h.lower()}
 
     sheet_rows: list[str] = []
     header_cells = "".join(_xml_celda(f"{_col_letter(ci)}1", h, es_header=True) for ci, h in enumerate(headers, 1))
     sheet_rows.append(f'<row r="1">{header_cells}</row>')
 
     for ri, fila in enumerate(rows, start=2):
-        row_cells = "".join(_xml_celda(f"{_col_letter(ci)}{ri}", str(val or "")) for ci, val in enumerate(fila, 1))
+        row_cells = "".join(
+            _xml_celda(f"{_col_letter(ci)}{ri}", str(val or ""), forzar_texto=(ci in cols_texto))
+            for ci, val in enumerate(fila, 1)
+        )
         sheet_rows.append(f'<row r="{ri}">{row_cells}</row>')
 
     last_col = _col_letter(max(1, len(headers)))

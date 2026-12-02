@@ -69,7 +69,10 @@ def generar_pdf_orden_compra(orden) -> bytes:
     )
     rif_prov = html.escape(str(getattr(proveedor, "rif", None) or "N/A"))
     t_prov = Table(
-        [["Razón Social:", nombre_prov], ["RIF:", rif_prov]],
+        [
+            ["Razón Social:", Paragraph(nombre_prov, styles["Normal"])],
+            ["RIF:", Paragraph(rif_prov, styles["Normal"])],
+        ],
         colWidths=[4.5 * cm, 12 * cm],
     )
     t_prov.setStyle(

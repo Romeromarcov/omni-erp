@@ -69,7 +69,7 @@ def generar_pdf_recibo_pago(pago) -> bytes:
         ["Contacto:", Paragraph(html.escape(contacto_txt), styles["Normal"])],
         ["Método de Pago:", Paragraph(html.escape(metodo_txt), styles["Normal"])],
         ["Fondo / Cuenta:", Paragraph(html.escape(origen_fondo), styles["Normal"])],
-        ["Referencia:", html.escape(str(pago.referencia or "—"))],
+        ["Referencia:", Paragraph(html.escape(str(pago.referencia or "—")), styles["Normal"])],
         ["Moneda / Tasa:", f"{html.escape(moneda_txt)} (Tasa: {Decimal(str(pago.tasa or '1')):,.4f})"],
         ["MONTO:", f"{Decimal(str(pago.monto)):,.2f} {html.escape(moneda_txt)}"],
     ]

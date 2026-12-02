@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 
 from django.http import HttpResponse
@@ -116,8 +117,9 @@ class OrdenCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
             logger.exception("Generación de PDF de orden de compra no disponible")
             return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
 
+        safe_num = re.sub(r"[^A-Za-z0-9._-]+", "_", str(oc.numero_orden or oc.pk))
         resp = HttpResponse(pdf_bytes, content_type="application/pdf")
-        resp["Content-Disposition"] = f'attachment; filename="orden_compra_{oc.numero_orden}.pdf"'
+        resp["Content-Disposition"] = f'attachment; filename="orden_compra_{safe_num}.pdf"'
         resp["X-Content-Type-Options"] = "nosniff"
         return resp
 
