@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("compras", "0017_ordencompra_ambito_recepcionmercancia_ambito"),
+        ("compras", "0012_trazabilidad_procurement"),
         ("contabilidad", "0023_alter_mapeocontable_tipo_asiento"),
         ("core", "0032_empresa_modulos_activos_and_more"),
         ("cuentas_por_pagar", "0009_rls_diferencia_cambiaria"),
