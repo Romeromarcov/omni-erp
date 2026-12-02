@@ -132,7 +132,7 @@ class ReembolsoGastoSerializer(serializers.ModelSerializer):
         if caja is not None and cuenta is not None:
             raise serializers.ValidationError("No puede especificar caja y cuenta bancaria simultáneamente.")
         if caja is not None:
-            validar_fk_empresa(caja, "id_caja", empresa_ref, visibles, etiqueta="Caja")
+            validar_fk_empresa(caja, "id_caja", empresa_ref, visibles, etiqueta="Caja", empresa_attr="empresa_id")
         if cuenta is not None:
             validar_fk_empresa(cuenta, "id_cuenta_bancaria", empresa_ref, visibles, etiqueta="Cuenta bancaria")
         return attrs

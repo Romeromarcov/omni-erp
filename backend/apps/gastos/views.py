@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 from datetime import date as _date
 
@@ -215,9 +216,17 @@ class GastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: era viewset
             if not gasto.adjunto:
                 return Response({"detail": "El gasto no tiene adjunto."}, status=status.HTTP_404_NOT_FOUND)
             nombre = gasto.adjunto_nombre or os.path.basename(gasto.adjunto.name)
-            resp = FileResponse(gasto.adjunto.open("rb"), as_attachment=True, filename=nombre)
-            resp["X-Content-Type-Options"] = "nosniff"
-            return resp
+            try:
+                stream = gasto.adjunto.open("rb")
+            except (FileNotFoundError, ValueError):
+                return Response({"detail": "El archivo adjunto no está disponible."}, status=status.HTTP_404_NOT_FOUND)
+            try:
+                resp = FileResponse(stream, as_attachment=True, filename=nombre)
+                resp["X-Content-Type-Options"] = "nosniff"
+                return resp
+            except Exception:
+                stream.close()
+                raise
 
         archivo = request.FILES.get("archivo")
         if not archivo:
@@ -228,7 +237,8 @@ class GastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: era viewset
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        nombre_limpio = os.path.basename(archivo.name or "adjunto")
+        raw_name = str(archivo.name or "adjunto").replace("\\", "/")
+        nombre_limpio = re.sub(r"[\x00-\x1f\x7f]", "", os.path.basename(raw_name)).strip() or "adjunto"
         ext = os.path.splitext(nombre_limpio)[1].lower()
         if ext not in _EXTS_ADJUNTO:
             return Response(
@@ -238,6 +248,7 @@ class GastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: era viewset
 
         if gasto.adjunto:
             gasto.adjunto.delete(save=False)
+        archivo.name = nombre_limpio[:120]
         gasto.adjunto = archivo
         gasto.adjunto_nombre = nombre_limpio[:255]
         gasto.save(update_fields=["adjunto", "adjunto_nombre"])

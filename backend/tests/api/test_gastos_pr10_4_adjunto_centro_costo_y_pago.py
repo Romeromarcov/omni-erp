@@ -219,7 +219,12 @@ class TestGastosPR104:
 
         r_dl = client_a.get(f"/api/gastos/gastos/{gid}/adjunto/")
         assert r_dl.status_code == 200
-        assert b"".join(r_dl.streaming_content).startswith(b"%PDF-1.4")
+        try:
+            assert b"".join(r_dl.streaming_content).startswith(b"%PDF-1.4")
+        finally:
+            stream = getattr(r_dl, "file_to_stream", None)
+            if stream is not None:
+                stream.close()
         assert client_b.get(f"/api/gastos/gastos/{gid}/adjunto/").status_code == 404
 
         # Limpiar archivo físico tras verificar
@@ -598,3 +603,26 @@ class TestGastosPR104:
             ).status_code
             == 400
         )
+
+        # Reembolso con id_caja válida de la propia empresa (verifica empresa_attr="empresa_id")
+        caja_antes = Caja.objects.get(pk=caja.pk).saldo_actual
+        r_reemb_caja = client_a.post(
+            "/api/gastos/reembolsos-gasto/",
+            {
+                **base_reemb,
+                "fecha_reembolso": "2026-12-01",
+                "monto_reembolso": "30.00",
+                "id_caja": str(caja.pk),
+            },
+            format="json",
+        )
+        assert r_reemb_caja.status_code == 201, r_reemb_caja.json()
+        rid_caja = r_reemb_caja.json()["id_reembolso"]
+        r_proc_caja = client_a.post(
+            f"/api/gastos/reembolsos-gasto/{rid_caja}/procesar_pago/",
+            {},
+            format="json",
+        )
+        assert r_proc_caja.status_code == 200, r_proc_caja.json()
+        caja.refresh_from_db()
+        assert caja.saldo_actual == caja_antes - Decimal("30.00")

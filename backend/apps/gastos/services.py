@@ -396,15 +396,16 @@ def procesar_pago_reembolso(
     empresa = reembolso.id_empresa
     gasto = Gasto.objects.select_for_update().get(pk=reembolso.id_gasto_id)
 
+    if gasto.ambito == "FISCAL":
+        from apps.fiscal.services import PeriodoCerradoError, validar_periodo_abierto
+
+        try:
+            validar_periodo_abierto(empresa, reembolso.fecha_reembolso)
+        except PeriodoCerradoError as exc:
+            raise GastoError(str(exc)) from exc
+
     mov = None
     if caja_ef is not None or cuenta_ef is not None:
-        if gasto.ambito == "FISCAL":
-            from apps.fiscal.services import PeriodoCerradoError, validar_periodo_abierto
-
-            try:
-                validar_periodo_abierto(empresa, reembolso.fecha_reembolso)
-            except PeriodoCerradoError as exc:
-                raise GastoError(str(exc)) from exc
         mov = _desembolsar_caja_o_banco(
             empresa=empresa,
             monto=reembolso.monto_reembolso,

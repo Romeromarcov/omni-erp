@@ -116,8 +116,12 @@ const ReembolsosPage: React.FC = () => {
     enabled: Boolean(empresaId),
   });
 
-  const invalidate = () =>
+  const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: gastosKeys.reembolsosAll() });
+    queryClient.invalidateQueries({ queryKey: gastosKeys.gastosAll() });
+    queryClient.invalidateQueries({ queryKey: ['finanzas', 'cajas', empresaId] });
+    queryClient.invalidateQueries({ queryKey: ['finanzas', 'cuentas-bancarias', empresaId] });
+  };
 
   const abrirCrear = () => {
     setForm(formVacio());

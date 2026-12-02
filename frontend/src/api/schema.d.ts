@@ -24833,7 +24833,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-01T19:32:58.162272-04:00
+             * @default 2026-12-01T20:02:51.655941-04:00
              */
             fecha_despacho: string;
             /**

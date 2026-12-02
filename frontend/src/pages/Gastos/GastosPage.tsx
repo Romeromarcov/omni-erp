@@ -121,6 +121,8 @@ const GastosPage: React.FC = () => {
   const [form, setForm] = useState<FormState>(formVacio());
   const [archivoAdjunto, setArchivoAdjunto] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [dialogError, setDialogError] = useState('');
+  const [pagoError, setPagoError] = useState('');
   const [detalle, setDetalle] = useState<Gasto | null>(null);
   const [pagoTarget, setPagoTarget] = useState<Gasto | null>(null);
   const [pagoOrigen, setPagoOrigen] = useState<'caja' | 'banco'>('caja');
@@ -175,7 +177,7 @@ const GastosPage: React.FC = () => {
     setEditando(null);
     setForm(formVacio());
     setArchivoAdjunto(null);
-    setErrorMsg('');
+    setDialogError('');
     setDialogOpen(true);
   };
 
@@ -195,8 +197,17 @@ const GastosPage: React.FC = () => {
       numero_factura: g.numero_factura ?? '',
     });
     setArchivoAdjunto(null);
-    setErrorMsg('');
+    setDialogError('');
     setDialogOpen(true);
+  };
+
+  const abrirPago = (g: Gasto) => {
+    setPagoOrigen('caja');
+    setPagoCajaId('');
+    setPagoBancoId('');
+    setPagoRef('');
+    setPagoError('');
+    setPagoTarget(g);
   };
 
   const guardar = useMutation({
@@ -212,9 +223,10 @@ const GastosPage: React.FC = () => {
     onSuccess: () => {
       setDialogOpen(false);
       setArchivoAdjunto(null);
+      setDialogError('');
       invalidate();
     },
-    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo guardar el gasto.')),
+    onError: (e: unknown) => setDialogError(mensajeDeError(e, 'No se pudo guardar el gasto.')),
   });
 
   const pagar = useMutation({
@@ -225,9 +237,12 @@ const GastosPage: React.FC = () => {
       setPagoCajaId('');
       setPagoBancoId('');
       setPagoRef('');
+      setPagoError('');
       invalidate();
+      queryClient.invalidateQueries({ queryKey: ['finanzas', 'cajas', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['finanzas', 'cuentas-bancarias', empresaId] });
     },
-    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo registrar el pago del gasto.')),
+    onError: (e: unknown) => setPagoError(mensajeDeError(e, 'No se pudo registrar el pago del gasto.')),
   });
 
   const eliminar = useMutation({
@@ -250,9 +265,10 @@ const GastosPage: React.FC = () => {
 
   const handleGuardar = () => {
     if (!form.descripcion.trim() || !form.monto.trim() || !form.id_categoria_gasto || !form.id_moneda) {
-      setErrorMsg('Complete categoría, moneda, descripción y monto.');
+      setDialogError('Complete categoría, moneda, descripción y monto.');
       return;
     }
+    setDialogError('');
     guardar.mutate({
       id_empresa: editando?.id_empresa || empresaId,
       fecha_gasto: form.fecha_gasto,
@@ -272,13 +288,14 @@ const GastosPage: React.FC = () => {
   const handleConfirmarPago = () => {
     if (!pagoTarget) return;
     if (pagoOrigen === 'caja' && !pagoCajaId) {
-      setErrorMsg('Seleccione una caja para efectuar el pago.');
+      setPagoError('Seleccione una caja para efectuar el pago.');
       return;
     }
     if (pagoOrigen === 'banco' && !pagoBancoId) {
-      setErrorMsg('Seleccione una cuenta bancaria para efectuar el pago.');
+      setPagoError('Seleccione una cuenta bancaria para efectuar el pago.');
       return;
     }
+    setPagoError('');
     pagar.mutate({
       id: pagoTarget.id_gasto,
       payload: {
@@ -356,10 +373,7 @@ const GastosPage: React.FC = () => {
               size="small"
               color="primary"
               disabled={!pagable || pagar.isPending}
-              onClick={() => {
-                setErrorMsg('');
-                setPagoTarget(g);
-              }}
+              onClick={() => abrirPago(g)}
             >
               Pagar
             </Button>
@@ -430,6 +444,11 @@ const GastosPage: React.FC = () => {
         <DialogTitle>{editando ? 'Editar gasto' : 'Nuevo gasto'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {dialogError && (
+              <Alert severity="error" onClose={() => setDialogError('')}>
+                {dialogError}
+              </Alert>
+            )}
             <TextField
               select
               label="Categoría"
@@ -575,6 +594,11 @@ const GastosPage: React.FC = () => {
         <DialogTitle>Pagar gasto</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {pagoError && (
+              <Alert severity="error" onClose={() => setPagoError('')}>
+                {pagoError}
+              </Alert>
+            )}
             <Typography variant="body2" color="text.secondary">
               {pagoTarget?.descripcion} · Monto: {pagoTarget?.monto}
             </Typography>
