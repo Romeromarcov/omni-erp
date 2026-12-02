@@ -35,8 +35,14 @@ import {
 } from '@mui/material';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import { nominaService } from '../../services/nominaService';
 import type { DatosVariablesEmpleado, ReciboNomina } from '../../services/nominaService';
+import {
+  nominaDualService,
+  type EnteParafiscal,
+  type FormatoBancoNomina,
+} from '../../services/nominaDualService';
 import { rrhhService } from '../../services/rrhhService';
 import type { Empleado } from '../../services/rrhhService';
 import {
@@ -283,6 +289,17 @@ export default function ProcesoNominaDetailPage() {
           >
             Recibo PDF
           </Button>
+          <Button
+            size="small"
+            variant="text"
+            onClick={() =>
+              void nominaDualService
+                .descargarReciboPdf(r.id_nomina, 'CONSOLIDADO')
+                .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar PDF consolidado.')))
+            }
+          >
+            PDF Consolidado
+          </Button>
           {r.estado === 'CALCULADA' ? (
             <Button
               size="small"
@@ -375,6 +392,47 @@ export default function ProcesoNominaDetailPage() {
         <Alert severity="info" sx={{ mb: 2 }}>
           {t('nomina.detalle.recibosInmutables')}
         </Alert>
+      )}
+
+      {proceso && recibos.length > 0 && (
+        <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+            <Typography variant="body2" fontWeight={600} sx={{ mr: 1 }}>
+              Exportar TXT VE:
+            </Typography>
+            {(['BANESCO_TXT', 'MERCANTIL_TXT', 'BDV_TXT'] as FormatoBancoNomina[]).map((b) => (
+              <Button
+                key={b}
+                size="small"
+                variant="outlined"
+                startIcon={<DownloadOutlined />}
+                onClick={() =>
+                  void nominaDualService
+                    .exportarTxtBanco(id, b)
+                    .catch((err) => snackbar.error(mensajeDeError(err, `Error exportando ${b}.`)))
+                }
+              >
+                {b.replace('_TXT', '')}
+              </Button>
+            ))}
+            {(['FAOV', 'IVSS_TIUNA', 'INCES', 'ISLR_ARC'] as EnteParafiscal[]).map((e) => (
+              <Button
+                key={e}
+                size="small"
+                variant="outlined"
+                color="secondary"
+                startIcon={<DownloadOutlined />}
+                onClick={() =>
+                  void nominaDualService
+                    .exportarTxtParafiscal(id, e)
+                    .catch((err) => snackbar.error(mensajeDeError(err, `Error exportando ${e}.`)))
+                }
+              >
+                {e}
+              </Button>
+            ))}
+          </Stack>
+        </Paper>
       )}
 
       <Box

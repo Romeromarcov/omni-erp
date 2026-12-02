@@ -26,6 +26,13 @@ def _limpiar_cuenta(cuenta: str) -> str:
     return "".join(ch for ch in str(cuenta or "") if ch.isdigit()).ljust(20, "0")[:20]
 
 
+def _cuenta_bancaria_empleado(ficha: Any, empleado: Any) -> str:
+    """Resuelve la cuenta bancaria desde FichaSalarialDual con fallback a Empleado.numero_cuenta."""
+    ficha_cta = str(getattr(ficha, "cuenta_bancaria_formal", "") or "").strip()
+    emp_cta = str(getattr(empleado, "numero_cuenta", "") or "").strip()
+    return _limpiar_cuenta(ficha_cta or emp_cta)
+
+
 def generar_txt_bancario_nomina(proceso, banco: str) -> str:
     """Genera archivo TXT de dispersión bancaria VE (Banesco, Mercantil o BDV)."""
     bco = str(banco or "").strip().upper()
@@ -48,7 +55,7 @@ def generar_txt_bancario_nomina(proceso, banco: str) -> str:
         lineas.append(f"HDR|BANESCO|{proceso.numero_proceso}|{proceso.fecha_proceso:%Y%m%d}|{nominas.count()}")
         for nom in nominas:
             ficha = fichas.get(str(nom.id_empleado_id))
-            cuenta = _limpiar_cuenta(getattr(ficha, "cuenta_bancaria_formal", ""))
+            cuenta = _cuenta_bancaria_empleado(ficha, nom.id_empleado)
             ced = _limpiar_cedula(nom.id_empleado.cedula)
             nombre = f"{nom.id_empleado.nombre} {nom.id_empleado.apellido}"[:40]
             monto = f"{_q2(nom.total_neto):.2f}"
@@ -57,7 +64,7 @@ def generar_txt_bancario_nomina(proceso, banco: str) -> str:
         lineas.append(f"1;{proceso.numero_proceso};{proceso.fecha_proceso:%Y%m%d};{_q2(proceso.total_neto):.2f}")
         for nom in nominas:
             ficha = fichas.get(str(nom.id_empleado_id))
-            cuenta = _limpiar_cuenta(getattr(ficha, "cuenta_bancaria_formal", ""))
+            cuenta = _cuenta_bancaria_empleado(ficha, nom.id_empleado)
             ced = _limpiar_cedula(nom.id_empleado.cedula)
             nombre = f"{nom.id_empleado.nombre} {nom.id_empleado.apellido}"[:40]
             lineas.append(f"2;{ced};{cuenta};{nombre};{_q2(nom.total_neto):.2f}")
@@ -65,7 +72,7 @@ def generar_txt_bancario_nomina(proceso, banco: str) -> str:
         lineas.append(f"CAB,{proceso.numero_proceso},{proceso.fecha_proceso:%d/%m/%Y},{_q2(proceso.total_neto):.2f}")
         for nom in nominas:
             ficha = fichas.get(str(nom.id_empleado_id))
-            cuenta = _limpiar_cuenta(getattr(ficha, "cuenta_bancaria_formal", ""))
+            cuenta = _cuenta_bancaria_empleado(ficha, nom.id_empleado)
             ced = _limpiar_cedula(nom.id_empleado.cedula)
             nombre = f"{nom.id_empleado.nombre} {nom.id_empleado.apellido}"[:40]
             lineas.append(f"REG,{ced},{nombre},{cuenta},{_q2(nom.total_neto):.2f}")

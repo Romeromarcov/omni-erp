@@ -14,7 +14,8 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from django.db import transaction
@@ -370,4 +371,188 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
         total_neto,
         getattr(asiento, "numero_asiento", None),
     )
+    return proceso, asiento, advertencia
+
+
+def _parse_int_param(params: dict[str, Any], key: str, default: int) -> int:
+    raw = params.get(key)
+    if raw is None or raw == "":
+        return default
+    try:
+        return int(raw)
+    except (TypeError, ValueError) as exc:
+        raise NominaProcesoError(f"Parámetro '{key}' inválido: {raw!r}.") from exc
+
+
+def _calcular_extrasalarial_empleado(
+    *,
+    proceso,
+    empleado,
+    sal_mensual: Decimal,
+    params: dict[str, Any],
+    config: ConfigNominaEmpresa,
+) -> tuple[date, int, Decimal, Decimal, Decimal, str]:
+    from .calculo_lottt import q  # noqa: PLC0415
+    from .services_dual import NominaDualError, simular_liquidacion_lottt  # noqa: PLC0415
+
+    fecha_corte: date = proceso.fecha_corte
+    sal_diario = (sal_mensual / Decimal("30")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    tipo = proceso.tipo_proceso
+
+    if tipo == "AGUINALDO":
+        dias_ut = _parse_int_param(params, "dias_utilidades", config.parametros.dias_utilidades_anuales)
+        if dias_ut < 15 or dias_ut > 120:
+            raise NominaProcesoError("Los días de utilidades (AGUINALDO) deben estar entre 15 y 120.")
+        p_ini = max(empleado.fecha_ingreso, date(fecha_corte.year, 1, 1))
+        dias_lab = min(365, max(1, (fecha_corte - p_ini).days + 1))
+        bruto = q(sal_diario * Decimal(dias_ut) * Decimal(dias_lab) / Decimal("365"))
+        return p_ini, dias_lab, bruto, Decimal("0.00"), bruto, f"Utilidades {dias_ut}d ({dias_lab}/365d)"
+
+    if tipo == "VACACIONES":
+        anios = max((fecha_corte - empleado.fecha_ingreso).days // 365, 0)
+        dias_vac = _parse_int_param(params, "dias_vacaciones", 15 + min(15, anios))
+        if dias_vac <= 0:
+            raise NominaProcesoError("Los días de vacaciones deben ser mayores que cero.")
+        dias_bono = 15 + min(15, anios)
+        bruto = q(sal_diario * Decimal(dias_vac + dias_bono))
+        dias_lab = max(1, (fecha_corte - empleado.fecha_ingreso).days)
+        return (
+            empleado.fecha_ingreso,
+            dias_lab,
+            bruto,
+            Decimal("0.00"),
+            bruto,
+            (f"Vacaciones {dias_vac}d + Bono Vacacional {dias_bono}d LOTTT"),
+        )
+
+    if tipo in {"PRESTACIONES", "LIQUIDACION"}:
+        dias_vac_pend = _parse_int_param(params, "dias_vacaciones_pendientes", 0)
+        if dias_vac_pend < 0:
+            raise NominaProcesoError("'dias_vacaciones_pendientes' no puede ser negativo.")
+        despido = bool(params.get("despido_injustificado", False))
+        try:
+            sim = simular_liquidacion_lottt(
+                empleado=empleado,
+                salario_mensual_integral=sal_mensual,
+                fecha_egreso=fecha_corte,
+                dias_vacaciones_pendientes=dias_vac_pend,
+                despido_injustificado=despido,
+                empresa=proceso.id_empresa,
+            )
+        except NominaDualError as exc:
+            raise NominaProcesoError(str(exc)) from exc
+        if tipo == "PRESTACIONES":
+            bruto = q(sim["prestaciones_aplicadas"])
+            return (
+                empleado.fecha_ingreso,
+                int(sim["dias_servicio"]),
+                bruto,
+                Decimal("0.00"),
+                bruto,
+                f"Prestaciones Art. 142 ({sim['regimen_aplicado']})",
+            )
+        bruto = q(sim["total_bruto"])
+        ded = q(sim["deduccion_prestamos_pendientes"])
+        neto = q(sim["neto_liquidacion"])
+        return (
+            empleado.fecha_ingreso,
+            int(sim["dias_servicio"]),
+            bruto,
+            ded,
+            neto,
+            f"Liquidación Art. 142 ({sim['regimen_aplicado']})",
+        )
+
+    if tipo == "BONO_ESPECIAL":
+        raw_bono = params.get("monto_bono")
+        if raw_bono is not None and raw_bono != "":
+            try:
+                bruto = q(Decimal(str(raw_bono)))
+            except InvalidOperation as exc:
+                raise NominaProcesoError(f"Monto de bono inválido: {raw_bono!r}.") from exc
+        else:
+            bruto = q(sal_diario * Decimal("15"))
+        if bruto <= 0:
+            raise NominaProcesoError("El monto del bono especial debe ser mayor a cero.")
+        p_ini = date(fecha_corte.year, fecha_corte.month, 1)
+        return p_ini, 30, bruto, Decimal("0.00"), bruto, "Bono especial"
+
+    raise NominaProcesoError(f"Tipo de proceso extrasalarial no soportado: {tipo!r}.")
+
+
+@transaction.atomic
+def procesar_proceso_nomina_extrasalarial(proceso, *, params: dict[str, Any] | None = None, usuario=None):
+    """Calcula nómina extrasalarial LOTTT real (utilidades/vacaciones/Art. 142/liquidación) y contabiliza."""
+    from apps.contabilidad.services import generar_asiento_o_fallar  # noqa: PLC0415
+    from apps.rrhh.models import Empleado  # noqa: PLC0415
+
+    from .models import FichaSalarialDual, NominaExtrasalarial, ProcesoNominaExtrasalarial  # noqa: PLC0415
+
+    proceso = ProcesoNominaExtrasalarial.objects.select_for_update().select_related("id_empresa").get(pk=proceso.pk)
+    if proceso.estado != "EN_PROCESO":
+        raise NominaProcesoError("El proceso ya ha sido completado o cancelado")
+
+    empresa = proceso.id_empresa
+    empleados = list(Empleado.objects.filter(empresa=empresa, activo=True).order_by("apellido", "nombre"))
+    if not empleados:
+        raise NominaProcesoError("La empresa no tiene empleados activos para procesar.")
+
+    config = config_nomina_de_empresa(empresa)
+    fichas_map = {str(f.id_empleado_id): f for f in FichaSalarialDual.objects.filter(id_empresa=empresa, activo=True)}
+    parametros = params or {}
+    ahora = timezone.now()
+    NominaExtrasalarial.objects.filter(id_proceso_extrasalarial=proceso).delete()
+
+    registros: list[NominaExtrasalarial] = []
+    total_monto = Decimal("0.00")
+
+    for empleado in empleados:
+        if empleado.fecha_ingreso > proceso.fecha_corte:
+            continue
+        ficha = fichas_map.get(str(empleado.pk))
+        sal_ficha = Decimal(str(ficha.salario_base_formal_ves)) if ficha is not None else Decimal("0")
+        sal_mensual = sal_ficha if sal_ficha > 0 else (_salario_mensual(empleado) or config.salario_minimo)
+        if sal_mensual <= 0:
+            raise NominaProcesoError(
+                f"El empleado {empleado.nombre} {empleado.apellido} ({empleado.cedula}) no tiene salario configurado."
+            )
+        p_ini, dias_lab, bruto, ded, neto, obs = _calcular_extrasalarial_empleado(
+            proceso=proceso,
+            empleado=empleado,
+            sal_mensual=sal_mensual,
+            params=parametros,
+            config=config,
+        )
+        registros.append(
+            NominaExtrasalarial(
+                id_proceso_extrasalarial=proceso,
+                id_empleado=empleado,
+                periodo_inicio=p_ini,
+                periodo_fin=proceso.fecha_corte,
+                salario_promedio=sal_mensual,
+                dias_laborados=dias_lab,
+                monto_calculado=bruto,
+                deducciones=ded,
+                monto_neto=neto,
+                estado="CALCULADA",
+                fecha_calculo=ahora,
+                observaciones=obs,
+            )
+        )
+        total_monto += neto
+
+    if not registros:
+        raise NominaProcesoError("Ningún empleado activo cumple con fecha de ingreso previa a la fecha de corte.")
+
+    NominaExtrasalarial.objects.bulk_create(registros)
+    proceso.total_empleados = len(registros)
+    proceso.total_monto = total_monto
+    proceso.estado = "COMPLETADO"
+    proceso.fecha_proceso = ahora
+    proceso.save()
+
+    if total_monto > 0:
+        asiento, advertencia = generar_asiento_o_fallar("NOMINA", proceso, empresa, monto=total_monto, usuario=usuario)
+    else:
+        asiento, advertencia = None, None
     return proceso, asiento, advertencia

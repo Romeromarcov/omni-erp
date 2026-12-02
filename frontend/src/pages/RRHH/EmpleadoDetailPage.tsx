@@ -111,6 +111,13 @@ export default function EmpleadoDetailPage() {
                 />
               }
             />
+            <Campo label="Banco" value={empleado.banco || 'No registrado'} />
+            <Campo label="N° de cuenta" value={empleado.numero_cuenta || 'No registrado'} />
+            <Campo label="Tipo de cuenta" value={empleado.tipo_cuenta || 'No registrado'} />
+            <Campo
+              label="Teléfono Pago Móvil"
+              value={empleado.telefono_pago_movil || 'No registrado'}
+            />
           </Stack>
         </Paper>
       )}

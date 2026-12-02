@@ -26,7 +26,12 @@ import {
   TextField,
 } from '@mui/material';
 import { rrhhService } from '../../services/rrhhService';
-import type { DocumentoEmpleado, Empleado, EmpleadoPayload } from '../../services/rrhhService';
+import type {
+  DocumentoEmpleado,
+  Empleado,
+  EmpleadoPayload,
+  TipoCuentaBancaria,
+} from '../../services/rrhhService';
 import { empleadoSchema, type EmpleadoInput } from '../../schemas/rrhh.schemas';
 import { rrhhKeys } from '../../lib/queryKeys';
 import { mensajeDeError } from '../../utils/api';
@@ -38,6 +43,8 @@ const SIN_CARGO = '';
 
 function formDesdeEmpleado(e: Empleado): EmpleadoInput {
   const salario = e.documento_json?.salario_mensual;
+  const tipoCuenta: TipoCuentaBancaria =
+    e.tipo_cuenta === 'CORRIENTE' || e.tipo_cuenta === 'AHORRO' ? e.tipo_cuenta : '';
   return {
     nombre: e.nombre,
     apellido: e.apellido,
@@ -46,6 +53,10 @@ function formDesdeEmpleado(e: Empleado): EmpleadoInput {
     fecha_ingreso: e.fecha_ingreso,
     salario_mensual: typeof salario === 'string' ? salario : '',
     activo: e.activo,
+    banco: e.banco ?? '',
+    numero_cuenta: e.numero_cuenta ?? '',
+    tipo_cuenta: tipoCuenta,
+    telefono_pago_movil: e.telefono_pago_movil ?? '',
   };
 }
 
@@ -103,6 +114,10 @@ export default function EmpleadoFormPage() {
       fecha_ingreso: '',
       salario_mensual: '',
       activo: true,
+      banco: '',
+      numero_cuenta: '',
+      tipo_cuenta: '',
+      telefono_pago_movil: '',
     },
   });
 
@@ -113,7 +128,7 @@ export default function EmpleadoFormPage() {
 
   const guardarMutation = useMutation({
     mutationFn: async (input: EmpleadoInput): Promise<Empleado> => {
-      const comunes = {
+      const comunes: Omit<EmpleadoPayload, 'empresa' | 'documento_json'> = {
         nombre: input.nombre,
         apellido: input.apellido,
         cedula: input.cedula,
@@ -121,6 +136,16 @@ export default function EmpleadoFormPage() {
         fecha_ingreso: input.fecha_ingreso,
         activo: input.activo,
       };
+      if (input.banco || empleado?.banco) comunes.banco = input.banco;
+      if (input.numero_cuenta || empleado?.numero_cuenta) {
+        comunes.numero_cuenta = input.numero_cuenta;
+      }
+      if (input.tipo_cuenta || empleado?.tipo_cuenta) {
+        comunes.tipo_cuenta = input.tipo_cuenta;
+      }
+      if (input.telefono_pago_movil || empleado?.telefono_pago_movil) {
+        comunes.telefono_pago_movil = input.telefono_pago_movil;
+      }
       if (esEdicion && id) {
         const payload: Partial<EmpleadoPayload> = {
           ...comunes,
@@ -253,6 +278,51 @@ export default function EmpleadoFormPage() {
                 error={!!errors.salario_mensual}
                 helperText={errors.salario_mensual?.message ?? t('rrhh.form.salarioAyuda')}
                 {...register('salario_mensual')}
+              />
+            </Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Banco"
+                placeholder="Ej. Banesco, Mercantil, BDV"
+                fullWidth
+                error={!!errors.banco}
+                helperText={errors.banco?.message}
+                {...register('banco')}
+              />
+              <TextField
+                label="Número de cuenta (20 dígitos)"
+                fullWidth
+                error={!!errors.numero_cuenta}
+                helperText={errors.numero_cuenta?.message}
+                {...register('numero_cuenta')}
+              />
+            </Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <Controller
+                name="tipo_cuenta"
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    select
+                    label="Tipo de cuenta"
+                    fullWidth
+                    error={!!errors.tipo_cuenta}
+                    helperText={errors.tipo_cuenta?.message}
+                    {...field}
+                  >
+                    <MenuItem value="">Sin especificar</MenuItem>
+                    <MenuItem value="CORRIENTE">Corriente</MenuItem>
+                    <MenuItem value="AHORRO">Ahorro</MenuItem>
+                  </TextField>
+                )}
+              />
+              <TextField
+                label="Teléfono Pago Móvil"
+                placeholder="Ej. 04141234567"
+                fullWidth
+                error={!!errors.telefono_pago_movil}
+                helperText={errors.telefono_pago_movil?.message}
+                {...register('telefono_pago_movil')}
               />
             </Stack>
             <Controller

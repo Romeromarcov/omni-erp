@@ -386,19 +386,27 @@ class ProcesoNominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSe
 
     @action(detail=True, methods=["post"])
     def procesar(self, request, pk=None):
-        """Procesa nómina extrasalarial"""
+        """Calcula y contabiliza nómina extrasalarial LOTTT real (utilidades/vacaciones/Art. 142/liquidación)."""
+        from apps.contabilidad.services import AsientoError
+
+        from .services import NominaProcesoError, procesar_proceso_nomina_extrasalarial
+
         proceso = self.get_object()
-
-        if proceso.estado != "EN_PROCESO":
-            return Response(
-                {"error": "El proceso ya ha sido completado o cancelado"}, status=status.HTTP_400_BAD_REQUEST
+        params = request.data if isinstance(request.data, dict) else None
+        try:
+            proceso, asiento, advertencia = procesar_proceso_nomina_extrasalarial(
+                proceso, params=params, usuario=request.user
             )
+        except NominaProcesoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
-        proceso.estado = "COMPLETADO"
-        proceso.save()
-
-        serializer = self.get_serializer(proceso)
-        return Response(serializer.data)
+        data = self.get_serializer(proceso).data
+        data["asiento_contable"] = str(asiento.id_asiento) if asiento else None
+        if advertencia:
+            data["advertencia_asiento"] = advertencia
+        return Response(data)
 
     @action(detail=True, methods=["post"])
     def aprobar(self, request, pk=None):

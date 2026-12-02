@@ -439,7 +439,9 @@ class TestNominaActions:
 
 
 class TestProcesoExtrasalarialActions:
-    def test_procesar_ok(self, client_a, proceso_extra_a):
+    def test_procesar_ok(self, client_a, proceso_extra_a, empleado_a):
+        empleado_a.documento_json = {"salario_mensual": "900.00"}
+        empleado_a.save(update_fields=["documento_json"])
         resp = client_a.post(
             f"{BASE}procesos-nomina-extrasalarial/{proceso_extra_a.id_proceso_extrasalarial}/procesar/"
         )

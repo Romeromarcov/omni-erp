@@ -9,6 +9,7 @@ const ProcesosNominaListPage = lazy(() => import('../pages/Nomina/ProcesosNomina
 const ProcesoNominaDetailPage = lazy(() => import('../pages/Nomina/ProcesoNominaDetailPage'));
 const ConceptosNominaPage = lazy(() => import('../pages/Nomina/ConceptosNominaPage'));
 const NominaExtrasalarialPage = lazy(() => import('../pages/Nomina/NominaExtrasalarialPage'));
+const NominaDualPage = lazy(() => import('../pages/Nomina/NominaDualPage'));
 
 /** Rutas del módulo RRHH + Nómina (workstream F). */
 export function rrhhRoutes() {
@@ -24,6 +25,7 @@ export function rrhhRoutes() {
       <Route path="/nomina/procesos/:id" element={<ProcesoNominaDetailPage />} />
       <Route path="/nomina/conceptos" element={<ConceptosNominaPage />} />
       <Route path="/nomina/extrasalarial" element={<NominaExtrasalarialPage />} />
+      <Route path="/nomina/dual" element={<NominaDualPage />} />
     </>
   );
 }

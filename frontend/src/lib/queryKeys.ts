@@ -491,6 +491,21 @@ export const nominaExtrasKeys = {
   recibos: (procesoId: string) => ['nomina-extras', 'procesos', 'recibos', procesoId] as const,
 };
 
+// ── Nómina Dual VE (fichas duales, préstamos, dispersiones, arqueo USD) ───────
+export const nominaDualKeys = {
+  all: () => ['nomina-dual'] as const,
+  fichasAll: () => ['nomina-dual', 'fichas'] as const,
+  fichas: (params?: { canal?: string; search?: string }) =>
+    ['nomina-dual', 'fichas', params?.canal ?? null, params?.search ?? null] as const,
+  prestamosAll: () => ['nomina-dual', 'prestamos'] as const,
+  prestamos: (params?: { estado?: string; ambito?: string; search?: string }) =>
+    ['nomina-dual', 'prestamos', params?.estado ?? null, params?.ambito ?? null, params?.search ?? null] as const,
+  dispersionesAll: () => ['nomina-dual', 'dispersiones'] as const,
+  dispersiones: (params?: { proceso?: string; canal?: string; estado?: string }) =>
+    ['nomina-dual', 'dispersiones', params?.proceso ?? null, params?.canal ?? null, params?.estado ?? null] as const,
+  arqueo: (procesoId?: string) => ['nomina-dual', 'arqueo', procesoId ?? null] as const,
+};
+
 // ── Manufactura (1.I) ─────────────────────────────────────────────────────────
 // Prefijo compartido `['manufactura', 'ordenes']` para que la invalidación por
 // familia refresque lista, detalle, etapas y costeo de una OF a la vez.
