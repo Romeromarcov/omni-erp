@@ -934,6 +934,9 @@ export const tmsKeys = {
   paradas: (rutaId?: string) => ['tms', 'paradas', rutaId ?? null] as const,
   torreControl: (empresaId?: string | null) =>
     ['tms', 'torre-control', empresaId ?? null] as const,
+  almacenes: (empresaId?: string | null) => ['tms', 'almacenes', empresaId ?? null] as const,
+  despachosPendientes: (empresaId?: string | null) =>
+    ['tms', 'despachos-pendientes', empresaId ?? null] as const,
   trackingPublico: (token: string) => ['tms', 'tracking-publico', token] as const,
 };
 

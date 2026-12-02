@@ -192,7 +192,7 @@ export interface OptimizarVrpPayload {
 
 export interface OptimizarVrpResponse {
   rutas_creadas: number;
-  despachos_asignados: string[];
+  despachos_asignados: number;
   despachos_no_asignados: string[];
   rutas: RutaDespachoTms[];
 }

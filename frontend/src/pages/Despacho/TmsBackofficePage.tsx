@@ -67,6 +67,8 @@ import { almacenesService } from '../../services/almacenesService';
 import { safeExternalUrl } from '../../services/portalesService';
 import { tmsKeys } from '../../lib/queryKeys';
 import { newIdempotencyKey } from '../../lib/idempotency';
+import { mutationRetry } from '../../lib/queryClient';
+import { shouldUseHashRouter } from '../../platform';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 import { toFixedStr } from '../../lib/decimal';
@@ -118,11 +120,11 @@ export default function TmsBackofficePage() {
     queryFn: () => tmsService.rutas.torreControl(empresaId || undefined),
   });
   const { data: rutas = [], isLoading: cargandoRutas } = useQuery({
-    queryKey: tmsKeys.rutas(filtroEstadoRuta),
+    queryKey: [...tmsKeys.rutas(filtroEstadoRuta), empresaId],
     queryFn: () => tmsService.rutas.list({ estado: filtroEstadoRuta || undefined }),
   });
   const { data: vehiculos = [], isLoading: cargandoVehiculos } = useQuery({
-    queryKey: tmsKeys.vehiculos(filtroEstadoVehiculo, searchVehiculo),
+    queryKey: [...tmsKeys.vehiculos(filtroEstadoVehiculo, searchVehiculo), empresaId],
     queryFn: () =>
       tmsService.vehiculos.list({
         estado: filtroEstadoVehiculo || undefined,
@@ -130,24 +132,24 @@ export default function TmsBackofficePage() {
       }),
   });
   const { data: conductores = [], isLoading: cargandoConductores } = useQuery({
-    queryKey: tmsKeys.conductores(),
+    queryKey: [...tmsKeys.conductores(), empresaId],
     queryFn: () => tmsService.conductores.list(),
   });
   const { data: zonas = [], isLoading: cargandoZonas } = useQuery({
-    queryKey: tmsKeys.zonas(),
+    queryKey: [...tmsKeys.zonas(), empresaId],
     queryFn: () => tmsService.zonas.list(),
   });
   const { data: tarifas = [], isLoading: cargandoTarifas } = useQuery({
-    queryKey: tmsKeys.tarifas(filtroZonaTarifa),
+    queryKey: [...tmsKeys.tarifas(filtroZonaTarifa), empresaId],
     queryFn: () => tmsService.tarifas.list(filtroZonaTarifa || undefined),
   });
   const { data: almacenes = [] } = useQuery({
-    queryKey: ['tms', 'almacenes'],
+    queryKey: tmsKeys.almacenes(empresaId),
     queryFn: () => almacenesService.getAll(),
   });
   const { data: despachosPendientes = [] } = useQuery({
-    queryKey: ['tms', 'despachos-pendientes'],
-    queryFn: () => despachoService.getAll({ estado: 'PENDIENTE' }),
+    queryKey: tmsKeys.despachosPendientes(empresaId),
+    queryFn: () => despachoService.getAll({ empresa: empresaId || undefined, estado: 'PENDIENTE' }),
   });
 
   // ── GPS Modal (Torre & Vehículos) ──
@@ -158,6 +160,7 @@ export default function TmsBackofficePage() {
   const [gpsErr, setGpsErr] = useState('');
 
   const actualizarGps = useMutation({
+    retry: mutationRetry,
     mutationFn: (key: string) =>
       tmsService.vehiculos.actualizarGps(gpsVehId, { latitud: gpsLat, longitud: gpsLng }, key),
     onSuccess: () => {
@@ -180,6 +183,7 @@ export default function TmsBackofficePage() {
   const [vrpErr, setVrpErr] = useState('');
 
   const optimizarVrp = useMutation({
+    retry: mutationRetry,
     mutationFn: (key: string) =>
       tmsService.rutas.optimizarVrp(
         {
@@ -195,7 +199,7 @@ export default function TmsBackofficePage() {
       ),
     onSuccess: (res) => {
       snackbar.success(
-        `VRP completado: ${res.rutas_creadas} rutas creadas (${res.despachos_asignados.length} despachos).`,
+        `VRP completado: ${res.rutas_creadas} rutas creadas (${res.despachos_asignados} despachos).`,
       );
       setVrpOpen(false);
       void queryClient.invalidateQueries({ queryKey: tmsKeys.all() });
@@ -234,6 +238,7 @@ export default function TmsBackofficePage() {
   const [delivErr, setDelivErr] = useState('');
 
   const solicitarDelivery = useMutation({
+    retry: mutationRetry,
     mutationFn: (key: string) => {
       if (!delivRuta) throw new Error('Ruta requerida');
       return tmsService.rutas.solicitarDelivery(
@@ -260,6 +265,7 @@ export default function TmsBackofficePage() {
   const [guiaErr, setGuiaErr] = useState('');
 
   const emitirGuia = useMutation({
+    retry: mutationRetry,
     mutationFn: (key: string) => {
       if (!guiaRuta) throw new Error('Ruta requerida');
       return tmsService.rutas.emitirGuiaSeniat(guiaRuta.id_ruta, guiaProv, key);
@@ -273,6 +279,7 @@ export default function TmsBackofficePage() {
   });
 
   const iniciarRuta = useMutation({
+    retry: mutationRetry,
     mutationFn: ({ id, key }: { id: string; key: string }) => tmsService.rutas.iniciar(id, key),
     onSuccess: () => {
       snackbar.success('Ruta iniciada.');
@@ -282,6 +289,7 @@ export default function TmsBackofficePage() {
   });
 
   const cancelarRuta = useMutation({
+    retry: mutationRetry,
     mutationFn: ({ id, key }: { id: string; key: string }) => tmsService.rutas.cancelar(id, key),
     onSuccess: () => {
       snackbar.success('Ruta cancelada.');
@@ -440,6 +448,7 @@ export default function TmsBackofficePage() {
       snackbar.success('Zona eliminada.');
       void queryClient.invalidateQueries({ queryKey: tmsKeys.zonasAll() });
     },
+    onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo eliminar la zona.')),
   });
 
   const [tarDlgOpen, setTarDlgOpen] = useState(false);
@@ -478,6 +487,7 @@ export default function TmsBackofficePage() {
       snackbar.success('Tarifa eliminada.');
       void queryClient.invalidateQueries({ queryKey: tmsKeys.tarifasAll() });
     },
+    onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo eliminar la tarifa.')),
   });
 
   const despachosDispMap = useMemo(
@@ -510,6 +520,7 @@ export default function TmsBackofficePage() {
                 size="small"
                 color="success"
                 startIcon={<PlayArrowOutlined />}
+                disabled={iniciarRuta.isPending || cancelarRuta.isPending}
                 onClick={() => iniciarRuta.mutate({ id: r.id_ruta, key: newIdempotencyKey() })}
               >
                 Iniciar
@@ -517,6 +528,7 @@ export default function TmsBackofficePage() {
               <Button
                 size="small"
                 color="error"
+                disabled={iniciarRuta.isPending || cancelarRuta.isPending}
                 onClick={() => cancelarRuta.mutate({ id: r.id_ruta, key: newIdempotencyKey() })}
               >
                 Cancelar
@@ -768,7 +780,9 @@ export default function TmsBackofficePage() {
               {(torre?.vehiculos ?? []).map((v) => {
                 const mapHref =
                   v.latitud_actual && v.longitud_actual
-                    ? safeExternalUrl(`https://www.google.com/maps?q=${v.latitud_actual},${v.longitud_actual}`)
+                    ? safeExternalUrl(
+                        `https://www.google.com/maps?q=${encodeURIComponent(v.latitud_actual)},${encodeURIComponent(v.longitud_actual)}`,
+                      )
                     : undefined;
                 return (
                   <Stack
@@ -1300,7 +1314,17 @@ export default function TmsBackofficePage() {
                     {p.direccion_texto}
                   </Typography>
                   <Stack direction="row" spacing={1}>
-                    <Button size="small" variant="outlined" href={`/tracking/${p.token_tracking}`} target="_blank" rel="noopener noreferrer">
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      href={
+                        shouldUseHashRouter()
+                          ? `#/tracking/${p.token_tracking}`
+                          : `/tracking/${p.token_tracking}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       Ver tracking público
                     </Button>
                     <Button size="small" color="success" startIcon={<WhatsAppIcon />} onClick={() => void abrirWhatsappParada(p.id_parada)}>

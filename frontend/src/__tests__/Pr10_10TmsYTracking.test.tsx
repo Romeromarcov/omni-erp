@@ -224,7 +224,7 @@ describe('PR-10.10 Backoffice TMS y Tracking Público', () => {
     vi.mocked(post).mockImplementation((url: string) => {
       if (url.includes('/actualizar-gps/')) return Promise.resolve(vehiculosMock[0]);
       if (url.includes('/optimizar-vrp/')) {
-        return Promise.resolve({ rutas_creadas: 1, despachos_asignados: ['dsp-1'], despachos_no_asignados: [], rutas: rutasMock });
+        return Promise.resolve({ rutas_creadas: 1, despachos_asignados: 1, despachos_no_asignados: [], rutas: rutasMock });
       }
       if (url.includes('/cotizar-delivery/')) return Promise.resolve({ tarifa_usd: '4.50' });
       if (url.includes('/emitir-guia-seniat/')) return Promise.resolve({ numero_control: 'GUIA-001' });

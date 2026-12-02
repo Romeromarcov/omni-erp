@@ -34,6 +34,8 @@ import {
 } from '../../services/portalesService';
 import { tmsService } from '../../services/tmsService';
 import { tmsKeys } from '../../lib/queryKeys';
+import { newIdempotencyKey } from '../../lib/idempotency';
+import { mutationRetry } from '../../lib/queryClient';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 
@@ -73,7 +75,7 @@ export default function PortalConductorPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dibujandoRef = useRef(false);
 
-  const { data: rutasData, isLoading } = useQuery({
+  const { data: rutasData, isLoading, isError: errorRutas, error: detalleErrorRutas } = useQuery({
     queryKey: ['portal-conductor', 'mis-rutas', empresaId, filtroConductor],
     queryFn: () =>
       portalConductorService.getMisRutas({
@@ -98,9 +100,14 @@ export default function PortalConductorPage() {
   });
 
   const scanMut = useMutation({
-    mutationFn: () => {
+    retry: mutationRetry,
+    mutationFn: (idempotencyKey: string) => {
       if (!paradaScan) throw new Error('Selecciona una parada.');
-      return portalConductorService.escanearBulto(paradaScan.id_parada, { codigo_bulto: codigoBulto });
+      return portalConductorService.escanearBulto(
+        paradaScan.id_parada,
+        { codigo_bulto: codigoBulto },
+        idempotencyKey,
+      );
     },
     onSuccess: (res) => {
       setFeedback({ tipo: 'success', msg: `Bulto ${res.codigo_bulto} verificado en parada.` });
@@ -111,27 +118,32 @@ export default function PortalConductorPage() {
   });
 
   const epodMut = useMutation({
-    mutationFn: () => {
+    retry: mutationRetry,
+    mutationFn: (idempotencyKey: string) => {
       if (!paradaEpod) throw new Error('Selecciona una parada.');
-      return portalConductorService.registrarEpod(paradaEpod.id_parada, {
-        resultado: resultadoEpod,
-        receptor_nombre: receptorNombre,
-        receptor_cedula: receptorCedula,
-        firma_base64: firmaBase64,
-        foto_url: fotoUrl,
-        latitud: latitud || null,
-        longitud: longitud || null,
-        observaciones,
-        motivo_rechazo: resultadoEpod === 'RECHAZADA' ? motivoRechazo : '',
-        cobro: incluirCobro
-          ? {
-              monto: cobroMonto,
-              id_moneda: cobroMoneda,
-              id_metodo_pago: cobroMetodo,
-              referencia: cobroRef,
-            }
-          : null,
-      });
+      return portalConductorService.registrarEpod(
+        paradaEpod.id_parada,
+        {
+          resultado: resultadoEpod,
+          receptor_nombre: receptorNombre,
+          receptor_cedula: receptorCedula,
+          firma_base64: firmaBase64,
+          foto_url: fotoUrl,
+          latitud: latitud || null,
+          longitud: longitud || null,
+          observaciones,
+          motivo_rechazo: resultadoEpod === 'RECHAZADA' ? motivoRechazo : '',
+          cobro: incluirCobro
+            ? {
+                monto: cobroMonto,
+                id_moneda: cobroMoneda,
+                id_metodo_pago: cobroMetodo,
+                referencia: cobroRef,
+              }
+            : null,
+        },
+        idempotencyKey,
+      );
     },
     onSuccess: (res) => {
       setFeedback({
@@ -139,6 +151,7 @@ export default function PortalConductorPage() {
         msg: `ePOD registrado · Despacho ${res.despacho_estado}${res.pago_id ? ' · Cobro aplicado' : ''}.`,
       });
       setParadaEpod(null);
+      setResultadoEpod('ENTREGADA');
       setReceptorNombre('');
       setReceptorCedula('');
       setFirmaBase64('');
@@ -148,6 +161,10 @@ export default function PortalConductorPage() {
       setObservaciones('');
       setMotivoRechazo('');
       setIncluirCobro(false);
+      setCobroMonto('');
+      setCobroMoneda('');
+      setCobroMetodo('');
+      setCobroRef('');
       void queryClient.invalidateQueries({ queryKey: ['portal-conductor', 'mis-rutas'] });
     },
     onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
@@ -216,9 +233,9 @@ export default function PortalConductorPage() {
     setFotoPreviewNombre(file.name);
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string' && !fotoUrl) {
-        // Guardamos referencia limpia para auditoría sin desbordar max_length=500 del backend
-        setFotoUrl(reader.result.length <= 490 ? reader.result : `https://epod.omni.local/foto/${encodeURIComponent(file.name)}`);
+      if (typeof reader.result === 'string') {
+        const fallback = `https://epod.omni.local/foto/${encodeURIComponent(file.name)}`.slice(0, 490);
+        setFotoUrl(reader.result.length <= 490 ? reader.result : fallback);
       }
     };
     reader.readAsDataURL(file);
@@ -254,6 +271,12 @@ export default function PortalConductorPage() {
           </MenuItem>
         ))}
       </TextField>
+
+      {errorRutas && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {mensajeDeError(detalleErrorRutas, 'No se pudieron cargar las rutas asignadas.')}
+        </Alert>
+      )}
 
       {isLoading && <Typography color="text.secondary">Cargando rutas asignadas…</Typography>}
 
@@ -366,7 +389,7 @@ export default function PortalConductorPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setParadaScan(null)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => scanMut.mutate()} disabled={scanMut.isPending || !codigoBulto.trim()}>
+          <Button variant="contained" onClick={() => scanMut.mutate(newIdempotencyKey())} disabled={scanMut.isPending || !codigoBulto.trim()}>
             Verificar bulto
           </Button>
         </DialogActions>
@@ -443,7 +466,13 @@ export default function PortalConductorPage() {
                 </Typography>
               )}
             </Stack>
-            <TextField label="URL Foto ePOD" value={fotoUrl} onChange={(e) => setFotoUrl(e.target.value)} size="small" />
+            <TextField
+              label="URL Foto ePOD"
+              value={fotoUrl}
+              onChange={(e) => setFotoUrl(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              size="small"
+            />
 
             <Stack direction="row" spacing={1} alignItems="center">
               <TextField label="Latitud entrega" value={latitud} onChange={(e) => setLatitud(e.target.value)} size="small" fullWidth />
@@ -513,7 +542,15 @@ export default function PortalConductorPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setParadaEpod(null)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => epodMut.mutate()} disabled={epodMut.isPending}>
+          <Button
+            variant="contained"
+            onClick={() => epodMut.mutate(newIdempotencyKey())}
+            disabled={
+              epodMut.isPending ||
+              (resultadoEpod === 'RECHAZADA' ? !motivoRechazo.trim() : !receptorNombre.trim()) ||
+              (incluirCobro && (!cobroMonto.trim() || !cobroMoneda || !cobroMetodo))
+            }
+          >
             Confirmar ePOD
           </Button>
         </DialogActions>
