@@ -86,17 +86,23 @@ test.describe('Auditoría E2E Navegador: Cobertura Integral Multi-Módulo VE', (
         }
         await expect.poll(() => new URL(page.url()).pathname, { timeout: 10_000 }).toBe(ruta);
         await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
-        const texto = await page.locator('body').innerText();
-        expect(texto.trim().length, `Pantalla vacía en ${ruta}`).toBeGreaterThan(20);
+        await expect
+          .poll(async () => (await page.locator('body').innerText()).trim().length, {
+            timeout: 15_000,
+            message: `Pantalla vacía en ${ruta}`,
+          })
+          .toBeGreaterThan(20);
         expect(page.url()).not.toContain('/login');
       });
     }
 
     await test.step('verificar endpoints Plan 10 (onboarding, flota TCO, preview membrete PDF)', async () => {
-      const estadoOnboarding = await sesion.api.get<{ pasos: unknown[] }>(
-        `/core/empresas/${sesion.empresaId}/estado-onboarding/`,
-      );
-      expect(Array.isArray(estadoOnboarding.pasos)).toBeTruthy();
+      const estadoOnboarding = await sesion.api.get<{
+        checklist: Record<string, boolean>;
+        porcentaje_completado: number;
+      }>(`/core/empresas/${sesion.empresaId}/estado-onboarding/`);
+      expect(estadoOnboarding.checklist && typeof estadoOnboarding.checklist === 'object').toBeTruthy();
+      expect(typeof estadoOnboarding.porcentaje_completado).toBe('number');
 
       const flotaTco = await sesion.api.get<{ total_unidades: number }>(
         '/flota/unidades/tco-resumen/',
