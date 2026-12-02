@@ -34,6 +34,7 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
     except ImportError as exc:
         raise ImportError("reportlab no está instalado. Instálelo con: pip install reportlab") from exc
 
+    import html
     import io
 
     buffer = io.BytesIO()
@@ -79,7 +80,7 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
     if nota_venta:
         story.append(
             Paragraph(
-                f"<b>Nota de venta de referencia:</b> {nota_venta}",
+                f"<b>Nota de venta de referencia:</b> {html.escape(str(nota_venta))}",
                 styles["Normal"],
             )
         )
@@ -87,7 +88,7 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
     if despacho.id_pedido:
         story.append(
             Paragraph(
-                f"<b>Pedido de referencia:</b> {despacho.id_pedido}",
+                f"<b>Pedido de referencia:</b> {html.escape(str(despacho.id_pedido))}",
                 styles["Normal"],
             )
         )
@@ -157,7 +158,7 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
 
     if despacho.observaciones:
         story.append(Spacer(1, 0.5 * cm))
-        story.append(Paragraph(f"<i>Obs: {despacho.observaciones}</i>", styles["Normal"]))
+        story.append(Paragraph(f"<i>Obs: {html.escape(str(despacho.observaciones))}</i>", styles["Normal"]))
 
     story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)

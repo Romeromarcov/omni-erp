@@ -6,6 +6,7 @@ Requiere reportlab: pip install reportlab
 """
 
 from datetime import date
+import html
 
 from django.utils import timezone
 
@@ -62,8 +63,8 @@ def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> byt
     color_primario = resolver_color_empresa(empresa)
     story = construir_membrete_pdf(empresa, styles, titulo_documento="ESTADO DE CUENTA")
 
-    nombre_cliente = getattr(cliente, "razon_social", str(cliente))
-    rif_cliente = getattr(cliente, "rif", "")
+    nombre_cliente = html.escape(str(getattr(cliente, "razon_social", str(cliente)) or ""))
+    rif_cliente = html.escape(str(getattr(cliente, "rif", "") or ""))
     story.append(Paragraph(f"<b>Cliente:</b> {nombre_cliente}  |  <b>RIF:</b> {rif_cliente}", styles["Normal"]))
     story.append(Paragraph(f"<b>Fecha de Corte:</b> {fecha_corte}", styles["Normal"]))
     story.append(Spacer(1, 0.5 * cm))

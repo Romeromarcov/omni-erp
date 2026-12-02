@@ -147,6 +147,16 @@ describe('CompanyDetailPage (Identidad Visual y Membrete PDF)', () => {
   });
 
   it('muestra aviso cuando la empresa no existe y respalda hex inválido en vista previa', async () => {
+    vi.mocked(get).mockImplementationOnce(async () => ({
+      ...empresaMock,
+      color_primario_pdf: 'invalido',
+    }));
+    renderPage();
+    expect(await screen.findByText('Identidad Visual y Membrete PDF')).toBeInTheDocument();
+    const hexField = screen.getByLabelText('Selector color primario PDF') as HTMLInputElement;
+    expect(hexField.value.toUpperCase()).toBe('#1B365D');
+
+    cleanup();
     vi.mocked(get).mockImplementation(async (path: string) => {
       if (path === '/finanzas/monedas/activas/') return [];
       return null;

@@ -277,7 +277,7 @@ def generar_pdf_factura(factura) -> bytes:
     # ══════════════════════════════════════════════════════════════════════════
     observaciones = getattr(factura, "observaciones", "")
     if observaciones:
-        elements.append(Paragraph(f"<b>Observaciones:</b> {observaciones}", styles["Normal"]))
+        elements.append(Paragraph(f"<b>Observaciones:</b> {html.escape(str(observaciones))}", styles["Normal"]))
         elements.append(Spacer(1, 0.3 * cm))
 
     # ══════════════════════════════════════════════════════════════════════════

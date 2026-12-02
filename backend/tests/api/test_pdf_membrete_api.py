@@ -155,7 +155,9 @@ class TestHelperPdfMembreteUnitario:
             sku="MEM-01",
             precio_venta_sugerido=Decimal("25.00"),
         )
-        cli = Cliente.objects.create(id_empresa=empresa_a, razon_social="Cliente Membrete C.A.", rif="J-30111222-3")
+        cli = Cliente.objects.create(
+            id_empresa=empresa_a, razon_social="Cliente <Membrete> & C.A.", rif="J-30111222-3"
+        )
         prov = Proveedor.objects.create(
             id_empresa=empresa_a, razon_social="Proveedor Membrete C.A.", rif="J-40111222-3"
         )
@@ -222,6 +224,9 @@ class TestHelperPdfMembreteUnitario:
             fecha_despacho=timezone.now(),
             id_almacen_origen=alm,
             direccion_destino="Calle 1",
+            id_nota_venta=nv,
+            id_pedido=pedido,
+            observaciones="Entrega <urgente> & sellada",
         )
         assert generar_pdf_nota_entrega(desp).startswith(b"%PDF")
 
@@ -235,6 +240,8 @@ class TestHelperPdfMembreteUnitario:
             id_moneda=moneda_usd,
             monto_total=Decimal("100.00"),
             estado="BORRADOR",
+            condiciones_comerciales="Pago <50%> anticipado & saldo contra entrega",
+            observaciones="Validez <15> días & sujeta a stock",
         )
         assert generar_pdf_cotizacion(cot).startswith(b"%PDF")
 
@@ -261,5 +268,6 @@ class TestHelperPdfMembreteUnitario:
             monto_iva=Decimal("16.00"),
             monto_total=Decimal("116.00"),
             estado="EMITIDA",
+            observaciones="Factura <fiscal> & verificada",
         )
         assert generar_pdf_factura(fac).startswith(b"%PDF")

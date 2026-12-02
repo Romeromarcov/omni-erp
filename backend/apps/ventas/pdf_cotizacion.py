@@ -34,6 +34,7 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
     except ImportError as exc:
         raise ImportError("reportlab no está instalado. Instálelo con: pip install reportlab") from exc
 
+    import html
     import io
 
     buffer = io.BytesIO()
@@ -146,11 +147,13 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
     if cotizacion.condiciones_comerciales:
         story.append(Spacer(1, 0.5 * cm))
         story.append(Paragraph("<b>Condiciones Comerciales:</b>", styles["Heading3"]))
-        story.append(Paragraph(cotizacion.condiciones_comerciales, styles["Normal"]))
+        story.append(Paragraph(html.escape(str(cotizacion.condiciones_comerciales)), styles["Normal"]))
 
     if cotizacion.observaciones:
         story.append(Spacer(1, 0.3 * cm))
-        story.append(Paragraph(f"<i>Observaciones: {cotizacion.observaciones}</i>", styles["Normal"]))
+        story.append(
+            Paragraph(f"<i>Observaciones: {html.escape(str(cotizacion.observaciones))}</i>", styles["Normal"])
+        )
 
     story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)
