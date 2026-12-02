@@ -133,13 +133,11 @@ export const bancosExtractosService = {
   async listarExtractos(filtros?: {
     empresa?: string;
     cuenta?: string;
-    formato_banco?: string;
     page?: number;
   }): Promise<PaginatedResponse<ExtractoBancarioArchivo>> {
     const qs = new URLSearchParams();
     if (filtros?.empresa) qs.set('empresa', filtros.empresa);
     if (filtros?.cuenta) qs.set('cuenta', filtros.cuenta);
-    if (filtros?.formato_banco) qs.set('formato_banco', filtros.formato_banco);
     if (filtros?.page && filtros.page > 1) qs.set('page', String(filtros.page));
     const query = qs.toString();
     const raw = await get<PaginatedResponse<ExtractoBancarioArchivo> | ExtractoBancarioArchivo[]>(

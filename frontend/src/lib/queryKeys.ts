@@ -675,23 +675,24 @@ export const tesoreriaKeys = {
     ['tesoreria', 'cuentas-bancarias', empresaId ?? null] as const,
   cajas: (empresaId?: string | null) => ['tesoreria', 'cajas', empresaId ?? null] as const,
   extractosAll: () => ['tesoreria', 'extractos-bancarios'] as const,
-  extractos: (params?: { cuenta?: string; formato?: string; page?: number }) =>
+  extractos: (params?: { empresa?: string | null; cuenta?: string; page?: number }) =>
     [
       'tesoreria',
       'extractos-bancarios',
       'list',
+      params?.empresa ?? null,
       params?.page ?? 1,
       params?.cuenta ?? null,
-      params?.formato ?? null,
     ] as const,
   saldosConsolidados: (empresaId?: string | null, cuenta?: string | null) =>
     ['tesoreria', 'saldos-consolidados', empresaId ?? null, cuenta ?? null] as const,
   propuestasAll: () => ['tesoreria', 'propuestas-conciliacion'] as const,
-  propuestas: (params?: { cuenta?: string; estado?: string; page?: number }) =>
+  propuestas: (params?: { empresa?: string | null; cuenta?: string; estado?: string; page?: number }) =>
     [
       'tesoreria',
       'propuestas-conciliacion',
       'list',
+      params?.empresa ?? null,
       params?.page ?? 1,
       params?.cuenta ?? null,
       params?.estado ?? null,

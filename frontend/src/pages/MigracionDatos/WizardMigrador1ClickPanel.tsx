@@ -267,6 +267,13 @@ export default function WizardMigrador1ClickPanel() {
             <Chip label={`Válidos: ${previewRes.validos}`} color="success" />
             <Chip label={`Inválidos: ${previewRes.invalidos}`} color={previewRes.invalidos > 0 ? 'warning' : 'default'} />
           </Stack>
+          {previewRes.errores.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {previewRes.errores.slice(0, 5).map((e, i) => (
+                <div key={i}>{String(e.error ?? e.mensaje ?? JSON.stringify(e))}</div>
+              ))}
+            </Alert>
+          )}
           {previewRes.muestra_normalizada.length > 0 && (
             <Table size="small">
               <TableHead>

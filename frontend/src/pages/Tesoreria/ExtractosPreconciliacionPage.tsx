@@ -88,21 +88,21 @@ export default function ExtractosPreconciliacionPage() {
 
   const { data: extractosResp, isLoading: cargandoExtractos } = useQuery({
     queryKey: tesoreriaKeys.extractos({
+      empresa: empresaId || null,
       cuenta: cuentaExtractoId || undefined,
-      formato: formatoBanco || undefined,
       page: extractosPage,
     }),
     queryFn: () =>
       bancosExtractosService.listarExtractos({
         empresa: empresaId || undefined,
         cuenta: cuentaExtractoId || undefined,
-        formato_banco: formatoBanco || undefined,
         page: extractosPage,
       }),
   });
 
   const { data: propuestasResp, isLoading: cargandoPropuestas } = useQuery({
     queryKey: tesoreriaKeys.propuestas({
+      empresa: empresaId || null,
       cuenta: cuentaPrepId || undefined,
       estado: estadoPrepFiltro || undefined,
       page: propPage,

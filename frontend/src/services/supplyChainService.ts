@@ -86,7 +86,7 @@ export interface CrearLineaCostoDestinoPayload {
 export interface AplicarCostoDestinoResponse {
   costo_destino: CostoDestino;
   monto_total: string;
-  productos_revaluados: number;
+  productos_revaluados: Array<Record<string, unknown>>;
   asiento_id: string | null;
 }
 
@@ -105,7 +105,7 @@ export interface ThreeWayComparativoItem {
 export interface ThreeWayMatchingResponse {
   factura_id: string;
   numero_factura: string;
-  orden_compra_id: string;
+  orden_compra_id: string | null;
   recepcion_id: string | null;
   estado: 'CONFORME' | 'DISCREPANCIA_CANTIDAD' | 'DISCREPANCIA_PRECIO' | 'SIN_RECEPCION' | string;
   aprobable_automaticamente: boolean;
@@ -164,8 +164,8 @@ export interface DespacharTransferenciaTransitoPayload {
 
 export interface RecibirTransferenciaTransitoResponse {
   transferencia: TransferenciaTransito;
-  movimientos_entrada: number;
-  mermas: number;
+  movimientos_entrada: string[];
+  mermas: Array<Record<string, unknown>>;
 }
 
 export type TipoConteoInventario = 'CICLICO' | 'TOTAL' | 'ALEATORIO';

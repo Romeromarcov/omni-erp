@@ -19,12 +19,9 @@ describe('bancosExtractosService', () => {
     const list = await bancosExtractosService.listarExtractos({
       empresa: 'emp-1',
       cuenta: 'cta-1',
-      formato_banco: 'BANESCO',
       page: 2,
     });
-    expect(get).toHaveBeenCalledWith(
-      '/tesoreria/extractos-bancarios/?empresa=emp-1&cuenta=cta-1&formato_banco=BANESCO&page=2',
-    );
+    expect(get).toHaveBeenCalledWith('/tesoreria/extractos-bancarios/?empresa=emp-1&cuenta=cta-1&page=2');
     expect(list.results).toHaveLength(1);
 
     vi.mocked(get).mockResolvedValueOnce([{ id: 'ex-2' }]);

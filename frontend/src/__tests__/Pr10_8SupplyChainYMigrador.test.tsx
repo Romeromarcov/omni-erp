@@ -215,7 +215,7 @@ describe('PR-10.8 — Supply Chain VE, Extractos Bancos VE + Pre-conciliación y
         ],
       },
       monto_total: '200.0000',
-      productos_revaluados: 1,
+      productos_revaluados: [{ producto: 'prod-1', costo_unitario_nuevo: '12.00' }],
       asiento_id: 'as-1',
     });
     vi.mocked(threeWayMatchingService.validar).mockResolvedValue({
@@ -322,8 +322,8 @@ describe('PR-10.8 — Supply Chain VE, Extractos Bancos VE + Pre-conciliación y
     vi.mocked(transferenciasTransitoService.despachar).mockResolvedValue({ ...transEnTransito, numero: 'TT-002' });
     vi.mocked(transferenciasTransitoService.recibir).mockResolvedValue({
       transferencia: { ...transEnTransito, estado: 'RECIBIDA' },
-      movimientos_entrada: 1,
-      mermas: 0,
+      movimientos_entrada: ['mov-1'],
+      mermas: [],
     });
     vi.mocked(transferenciasTransitoService.cancelar).mockResolvedValue({ ...transEnTransito, estado: 'CANCELADA' });
 
@@ -631,9 +631,9 @@ describe('PR-10.8 — Supply Chain VE, Extractos Bancos VE + Pre-conciliación y
       dry_run: true,
       total_detectados: 1,
       validos: 1,
-      invalidos: 0,
+      invalidos: 1,
       muestra_normalizada: [{ nombre: 'Cliente Saint CA', rif: 'J-30111222-3' }],
-      errores: [],
+      errores: [{ mensaje: 'Fila 2 sin RIF' }],
     });
     vi.mocked(migrador1ClickService.ejecutar).mockResolvedValue({
       id_proceso_migracion: 'proc-99',
@@ -666,6 +666,7 @@ describe('PR-10.8 — Supply Chain VE, Extractos Bancos VE + Pre-conciliación y
 
     await user.click(screen.getByRole('button', { name: /previsualizar \(dry-run\)/i }));
     expect(await screen.findByText('Cliente Saint CA')).toBeInTheDocument();
+    expect(screen.getByText('Fila 2 sin RIF')).toBeInTheDocument();
 
     await user.click(screen.getByLabelText(/fuente de origen/i));
     await user.click(await screen.findByRole('option', { name: /odoo \(solo lectura/i }));

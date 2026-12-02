@@ -89,6 +89,7 @@ export default function CostosDestinoPage() {
 
   // Detalle / Líneas / Asignaciones
   const [seleccionado, setSeleccionado] = useState<CostoDestino | null>(null);
+  const [detalleErr, setDetalleErr] = useState('');
   const [lineaConcepto, setLineaConcepto] = useState<ConceptoCostoDestino>('FLETE');
   const [lineaDesc, setLineaDesc] = useState('');
   const [lineaMonto, setLineaMonto] = useState('0.00');
@@ -174,7 +175,7 @@ export default function CostosDestinoPage() {
     onSuccess: (nuevaLinea) => {
       setLineaDesc('');
       setLineaMonto('0.00');
-      setBannerErr('');
+      setDetalleErr('');
       if (seleccionado) {
         const lineas = [...seleccionado.lineas, nuevaLinea];
         const total = lineas.reduce((acc, l) => acc.plus(D(l.monto)), D(0)).toFixed(4);
@@ -184,29 +185,31 @@ export default function CostosDestinoPage() {
       feedback?.snackbar.success('Línea agregada.');
     },
     onError: (err: unknown) => {
-      setBannerErr(mensajeDeError(err, 'No se pudo agregar la línea de costo.'));
+      setDetalleErr(mensajeDeError(err, 'No se pudo agregar la línea de costo.'));
     },
   });
 
   const aplicarMutation = useMutation({
     mutationFn: (id: string) => costosDestinoService.aplicar(id),
     onSuccess: (res) => {
+      setDetalleErr('');
       refreshSelectedFromCache(res.costo_destino);
-      feedback?.snackbar.success(`Prorrateo aplicado (${res.productos_revaluados} productos revaluados).`);
+      feedback?.snackbar.success(`Prorrateo aplicado (${res.productos_revaluados?.length ?? 0} productos revaluados).`);
     },
     onError: (err: unknown) => {
-      setBannerErr(mensajeDeError(err, 'No se pudo aplicar el prorrateo.'));
+      setDetalleErr(mensajeDeError(err, 'No se pudo aplicar el prorrateo.'));
     },
   });
 
   const anularMutation = useMutation({
     mutationFn: (id: string) => costosDestinoService.anular(id),
     onSuccess: (res) => {
+      setDetalleErr('');
       refreshSelectedFromCache(res);
       feedback?.snackbar.success(`Costo en destino ${res.numero_documento} anulado.`);
     },
     onError: (err: unknown) => {
-      setBannerErr(mensajeDeError(err, 'No se pudo anular el costo en destino.'));
+      setDetalleErr(mensajeDeError(err, 'No se pudo anular el costo en destino.'));
     },
   });
 
@@ -516,13 +519,26 @@ export default function CostosDestinoPage() {
       </Dialog>
 
       {/* Diálogo Detalle / Líneas / Prorrateo */}
-      <Dialog open={Boolean(seleccionado)} onClose={() => setSeleccionado(null)} fullWidth maxWidth="md">
+      <Dialog
+        open={Boolean(seleccionado)}
+        onClose={() => {
+          setSeleccionado(null);
+          setDetalleErr('');
+        }}
+        fullWidth
+        maxWidth="md"
+      >
         <DialogTitle>
           Costo en Destino {seleccionado?.numero_documento} — Total: {formatoDecimal(seleccionado?.monto_total ?? '0')}
         </DialogTitle>
         <DialogContent>
           {seleccionado && (
             <Stack spacing={2.5} sx={{ mt: 1 }}>
+              {detalleErr && (
+                <Alert severity="error" onClose={() => setDetalleErr('')}>
+                  {detalleErr}
+                </Alert>
+              )}
               <Stack direction="row" spacing={1} alignItems="center">
                 <StatusChip value={seleccionado.estado} />
                 <AmbitoChip value={seleccionado.ambito} />

@@ -61,6 +61,7 @@ export default function TransferenciasTransitoPage() {
 
   // Diálogo Recepción
   const [recibirTarget, setRecibirTarget] = useState<TransferenciaTransito | null>(null);
+  const [recibirErr, setRecibirErr] = useState('');
   const [cantidadesMap, setCantidadesMap] = useState<Record<string, string>>({});
   const [obsRecepcion, setObsRecepcion] = useState('');
 
@@ -98,6 +99,7 @@ export default function TransferenciasTransitoPage() {
       if (!productoId) throw new Error('Seleccione un producto.');
       if (D(cantidadDespacho).lte(D(0))) throw new Error('La cantidad debe ser mayor a cero.');
       return transferenciasTransitoService.despachar({
+        id_empresa: empresaId || undefined,
         id_almacen_origen: almacenOrigenId,
         id_almacen_destino: almacenDestinoId,
         ambito,
@@ -129,14 +131,15 @@ export default function TransferenciasTransitoPage() {
     },
     onSuccess: (res) => {
       setRecibirTarget(null);
+      setRecibirErr('');
       setBannerErr('');
       void queryClient.invalidateQueries({ queryKey: almacenesKeys.transferenciasTransitoAll() });
       feedback?.snackbar.success(
-        `Transferencia recibida (${res.movimientos_entrada} entradas, ${res.mermas} mermas).`,
+        `Transferencia recibida (${res.movimientos_entrada?.length ?? 0} entradas, ${res.mermas?.length ?? 0} mermas).`,
       );
     },
     onError: (err: unknown) => {
-      setBannerErr(mensajeDeError(err, 'No se pudo recibir la transferencia.'));
+      setRecibirErr(mensajeDeError(err, 'No se pudo recibir la transferencia.'));
     },
   });
 
@@ -158,6 +161,7 @@ export default function TransferenciasTransitoPage() {
     }
     setCantidadesMap(map);
     setObsRecepcion('');
+    setRecibirErr('');
     setRecibirTarget(t);
   };
 
@@ -346,11 +350,24 @@ export default function TransferenciasTransitoPage() {
       </Dialog>
 
       {/* Diálogo Recibir */}
-      <Dialog open={Boolean(recibirTarget)} onClose={() => setRecibirTarget(null)} fullWidth maxWidth="md">
+      <Dialog
+        open={Boolean(recibirTarget)}
+        onClose={() => {
+          setRecibirTarget(null);
+          setRecibirErr('');
+        }}
+        fullWidth
+        maxWidth="md"
+      >
         <DialogTitle>Recibir Transferencia {recibirTarget?.numero}</DialogTitle>
         <DialogContent>
           {recibirTarget && (
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {recibirErr && (
+                <Alert severity="error" onClose={() => setRecibirErr('')}>
+                  {recibirErr}
+                </Alert>
+              )}
               <Table size="small">
                 <TableHead>
                   <TableRow>

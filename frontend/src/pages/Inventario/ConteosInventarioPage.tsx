@@ -39,10 +39,12 @@ import {
   type TipoConteoInventario,
 } from '../../services/supplyChainService';
 import { mensajeDeError } from '../../utils/api';
+import { getEmpresaId } from '../../utils/empresa';
 
 export default function ConteosInventarioPage() {
   const feedback = useContext(FeedbackContext);
   const queryClient = useQueryClient();
+  const empresaId = getEmpresaId() || '';
 
   const [estadoFiltro, setEstadoFiltro] = useState('');
   const [ambitoFiltro, setAmbitoFiltro] = useState('');
@@ -59,6 +61,7 @@ export default function ConteosInventarioPage() {
 
   // Detalle / Escaneo
   const [seleccionado, setSeleccionado] = useState<ConteoInventario | null>(null);
+  const [detalleErr, setDetalleErr] = useState('');
   const [codigoScan, setCodigoScan] = useState('');
   const [cantidadScan, setCantidadScan] = useState('1.0000');
   const [modoScan, setModoScan] = useState<'INCREMENTAL' | 'REEMPLAZAR'>('INCREMENTAL');
@@ -89,6 +92,7 @@ export default function ConteosInventarioPage() {
     mutationFn: () => {
       if (!idAlmacen) throw new Error('Seleccione un almacén.');
       return conteosInventarioService.create({
+        id_empresa: empresaId || undefined,
         id_almacen: idAlmacen,
         tipo_conteo: tipoConteo,
         ambito,
@@ -98,6 +102,7 @@ export default function ConteosInventarioPage() {
     onSuccess: (created) => {
       setCrearOpen(false);
       setCrearErr('');
+      setDetalleErr('');
       setSeleccionado(created);
       void queryClient.invalidateQueries({ queryKey: inventarioKeys.conteosInventarioAll() });
       feedback?.snackbar.success(`Conteo ${created.numero} creado.`);
@@ -120,7 +125,7 @@ export default function ConteosInventarioPage() {
     },
     onSuccess: (linea) => {
       setCodigoScan('');
-      setBannerErr('');
+      setDetalleErr('');
       if (seleccionado) {
         const idx = seleccionado.lineas.findIndex((l) => l.id_linea_conteo === linea.id_linea_conteo);
         const lineas =
@@ -133,38 +138,41 @@ export default function ConteosInventarioPage() {
       feedback?.snackbar.success('Escaneo registrado.');
     },
     onError: (err: unknown) => {
-      setBannerErr(mensajeDeError(err, 'No se pudo registrar el escaneo.'));
+      setDetalleErr(mensajeDeError(err, 'No se pudo registrar el escaneo.'));
     },
   });
 
   const enviarAprobMutation = useMutation({
     mutationFn: (id: string) => conteosInventarioService.enviarAprobacion(id),
     onSuccess: (upd) => {
+      setDetalleErr('');
       setSeleccionado(upd);
       void queryClient.invalidateQueries({ queryKey: inventarioKeys.conteosInventarioAll() });
       feedback?.snackbar.success(`Conteo ${upd.numero} enviado a aprobación.`);
     },
-    onError: (err: unknown) => setBannerErr(mensajeDeError(err, 'Error enviando a aprobación.')),
+    onError: (err: unknown) => setDetalleErr(mensajeDeError(err, 'Error enviando a aprobación.')),
   });
 
   const aprobarAplicarMutation = useMutation({
     mutationFn: (id: string) => conteosInventarioService.aprobarAplicar(id),
     onSuccess: (res) => {
+      setDetalleErr('');
       setSeleccionado(res.conteo);
       void queryClient.invalidateQueries({ queryKey: inventarioKeys.conteosInventarioAll() });
       feedback?.snackbar.success(`Conteo aplicado (${res.ajustes_generados} ajustes generados).`);
     },
-    onError: (err: unknown) => setBannerErr(mensajeDeError(err, 'Error aplicando ajustes de conteo.')),
+    onError: (err: unknown) => setDetalleErr(mensajeDeError(err, 'Error aplicando ajustes de conteo.')),
   });
 
   const anularMutation = useMutation({
     mutationFn: (id: string) => conteosInventarioService.anular(id),
     onSuccess: (upd) => {
+      setDetalleErr('');
       setSeleccionado(upd);
       void queryClient.invalidateQueries({ queryKey: inventarioKeys.conteosInventarioAll() });
       feedback?.snackbar.success(`Conteo ${upd.numero} anulado.`);
     },
-    onError: (err: unknown) => setBannerErr(mensajeDeError(err, 'Error anulando conteo.')),
+    onError: (err: unknown) => setDetalleErr(mensajeDeError(err, 'Error anulando conteo.')),
   });
 
   const columns: Column<ConteoInventario>[] = [
@@ -316,11 +324,24 @@ export default function ConteosInventarioPage() {
       </Dialog>
 
       {/* Diálogo Captura / Aprobación */}
-      <Dialog open={Boolean(seleccionado)} onClose={() => setSeleccionado(null)} fullWidth maxWidth="md">
+      <Dialog
+        open={Boolean(seleccionado)}
+        onClose={() => {
+          setSeleccionado(null);
+          setDetalleErr('');
+        }}
+        fullWidth
+        maxWidth="md"
+      >
         <DialogTitle>Conteo {seleccionado?.numero}</DialogTitle>
         <DialogContent>
           {seleccionado && (
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {detalleErr && (
+                <Alert severity="error" onClose={() => setDetalleErr('')}>
+                  {detalleErr}
+                </Alert>
+              )}
               <Stack direction="row" spacing={1} alignItems="center">
                 <StatusChip value={seleccionado.estado} />
                 <AmbitoChip value={seleccionado.ambito} />
