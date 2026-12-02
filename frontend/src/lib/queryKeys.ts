@@ -1119,3 +1119,29 @@ export const chatterKeys = {
   porDocumento: (tipoDocumento: string, documentoId: string, empresaId?: string | null) =>
     ['notificaciones', 'chatter', tipoDocumento, documentoId, empresaId ?? null] as const,
 };
+
+// ── Micro-app Flota Patrimonial (Plan 10 PR-10.11) ────────────────────────────
+export const flotaKeys = {
+  all: () => ['flota'] as const,
+  unidadesAll: (empresaId?: string | null) => ['flota', 'unidades', empresaId ?? null] as const,
+  unidades: (empresaId?: string | null, estado?: string | null, search?: string | null) =>
+    ['flota', 'unidades', empresaId ?? null, estado ?? null, search ?? null] as const,
+  tcoResumen: (empresaId?: string | null, desde?: string | null, hasta?: string | null) =>
+    ['flota', 'tco-resumen', empresaId ?? null, desde ?? null, hasta ?? null] as const,
+  tcoUnidad: (empresaId?: string | null, unidadId?: string | null) =>
+    ['flota', 'tco-unidad', empresaId ?? null, unidadId ?? null] as const,
+  combustibleAll: (empresaId?: string | null) => ['flota', 'combustible', empresaId ?? null] as const,
+  combustible: (empresaId?: string | null, unidadId?: string | null, soloAlertas?: boolean) =>
+    ['flota', 'combustible', empresaId ?? null, unidadId ?? null, Boolean(soloAlertas)] as const,
+  mantenimientosAll: (empresaId?: string | null) =>
+    ['flota', 'mantenimientos', empresaId ?? null] as const,
+  mantenimientos: (empresaId?: string | null, unidadId?: string | null, estado?: string | null) =>
+    ['flota', 'mantenimientos', empresaId ?? null, unidadId ?? null, estado ?? null] as const,
+  documentosAll: (empresaId?: string | null) => ['flota', 'documentos', empresaId ?? null] as const,
+  documentos: (empresaId?: string | null, unidadId?: string | null, estado?: string | null) =>
+    ['flota', 'documentos', empresaId ?? null, unidadId ?? null, estado ?? null] as const,
+  asignaciones: (empresaId?: string | null, unidadId?: string | null) =>
+    ['flota', 'asignaciones', empresaId ?? null, unidadId ?? null] as const,
+  odometro: (empresaId?: string | null, unidadId?: string | null) =>
+    ['flota', 'odometro', empresaId ?? null, unidadId ?? null] as const,
+};

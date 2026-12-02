@@ -105,6 +105,7 @@ urlpatterns = [
     # Fase C — apps registradas
     path("api/almacenes/", include("apps.almacenes.urls")),
     path("api/despacho/", include("apps.despacho.urls")),
+    path("api/flota/", include("apps.flota.urls")),
     path("api/tesoreria/", include("apps.tesoreria.urls")),
     path("api/banca-electronica/", include("apps.banca_electronica.urls")),
     path("api/costos/", include("apps.costos.urls")),

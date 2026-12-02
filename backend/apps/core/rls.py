@@ -356,6 +356,13 @@ RLS_TABLES = {
     "despacho_tarifa_flete": "id_empresa_id",
     "despacho_vehiculo": "id_empresa_id",
     "despacho_zona_logistica": "id_empresa_id",
+    # flota (micro-app patrimonial — Plan 10 PR-10.11)
+    "flota_unidad": "id_empresa_id",
+    "flota_lectura_odometro": "id_empresa_id",
+    "flota_carga_combustible": "id_empresa_id",
+    "flota_mantenimiento": "id_empresa_id",
+    "flota_documento_vehiculo": "id_empresa_id",
+    "flota_historial_asignacion": "id_empresa_id",
     # finanzas
     "finanzas_asignacion_pago": "id_empresa_id",
     "finanzas_caja_fisica": "empresa_id",
