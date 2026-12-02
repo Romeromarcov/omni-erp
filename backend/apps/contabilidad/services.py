@@ -591,6 +591,7 @@ def crear_asiento_manual(
 
     validar_periodo_contable_abierto(empresa, fecha_asiento)
 
+    diario_resuelto: DiarioContable | None = None
     if diario is not None:
         if diario.id_empresa_id != empresa.pk or not diario.activo:
             raise AsientoError("El diario contable no pertenece a la empresa activa o está inactivo.")
