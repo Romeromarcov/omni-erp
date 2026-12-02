@@ -9,9 +9,11 @@ import {
   DialogTitle,
   Divider,
   Drawer,
+  FormControlLabel,
   IconButton,
   MenuItem,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -24,6 +26,7 @@ import {
   nominasExtrasalarialService,
   type ProcesoNominaExtrasalarial,
   type ProcesoNominaExtrasalarialPayload,
+  type ProcesarExtrasalarialParams,
   type NominaExtrasalarial,
 } from '../../services/nominaExtrasService';
 import { rrhhService, type Empleado } from '../../services/rrhhService';
@@ -80,6 +83,12 @@ const NominaExtrasalarialPage: React.FC = () => {
   const [form, setForm] = useState<FormState>(formVacio());
   const [errorMsg, setErrorMsg] = useState('');
   const [detalle, setDetalle] = useState<ProcesoNominaExtrasalarial | null>(null);
+  const [procesandoTarget, setProcesandoTarget] = useState<ProcesoNominaExtrasalarial | null>(null);
+  const [diasUtilidades, setDiasUtilidades] = useState('');
+  const [diasVacaciones, setDiasVacaciones] = useState('');
+  const [diasVacPendientes, setDiasVacPendientes] = useState('');
+  const [despidoInjustificado, setDespidoInjustificado] = useState(false);
+  const [montoBono, setMontoBono] = useState('');
 
   const { data: procesos = [], isLoading } = useQuery({
     queryKey: nominaExtrasKeys.procesos(),
@@ -128,9 +137,17 @@ const NominaExtrasalarialPage: React.FC = () => {
   });
 
   const procesar = useMutation({
-    mutationFn: (id: string) => procesosNominaExtrasalarialService.procesar(id),
-    onSuccess: invalidate,
-    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo procesar el proceso.')),
+    mutationFn: ({ id, params }: { id: string; params: ProcesarExtrasalarialParams }) =>
+      procesosNominaExtrasalarialService.procesar(id, params),
+    onSuccess: (res) => {
+      setProcesandoTarget(null);
+      if (res?.advertencia_asiento) setErrorMsg(res.advertencia_asiento);
+      invalidate();
+    },
+    onError: (e: unknown) => {
+      setProcesandoTarget(null);
+      setErrorMsg(mensajeDeError(e, 'No se pudo procesar el proceso.'));
+    },
   });
 
   const aprobar = useMutation({
@@ -161,9 +178,23 @@ const NominaExtrasalarialPage: React.FC = () => {
   };
 
   const handleProcesar = (p: ProcesoNominaExtrasalarial) => {
-    if (window.confirm('¿Procesar este proceso extrasalarial?')) {
-      procesar.mutate(p.id_proceso_extrasalarial);
-    }
+    setDiasUtilidades('');
+    setDiasVacaciones('');
+    setDiasVacPendientes('');
+    setDespidoInjustificado(false);
+    setMontoBono('');
+    setProcesandoTarget(p);
+  };
+
+  const confirmarProcesar = () => {
+    if (!procesandoTarget) return;
+    const params: ProcesarExtrasalarialParams = {};
+    if (diasUtilidades.trim()) params.dias_utilidades = Number(diasUtilidades);
+    if (diasVacaciones.trim()) params.dias_vacaciones = Number(diasVacaciones);
+    if (diasVacPendientes.trim()) params.dias_vacaciones_pendientes = Number(diasVacPendientes);
+    if (despidoInjustificado) params.despido_injustificado = true;
+    if (montoBono.trim()) params.monto_bono = montoBono.trim();
+    procesar.mutate({ id: procesandoTarget.id_proceso_extrasalarial, params });
   };
 
   const handleAprobar = (p: ProcesoNominaExtrasalarial) => {
@@ -309,6 +340,79 @@ const NominaExtrasalarialPage: React.FC = () => {
           <Button onClick={() => setDialogOpen(false)}>Cancelar</Button>
           <Button variant="contained" onClick={handleGuardar} disabled={guardar.isPending}>
             Guardar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(procesandoTarget)}
+        onClose={() => setProcesandoTarget(null)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>Procesar nómina extrasalarial (LOTTT)</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              {procesandoTarget
+                ? `${procesandoTarget.numero_proceso} · ${etiquetaTipo(procesandoTarget.tipo_proceso)}`
+                : ''}
+            </Typography>
+            {procesandoTarget?.tipo_proceso === 'AGUINALDO' && (
+              <TextField
+                label="Días de utilidades (15-120)"
+                type="number"
+                value={diasUtilidades}
+                onChange={(e) => setDiasUtilidades(e.target.value)}
+                fullWidth
+              />
+            )}
+            {procesandoTarget?.tipo_proceso === 'VACACIONES' && (
+              <TextField
+                label="Días de vacaciones"
+                type="number"
+                value={diasVacaciones}
+                onChange={(e) => setDiasVacaciones(e.target.value)}
+                fullWidth
+              />
+            )}
+            {procesandoTarget?.tipo_proceso === 'LIQUIDACION' && (
+              <>
+                <TextField
+                  label="Días vacaciones pendientes"
+                  type="number"
+                  value={diasVacPendientes}
+                  onChange={(e) => setDiasVacPendientes(e.target.value)}
+                  fullWidth
+                />
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={despidoInjustificado}
+                      onChange={(_, v) => setDespidoInjustificado(v)}
+                    />
+                  }
+                  label="Despido injustificado (Art. 92)"
+                />
+              </>
+            )}
+            {procesandoTarget?.tipo_proceso === 'BONO_ESPECIAL' && (
+              <TextField
+                label="Monto del bono"
+                value={montoBono}
+                onChange={(e) => setMontoBono(e.target.value)}
+                fullWidth
+              />
+            )}
+            {procesandoTarget?.tipo_proceso === 'PRESTACIONES' && (
+              <Alert severity="info">Se calculará bajo régimen Art. 142 LOTTT vigente.</Alert>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setProcesandoTarget(null)}>Cancelar</Button>
+          <Button variant="contained" onClick={confirmarProcesar} disabled={procesar.isPending}>
+            Confirmar y procesar
           </Button>
         </DialogActions>
       </Dialog>

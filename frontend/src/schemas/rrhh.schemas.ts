@@ -29,6 +29,10 @@ export const empleadoSchema = z.object({
       message: 'El salario debe ser un número ≥ 0',
     }),
   activo: z.boolean(),
+  banco: z.string().max(100, 'Máximo 100 caracteres'),
+  numero_cuenta: z.string().max(30, 'Máximo 30 caracteres'),
+  tipo_cuenta: z.enum(['', 'CORRIENTE', 'AHORRO']),
+  telefono_pago_movil: z.string().max(30, 'Máximo 30 caracteres'),
 });
 
 export type EmpleadoInput = z.infer<typeof empleadoSchema>;

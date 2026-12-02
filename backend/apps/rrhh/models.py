@@ -24,6 +24,15 @@ class Empleado(models.Model):
     cedula = models.CharField(max_length=20)
     cargo = models.ForeignKey(Cargo, on_delete=models.SET_NULL, null=True, blank=True)
     fecha_ingreso = models.DateField()
+    banco = models.CharField(max_length=80, blank=True, default="")
+    numero_cuenta = models.CharField(max_length=32, blank=True, default="")
+    tipo_cuenta = models.CharField(
+        max_length=16,
+        choices=[("CORRIENTE", "Corriente"), ("AHORRO", "Ahorro")],
+        blank=True,
+        default="",
+    )
+    telefono_pago_movil = models.CharField(max_length=25, blank=True, default="")
     activo = models.BooleanField(default=True)
     # Enlace al Contacto unificado (strangler fig — nullable durante transición)
     contacto = models.OneToOneField(

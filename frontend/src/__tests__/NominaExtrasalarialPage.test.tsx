@@ -132,16 +132,15 @@ describe('NominaExtrasalarialPage', () => {
   });
 
   it('procesa un proceso EN_PROCESO con confirmación', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(post).mockResolvedValue({ id_proceso_extrasalarial: 'p1', estado: 'COMPLETADO' });
     renderPage();
     await screen.findByText('EXTRA-001');
     const fila = screen.getByText('EXTRA-001').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Procesar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar y procesar' }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/nomina/procesos-nomina-extrasalarial/p1/procesar/', {}),
     );
-    confirmSpy.mockRestore();
   });
 
   it('aprueba un proceso COMPLETADO y bloquea Procesar', async () => {
@@ -195,13 +194,12 @@ describe('NominaExtrasalarialPage', () => {
   });
 
   it('muestra error al fallar el procesado', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(post).mockRejectedValue(new Error(JSON.stringify({ error: 'Estado inválido.' })));
     renderPage();
     await screen.findByText('EXTRA-001');
     const fila = screen.getByText('EXTRA-001').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Procesar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar y procesar' }));
     expect(await screen.findByText(/Estado inválido/)).toBeInTheDocument();
-    confirmSpy.mockRestore();
   });
 });

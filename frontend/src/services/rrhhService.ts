@@ -32,6 +32,8 @@ export interface DocumentoEmpleado {
   [key: string]: unknown;
 }
 
+export type TipoCuentaBancaria = 'CORRIENTE' | 'AHORRO' | '';
+
 export interface Empleado {
   /** PK entera del modelo rrhh.Empleado (las claves del body de procesar usan String(id)). */
   id: number;
@@ -45,6 +47,10 @@ export interface Empleado {
   fecha_ingreso: string;
   activo: boolean;
   contacto: string | null;
+  banco?: string;
+  numero_cuenta?: string;
+  tipo_cuenta?: TipoCuentaBancaria;
+  telefono_pago_movil?: string;
 }
 
 export interface EmpleadoPayload {
@@ -56,6 +62,10 @@ export interface EmpleadoPayload {
   fecha_ingreso: string;
   activo: boolean;
   documento_json: DocumentoEmpleado | null;
+  banco?: string;
+  numero_cuenta?: string;
+  tipo_cuenta?: TipoCuentaBancaria;
+  telefono_pago_movil?: string;
 }
 
 const BASE = '/rrhh';
