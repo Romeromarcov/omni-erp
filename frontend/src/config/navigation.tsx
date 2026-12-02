@@ -173,6 +173,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       icon: <LocalShippingOutlined />,
       items: [
         { label: 'Despachos', path: '/despacho' },
+        { label: 'Torre TMS y Rutas VRP', path: '/despacho/tms' },
         { label: 'Portal Conductores', path: '/despacho/portal-conductor' },
       ],
     },

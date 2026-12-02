@@ -915,6 +915,31 @@ export const botsKeys = {
     ['bots', 'bitacora', entidad ?? null, limite ?? null] as const,
 };
 
+// ── TMS Logística y Despacho Inteligente (Plan 10 PR-10.10) ──────────────────
+export const tmsKeys = {
+  all: () => ['tms'] as const,
+  zonasAll: () => ['tms', 'zonas'] as const,
+  zonas: (search?: string) => ['tms', 'zonas', search ?? null] as const,
+  tarifasAll: () => ['tms', 'tarifas'] as const,
+  tarifas: (zonaId?: string) => ['tms', 'tarifas', zonaId ?? null] as const,
+  vehiculosAll: () => ['tms', 'vehiculos'] as const,
+  vehiculos: (estado?: string, search?: string) =>
+    ['tms', 'vehiculos', estado ?? null, search ?? null] as const,
+  conductoresAll: () => ['tms', 'conductores'] as const,
+  conductores: (search?: string) => ['tms', 'conductores', search ?? null] as const,
+  rutasAll: () => ['tms', 'rutas'] as const,
+  rutas: (estado?: string, search?: string) =>
+    ['tms', 'rutas', estado ?? null, search ?? null] as const,
+  paradasAll: () => ['tms', 'paradas'] as const,
+  paradas: (rutaId?: string) => ['tms', 'paradas', rutaId ?? null] as const,
+  torreControl: (empresaId?: string | null) =>
+    ['tms', 'torre-control', empresaId ?? null] as const,
+  almacenes: (empresaId?: string | null) => ['tms', 'almacenes', empresaId ?? null] as const,
+  despachosPendientes: (empresaId?: string | null) =>
+    ['tms', 'despachos-pendientes', empresaId ?? null] as const,
+  trackingPublico: (token: string) => ['tms', 'tracking-publico', token] as const,
+};
+
 // ── Gaps menores (entidades con backend operativo, pantalla nueva) ────────────
 // Ubicaciones de almacén · Movimientos internos de fondo · Pagos de terceros ·
 // Pagos parafiscales. Prefijo `['gaps-menores', <recurso>]` para invalidar por
