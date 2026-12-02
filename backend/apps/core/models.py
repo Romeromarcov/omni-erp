@@ -94,6 +94,24 @@ class Empresa(OmniBaseModel, IntegrationFieldsMixin):
         default=False,
         help_text="Indica si la empresa completó la inicialización operativa Día 1.",
     )
+    color_primario_pdf = models.CharField(
+        max_length=7,
+        default="#1B365D",
+        blank=True,
+        help_text="Color primario hexadecimal (#RRGGBB) para membretes PDF.",
+    )
+    slogan_pdf = models.CharField(
+        max_length=160,
+        blank=True,
+        default="",
+        help_text="Eslogan o subtítulo opcional para el membrete de reportes PDF.",
+    )
+    pie_pagina_pdf = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Texto institucional opcional en el pie de página de reportes PDF.",
+    )
 
     class Meta:
         db_table = "empresas"

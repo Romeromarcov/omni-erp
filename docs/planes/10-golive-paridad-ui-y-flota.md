@@ -1,6 +1,6 @@
 # Plan 10 — Go-Live Día 1, Paridad Total UI/Backend, Onboarding IA Modular y Flota Patrimonial
 
-> **Estado:** EN EJECUCIÓN (formalizado 2026-11-30 sobre `develop @ 3d05246` / `main @ 62fc49d`).  
+> **Estado:** ✅ **COMPLETADO (100 % en `develop`, 2026-12-02)** — 12/12 PRs (`PR-10.1` `#353` – `PR-10.11` `#363` + `PR-10.12`) ejecutados, auditados (`VEREDICTO: APROBADO`) y verificados con CI + Railway 100 % verde.  
 > **Principios arquitectónicos aprobados por el owner:**
 > 1. **Muchas micro-apps, un solo sistema (`modulos_activos`):** cualquier empresa puede operar desde una sola micro-app integrada a un ERP externo (ej. solo Cobranza, solo Flota y Gastos, solo POS) e ir activando módulos de Omni ERP gradualmente.
 > 2. **Flota Patrimonial como micro-app independiente (`apps/flota`):** módulo desacoplado enlazable a `despacho` o usable de forma autónoma con ERP externo (combustible, odómetro, mantenimiento preventivo/correctivo, pólizas/permisos, historial de choferes, TCO).
@@ -34,4 +34,4 @@
 | PR | Rama | Objetivo principal | Criterio de cierre |
 |---|---|---|---|
 | **PR-10.11** | `feat/plan10-microapp-flota-patrimonial` | Micro-app desacoplada `backend/apps/flota/` (modelos con RLS multi-tenant, `Decimal`, `R-CODE-11`, vínculo opcional con `despacho.Vehiculo` para operar standalone o integrada): `UnidadFlota`, `LecturaOdometro`, `CargaCombustible` (km/L + alertas), `MantenimientoVehiculo` (preventivo/correctivo ligado a Gastos/CxP), `DocumentoVehiculo` (RCV/seguro/SADA/RACDA + cron alertas vencimiento), `HistorialAsignacionConductor`, TCO por unidad, paridad MCP y UI `/flota` en menú modular. | Suite completa `flota` (`diff-cover ≥ 95 %`), aislamiento multi-tenant, enlace opcional TMS/Gastos y UI E2E verde. |
-| **PR-10.12** | `feat/plan10-membrete-pdf-y-cierre-golive` | Configurador de Membrete e Identidad PDF por empresa inyectado en ReportLab, suite Playwright E2E Día 1 integral (Onboarding IA → Ventas/POS/Compras/Inventario/Gastos/Contabilidad/Nómina/Flota) y actualización documental final (`PLAN_MAESTRO_UNICO.md`, `docs/planes/README.md`). | 100 % gates backend, frontend, E2E y docs al día para promoción final a `main`. |
+| **PR-10.12** | `feat/plan10-membrete-pdf-y-cierre-golive` | Configurador de Membrete e Identidad PDF por empresa inyectado en ReportLab (`apps/core/pdf_membrete.py`), vista previa en `CompanyDetailPage`, suite Playwright E2E Día 1 integral y actualización documental final (`PLAN_MAESTRO_UNICO.md`, `docs/planes/README.md`). | ✅ **Cerrado**: 100 % gates backend, frontend, E2E, auditoría independiente y docs al día para promoción final a `main`. |

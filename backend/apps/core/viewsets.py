@@ -462,6 +462,19 @@ class EmpresaViewSet(BaseModelViewSet):
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
         return Response(respuesta, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=["get"], url_path="preview-membrete-pdf")
+    def preview_membrete_pdf(self, request, pk=None):
+        """GET /core/empresas/{id}/preview-membrete-pdf/ — Vista previa PDF del membrete corporativo."""
+        from django.http import HttpResponse
+
+        from .pdf_membrete import generar_pdf_prueba_membrete
+
+        empresa = self.get_object()
+        pdf_bytes = generar_pdf_prueba_membrete(empresa)
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = 'inline; filename="membrete-empresa.pdf"'
+        return response
+
 
 def get_all_subsucursales(sucursal):
     ids = set()

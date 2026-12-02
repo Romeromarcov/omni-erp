@@ -6,8 +6,9 @@ import { toList } from '../../../utils/api';
 import PageLayout from '../../../components/PageLayout';
 import { useSnackbar } from '../../../contexts/feedbackTypes';
 import { finanzasKeys } from '../../../lib/queryKeys';
-import { Alert, Box, Button, CircularProgress, MenuItem, Stack, TextField } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../../../components/ui';
+import { descargarArchivoAutenticado } from '../../../utils/descarga';
 
 interface Empresa {
   id_empresa: string;
@@ -18,6 +19,13 @@ interface Empresa {
   activo: boolean;
   fecha_registro: string;
   id_moneda_base: string;
+  direccion_fiscal?: string;
+  telefono?: string;
+  web_url?: string;
+  logo_url?: string;
+  color_primario_pdf?: string;
+  slogan_pdf?: string;
+  pie_pagina_pdf?: string;
 }
 
 interface Moneda {
@@ -36,6 +44,7 @@ const CompanyDetailPage: React.FC = () => {
   const cleanId = id_empresa?.replace(':', '') || '';
 
   const [localEmpresa, setLocalEmpresa] = useState<Empresa | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const { data: empresaData, isLoading: loadingEmpresa } = useQuery<Empresa>({
     queryKey: ['/core/empresas/', cleanId],
@@ -49,6 +58,13 @@ const CompanyDetailPage: React.FC = () => {
         ...empresaData,
         activo: Boolean(empresaData.activo),
         id_moneda_base: empresaData.id_moneda_base ?? '',
+        direccion_fiscal: empresaData.direccion_fiscal ?? '',
+        telefono: empresaData.telefono ?? '',
+        web_url: empresaData.web_url ?? '',
+        logo_url: empresaData.logo_url ?? '',
+        color_primario_pdf: empresaData.color_primario_pdf || '#1B365D',
+        slogan_pdf: empresaData.slogan_pdf ?? '',
+        pie_pagina_pdf: empresaData.pie_pagina_pdf ?? '',
       });
     }
   }, [empresaData]);
@@ -86,16 +102,49 @@ const CompanyDetailPage: React.FC = () => {
     updateMutation.mutate(localEmpresa);
   };
 
-  if (loadingEmpresa || !localEmpresa) {
+  const handlePreviewPdf = async () => {
+    if (!cleanId) return;
+    setPreviewLoading(true);
+    try {
+      await descargarArchivoAutenticado(
+        `/core/empresas/${cleanId}/preview-membrete-pdf/`,
+        `membrete-${cleanId}.pdf`,
+      );
+      snackbar.success('Vista previa PDF descargada');
+    } catch {
+      snackbar.error('No se pudo generar la vista previa PDF');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  if (loadingEmpresa) {
     return (
-      <PageLayout maxWidth={560}>
+      <PageLayout maxWidth={680}>
         <Box display="flex" justifyContent="center" py={4}><CircularProgress /></Box>
       </PageLayout>
     );
   }
 
+  if (!localEmpresa) {
+    return (
+      <PageLayout maxWidth={680}>
+        <Alert severity="warning">Empresa no encontrada.</Alert>
+      </PageLayout>
+    );
+  }
+
+  const colorActivo = /^#[0-9A-Fa-f]{6}$/.test(localEmpresa.color_primario_pdf || '')
+    ? (localEmpresa.color_primario_pdf as string).toUpperCase()
+    : '#1B365D';
+  const nombreVisible = localEmpresa.nombre_comercial || localEmpresa.nombre_legal || 'Empresa';
+  const partesNombre = nombreVisible.trim().split(/\s+/).filter(Boolean);
+  const iniciales = partesNombre.length >= 2
+    ? `${partesNombre[0][0]}${partesNombre[1][0]}`.toUpperCase()
+    : nombreVisible.slice(0, 2).toUpperCase() || 'OM';
+
   return (
-    <PageLayout maxWidth={560}>
+    <PageLayout maxWidth={680}>
       <PageHeader title="Detalle de empresa" subtitle={localEmpresa.nombre_legal || undefined} />
       {(!monedas || monedas.length === 0) && (
         <Alert severity="warning" sx={{ mb: 2 }}>No se encontraron monedas disponibles.</Alert>
@@ -116,8 +165,100 @@ const CompanyDetailPage: React.FC = () => {
               <MenuItem key={moneda.id_moneda} value={moneda.id_moneda}>{moneda.nombre} ({moneda.codigo_iso})</MenuItem>
             ))}
           </TextField>
-          <Stack direction="row" spacing={1} justifyContent="flex-end">
+
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack spacing={2}>
+              <Typography variant="h6">Identidad Visual y Membrete PDF</Typography>
+              <TextField name="direccion_fiscal" label="Dirección fiscal" value={localEmpresa.direccion_fiscal ?? ''} onChange={handleChange} fullWidth multiline minRows={2} />
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField name="telefono" label="Teléfono" value={localEmpresa.telefono ?? ''} onChange={handleChange} fullWidth />
+                <TextField name="web_url" label="Sitio web" value={localEmpresa.web_url ?? ''} onChange={handleChange} fullWidth />
+              </Stack>
+              <TextField name="logo_url" label="URL del logotipo" value={localEmpresa.logo_url ?? ''} onChange={handleChange} fullWidth />
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <input
+                  type="color"
+                  aria-label="Selector color primario PDF"
+                  value={colorActivo}
+                  onChange={(e) => setLocalEmpresa({ ...localEmpresa, color_primario_pdf: e.target.value.toUpperCase() })}
+                  style={{ width: 44, height: 40, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                />
+                <TextField
+                  name="color_primario_pdf"
+                  label="Color primario PDF (#RRGGBB)"
+                  value={localEmpresa.color_primario_pdf ?? '#1B365D'}
+                  onChange={handleChange}
+                  fullWidth
+                />
+              </Stack>
+              <TextField name="slogan_pdf" label="Eslogan para reportes PDF" value={localEmpresa.slogan_pdf ?? ''} onChange={handleChange} fullWidth />
+              <TextField name="pie_pagina_pdf" label="Pie de página institucional PDF" value={localEmpresa.pie_pagina_pdf ?? ''} onChange={handleChange} fullWidth />
+
+              <Divider />
+              <Box
+                data-testid="membrete-live-preview"
+                sx={{
+                  border: 1,
+                  borderColor: 'divider',
+                  borderTop: `4px solid ${colorActivo}`,
+                  borderRadius: 1,
+                  p: 1.5,
+                  bgcolor: 'background.default',
+                }}
+              >
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Box
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 1,
+                      bgcolor: colorActivo,
+                      color: '#fff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {iniciales}
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="subtitle2" sx={{ color: colorActivo, fontWeight: 700 }}>
+                      {nombreVisible}
+                    </Typography>
+                    {localEmpresa.slogan_pdf && (
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {localEmpresa.slogan_pdf}
+                      </Typography>
+                    )}
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      RIF: {localEmpresa.identificador_fiscal || 'N/A'}
+                      {localEmpresa.direccion_fiscal ? ` — ${localEmpresa.direccion_fiscal}` : ''}
+                    </Typography>
+                    {(localEmpresa.telefono || localEmpresa.email_contacto || localEmpresa.web_url) && (
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {[localEmpresa.telefono, localEmpresa.email_contacto, localEmpresa.web_url]
+                          .filter(Boolean)
+                          .join(' | ')}
+                      </Typography>
+                    )}
+                  </Box>
+                </Stack>
+                {localEmpresa.pie_pagina_pdf && (
+                  <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1, textAlign: 'center', borderTop: '1px solid', borderColor: 'divider', pt: 0.5 }}>
+                    {localEmpresa.pie_pagina_pdf}
+                  </Typography>
+                )}
+              </Box>
+            </Stack>
+          </Paper>
+
+          <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap">
             <Button variant="outlined" onClick={() => navigate('/empresas')}>Volver a la lista</Button>
+            <Button variant="outlined" onClick={handlePreviewPdf} disabled={previewLoading}>
+              {previewLoading ? 'Generando PDF…' : 'Vista previa PDF'}
+            </Button>
             <Button type="submit" variant="contained" disabled={updateMutation.isPending}>
               {updateMutation.isPending ? 'Guardando…' : 'Guardar cambios'}
             </Button>

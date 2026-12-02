@@ -28,22 +28,20 @@ def _build_documento_venta_pdf(
         from reportlab.lib.styles import getSampleStyleSheet
         from reportlab.lib.units import cm
         from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        from apps.core.pdf_membrete import (
+            construir_membrete_pdf,
+            construir_pie_pdf,
+            resolver_color_empresa,
+        )
     except ImportError as exc:
         raise ImportError("reportlab no está instalado en este entorno.") from exc
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=1.8 * cm, bottomMargin=1.8 * cm)
     styles = getSampleStyleSheet()
-    story = []
-
-    nombre_empresa = html.escape(str(getattr(empresa, "nombre_legal", None) or empresa))
-    rif_empresa = html.escape(str(getattr(empresa, "identificador_fiscal", None) or "N/A"))
-
-    story.append(Paragraph(f"<b>{nombre_empresa}</b>", styles["Title"]))
-    story.append(Paragraph(f"RIF: {rif_empresa}", styles["Normal"]))
-    story.append(Spacer(1, 0.4 * cm))
-    story.append(Paragraph(f"<b>{html.escape(titulo)}</b>", styles["Heading1"]))
-    story.append(Spacer(1, 0.3 * cm))
+    color_primario = resolver_color_empresa(empresa)
+    story = construir_membrete_pdf(empresa, styles, titulo_documento=titulo)
 
     datos_doc = [
         [numero_label, str(numero_valor)],
@@ -114,7 +112,7 @@ def _build_documento_venta_pdf(
     t_det.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B365D")),
+                ("BACKGROUND", (0, 0), (-1, 0), color_primario),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -143,9 +141,7 @@ def _build_documento_venta_pdf(
     if observaciones:
         story.append(Spacer(1, 0.4 * cm))
         story.append(Paragraph(f"<i>Observaciones: {html.escape(str(observaciones))}</i>", styles["Normal"]))
-    if nota_pie:
-        story.append(Spacer(1, 0.4 * cm))
-        story.append(Paragraph(f"<font size='8' color='#555555'>{html.escape(nota_pie)}</font>", styles["Normal"]))
+    story.extend(construir_pie_pdf(empresa, styles, nota_extra=nota_pie or ""))
 
     doc.build(story)
     return buffer.getvalue()
