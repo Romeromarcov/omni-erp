@@ -43,9 +43,7 @@ def _resolver_moneda_gasto(empresa, moneda=None):
     usd = Moneda.objects.filter(codigo_iso="USD").first()
     if usd is not None:
         return usd
-    activa = (
-        MonedaEmpresaActiva.objects.filter(empresa=empresa, activa=True).select_related("moneda").first()
-    )
+    activa = MonedaEmpresaActiva.objects.filter(empresa=empresa, activa=True).select_related("moneda").first()
     if activa is not None:
         return activa.moneda
     fallback = Moneda.objects.order_by("codigo_iso").first()
@@ -216,7 +214,9 @@ def registrar_carga_combustible(
         raise FlotaError("La tasa de cambio debe ser mayor a cero.")
 
     odo_prev = unidad_locked.odometro_actual_km
-    tiene_historial = odo_prev > 0 or unidad_locked.lecturas_odometro.exists() or unidad_locked.cargas_combustible.exists()
+    tiene_historial = (
+        odo_prev > 0 or unidad_locked.lecturas_odometro.exists() or unidad_locked.cargas_combustible.exists()
+    )
     km_rec = (odo - odo_prev).quantize(Decimal("0.01")) if tiene_historial else None
 
     rendimiento = None
@@ -224,10 +224,10 @@ def registrar_carga_combustible(
         rendimiento = (km_rec / litros_d).quantize(Decimal("0.0001"))
 
     motivos: list[str] = []
-    if unidad_locked.capacidad_tanque_litros > 0 and litros_d > unidad_locked.capacidad_tanque_litros * Decimal("1.05"):
-        motivos.append(
-            f"Carga ({litros_d}L) supera capacidad del tanque ({unidad_locked.capacidad_tanque_litros}L)"
-        )
+    if unidad_locked.capacidad_tanque_litros > 0 and litros_d > unidad_locked.capacidad_tanque_litros * Decimal(
+        "1.05"
+    ):
+        motivos.append(f"Carga ({litros_d}L) supera capacidad del tanque ({unidad_locked.capacidad_tanque_litros}L)")
     if rendimiento is not None and unidad_locked.rendimiento_esperado_kml > 0:
         umbral = (
             unidad_locked.rendimiento_esperado_kml * (_CIEN - unidad_locked.tolerancia_rendimiento_pct) / _CIEN
@@ -284,9 +284,11 @@ def registrar_carga_combustible(
     )
 
     if odo > unidad_locked.odometro_actual_km or not tiene_historial:
-        fecha_dt = timezone.make_aware(datetime.combine(fecha_carga, timezone.now().time())) if timezone.is_naive(
-            datetime.combine(fecha_carga, timezone.now().time())
-        ) else datetime.combine(fecha_carga, timezone.now().time())
+        fecha_dt = (
+            timezone.make_aware(datetime.combine(fecha_carga, timezone.now().time()))
+            if timezone.is_naive(datetime.combine(fecha_carga, timezone.now().time()))
+            else datetime.combine(fecha_carga, timezone.now().time())
+        )
         LecturaOdometro.objects.create(
             id_empresa=unidad_locked.id_empresa,
             id_unidad=unidad_locked,
@@ -654,7 +656,9 @@ def calcular_tco_unidad(
     costo_operativo = (costo_combustible + costo_mantenimiento + costo_documentos).quantize(Decimal("0.01"))
     km_ref = km_cargas if km_cargas > 0 else _CERO
     costo_por_km = (costo_operativo / km_ref).quantize(Decimal("0.0001")) if km_ref > 0 else _CERO_4
-    rendimiento_prom = (km_cargas / total_litros).quantize(Decimal("0.0001")) if total_litros > 0 and km_cargas > 0 else _CERO_4
+    rendimiento_prom = (
+        (km_cargas / total_litros).quantize(Decimal("0.0001")) if total_litros > 0 and km_cargas > 0 else _CERO_4
+    )
 
     mant_km_vencido = bool(
         unidad.proximo_mantenimiento_km is not None and unidad.odometro_actual_km >= unidad.proximo_mantenimiento_km

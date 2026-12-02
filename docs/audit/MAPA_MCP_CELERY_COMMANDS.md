@@ -39,6 +39,7 @@ _Total tools MCP: 17_
 | `core.ping` | apps.core.tasks |
 | `cxc_lubrikca.sync` | apps.cxc_lubrikca.tasks |
 | `cxc_lubrikca.sync_todos` | apps.cxc_lubrikca.tasks |
+| `flota.verificar_vencimientos_documentos_todos` | apps.flota.tasks |
 | `gestion_aprobaciones.escalar_solicitudes_vencidas` | apps.gestion_aprobaciones.tasks |
 | `gestion_documental.eliminar_archivo_s3` | apps.gestion_documental.tasks |
 | `gestion_documental.limpiar_archivos_huerfanos` | apps.gestion_documental.tasks |
@@ -55,7 +56,7 @@ _Total tools MCP: 17_
 | `tareas.ejecutar_ciclo_empresa` | apps.tareas.tasks |
 | `tareas.ejecutar_ciclo_todos` | apps.tareas.tasks |
 
-_Total tareas Celery: 26_
+_Total tareas Celery: 27_
 
 ## Management commands
 

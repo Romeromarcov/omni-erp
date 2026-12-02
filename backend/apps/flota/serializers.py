@@ -78,8 +78,16 @@ class UnidadFlotaSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         emp_ref = _empresa_efectiva(self)
-        veh = attrs.get("id_vehiculo_tms") if "id_vehiculo_tms" in attrs else getattr(self.instance, "id_vehiculo_tms", None)
-        cc = attrs.get("id_centro_costo") if "id_centro_costo" in attrs else getattr(self.instance, "id_centro_costo", None)
+        veh = (
+            attrs.get("id_vehiculo_tms")
+            if "id_vehiculo_tms" in attrs
+            else getattr(self.instance, "id_vehiculo_tms", None)
+        )
+        cc = (
+            attrs.get("id_centro_costo")
+            if "id_centro_costo" in attrs
+            else getattr(self.instance, "id_centro_costo", None)
+        )
         empl = (
             attrs.get("id_empleado_asignado")
             if "id_empleado_asignado" in attrs
@@ -205,7 +213,9 @@ class CargaCombustibleSerializer(serializers.ModelSerializer):
         if unidad is not None and emp_ref is not None and str(unidad.id_empresa_id) != emp_ref:
             raise serializers.ValidationError({"id_unidad": "La unidad de flota no pertenece a la empresa."})
         if cat is not None and emp_ref is not None and str(cat.id_empresa_id) != emp_ref:
-            raise serializers.ValidationError({"id_categoria_gasto": "La categoría de gasto no pertenece a la empresa."})
+            raise serializers.ValidationError(
+                {"id_categoria_gasto": "La categoría de gasto no pertenece a la empresa."}
+            )
         if prov is not None and emp_ref is not None and str(prov.id_empresa_id) != emp_ref:
             raise serializers.ValidationError({"id_proveedor": "El proveedor no pertenece a la empresa."})
         return attrs

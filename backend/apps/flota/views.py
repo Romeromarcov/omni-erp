@@ -168,7 +168,9 @@ class UnidadFlotaViewSet(_FlotaBaseViewSet):
             )
         except FlotaError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
-        return Response(LecturaOdometroSerializer(lectura, context={"request": request}).data, status=status.HTTP_201_CREATED)
+        return Response(
+            LecturaOdometroSerializer(lectura, context={"request": request}).data, status=status.HTTP_201_CREATED
+        )
 
     @swagger_auto_schema(request_body=FlotaAsignarConductorInputSerializer)
     @idempotent(scope="flota:asignar_conductor")

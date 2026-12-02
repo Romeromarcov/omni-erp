@@ -390,7 +390,10 @@ def test_asignacion_conductor_y_sync_tms_y_cron_documentos_rls(empresa_a, empres
             rls.apply_system_default()
             assert rls._get_current_context() == ("off", "")
             resultados = verificar_vencimientos_documentos_todos()
-            assert any(r["empresa_id"] == str(empresa_a.pk) and r["vencidos"] == 1 and r["por_vencer"] == 1 for r in resultados)
+            assert any(
+                r["empresa_id"] == str(empresa_a.pk) and r["vencidos"] == 1 and r["por_vencer"] == 1
+                for r in resultados
+            )
             assert rls._get_current_context() == ("off", "")
         finally:
             if rls_test_role:
@@ -518,22 +521,27 @@ def test_flota_endpoints_adicionales_y_validaciones(empresa_a, empresa_b, user_a
         format="json",
     )
     assert r_odo.status_code == 201
-    assert cli.post(
-        "/api/flota/lecturas-odometro/",
-        {
-            "id_unidad": str(u_a.pk),
-            "fecha_lectura": "2026-12-01T12:00:00Z",
-            "odometro_km": "1500.00",
-        },
-        format="json",
-    ).status_code == 400
+    assert (
+        cli.post(
+            "/api/flota/lecturas-odometro/",
+            {
+                "id_unidad": str(u_a.pk),
+                "fecha_lectura": "2026-12-01T12:00:00Z",
+                "odometro_km": "1500.00",
+            },
+            format="json",
+        ).status_code
+        == 400
+    )
 
     assert cli.get(f"/api/flota/lecturas-odometro/?id_unidad={u_a.pk}").json()["count"] == 1
     assert cli.get("/api/flota/lecturas-odometro/?id_unidad=bad").status_code == 400
     assert cli.get(f"/api/flota/documentos/?id_unidad={u_a.pk}&estado=VIGENTE").status_code == 200
     assert cli.get(f"/api/flota/asignaciones/?id_unidad={u_a.pk}&vigente=true").status_code == 200
     assert cli.get(f"/api/flota/mantenimientos/?id_unidad={u_a.pk}&estado=COMPLETADO").status_code == 200
-    assert cli.get(f"/api/flota/unidades/{u_a.pk}/tco/?fecha_desde=2026-01-01&fecha_hasta=2026-12-31").status_code == 200
+    assert (
+        cli.get(f"/api/flota/unidades/{u_a.pk}/tco/?fecha_desde=2026-01-01&fecha_hasta=2026-12-31").status_code == 200
+    )
     assert cli.get("/api/flota/unidades/tco-resumen/?fecha_desde=bad-date").status_code == 400
     assert cli.get(f"/api/flota/unidades/tco-resumen/?empresa={empresa_a.pk}").status_code == 200
     assert cli.get(f"/api/flota/unidades/tco-resumen/?empresa={empresa_b.pk}").status_code == 400
@@ -655,19 +663,31 @@ def test_cobertura_completa_flota_modelos_servicios_y_errores(empresa_a, empresa
         with pytest.raises(DjangoValidationError):
             UnidadFlota(id_empresa=empresa_a, codigo="ERR", placa="ERR", marca="X", modelo="Y", **kw).full_clean()
 
-    lec = LecturaOdometro(id_empresa=empresa_a, id_unidad=u_a, fecha_lectura="2026-12-01T10:00:00Z", odometro_km=Decimal("1000.00"))
+    lec = LecturaOdometro(
+        id_empresa=empresa_a, id_unidad=u_a, fecha_lectura="2026-12-01T10:00:00Z", odometro_km=Decimal("1000.00")
+    )
     assert "1000.00" in str(lec)
     with pytest.raises(DjangoValidationError):
-        LecturaOdometro(id_empresa=empresa_a, id_unidad=u_b, fecha_lectura="2026-12-01T10:00:00Z", odometro_km=Decimal("10.00")).full_clean()
+        LecturaOdometro(
+            id_empresa=empresa_a, id_unidad=u_b, fecha_lectura="2026-12-01T10:00:00Z", odometro_km=Decimal("10.00")
+        ).full_clean()
 
     carg = CargaCombustible(
-        id_empresa=empresa_a, id_unidad=u_a, fecha_carga=date.today(), litros=Decimal("10.00"), odometro_km=Decimal("1050.00")
+        id_empresa=empresa_a,
+        id_unidad=u_a,
+        fecha_carga=date.today(),
+        litros=Decimal("10.00"),
+        odometro_km=Decimal("1050.00"),
     )
     assert "10.00L" in str(carg)
     for kw in ({"id_unidad": u_b}, {"id_unidad": u_a, "id_gasto": gasto_b}):
         with pytest.raises(DjangoValidationError):
             CargaCombustible(
-                id_empresa=empresa_a, fecha_carga=date.today(), litros=Decimal("10.00"), odometro_km=Decimal("10.00"), **kw
+                id_empresa=empresa_a,
+                fecha_carga=date.today(),
+                litros=Decimal("10.00"),
+                odometro_km=Decimal("10.00"),
+                **kw,
             ).full_clean()
 
     mant_a = MantenimientoVehiculo.objects.create(
@@ -682,9 +702,7 @@ def test_cobertura_completa_flota_modelos_servicios_y_errores(empresa_a, empresa
         {"id_unidad": u_a, "id_cuenta_por_pagar": cxp_b},
     ):
         with pytest.raises(DjangoValidationError):
-            MantenimientoVehiculo(
-                id_empresa=empresa_a, titulo="Bad", fecha_programada=date.today(), **kw
-            ).full_clean()
+            MantenimientoVehiculo(id_empresa=empresa_a, titulo="Bad", fecha_programada=date.today(), **kw).full_clean()
 
     doc_vig = DocModel.objects.create(
         id_empresa=empresa_a,
@@ -696,7 +714,13 @@ def test_cobertura_completa_flota_modelos_servicios_y_errores(empresa_a, empresa
     )
     assert "RCV-VIG" not in "" and "RCV" in str(doc_vig)
     with pytest.raises(DjangoValidationError):
-        DocModel(id_empresa=empresa_a, id_unidad=u_b, tipo_documento="RCV", numero_documento="X", fecha_vencimiento=date.today()).full_clean()
+        DocModel(
+            id_empresa=empresa_a,
+            id_unidad=u_b,
+            tipo_documento="RCV",
+            numero_documento="X",
+            fecha_vencimiento=date.today(),
+        ).full_clean()
     res_ev = evaluar_vencimientos_documentos(empresa_a)
     assert res_ev["evaluados"] == 1
     doc_vig.refresh_from_db()
@@ -706,7 +730,11 @@ def test_cobertura_completa_flota_modelos_servicios_y_errores(empresa_a, empresa
     assert "Vigente" in str(asig_ok)
     asig_ok.vigente = False
     assert "Cerrada" in str(asig_ok)
-    for kw in ({"id_unidad": u_b}, {"id_unidad": u_a, "id_empleado": emp_b}, {"id_unidad": u_a, "id_conductor_tms": cond_b}):
+    for kw in (
+        {"id_unidad": u_b},
+        {"id_unidad": u_a, "id_empleado": emp_b},
+        {"id_unidad": u_a, "id_conductor_tms": cond_b},
+    ):
         with pytest.raises(DjangoValidationError):
             HistorialAsignacionConductor(
                 id_empresa=empresa_a, conductor_nombre="Bad", fecha_inicio="2026-12-01T10:00:00Z", **kw
@@ -753,11 +781,20 @@ def test_cobertura_completa_flota_modelos_servicios_y_errores(empresa_a, empresa
         registrar_carga_combustible(u_a, fecha_carga=date.today(), litros=Decimal("10"), odometro_km=Decimal("500"))
     with pytest.raises(FlotaError):
         registrar_carga_combustible(
-            u_a, fecha_carga=date.today(), litros=Decimal("10"), odometro_km=Decimal("1100"), monto_total_usd=Decimal("-5")
+            u_a,
+            fecha_carga=date.today(),
+            litros=Decimal("10"),
+            odometro_km=Decimal("1100"),
+            monto_total_usd=Decimal("-5"),
         )
     with pytest.raises(FlotaError):
         registrar_carga_combustible(
-            u_a, fecha_carga=date.today(), litros=Decimal("10"), odometro_km=Decimal("1100"), monto_total_usd=Decimal("5"), tasa_cambio=Decimal("0")
+            u_a,
+            fecha_carga=date.today(),
+            litros=Decimal("10"),
+            odometro_km=Decimal("1100"),
+            monto_total_usd=Decimal("5"),
+            tasa_cambio=Decimal("0"),
         )
 
     # Carga en VES (no USD)
@@ -774,52 +811,98 @@ def test_cobertura_completa_flota_modelos_servicios_y_errores(empresa_a, empresa
     assert c_ves.id_gasto is not None
 
     # Acciones error / idempotencia / FKs en views.py
-    assert cli.post(f"/api/flota/unidades/{u_a.pk}/asignar-conductor/", {"id_empleado": str(emp_b.pk)}, format="json", **_headers()).status_code == 400
-    assert cli.post(f"/api/flota/unidades/{u_a.pk}/asignar-conductor/", {"id_conductor_tms": str(cond_b.pk)}, format="json", **_headers()).status_code == 400
-    assert cli.post(f"/api/flota/unidades/{u_a.pk}/asignar-conductor/", {}, format="json", **_headers()).status_code == 400
-    assert cli.post(f"/api/flota/unidades/{u_a.pk}/asignar-conductor/", {"id_empleado": emp_a.pk}, format="json", **_headers()).status_code == 201
-    assert cli.post("/api/flota/asignaciones/", {"id_unidad": str(u_a.pk), "conductor_nombre": "", "fecha_inicio": "2026-12-01T10:00:00Z"}, format="json").status_code == 400
+    assert (
+        cli.post(
+            f"/api/flota/unidades/{u_a.pk}/asignar-conductor/",
+            {"id_empleado": str(emp_b.pk)},
+            format="json",
+            **_headers(),
+        ).status_code
+        == 400
+    )
+    assert (
+        cli.post(
+            f"/api/flota/unidades/{u_a.pk}/asignar-conductor/",
+            {"id_conductor_tms": str(cond_b.pk)},
+            format="json",
+            **_headers(),
+        ).status_code
+        == 400
+    )
+    assert (
+        cli.post(f"/api/flota/unidades/{u_a.pk}/asignar-conductor/", {}, format="json", **_headers()).status_code
+        == 400
+    )
+    assert (
+        cli.post(
+            f"/api/flota/unidades/{u_a.pk}/asignar-conductor/", {"id_empleado": emp_a.pk}, format="json", **_headers()
+        ).status_code
+        == 201
+    )
+    assert (
+        cli.post(
+            "/api/flota/asignaciones/",
+            {"id_unidad": str(u_a.pk), "conductor_nombre": "", "fecha_inicio": "2026-12-01T10:00:00Z"},
+            format="json",
+        ).status_code
+        == 400
+    )
 
     cat_a = CategoriaGasto.objects.create(id_empresa=empresa_a, nombre_categoria="Mant Externo A")
     iniciar_mantenimiento(mant_a)
     with pytest.raises(FlotaError):
         iniciar_mantenimiento(mant_a)  # ya EN_TALLER
-    assert cli.post(f"/api/flota/mantenimientos/{mant_a.pk}/iniciar/", {}, format="json", **_headers()).status_code == 400
-    assert cli.post(
-        f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
-        {"id_proveedor": str(prov_b.pk)},
-        format="json",
-        **_headers(),
-    ).status_code == 400
-    assert cli.post(
-        f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
-        {"id_categoria_gasto": str(cat_b.pk)},
-        format="json",
-        **_headers(),
-    ).status_code == 400
-    assert cli.post(
-        f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
-        {"id_moneda": str(uuid.uuid4())},
-        format="json",
-        **_headers(),
-    ).status_code == 400
-    assert cli.post(
-        f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
-        {
-            "odometro_km": "1120.00",
-            "costo_mano_obra_usd": "30.00",
-            "costo_repuestos_usd": "20.00",
-            "id_proveedor": str(prov_a.pk),
-            "id_categoria_gasto": str(cat_a.pk),
-            "id_moneda": str(ves.pk),
-            "tasa_cambio": "45.000000",
-            "generar_gasto": True,
-        },
-        format="json",
-        **_headers(),
-    ).status_code == 200
+    assert (
+        cli.post(f"/api/flota/mantenimientos/{mant_a.pk}/iniciar/", {}, format="json", **_headers()).status_code == 400
+    )
+    assert (
+        cli.post(
+            f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
+            {"id_proveedor": str(prov_b.pk)},
+            format="json",
+            **_headers(),
+        ).status_code
+        == 400
+    )
+    assert (
+        cli.post(
+            f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
+            {"id_categoria_gasto": str(cat_b.pk)},
+            format="json",
+            **_headers(),
+        ).status_code
+        == 400
+    )
+    assert (
+        cli.post(
+            f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
+            {"id_moneda": str(uuid.uuid4())},
+            format="json",
+            **_headers(),
+        ).status_code
+        == 400
+    )
+    assert (
+        cli.post(
+            f"/api/flota/mantenimientos/{mant_a.pk}/completar/",
+            {
+                "odometro_km": "1120.00",
+                "costo_mano_obra_usd": "30.00",
+                "costo_repuestos_usd": "20.00",
+                "id_proveedor": str(prov_a.pk),
+                "id_categoria_gasto": str(cat_a.pk),
+                "id_moneda": str(ves.pk),
+                "tasa_cambio": "45.000000",
+                "generar_gasto": True,
+            },
+            format="json",
+            **_headers(),
+        ).status_code
+        == 200
+    )
     with pytest.raises(FlotaError):
         completar_mantenimiento(mant_a)  # ya COMPLETADO
-    assert cli.post(f"/api/flota/mantenimientos/{mant_a.pk}/cancelar/", {}, format="json", **_headers()).status_code == 400
-
-
+    assert (
+        cli.post(f"/api/flota/mantenimientos/{mant_a.pk}/cancelar/", {}, format="json", **_headers()).status_code
+        == 400
+    )
