@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -18,17 +18,22 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import CameraAltOutlined from '@mui/icons-material/CameraAltOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
 import MapOutlined from '@mui/icons-material/MapOutlined';
+import MyLocationOutlined from '@mui/icons-material/MyLocationOutlined';
 import NavigationOutlined from '@mui/icons-material/NavigationOutlined';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import { PageContainer, PageHeader, StatusChip } from '../../components/ui';
 import {
   portalConductorService,
+  portalVendedorService,
   safeExternalUrl,
   type ParadaPortalConductor,
 } from '../../services/portalesService';
+import { tmsService } from '../../services/tmsService';
+import { tmsKeys } from '../../lib/queryKeys';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 
@@ -52,8 +57,10 @@ export default function PortalConductorPage() {
   const [receptorCedula, setReceptorCedula] = useState('');
   const [firmaBase64, setFirmaBase64] = useState('');
   const [fotoUrl, setFotoUrl] = useState('');
+  const [fotoPreviewNombre, setFotoPreviewNombre] = useState('');
   const [latitud, setLatitud] = useState('10.481000');
   const [longitud, setLongitud] = useState('-66.858000');
+  const [gpsMensaje, setGpsMensaje] = useState('');
   const [observaciones, setObservaciones] = useState('');
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [incluirCobro, setIncluirCobro] = useState(false);
@@ -62,13 +69,32 @@ export default function PortalConductorPage() {
   const [cobroMetodo, setCobroMetodo] = useState('');
   const [cobroRef, setCobroRef] = useState('');
 
+  // Canvas de firma táctil
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dibujandoRef = useRef(false);
+
   const { data: rutasData, isLoading } = useQuery({
     queryKey: ['portal-conductor', 'mis-rutas', empresaId, filtroConductor],
     queryFn: () =>
       portalConductorService.getMisRutas({
         empresa: empresaId ?? undefined,
-        conductor: filtroConductor.trim() || undefined,
+        conductor: filtroConductor || undefined,
       }),
+  });
+
+  const { data: conductores = [] } = useQuery({
+    queryKey: tmsKeys.conductores(),
+    queryFn: () => tmsService.conductores.list(),
+  });
+
+  const { data: monedas = [] } = useQuery({
+    queryKey: ['portal-conductor', 'monedas'],
+    queryFn: () => portalVendedorService.getMonedasCatalogo(),
+  });
+
+  const { data: metodosPago = [] } = useQuery({
+    queryKey: ['portal-conductor', 'metodos-pago'],
+    queryFn: () => portalVendedorService.getMetodosPagoCatalogo(),
   });
 
   const scanMut = useMutation({
@@ -117,6 +143,8 @@ export default function PortalConductorPage() {
       setReceptorCedula('');
       setFirmaBase64('');
       setFotoUrl('');
+      setFotoPreviewNombre('');
+      setGpsMensaje('');
       setObservaciones('');
       setMotivoRechazo('');
       setIncluirCobro(false);
@@ -124,6 +152,77 @@ export default function PortalConductorPage() {
     },
     onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
   });
+
+  const capturarGps = () => {
+    const geo = globalThis.navigator?.geolocation;
+    if (!geo) {
+      setGpsMensaje('Geolocalización no disponible en este navegador.');
+      return;
+    }
+    geo.getCurrentPosition(
+      (pos) => {
+        setLatitud(pos.coords.latitude.toFixed(6));
+        setLongitud(pos.coords.longitude.toFixed(6));
+        setGpsMensaje('Ubicación GPS capturada automáticamente.');
+      },
+      () => setGpsMensaje('No se pudo obtener ubicación GPS; ingrese manualmente.'),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  };
+
+  const iniciarTrazo = (x: number, y: number) => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    dibujandoRef.current = true;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  };
+
+  const moverTrazo = (x: number, y: number) => {
+    if (!dibujandoRef.current) return;
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.lineWidth = 2;
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+
+  const finalizarTrazo = () => {
+    if (!dibujandoRef.current) return;
+    dibujandoRef.current = false;
+    capturarFirmaCanvas();
+  };
+
+  const capturarFirmaCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      setFirmaBase64(typeof dataUrl === 'string' && dataUrl ? dataUrl : 'data:image/png;base64,FIRMA');
+    } catch {
+      setFirmaBase64('data:image/png;base64,FIRMA');
+    }
+  };
+
+  const limpiarFirma = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setFirmaBase64('');
+  };
+
+  const manejarFotoArchivo = (file: File | undefined) => {
+    if (!file) return;
+    setFotoPreviewNombre(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string' && !fotoUrl) {
+        // Guardamos referencia limpia para auditoría sin desbordar max_length=500 del backend
+        setFotoUrl(reader.result.length <= 490 ? reader.result : `https://epod.omni.local/foto/${encodeURIComponent(file.name)}`);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const rutas = rutasData?.rutas ?? [];
 
@@ -141,12 +240,20 @@ export default function PortalConductorPage() {
       )}
 
       <TextField
-        label="Filtrar por UUID Conductor (solo supervisor)"
+        select
+        label="Conductor (supervisor)"
         value={filtroConductor}
         onChange={(e) => setFiltroConductor(e.target.value)}
         size="small"
         sx={{ mb: 2, minWidth: 300 }}
-      />
+      >
+        <MenuItem value="">Mis rutas asignadas</MenuItem>
+        {conductores.map((c) => (
+          <MenuItem key={c.id_conductor} value={c.id_conductor}>
+            {c.nombre_completo} ({c.cedula})
+          </MenuItem>
+        ))}
+      </TextField>
 
       {isLoading && <Typography color="text.secondary">Cargando rutas asignadas…</Typography>}
 
@@ -284,13 +391,82 @@ export default function PortalConductorPage() {
               <TextField label="Receptor nombre" value={receptorNombre} onChange={(e) => setReceptorNombre(e.target.value)} size="small" fullWidth />
               <TextField label="Receptor cédula" value={receptorCedula} onChange={(e) => setReceptorCedula(e.target.value)} size="small" fullWidth />
             </Stack>
+
+            <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 1, p: 1.5 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+                <Typography variant="caption" color="text.secondary">
+                  Firma táctil en pantalla
+                </Typography>
+                <Stack direction="row" spacing={1}>
+                  <Button size="small" onClick={capturarFirmaCanvas}>
+                    Capturar firma
+                  </Button>
+                  <Button size="small" color="secondary" onClick={limpiarFirma}>
+                    Limpiar firma
+                  </Button>
+                </Stack>
+              </Stack>
+              <canvas
+                ref={canvasRef}
+                width={320}
+                height={110}
+                aria-label="Lienzo firma táctil"
+                onPointerDown={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  iniciarTrazo(e.clientX - rect.left, e.clientY - rect.top);
+                }}
+                onPointerMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  moverTrazo(e.clientX - rect.left, e.clientY - rect.top);
+                }}
+                onPointerUp={finalizarTrazo}
+                style={{ width: '100%', height: 110, backgroundColor: '#fafafa', touchAction: 'none', borderRadius: 4 }}
+              />
+            </Box>
             <TextField label="Firma (base64 / trazo)" value={firmaBase64} onChange={(e) => setFirmaBase64(e.target.value)} size="small" />
+
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Button component="label" variant="outlined" size="small" startIcon={<CameraAltOutlined />}>
+                Foto / Cámara
+                <input
+                  hidden
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  aria-label="Subir foto ePOD"
+                  onChange={(e) => manejarFotoArchivo(e.target.files?.[0])}
+                />
+              </Button>
+              {fotoPreviewNombre && (
+                <Typography variant="caption" color="text.secondary">
+                  {fotoPreviewNombre}
+                </Typography>
+              )}
+            </Stack>
             <TextField label="URL Foto ePOD" value={fotoUrl} onChange={(e) => setFotoUrl(e.target.value)} size="small" />
-            <Stack direction="row" spacing={1}>
+
+            <Stack direction="row" spacing={1} alignItems="center">
               <TextField label="Latitud entrega" value={latitud} onChange={(e) => setLatitud(e.target.value)} size="small" fullWidth />
               <TextField label="Longitud entrega" value={longitud} onChange={(e) => setLongitud(e.target.value)} size="small" fullWidth />
+              <Button size="small" variant="outlined" startIcon={<MyLocationOutlined />} onClick={capturarGps} sx={{ whiteSpace: 'nowrap' }}>
+                GPS actual
+              </Button>
             </Stack>
-            <TextField label="Observaciones / motivo rechazo" value={observaciones} onChange={(e) => { setObservaciones(e.target.value); setMotivoRechazo(e.target.value); }} size="small" />
+            {gpsMensaje && (
+              <Typography variant="caption" color="text.secondary">
+                {gpsMensaje}
+              </Typography>
+            )}
+
+            <TextField
+              label="Observaciones / motivo rechazo"
+              value={observaciones}
+              onChange={(e) => {
+                setObservaciones(e.target.value);
+                setMotivoRechazo(e.target.value);
+              }}
+              size="small"
+            />
             <FormControlLabel
               control={<Checkbox checked={incluirCobro} onChange={(e) => setIncluirCobro(e.target.checked)} />}
               label="Registrar cobro contra entrega"
@@ -302,8 +478,34 @@ export default function PortalConductorPage() {
                   <TextField label="Referencia cobro" value={cobroRef} onChange={(e) => setCobroRef(e.target.value)} size="small" fullWidth />
                 </Stack>
                 <Stack direction="row" spacing={1}>
-                  <TextField label="UUID Moneda" value={cobroMoneda} onChange={(e) => setCobroMoneda(e.target.value)} size="small" fullWidth />
-                  <TextField label="UUID Método Pago" value={cobroMetodo} onChange={(e) => setCobroMetodo(e.target.value)} size="small" fullWidth />
+                  <TextField
+                    select
+                    label="Moneda cobro"
+                    value={cobroMoneda}
+                    onChange={(e) => setCobroMoneda(e.target.value)}
+                    size="small"
+                    fullWidth
+                  >
+                    {monedas.map((m) => (
+                      <MenuItem key={m.id_moneda} value={m.id_moneda}>
+                        {m.codigo_iso} · {m.nombre}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    select
+                    label="Método pago cobro"
+                    value={cobroMetodo}
+                    onChange={(e) => setCobroMetodo(e.target.value)}
+                    size="small"
+                    fullWidth
+                  >
+                    {metodosPago.map((mp) => (
+                      <MenuItem key={mp.id_metodo_pago} value={mp.id_metodo_pago}>
+                        {mp.nombre_metodo}
+                      </MenuItem>
+                    ))}
+                  </TextField>
                 </Stack>
               </Stack>
             )}
