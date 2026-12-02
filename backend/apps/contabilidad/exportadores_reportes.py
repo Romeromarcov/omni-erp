@@ -12,8 +12,10 @@ import csv
 import html
 import io
 import re
+import zipfile
 from decimal import Decimal
 from typing import Any
+from xml.sax.saxutils import escape as _xml_escape
 
 _PREFIJOS_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 _DECIMAL_PURO_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
@@ -323,10 +325,8 @@ def _construir_filas_libro_mayor(data: dict[str, Any]) -> tuple[list[str], list[
     return headers, rows
 
 
-def exportar_reporte_csv(tipo_reporte: str, data: dict[str, Any]) -> bytes:
-    """Exporta un reporte contable canónico a CSV UTF-8 con BOM y anti formula-injection."""
+def _construir_tabla_plana(tipo_reporte: str, data: dict[str, Any]) -> tuple[str, list[str], list[list[str]]]:
     tipo = _normalizar_tipo_reporte(tipo_reporte)
-
     if tipo == "balance-comprobacion":
         headers, rows = _construir_filas_balance_comprobacion(data)
     elif tipo == "estado-resultados":
@@ -335,12 +335,134 @@ def exportar_reporte_csv(tipo_reporte: str, data: dict[str, Any]) -> bytes:
         headers, rows = _construir_filas_balance_general(data)
     else:
         headers, rows = _construir_filas_libro_mayor(data)
+    return tipo, headers, rows
+
+
+def exportar_reporte_csv(tipo_reporte: str, data: dict[str, Any]) -> bytes:
+    """Exporta un reporte contable canónico a CSV UTF-8 con BOM y anti formula-injection."""
+    _, headers, rows = _construir_tabla_plana(tipo_reporte, data)
 
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(headers)
     writer.writerows(rows)
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+
+def _col_letter(col_idx: int) -> str:
+    """Convierte índice base-1 (1 -> A, 27 -> AA) a letra de columna OOXML."""
+    chars: list[str] = []
+    n = col_idx
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        chars.append(chr(65 + rem))
+    return "".join(reversed(chars))
+
+
+def _xml_celda(ref: str, valor: str, *, es_header: bool = False, forzar_texto: bool = False) -> str:
+    if not es_header and not forzar_texto and valor and _DECIMAL_PURO_RE.match(valor):
+        return f'<c r="{ref}" t="n"><v>{_xml_escape(valor)}</v></c>'
+    texto_seguro = _celda_texto(valor) if not es_header else str(valor)
+    style_attr = ' s="1"' if es_header else ""
+    return f'<c r="{ref}" t="inlineStr"{style_attr}><is><t>{_xml_escape(texto_seguro)}</t></is></c>'
+
+
+def exportar_reporte_xlsx(tipo_reporte: str, data: dict[str, Any]) -> bytes:
+    """Exporta un reporte contable canónico a Excel OOXML (.xlsx) usando stdlib zipfile."""
+    tipo, headers, rows = _construir_tabla_plana(tipo_reporte, data)
+    sheet_title = _xml_escape(tipo.replace("-", " ").title()[:31])
+    cols_texto = {ci for ci, h in enumerate(headers, 1) if "código" in h.lower()}
+
+    sheet_rows: list[str] = []
+    header_cells = "".join(_xml_celda(f"{_col_letter(ci)}1", h, es_header=True) for ci, h in enumerate(headers, 1))
+    sheet_rows.append(f'<row r="1">{header_cells}</row>')
+
+    for ri, fila in enumerate(rows, start=2):
+        row_cells = "".join(
+            _xml_celda(f"{_col_letter(ci)}{ri}", str(val or ""), forzar_texto=(ci in cols_texto))
+            for ci, val in enumerate(fila, 1)
+        )
+        sheet_rows.append(f'<row r="{ri}">{row_cells}</row>')
+
+    last_col = _col_letter(max(1, len(headers)))
+    last_row = max(1, len(rows) + 1)
+    worksheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<dimension ref="A1:{last_col}{last_row}"/>'
+        "<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews>"
+        '<sheetFormatPr defaultRowHeight="15"/>'
+        f"<sheetData>{''.join(sheet_rows)}</sheetData>"
+        "</worksheet>"
+    )
+    content_types_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/styles.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        "</Types>"
+    )
+    root_rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+        'Target="xl/workbook.xml"/>'
+        "</Relationships>"
+    )
+    workbook_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        "<sheets>"
+        f'<sheet name="{sheet_title}" sheetId="1" r:id="rId1"/>'
+        "</sheets>"
+        "</workbook>"
+    )
+    workbook_rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+        'Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+        'Target="styles.xml"/>'
+        "</Relationships>"
+    )
+    styles_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="2">'
+        '<font><sz val="11"/><name val="Calibri"/></font>'
+        '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+        "</fonts>"
+        '<fills count="3">'
+        '<fill><patternFill patternType="none"/></fill>'
+        '<fill><patternFill patternType="gray125"/></fill>'
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF1B365D"/></patternFill></fill>'
+        "</fills>"
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        '<cellXfs count="2">'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+        "</cellXfs>"
+        "</styleSheet>"
+    )
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types_xml)
+        zf.writestr("_rels/.rels", root_rels_xml)
+        zf.writestr("xl/workbook.xml", workbook_xml)
+        zf.writestr("xl/_rels/workbook.xml.rels", workbook_rels_xml)
+        zf.writestr("xl/styles.xml", styles_xml)
+        zf.writestr("xl/worksheets/sheet1.xml", worksheet_xml)
+    return buf.getvalue()
 
 
 def _subtitulo_periodo_pdf(tipo: str, data: dict[str, Any]) -> str:

@@ -10,9 +10,10 @@ vi.mock('../services/api', () => ({
   post: vi.fn(() => Promise.resolve({})),
   put: vi.fn(() => Promise.resolve({})),
   del: vi.fn(() => Promise.resolve()),
+  fetchBlob: vi.fn(() => Promise.resolve(new Blob(['%PDF-']))),
 }));
 
-import { get, post, put, del } from '../services/api';
+import { get, post, put, del, fetchBlob } from '../services/api';
 import { pagosService } from '../services/pagosService';
 
 const basePago = {
@@ -209,5 +210,16 @@ describe('pagosService — info de documento/método/moneda', () => {
     expect(pago.metodo).toBe('Efectivo');
     expect(pago.moneda).toBe('USD');
     expect((opts as { headers: Record<string, string> }).headers['Idempotency-Key']).toBe('clave-x');
+  });
+
+  it('descargarReciboPdf descarga el recibo PDF autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:pago'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await pagosService.descargarReciboPdf('pago-1');
+    expect(fetchBlob).toHaveBeenCalledWith('/finanzas/pagos/pago-1/pdf/', { headers: { Accept: '*/*' } });
+    clickSpy.mockRestore();
   });
 });

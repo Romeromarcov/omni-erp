@@ -234,6 +234,16 @@ const NotaVentaDetailPage: React.FC = () => {
                     Entregar Nota de Venta
                   </Button>
                 )}
+                <Button
+                  variant="outlined"
+                  onClick={() =>
+                    void notaVentaService
+                      .descargarPdf(notaVenta.id_nota_venta, notaVenta.numero_nota)
+                      .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el PDF.')))
+                  }
+                >
+                  Descargar PDF
+                </Button>
                 <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
               </Box>
             }
@@ -330,9 +340,22 @@ const NotaVentaDetailPage: React.FC = () => {
                       secondary={pago.referencia ? `Ref: ${pago.referencia}` : undefined}
                     />
                     {pago.observaciones && (
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
                         Obs: {pago.observaciones}
                       </Typography>
+                    )}
+                    {pago.id_pago && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          void pagosService
+                            .descargarReciboPdf(pago.id_pago!)
+                            .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el recibo.')))
+                        }
+                      >
+                        Recibo PDF
+                      </Button>
                     )}
                   </ListItem>
                 ))}

@@ -1,4 +1,5 @@
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -78,6 +79,23 @@ logger = logging.getLogger(__name__)
 def _empresas(request):
     """Shortcut: devuelve empresas visibles para el usuario del request."""
     return get_empresas_visible(request.user)
+
+
+def _responder_pdf(pdf_callable, obj, filename: str):
+    """Renderiza PDF ReportLab manejando ImportError con 503 estático (R-CODE-8)."""
+    from django.http import HttpResponse
+
+    try:
+        pdf_bytes = pdf_callable(obj)
+    except ImportError:
+        logger.exception("Generación de PDF no disponible")
+        return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
+
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp
 
 
 class PedidoViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
@@ -234,6 +252,14 @@ class PedidoViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSe
 
         return Response(NotaVentaSerializer(nota).data, status=status.HTTP_201_CREATED)
 
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/ventas/pedidos/{pk}/pdf/ — Descarga PDF del pedido."""
+        from .pdf_documentos import generar_pdf_pedido
+
+        pedido = self.get_object()
+        return _responder_pdf(generar_pdf_pedido, pedido, f"pedido_{pedido.numero_pedido}.pdf")
+
 
 class DetallePedidoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     queryset = DetallePedido.objects.all()
@@ -388,6 +414,14 @@ class NotaVentaViewSet(
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/ventas/notas-venta/{pk}/pdf/ — Descarga PDF de la nota de venta."""
+        from .pdf_documentos import generar_pdf_nota_venta
+
+        nota = self.get_object()
+        return _responder_pdf(generar_pdf_nota_venta, nota, f"nota_venta_{nota.numero_nota}.pdf")
 
     @action(detail=True, methods=["get"], url_path="devoluciones")
     def devoluciones(self, request, pk=None):

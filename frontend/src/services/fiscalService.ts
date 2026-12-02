@@ -1,4 +1,5 @@
-import { get, put, post, fetchText, fetchBlob } from './api';
+import { del, fetchText, get, post, put } from './api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,10 @@ export const tasaIVAService = {
   async create(data: Partial<TasaIVAEmpresa>): Promise<TasaIVAEmpresa> {
     return post<TasaIVAEmpresa>('/fiscal/tasas-iva/', data as Record<string, unknown>);
   },
+
+  async delete(id: string): Promise<void> {
+    await del<void>(`/fiscal/tasas-iva/${id}/`);
+  },
 };
 
 // ── Libros SENIAT ────────────────────────────────────────────────────────────
@@ -98,17 +103,15 @@ async function fetchLibroTxt(tipo: 'ventas' | 'compras', empresaId: string, peri
   return parseTxt(txt);
 }
 
-async function downloadLibroTxt(tipo: 'ventas' | 'compras', empresaId: string, periodo: string): Promise<void> {
-  const endpoint = `/fiscal/libro-${tipo}/?empresa=${empresaId}&periodo=${periodo}`;
-  const blob = await fetchBlob(endpoint, { headers: { ...TXT_ACCEPT_HEADER } });
-  const objUrl = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = objUrl;
-  a.download = `libro_${tipo}_${periodo}.txt`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(objUrl);
+async function downloadLibroArchivo(
+  tipo: 'ventas' | 'compras',
+  formato: 'txt' | 'pdf',
+  empresaId: string,
+  periodo: string,
+): Promise<void> {
+  const path = formato === 'pdf' ? `/fiscal/libro-${tipo}-pdf/` : `/fiscal/libro-${tipo}/`;
+  const endpoint = `${path}?empresa=${empresaId}&periodo=${periodo}`;
+  await descargarArchivoAutenticado(endpoint, `libro_${tipo}_${periodo}.${formato}`);
 }
 
 export const libroService = {
@@ -117,7 +120,11 @@ export const libroService = {
   fetchLibroComprasTxt: (empresaId: string, periodo: string) =>
     fetchLibroTxt('compras', empresaId, periodo),
   downloadLibroVentasTxt: (empresaId: string, periodo: string) =>
-    downloadLibroTxt('ventas', empresaId, periodo),
+    downloadLibroArchivo('ventas', 'txt', empresaId, periodo),
   downloadLibroComprasTxt: (empresaId: string, periodo: string) =>
-    downloadLibroTxt('compras', empresaId, periodo),
+    downloadLibroArchivo('compras', 'txt', empresaId, periodo),
+  downloadLibroVentasPdf: (empresaId: string, periodo: string) =>
+    downloadLibroArchivo('ventas', 'pdf', empresaId, periodo),
+  downloadLibroComprasPdf: (empresaId: string, periodo: string) =>
+    downloadLibroArchivo('compras', 'pdf', empresaId, periodo),
 };

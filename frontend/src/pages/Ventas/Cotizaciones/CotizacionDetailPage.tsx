@@ -185,6 +185,16 @@ const CotizacionDetailPage: React.FC = () => {
                     Convertir a Pedido
                   </Button>
                 )}
+                <Button
+                  variant="outlined"
+                  onClick={() =>
+                    void cotizacionService
+                      .descargarPdf(cotizacion.id_cotizacion, cotizacion.numero_cotizacion)
+                      .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el PDF.')))
+                  }
+                >
+                  Descargar PDF
+                </Button>
                 <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
               </Box>
             }
@@ -262,9 +272,22 @@ const CotizacionDetailPage: React.FC = () => {
                       secondary={pago.referencia ? `Ref: ${pago.referencia}` : undefined}
                     />
                     {pago.observaciones && (
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
                         Obs: {pago.observaciones}
                       </Typography>
+                    )}
+                    {pago.id_pago && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          void pagosService
+                            .descargarReciboPdf(pago.id_pago!)
+                            .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el recibo.')))
+                        }
+                      >
+                        Recibo PDF
+                      </Button>
                     )}
                   </ListItem>
                 ))}

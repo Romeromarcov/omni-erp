@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date as _date
 from typing import Any
 
 from django.db.models import Prefetch, QuerySet
@@ -13,8 +14,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
+from apps.core.idempotency import idempotent
+from apps.core.models import Contacto
 from apps.core.serializer_mixins import TenantFKScopeMixin
-from apps.core.viewsets import SoftDeleteModelMixin, get_empresas_visible
+from apps.core.viewsets import SoftDeleteModelMixin, get_empresa_primaria, get_empresas_visible
 
 from .models import (
     AsientoContable,
@@ -27,6 +30,7 @@ from .models import (
 )
 from .serializers import (
     AsientoContableSerializer,
+    AsientoManualCreateSerializer,
     CentroCostoSerializer,
     CerrarEjercicioInputSerializer,
     CerrarEjercicioResponseSerializer,
@@ -45,6 +49,7 @@ from .services import (
     aprobar_asiento,
     cerrar_ejercicio_contable,
     cerrar_periodo_contable,
+    crear_asiento_manual,
     reabrir_periodo_contable,
     revertir_asiento,
 )
@@ -284,7 +289,7 @@ class AsientoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.M
 
     def get_queryset(self) -> QuerySet[AsientoContable]:
         # R-CODE-1
-        return (
+        qs = (
             AsientoContable.objects.filter(id_empresa__in=_empresas(self.request))
             .select_related("id_diario", "asiento_revertido", "contra_asiento")
             .prefetch_related(
@@ -294,6 +299,114 @@ class AsientoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.M
                 )
             )
         )
+        for param, lookup in (
+            ("fecha_asiento__gte", "fecha_asiento__gte"),
+            ("fecha_asiento__lte", "fecha_asiento__lte"),
+        ):
+            raw = self.request.query_params.get(param)
+            if raw is not None and raw.strip():
+                limpio = raw.strip()
+                if "\x00" in limpio:
+                    raise ValidationError({param: "Parámetro inválido."})
+                try:
+                    qs = qs.filter(**{lookup: _date.fromisoformat(limpio)})
+                except ValueError as exc:
+                    raise ValidationError({param: f"Fecha inválida para '{param}'. Use YYYY-MM-DD."}) from exc
+        return qs
+
+    @swagger_auto_schema(
+        request_body=AsientoManualCreateSerializer,
+        responses={201: AsientoContableSerializer},
+    )
+    @idempotent("contabilidad:asiento-manual")
+    @action(detail=False, methods=["post"], url_path="manual")
+    def manual(self, request: Request) -> Response:
+        """Crea atómicamente un asiento contable manual cuadrado (FISCAL o GERENCIAL)."""
+        input_ser = AsientoManualCreateSerializer(data=request.data)
+        input_ser.is_valid(raise_exception=True)
+        datos = input_ser.validated_data
+
+        empresa_id = datos.get("id_empresa")
+        if empresa_id is not None:
+            empresa = _empresas(request).filter(pk=empresa_id).first()
+            if empresa is None:
+                return Response(
+                    {"error": "La empresa indicada no pertenece a su alcance."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+        else:
+            empresa = get_empresa_primaria(request.user)
+            if empresa is None:
+                return Response(
+                    {"error": "El usuario no tiene empresa asignada."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        diario = None
+        if datos.get("id_diario") is not None:
+            diario = DiarioContable.objects.filter(pk=datos["id_diario"], id_empresa=empresa).first()
+            if diario is None:
+                return Response(
+                    {"error": "El diario contable no pertenece a la empresa activa."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        lineas_raw = datos["lineas"]
+        cuenta_ids = {linea["id_cuenta_contable"] for linea in lineas_raw}
+        cuentas_map = PlanCuentas.objects.filter(id_empresa=empresa, pk__in=cuenta_ids).in_bulk()
+        if len(cuentas_map) != len(cuenta_ids):
+            return Response(
+                {"error": "Una o más cuentas contables no pertenecen a la empresa activa."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        contacto_ids = {linea["id_contacto"] for linea in lineas_raw if linea.get("id_contacto") is not None}
+        contactos_map = (
+            Contacto.objects.filter(id_empresa=empresa, pk__in=contacto_ids).in_bulk() if contacto_ids else {}
+        )
+        if len(contactos_map) != len(contacto_ids):
+            return Response(
+                {"error": "Uno o más contactos no pertenecen a la empresa activa."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        centro_ids = {linea["id_centro_costo"] for linea in lineas_raw if linea.get("id_centro_costo") is not None}
+        centros_map = CentroCosto.objects.filter(id_empresa=empresa, pk__in=centro_ids).in_bulk() if centro_ids else {}
+        if len(centros_map) != len(centro_ids):
+            return Response(
+                {"error": "Uno o más centros de costo no pertenecen a la empresa activa."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        lineas_servicio = [
+            {
+                "cuenta": cuentas_map[linea["id_cuenta_contable"]],
+                "contacto": contactos_map[linea["id_contacto"]] if linea.get("id_contacto") else None,
+                "centro_costo": centros_map[linea["id_centro_costo"]] if linea.get("id_centro_costo") else None,
+                "debe": linea["debe"],
+                "haber": linea["haber"],
+                "descripcion_detalle": linea.get("descripcion_detalle", ""),
+            }
+            for linea in lineas_raw
+        ]
+
+        try:
+            asiento = crear_asiento_manual(
+                empresa=empresa,
+                fecha_asiento=datos["fecha_asiento"],
+                descripcion=datos["descripcion"],
+                lineas=lineas_servicio,
+                usuario=request.user,  # type: ignore[arg-type]
+                ambito=datos.get("ambito", "FISCAL"),
+                diario=diario,
+                numero_asiento=datos.get("numero_asiento") or None,
+                aprobar=bool(datos.get("aprobar", False)),
+            )
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+
+        serializer = self.get_serializer(asiento)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(request_body=no_body, responses={200: AsientoContableSerializer})
     @action(detail=True, methods=["post"])

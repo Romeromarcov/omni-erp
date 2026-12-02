@@ -249,6 +249,18 @@ export default function OrdenCompraDetailPage() {
               {t('common.back')}
             </Button>
             <Button
+              variant="outlined"
+              disabled={!orden}
+              onClick={() =>
+                orden &&
+                void comprasService
+                  .descargarOrdenCompraPdf(orden.id_orden_compra, orden.numero_orden)
+                  .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el PDF de la orden.')))
+              }
+            >
+              Descargar PDF
+            </Button>
+            <Button
               variant="contained"
               onClick={() => aprobarMutation.mutate()}
               disabled={!puedeAprobar || aprobarMutation.isPending}

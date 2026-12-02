@@ -23,6 +23,7 @@
  */
 import { get, post } from './api';
 import { toList, type PaginatedResponse } from '../utils/api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 import type { RequisicionCompra, SolicitudCotizacion } from './aprovisionamientoService';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -347,5 +348,11 @@ export const comprasService = {
       `${BASE}/ofertas-proveedor/${ofertaId}/adjudicar/`,
       payload as unknown as Record<string, unknown>,
     );
+  },
+
+  /** Descarga el PDF autenticado de una Orden de Compra. */
+  descargarOrdenCompraPdf: async (id: string, numeroOrden?: string): Promise<void> => {
+    const filename = `orden_compra_${numeroOrden || id}.pdf`;
+    await descargarArchivoAutenticado(`${BASE}/ordenes-compra/${id}/pdf/`, filename);
   },
 };

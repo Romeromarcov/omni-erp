@@ -270,25 +270,39 @@ export default function ProcesoNominaDetailPage() {
       key: 'acciones',
       header: t('nomina.detalle.acciones'),
       align: 'right',
-      render: (r) =>
-        r.estado === 'CALCULADA' ? (
+      render: (r) => (
+        <Stack direction="row" spacing={1} justifyContent="flex-end">
           <Button
             size="small"
-            onClick={() => aprobarReciboMutation.mutate(r.id_nomina)}
-            disabled={accionReciboPendiente}
+            variant="outlined"
+            onClick={() =>
+              void nominaService
+                .descargarReciboPdf(r.id_nomina)
+                .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el recibo PDF.')))
+            }
           >
-            {t('nomina.detalle.aprobarRecibo')}
+            Recibo PDF
           </Button>
-        ) : r.estado === 'APROBADA' ? (
-          <Button
-            size="small"
-            variant="contained"
-            onClick={() => marcarPagadaMutation.mutate(r.id_nomina)}
-            disabled={accionReciboPendiente}
-          >
-            {t('nomina.detalle.marcarPagada')}
-          </Button>
-        ) : null,
+          {r.estado === 'CALCULADA' ? (
+            <Button
+              size="small"
+              onClick={() => aprobarReciboMutation.mutate(r.id_nomina)}
+              disabled={accionReciboPendiente}
+            >
+              {t('nomina.detalle.aprobarRecibo')}
+            </Button>
+          ) : r.estado === 'APROBADA' ? (
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() => marcarPagadaMutation.mutate(r.id_nomina)}
+              disabled={accionReciboPendiente}
+            >
+              {t('nomina.detalle.marcarPagada')}
+            </Button>
+          ) : null}
+        </Stack>
+      ),
     },
   ];
 

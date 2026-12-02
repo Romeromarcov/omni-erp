@@ -1747,6 +1747,25 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
 
         return Response(SugerirDistribucionResponseSerializer(propuesta).data, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/finanzas/pagos/{pk}/pdf/ — Descarga Recibo de Pago PDF."""
+        from django.http import HttpResponse
+
+        from .pdf_recibo_pago import generar_pdf_recibo_pago
+
+        pago = self.get_object()
+        try:
+            pdf_bytes = generar_pdf_recibo_pago(pago)
+        except ImportError:
+            logger.exception("Generación de PDF de recibo de pago no disponible")
+            return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
+
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="recibo_pago_{pago.id_pago}.pdf"'
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
+
 
 def _serializar_tasa_meta_json(meta: dict | None) -> dict | None:
     if meta is None:

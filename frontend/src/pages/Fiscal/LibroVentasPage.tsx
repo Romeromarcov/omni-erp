@@ -18,6 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
+import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import AttachMoneyOutlined from '@mui/icons-material/AttachMoneyOutlined';
 import PercentOutlined from '@mui/icons-material/PercentOutlined';
@@ -62,6 +63,18 @@ const LibroVentasPage: React.FC = () => {
     }
   }
 
+  async function handleDownloadPdf() {
+    setDownloadError('');
+    setDownloading(true);
+    try {
+      await libroService.downloadLibroVentasPdf(empresaId, queryPeriodo);
+    } catch (e) {
+      setDownloadError((e as Error).message);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   const totalBase = sumDecimals(entries.map((e) => e.base_imponible));
   const totalIva = sumDecimals(entries.map((e) => e.iva));
   const totalTotal = sumDecimals(entries.map((e) => e.total));
@@ -74,13 +87,23 @@ const LibroVentasPage: React.FC = () => {
         title="Libro de Ventas — SENIAT"
         subtitle="Consulta y exporta el libro de ventas en formato TXT SENIAT."
         actions={
-          <>
+          <Stack direction="row" spacing={1}>
+            {queryPeriodo && (
+              <Button
+                variant="outlined"
+                startIcon={<PictureAsPdfOutlined />}
+                onClick={handleDownloadPdf}
+                disabled={downloading}
+              >
+                Exportar PDF
+              </Button>
+            )}
             {queryPeriodo && entries.length > 0 && (
               <Button variant="contained" color="success" startIcon={<DownloadIcon />} onClick={handleDownload} disabled={downloading}>
                 {downloading ? 'Descargando…' : 'Exportar TXT'}
               </Button>
             )}
-          </>
+          </Stack>
         }
       />
 

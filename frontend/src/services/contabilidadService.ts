@@ -23,6 +23,7 @@
  * Todos los montos viajan como STRING decimal (R-CODE-4) — nunca number.
  */
 import { del, fetchBlob, get, patch, post } from './api';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { toList, type PaginatedResponse } from '../utils/api';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -247,8 +248,29 @@ export interface TipoAsientoChoice {
 
 export interface AsientosFiltros {
   estado?: string;
+  ambito?: AmbitoContable | string;
   fechaDesde?: string;
   fechaHasta?: string;
+}
+
+export interface AsientoManualLineaPayload {
+  id_cuenta_contable: string;
+  debe: string;
+  haber: string;
+  descripcion_detalle?: string;
+  id_contacto?: string | null;
+  id_centro_costo?: string | null;
+}
+
+export interface AsientoManualPayload {
+  id_empresa?: string;
+  fecha_asiento: string;
+  descripcion: string;
+  ambito: AmbitoContable;
+  id_diario?: string | null;
+  numero_asiento?: string;
+  aprobar?: boolean;
+  lineas: AsientoManualLineaPayload[];
 }
 
 // ── Reportes financieros canónicos (PR-14 · Ola B2) ──────────────────────────
@@ -259,7 +281,7 @@ export type TipoReporteContable =
   | 'balance-general'
   | 'libro-mayor-auxiliar';
 
-export type FormatoExportReporte = 'csv' | 'pdf';
+export type FormatoExportReporte = 'csv' | 'pdf' | 'xlsx';
 
 export interface ReporteContableMeta {
   empresa_id: string;
@@ -526,12 +548,24 @@ export const contabilidadService = {
   ): Promise<PaginatedResponse<AsientoContable>> => {
     const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
     if (filtros.estado) params.set('estado_asiento', filtros.estado);
+    if (filtros.ambito) params.set('ambito', filtros.ambito);
     if (filtros.fechaDesde) params.set('fecha_asiento__gte', filtros.fechaDesde);
     if (filtros.fechaHasta) params.set('fecha_asiento__lte', filtros.fechaHasta);
     const response = await get<PaginatedResponse<AsientoContable> | AsientoContable[]>(
       `${BASE}/asientos-contables/?${params.toString()}`,
     );
     return paginada(response);
+  },
+
+  crearAsientoManual: async (
+    payload: AsientoManualPayload,
+    idempotencyKey?: string,
+  ): Promise<AsientoContable> => {
+    return post<AsientoContable>(
+      `${BASE}/asientos-contables/manual/`,
+      payload as unknown as Record<string, unknown>,
+      { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
+    );
   },
 
   getAsiento: async (id: string): Promise<AsientoContable> => {

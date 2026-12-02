@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post } from '../services/api';
+import { get, post, fetchBlob } from '../services/api';
 import { comprasService } from '../services/comprasService';
 
 const orden = {
@@ -212,5 +213,16 @@ describe('comprasService', () => {
       id_almacen_destino: 'alm-1',
       rechazar_competidoras: true,
     });
+  });
+
+  it('descargarOrdenCompraPdf usa fetchBlob autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:oc'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await comprasService.descargarOrdenCompraPdf('oc-1', 'OC-001');
+    expect(fetchBlob).toHaveBeenCalledWith('/compras/ordenes-compra/oc-1/pdf/', { headers: { Accept: '*/*' } });
+    clickSpy.mockRestore();
   });
 });

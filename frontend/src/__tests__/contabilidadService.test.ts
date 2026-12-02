@@ -372,4 +372,44 @@ describe('contabilidadService — reportes canónicos (PR-14 · Ola B2)', () => 
     await contabilidadService.deleteCentroCosto('cc-2');
     expect(del).toHaveBeenCalledWith('/contabilidad/centros-costo/cc-2/');
   });
+
+  it('filtro ambito en asientos, crearAsientoManual con Idempotency-Key y export xlsx', async () => {
+    vi.mocked(get).mockResolvedValueOnce({ count: 0, results: [] });
+    await contabilidadService.getAsientosPaginated(1, 20, { ambito: 'GERENCIAL' });
+    expect(get).toHaveBeenCalledWith(
+      '/contabilidad/asientos-contables/?page=1&page_size=20&ambito=GERENCIAL',
+    );
+
+    vi.mocked(post).mockResolvedValueOnce({ id_asiento: 'man-1', numero_asiento: 'MFIS-000001' });
+    await contabilidadService.crearAsientoManual(
+      {
+        id_empresa: 'e1',
+        fecha_asiento: '2026-06-10',
+        descripcion: 'Manual test',
+        ambito: 'FISCAL',
+        aprobar: true,
+        lineas: [
+          { id_cuenta_contable: 'cta-1', debe: '50.00', haber: '0.00' },
+          { id_cuenta_contable: 'cta-2', debe: '0.00', haber: '50.00' },
+        ],
+      },
+      'manual-key-1',
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/contabilidad/asientos-contables/manual/',
+      expect.objectContaining({ descripcion: 'Manual test', ambito: 'FISCAL' }),
+      { headers: { 'Idempotency-Key': 'manual-key-1' } },
+    );
+
+    const xlsxBlob = new Blob(['xlsx']);
+    vi.mocked(fetchBlob).mockResolvedValueOnce(xlsxBlob);
+    const out = await contabilidadService.exportarReporteBlob('estado-resultados', 'xlsx', {
+      empresa_id: 'e1',
+    });
+    expect(out).toBe(xlsxBlob);
+    expect(fetchBlob).toHaveBeenCalledWith(
+      '/contabilidad/reportes/estado-resultados/?empresa_id=e1&formato=xlsx',
+      { headers: { Accept: '*/*' } },
+    );
+  });
 });

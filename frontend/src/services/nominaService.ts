@@ -25,6 +25,7 @@
  */
 import { get, post } from './api';
 import { toList, type PaginatedResponse } from '../utils/api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -224,6 +225,14 @@ export const nominaService = {
     return post<PeriodoNomina>(
       `${BASE}/periodos-nomina/`,
       payload as unknown as Record<string, unknown>,
+    );
+  },
+
+  /** Descarga el recibo de nómina PDF (?modo=SEPARADO|CONSOLIDADO). */
+  descargarReciboPdf: async (idNomina: string, modo: 'SEPARADO' | 'CONSOLIDADO' = 'SEPARADO'): Promise<void> => {
+    await descargarArchivoAutenticado(
+      `${BASE}/nominas/${idNomina}/recibo-pdf/?modo=${modo}`,
+      `recibo_nomina_${idNomina}_${modo.toLowerCase()}.pdf`,
     );
   },
 };

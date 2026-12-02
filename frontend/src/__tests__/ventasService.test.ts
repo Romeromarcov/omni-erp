@@ -5,9 +5,10 @@ vi.mock('../services/api', () => ({
   post: vi.fn(),
   patch: vi.fn(),
   fetcher: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post, patch, fetcher } from '../services/api';
+import { get, post, patch, fetcher, fetchBlob } from '../services/api';
 import { IDEMPOTENCY_HEADER } from '../lib/idempotency';
 import {
   cotizacionService,
@@ -186,5 +187,21 @@ describe('acciones específicas de cada documento de venta', () => {
     mockPost.mockRejectedValueOnce(new Error('HTTP 400'));
     await expect(pedidoService.agregarPago('p1', { metodo: 'x', moneda: 'USD', monto: 1, tasa: 1 }))
       .rejects.toThrow('HTTP 400');
+  });
+
+  it('cotización, pedido y nota de venta descargan PDF autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValue(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:vta'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await cotizacionService.descargarPdf('c1', 'COT-01');
+    await pedidoService.descargarPdf('p1', 'PED-01');
+    await notaVentaService.descargarPdf('nv1', 'NV-01');
+
+    expect(fetchBlob).toHaveBeenNthCalledWith(1, '/ventas/cotizaciones/c1/pdf/', { headers: { Accept: '*/*' } });
+    expect(fetchBlob).toHaveBeenNthCalledWith(2, '/ventas/pedidos/p1/pdf/', { headers: { Accept: '*/*' } });
+    expect(fetchBlob).toHaveBeenNthCalledWith(3, '/ventas/notas-venta/nv1/pdf/', { headers: { Accept: '*/*' } });
+    clickSpy.mockRestore();
   });
 });

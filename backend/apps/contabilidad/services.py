@@ -563,6 +563,162 @@ def generar_asiento(
 
 
 @transaction.atomic
+def crear_asiento_manual(
+    *,
+    empresa: Empresa,
+    fecha_asiento: date,
+    descripcion: str,
+    lineas: list[dict[str, Any]],
+    usuario: Usuarios | None = None,
+    ambito: str = "FISCAL",
+    diario: DiarioContable | None = None,
+    numero_asiento: str | None = None,
+    aprobar: bool = False,
+) -> AsientoContable:
+    """Crea atómicamente un asiento contable manual multi-línea cuadrado (FISCAL o GERENCIAL)."""
+    from apps.core.models import Contacto
+
+    ambito_norm = str(ambito or "FISCAL").strip().upper()
+    if ambito_norm not in _AMBITOS_VALIDOS:
+        raise AsientoError(f"Ámbito contable inválido: {ambito!r}. Valores permitidos: FISCAL, GERENCIAL.")
+
+    desc_limpia = (descripcion or "").strip()
+    if not desc_limpia:
+        raise AsientoError("La descripción del asiento es requerida.")
+
+    if not isinstance(lineas, list) or len(lineas) < 2:
+        raise AsientoError("El asiento manual requiere al menos dos líneas contables.")
+
+    validar_periodo_contable_abierto(empresa, fecha_asiento)
+
+    diario_resuelto: DiarioContable | None = None
+    if diario is not None:
+        if diario.id_empresa_id != empresa.pk or not diario.activo:
+            raise AsientoError("El diario contable no pertenece a la empresa activa o está inactivo.")
+        diario_resuelto = diario
+    else:
+        diario_resuelto = (
+            DiarioContable.objects.filter(id_empresa=empresa, tipo="VARIOS", ambito=ambito_norm, activo=True)
+            .order_by("codigo")
+            .first()
+            or DiarioContable.objects.filter(id_empresa=empresa, tipo="VARIOS", activo=True).order_by("codigo").first()
+        )
+
+    numero_limpio = (numero_asiento or "").strip()
+    if numero_limpio:
+        if AsientoContable.objects.filter(id_empresa=empresa, numero_asiento=numero_limpio).exists():
+            raise AsientoError(f"Ya existe un asiento con el número '{numero_limpio}' en esta empresa.")
+        numero_final = numero_limpio
+    else:
+        numero_final = _siguiente_numero_asiento("MANUAL", diario_resuelto)
+
+    total_debe = Decimal("0.00")
+    total_haber = Decimal("0.00")
+    lineas_normalizadas: list[dict[str, Any]] = []
+    cero = Decimal("0.00")
+
+    for idx, linea in enumerate(lineas, start=1):
+        cuenta = linea.get("cuenta")
+        if cuenta is None or not isinstance(cuenta, PlanCuentas):
+            raise AsientoError(f"Línea {idx}: cuenta contable requerida.")
+        if cuenta.id_empresa_id != empresa.pk or not cuenta.activo:
+            raise AsientoError(f"Línea {idx}: la cuenta contable no pertenece a la empresa activa o está inactiva.")
+
+        contacto = linea.get("contacto")
+        if contacto is not None:
+            if not isinstance(contacto, Contacto) or contacto.id_empresa_id != empresa.pk or not contacto.activo:
+                raise AsientoError(f"Línea {idx}: el contacto no pertenece a la empresa activa o está inactivo.")
+
+        centro_costo = linea.get("centro_costo")
+        if centro_costo is not None:
+            if (
+                not isinstance(centro_costo, CentroCosto)
+                or centro_costo.id_empresa_id != empresa.pk
+                or not centro_costo.activo
+            ):
+                raise AsientoError(
+                    f"Línea {idx}: el centro de costo no pertenece a la empresa activa o está inactivo."
+                )
+
+        debe = Decimal(str(linea.get("debe", "0"))).quantize(_CENT, rounding=ROUND_HALF_UP)
+        haber = Decimal(str(linea.get("haber", "0"))).quantize(_CENT, rounding=ROUND_HALF_UP)
+        if debe < cero or haber < cero:
+            raise AsientoError(f"Línea {idx}: debe y haber no pueden ser negativos.")
+        if (debe > cero and haber > cero) or (debe == cero and haber == cero):
+            raise AsientoError(f"Línea {idx}: debe tener monto mayor a cero en Debe o en Haber, nunca ambos ni cero.")
+
+        total_debe += debe
+        total_haber += haber
+        monto_linea = debe if debe > cero else haber
+        trimo = _calcular_importes_trimonetarios_linea(empresa, monto_linea, fecha_asiento)
+        det_desc = str(linea.get("descripcion_detalle") or desc_limpia).strip() or desc_limpia
+        lineas_normalizadas.append(
+            {
+                "cuenta": cuenta,
+                "contacto": contacto,
+                "centro_costo": centro_costo,
+                "debe": debe,
+                "haber": haber,
+                "debe_base": trimo["base"] if debe > cero else cero,
+                "haber_base": trimo["base"] if haber > cero else cero,
+                "debe_pais": (trimo["pais"] if debe > cero else cero) if trimo["pais"] is not None else None,
+                "haber_pais": (trimo["pais"] if haber > cero else cero) if trimo["pais"] is not None else None,
+                "debe_referencia": (trimo["referencia"] if debe > cero else cero)
+                if trimo["referencia"] is not None
+                else None,
+                "haber_referencia": (trimo["referencia"] if haber > cero else cero)
+                if trimo["referencia"] is not None
+                else None,
+                "tasa_bcv": trimo["tasa_bcv"],
+                "tasa_referencia": trimo["tasa_referencia"],
+                "descripcion_detalle": det_desc,
+            }
+        )
+
+    if total_debe != total_haber or total_debe <= cero:
+        raise AsientoError(f"El asiento manual no cuadra (Debe={total_debe}, Haber={total_haber}).")
+
+    asiento = AsientoContable.objects.create(
+        id_empresa=empresa,
+        id_diario=diario_resuelto,
+        ambito=ambito_norm,
+        fecha_asiento=fecha_asiento,
+        numero_asiento=numero_final,
+        descripcion=desc_limpia,
+        nombre_modelo_origen="MANUAL",
+        estado_asiento="BORRADOR",
+        id_usuario_registro=usuario,
+    )
+
+    DetalleAsiento.objects.bulk_create(
+        [
+            DetalleAsiento(
+                id_asiento=asiento,
+                id_cuenta_contable=item["cuenta"],
+                id_contacto=item["contacto"],
+                id_centro_costo=item["centro_costo"],
+                debe=item["debe"],
+                haber=item["haber"],
+                debe_base=item["debe_base"],
+                haber_base=item["haber_base"],
+                debe_pais=item["debe_pais"],
+                haber_pais=item["haber_pais"],
+                debe_referencia=item["debe_referencia"],
+                haber_referencia=item["haber_referencia"],
+                tasa_bcv_aplicada=item["tasa_bcv"],
+                tasa_referencia_aplicada=item["tasa_referencia"],
+                descripcion_detalle=item["descripcion_detalle"],
+            )
+            for item in lineas_normalizadas
+        ]
+    )
+
+    if aprobar:
+        return aprobar_asiento(asiento, usuario=usuario)
+    return asiento
+
+
+@transaction.atomic
 def aprobar_asiento(asiento: AsientoContable, *, usuario: Usuarios | None = None) -> AsientoContable:
     """Aprueba atómicamente un asiento en ``BORRADOR`` tras validar período y cuadre."""
     del usuario  # reservado para trazabilidad futura
