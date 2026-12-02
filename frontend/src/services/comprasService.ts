@@ -28,6 +28,8 @@ import type { RequisicionCompra, SolicitudCotizacion } from './aprovisionamiento
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
+export type AmbitoCompra = 'FISCAL' | 'GERENCIAL';
+
 export type EstadoOrdenCompra =
   | 'BORRADOR'
   | 'ENVIADA'
@@ -47,6 +49,7 @@ export interface OrdenCompra {
   numero_orden: string;
   fecha_orden: string;
   estado: EstadoOrdenCompra | string;
+  ambito?: AmbitoCompra;
   observaciones: string | null;
   activo: boolean;
   fecha_creacion: string;
@@ -68,11 +71,25 @@ export interface RecepcionMercancia {
   id_empresa: string;
   id_orden_compra: string;
   fecha_recepcion: string;
+  ambito?: AmbitoCompra;
   /** String decimal (R-CODE-4). */
   monto_total: string;
   observaciones: string | null;
   activo: boolean;
   fecha_creacion: string;
+}
+
+export interface FacturaCompra {
+  id_factura_compra: string;
+  id_empresa: string;
+  id_proveedor: string;
+  id_orden_compra?: string | null;
+  numero_factura: string;
+  numero_control?: string | null;
+  fecha_emision: string;
+  ambito?: AmbitoCompra;
+  monto_total: string;
+  estado?: string;
 }
 
 export interface Proveedor {
@@ -85,6 +102,7 @@ export interface CrearOrdenCompraPayload {
   id_proveedor: string;
   numero_orden: string;
   fecha_orden: string;
+  ambito?: AmbitoCompra;
   observaciones?: string;
 }
 
@@ -122,6 +140,7 @@ export interface FacturarPayload {
   recepcion_id: string;
   numero_factura: string;
   fecha_emision?: string;
+  ambito?: AmbitoCompra;
 }
 
 export interface FacturarResponse {
@@ -234,15 +253,34 @@ async function fetchFiltrado<T>(endpoint: string, match: (item: T) => boolean): 
 
 export const comprasService = {
   /** Lista paginada de órdenes de compra (normaliza lista directa o DRF paginada). */
-  getOrdenesPaginated: async (page = 1, pageSize = 20): Promise<PaginatedResponse<OrdenCompra>> => {
+  getOrdenesPaginated: async (
+    page = 1,
+    pageSize = 20,
+    ambito?: AmbitoCompra,
+  ): Promise<PaginatedResponse<OrdenCompra>> => {
+    const ambitoParam = ambito ? `&ambito=${encodeURIComponent(ambito)}` : '';
     const response = await get<PaginatedResponse<OrdenCompra> | OrdenCompra[]>(
-      `${BASE}/ordenes-compra/?page=${page}&page_size=${pageSize}`,
+      `${BASE}/ordenes-compra/?page=${page}&page_size=${pageSize}${ambitoParam}`,
     );
     if (response && typeof response === 'object' && 'results' in response) {
       return response;
     }
     const arr = toList<OrdenCompra>(response);
     return { count: arr.length, next: null, previous: null, results: arr };
+  },
+
+  /** Lista de facturas de compra (filtrable por ámbito FISCAL / GERENCIAL). */
+  getFacturasCompra: async (params?: {
+    ambito?: AmbitoCompra;
+    page_size?: number;
+  }): Promise<FacturaCompra[]> => {
+    const qs = new URLSearchParams();
+    if (params?.ambito) qs.set('ambito', params.ambito);
+    qs.set('page_size', String(params?.page_size ?? 100));
+    const response = await get<PaginatedResponse<FacturaCompra> | FacturaCompra[]>(
+      `${BASE}/facturas-compra/?${qs.toString()}`,
+    );
+    return toList<FacturaCompra>(response);
   },
 
   getOrden: async (id: string): Promise<OrdenCompra> => {

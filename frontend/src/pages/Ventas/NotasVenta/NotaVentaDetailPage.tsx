@@ -41,7 +41,7 @@ import type { PedidoDetalleForm } from '../../../components/Pedidos/TablaProduct
 import type { Producto as ProductoService } from '../../../services/productosService';
 import { notasVentaKeys, pagosKeys, productosKeys } from '../../../lib/queryKeys';
 import { useSnackbar } from '../../../contexts/feedbackTypes';
-import { PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
+import { AmbitoChip, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface ProductoDisplay {
   id_producto: string;
@@ -257,6 +257,10 @@ const NotaVentaDetailPage: React.FC = () => {
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Estado</Typography>
                 <StatusChip value={notaVenta.estado} />
+              </Box>
+              <Box sx={{ flex: '1 1 200px' }}>
+                <Typography variant="body2" color="text.secondary">Ámbito</Typography>
+                <AmbitoChip value={notaVenta.ambito} />
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>

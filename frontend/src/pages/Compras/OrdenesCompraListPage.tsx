@@ -7,13 +7,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button, Typography } from '@mui/material';
+import { Button, FormControl, InputLabel, MenuItem, Select, Stack, Typography } from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { comprasService } from '../../services/comprasService';
-import type { OrdenCompra } from '../../services/comprasService';
+import type { AmbitoCompra, OrdenCompra } from '../../services/comprasService';
 import { comprasKeys } from '../../lib/queryKeys';
 import Pagination from '../../components/Pagination';
-import { PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
+import { AmbitoChip, PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
 
 const PAGE_SIZE = 20;
@@ -22,10 +22,11 @@ export default function OrdenesCompraListPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [ambitoFiltro, setAmbitoFiltro] = useState<'' | AmbitoCompra>('');
 
   const { data, isLoading } = useQuery({
-    queryKey: comprasKeys.ordenes(page),
-    queryFn: () => comprasService.getOrdenesPaginated(page, PAGE_SIZE),
+    queryKey: comprasKeys.ordenes(page, ambitoFiltro || null),
+    queryFn: () => comprasService.getOrdenesPaginated(page, PAGE_SIZE, ambitoFiltro || undefined),
   });
 
   const ordenes = data?.results ?? [];
@@ -42,6 +43,11 @@ export default function OrdenesCompraListPage() {
       ),
     },
     { key: 'fecha', header: t('compras.ordenes.fecha'), render: (o) => o.fecha_orden },
+    {
+      key: 'ambito',
+      header: 'Ámbito',
+      render: (o) => <AmbitoChip value={o.ambito} />,
+    },
     {
       key: 'estado',
       header: t('compras.ordenes.estado'),
@@ -65,9 +71,27 @@ export default function OrdenesCompraListPage() {
         title={t('compras.ordenes.title')}
         subtitle={t('compras.ordenes.subtitle')}
         actions={
-          <Button variant="contained" startIcon={<AddOutlined />} onClick={() => navigate('/compras/ordenes/nueva')}>
-            {t('compras.ordenes.nueva')}
-          </Button>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <FormControl size="small" sx={{ minWidth: 160 }}>
+              <InputLabel id="oc-ambito-filter">Ámbito</InputLabel>
+              <Select
+                labelId="oc-ambito-filter"
+                label="Ámbito"
+                value={ambitoFiltro}
+                onChange={(e) => {
+                  setAmbitoFiltro(e.target.value as '' | AmbitoCompra);
+                  setPage(1);
+                }}
+              >
+                <MenuItem value="">Todos los ámbitos</MenuItem>
+                <MenuItem value="FISCAL">Fiscal (SENIAT)</MenuItem>
+                <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
+              </Select>
+            </FormControl>
+            <Button variant="contained" startIcon={<AddOutlined />} onClick={() => navigate('/compras/ordenes/nueva')}>
+              {t('compras.ordenes.nueva')}
+            </Button>
+          </Stack>
         }
       />
       <DataTable

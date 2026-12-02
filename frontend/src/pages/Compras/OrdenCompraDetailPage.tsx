@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import {
@@ -46,7 +46,7 @@ import { mensajeDeError, toList } from '../../utils/api';
 import { D, sumDecimals, toFixedStr } from '../../lib/decimal';
 import { getEmpresaId } from '../../utils/empresa';
 import { useSnackbar } from '../../contexts/feedbackTypes';
-import { PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
+import { AmbitoChip, PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import type { DetalleOrdenCompra } from '../../services/comprasService';
 
@@ -109,7 +109,7 @@ export default function OrdenCompraDetailPage() {
 
   const formFactura = useForm<FacturaCompraInput>({
     resolver: zodResolver(facturaCompraSchema),
-    defaultValues: { recepcion_id: '', numero_factura: '', fecha_emision: '' },
+    defaultValues: { recepcion_id: '', numero_factura: '', fecha_emision: '', ambito: undefined },
   });
 
   const invalidar = () => {
@@ -158,6 +158,7 @@ export default function OrdenCompraDetailPage() {
         recepcion_id: input.recepcion_id,
         numero_factura: input.numero_factura,
         ...(input.fecha_emision ? { fecha_emision: input.fecha_emision } : {}),
+        ...(input.ambito ? { ambito: input.ambito } : {}),
       }),
     onSuccess: (res) => {
       snackbar.success(t('compras.detalle.facturaOk', { numero: res.numero_factura }));
@@ -195,6 +196,7 @@ export default function OrdenCompraDetailPage() {
       recepcion_id: recepciones[0]?.id_recepcion ?? '',
       numero_factura: '',
       fecha_emision: '',
+      ambito: orden?.ambito === 'FISCAL' || orden?.ambito === 'GERENCIAL' ? orden.ambito : '',
     });
     setDialogoFactura(true);
   }
@@ -288,6 +290,7 @@ export default function OrdenCompraDetailPage() {
             {t('compras.ordenes.estado')}:
           </Typography>
           <StatusChip value={orden.estado} />
+          <AmbitoChip value={orden.ambito} />
           {orden.observaciones && (
             <Typography variant="body2" color="text.secondary">
               · {orden.observaciones}
@@ -325,6 +328,7 @@ export default function OrdenCompraDetailPage() {
             <TableHead>
               <TableRow>
                 <TableCell>{t('compras.detalle.fechaRecepcion')}</TableCell>
+                <TableCell>Ámbito</TableCell>
                 <TableCell align="right">{t('compras.detalle.montoTotal')}</TableCell>
               </TableRow>
             </TableHead>
@@ -332,6 +336,9 @@ export default function OrdenCompraDetailPage() {
               {recepciones.map((r) => (
                 <TableRow key={r.id_recepcion}>
                   <TableCell>{r.fecha_recepcion}</TableCell>
+                  <TableCell>
+                    <AmbitoChip value={r.ambito} />
+                  </TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {toFixedStr(r.monto_total)}
                   </TableCell>
@@ -459,6 +466,31 @@ export default function OrdenCompraDetailPage() {
                 error={!!formFactura.formState.errors.fecha_emision}
                 helperText={formFactura.formState.errors.fecha_emision?.message}
                 {...formFactura.register('fecha_emision')}
+              />
+              <Controller
+                name="ambito"
+                control={formFactura.control}
+                render={({ field }) => (
+                  <TextField
+                    select
+                    label="Ámbito"
+                    fullWidth
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    helperText={
+                      orden?.ambito === 'GERENCIAL'
+                        ? 'Orden gerencial: no se permite emitir factura FISCAL.'
+                        : 'Ámbito contable de la factura de compra'
+                    }
+                  >
+                    <MenuItem value="">Automático (según recepción)</MenuItem>
+                    <MenuItem value="FISCAL" disabled={orden?.ambito === 'GERENCIAL'}>
+                      Fiscal (SENIAT)
+                    </MenuItem>
+                    <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
+                  </TextField>
+                )}
               />
             </Stack>
           </DialogContent>

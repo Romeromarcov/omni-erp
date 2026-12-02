@@ -58,6 +58,7 @@ const NotaVentaFormPage: React.FC = () => {
     handleClienteManualKeyDown,
     handleClienteBlur,
     vendedores,
+    notaEstado,
     handleDetalleChange,
     handleAddDetalle,
     handleRemoveDetalle,
@@ -203,6 +204,25 @@ const NotaVentaFormPage: React.FC = () => {
                       {vendedores && vendedores.length > 0 ? (vendedores as Usuario[]).map((v) => (
                         <MenuItem key={v.id} value={String(v.id)}>{v.first_name && v.last_name ? `${v.first_name} ${v.last_name}` : v.username}</MenuItem>
                       )) : <MenuItem value="">Sin vendedores</MenuItem>}
+                    </Select>
+                  </FormControl>
+                )}
+              />
+              <Controller
+                name="ambito"
+                control={control}
+                render={({ field }) => (
+                  <FormControl fullWidth>
+                    <InputLabel id="nv-ambito-label">Ámbito</InputLabel>
+                    <Select
+                      labelId="nv-ambito-label"
+                      label="Ámbito"
+                      {...field}
+                      value={field.value || 'FISCAL'}
+                      disabled={isEditing && notaEstado !== 'BORRADOR'}
+                    >
+                      <MenuItem value="FISCAL">Fiscal (SENIAT)</MenuItem>
+                      <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
                     </Select>
                   </FormControl>
                 )}

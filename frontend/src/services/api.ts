@@ -227,6 +227,9 @@ export async function fetcher<T>(endpoint: string, options?: RequestOptions): Pr
     }
     throw await buildError(res, resolveUrl(endpoint));
   }
+  if (res.status === 204 || res.status === 205) {
+    return undefined as T;
+  }
   return res.json() as Promise<T>;
 }
 
@@ -348,6 +351,9 @@ export async function postForm<T>(endpoint: string, form: FormData): Promise<T> 
   const res = await request(endpoint, { method: 'POST', body: form });
   if (!res.ok) {
     throw await buildError(res, resolveUrl(endpoint));
+  }
+  if (res.status === 204 || res.status === 205) {
+    return undefined as T;
   }
   return res.json() as Promise<T>;
 }

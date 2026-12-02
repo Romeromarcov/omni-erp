@@ -114,6 +114,12 @@ export const ventasKeys = {
     all: () => ['ventas', 'notas-credito-fiscal'] as const,
     detail: (id: string) => ['ventas', 'notas-credito-fiscal', id] as const,
   },
+  notasDebitoFiscal: {
+    all: () => ['ventas', 'notas-debito-fiscal'] as const,
+    list: (page = 1, estado?: string | null, motivo?: string | null) =>
+      ['ventas', 'notas-debito-fiscal', 'list', page, estado ?? null, motivo ?? null] as const,
+    detail: (id: string) => ['ventas', 'notas-debito-fiscal', 'detail', id] as const,
+  },
   cotizaciones: {
     all: () => ['ventas', 'cotizaciones'] as const,
     detail: (id: string) => ['ventas', 'cotizaciones', id] as const,
@@ -301,7 +307,10 @@ export const finanzasKeys = {
 // líneas y recepciones de una OC a la vez tras aprobar/recepcionar/facturar.
 export const comprasKeys = {
   ordenesAll: () => ['compras', 'ordenes'] as const,
-  ordenes: (page?: number) => ['compras', 'ordenes', 'list', page ?? 1] as const,
+  ordenes: (page?: number, ambito?: string | null) =>
+    ambito
+      ? (['compras', 'ordenes', 'list', page ?? 1, ambito] as const)
+      : (['compras', 'ordenes', 'list', page ?? 1] as const),
   orden: (id: string) => ['compras', 'ordenes', 'detail', id] as const,
   detalles: (ordenId: string) => ['compras', 'ordenes', 'detalles', ordenId] as const,
   recepciones: (ordenId: string) => ['compras', 'ordenes', 'recepciones', ordenId] as const,
@@ -942,4 +951,46 @@ export const connectKeys = {
     ['connect', empresaId ?? null, 'tarjetas'] as const,
   tarjetas: (empresaId?: string | null, estado?: string | null, incluirInactivos?: boolean) =>
     ['connect', empresaId ?? null, 'tarjetas', 'list', estado ?? null, Boolean(incluirInactivos)] as const,
+};
+
+export const fiscalKeys = {
+  all: () => ['fiscal'] as const,
+  conceptosIslr: () => ['fiscal', 'conceptos-islr'] as const,
+  retencionesIvaAll: () => ['fiscal', 'retenciones-iva'] as const,
+  retencionesIva: (
+    empresaId?: string | null,
+    filtros?: { periodo?: string; estado?: string; tipo_operacion?: string; page?: number },
+  ) =>
+    [
+      'fiscal',
+      'retenciones-iva',
+      empresaId ?? null,
+      filtros?.periodo ?? null,
+      filtros?.estado ?? null,
+      filtros?.tipo_operacion ?? null,
+      filtros?.page ?? 1,
+    ] as const,
+  retencionesIslrAll: () => ['fiscal', 'retenciones-islr'] as const,
+  retencionesIslr: (
+    empresaId?: string | null,
+    filtros?: { periodo?: string; estado?: string; page?: number },
+  ) =>
+    [
+      'fiscal',
+      'retenciones-islr',
+      empresaId ?? null,
+      filtros?.periodo ?? null,
+      filtros?.estado ?? null,
+      filtros?.page ?? 1,
+    ] as const,
+  libroArt177: (empresaId?: string | null, periodo?: string | null, desde?: string | null, hasta?: string | null) =>
+    ['fiscal', 'libro-art177', empresaId ?? null, periodo ?? null, desde ?? null, hasta ?? null] as const,
+  periodos: (empresaId?: string | null) => ['fiscal', 'periodos', empresaId ?? null] as const,
+  imprentaDigitalAll: () => ['fiscal', 'imprenta-digital'] as const,
+  imprentaDigital: (
+    empresaId?: string | null,
+    tipoDocumento?: string | null,
+    search?: string | null,
+    page?: number,
+  ) => ['fiscal', 'imprenta-digital', empresaId ?? null, tipoDocumento ?? null, search ?? null, page ?? 1] as const,
 };

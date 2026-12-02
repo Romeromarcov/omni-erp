@@ -319,12 +319,16 @@ describe('api verbs (post/patch/put/del) y resolución de URL', () => {
     expect(init.body).toBe(JSON.stringify({ a: 1 }));
   });
 
-  it('del usa el método DELETE', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
+  it('del usa el método DELETE y tolera 204 No Content sin body', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ ok: true }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     await del('/x/1/');
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(init.method).toBe('DELETE');
+    await expect(del('/x/2/')).resolves.toBeUndefined();
   });
 
   it('pasa URLs absolutas sin prefijar API_URL', async () => {

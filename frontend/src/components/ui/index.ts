@@ -3,6 +3,8 @@ export { default as PageHeader } from './PageHeader';
 export { default as DataTable } from './DataTable';
 export type { Column } from './DataTable';
 export { default as StatusChip } from './StatusChip';
+export { default as AmbitoChip } from './AmbitoChip';
+export type { AmbitoValor } from './AmbitoChip';
 export { default as BrandMark } from './BrandMark';
 export { default as Wordmark } from './Wordmark';
 export { default as KpiCard } from './KpiCard';

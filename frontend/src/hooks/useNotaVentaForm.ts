@@ -20,6 +20,7 @@ const initialForm = (): NotaVentaFormInput => ({
   id_cliente: '',
   id_caja: '',
   id_vendedor: '',
+  ambito: 'FISCAL',
   observaciones: '',
   detalles: [],
 });
@@ -62,6 +63,7 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
       id_cliente: nota.id_cliente?.id_cliente || '',
       id_caja: nota.id_caja || '',
       id_vendedor: nota.id_vendedor || '',
+      ambito: nota.ambito === 'GERENCIAL' ? 'GERENCIAL' : 'FISCAL',
       observaciones: nota.observaciones || '',
       detalles: Array.isArray(nota.detalles)
         ? nota.detalles.map((d: DetalleNotaVenta) => {
@@ -105,9 +107,13 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
     }));
     const payload: Record<string, unknown> = {
       ...values,
+      ambito: values.ambito || 'FISCAL',
       id_cliente: idClienteFinal,
       detalles: detallesConSubtotal,
     };
+    if (notaVentaId && notaData?.estado && notaData.estado !== 'BORRADOR') {
+      delete payload.ambito;
+    }
     delete payload.numero_nota_venta;
 
     try {
@@ -150,6 +156,7 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
 
   return {
     ...base,
+    notaEstado: notaData?.estado ?? 'BORRADOR',
     numeroNotaVentaCreado,
     submitNotaVenta,
     handleClienteManualKeyDown,

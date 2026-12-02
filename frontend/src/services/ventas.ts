@@ -3,12 +3,15 @@ import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { toList } from '../utils/api';
 import { descargarArchivoAutenticado } from '../utils/descarga';
 import type {
+  AmbitoDocumento,
   Cotizacion,
   Pedido,
   NotaVenta,
   FacturaFiscal,
   NotaCreditoVenta,
   NotaCreditoFiscal,
+  NotaDebitoFiscal,
+  DetalleNotaDebitoFiscal,
   DevolucionVenta
 } from '../types/ventas';
 
@@ -158,6 +161,22 @@ export class NotaVentaService extends BaseVentasService<NotaVenta> {
     super('ventas/notas-venta');
   }
 
+  override async getAllPaginated(
+    page = 1,
+    pageSize = 20,
+    ambito?: AmbitoDocumento,
+  ): Promise<PaginatedResponse<NotaVenta>> {
+    const ambitoParam = ambito ? `&ambito=${encodeURIComponent(ambito)}` : '';
+    const response = await get<PaginatedResponse<NotaVenta> | NotaVenta[]>(
+      `/${this.endpoint}/?page=${page}&page_size=${pageSize}${ambitoParam}`,
+    );
+    if (response && typeof response === 'object' && 'results' in response) {
+      return response as PaginatedResponse<NotaVenta>;
+    }
+    const arr = Array.isArray(response) ? response : [];
+    return { count: arr.length, next: null, previous: null, results: arr };
+  }
+
   async entregar(
     id: string,
     almacenId: string,
@@ -251,6 +270,62 @@ export class DevolucionVentaService extends BaseVentasService<DevolucionVenta> {
   }
 }
 
+export interface EmitirNotaDebitoResponse {
+  nota_debito: NotaDebitoFiscal;
+  cxc_id: string;
+  asiento_id: string | null;
+  asiento_iva_id: string | null;
+}
+
+export class NotaDebitoFiscalService extends BaseVentasService<NotaDebitoFiscal> {
+  constructor() {
+    super('ventas/notas-debito-fiscales');
+  }
+
+  async getFilteredPaginated(
+    page = 1,
+    pageSize = 20,
+    filters?: { estado?: string; motivo?: string; search?: string },
+  ): Promise<PaginatedResponse<NotaDebitoFiscal>> {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize),
+    });
+    if (filters?.estado) params.set('estado', filters.estado);
+    if (filters?.motivo) params.set('motivo', filters.motivo);
+    if (filters?.search) params.set('search', filters.search);
+    const response = await get<PaginatedResponse<NotaDebitoFiscal> | NotaDebitoFiscal[]>(
+      `/${this.endpoint}/?${params.toString()}`,
+    );
+    if (response && typeof response === 'object' && 'results' in response) {
+      return response as PaginatedResponse<NotaDebitoFiscal>;
+    }
+    const arr = Array.isArray(response) ? response : [];
+    return { count: arr.length, next: null, previous: null, results: arr };
+  }
+
+  async emitir(id: string): Promise<EmitirNotaDebitoResponse> {
+    return post<EmitirNotaDebitoResponse>(
+      `/ventas/notas-debito-fiscales/${id}/emitir/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
+  }
+
+  async createDetalle(
+    payload: Omit<DetalleNotaDebitoFiscal, 'id_detalle_nota_debito'>,
+  ): Promise<DetalleNotaDebitoFiscal> {
+    return post<DetalleNotaDebitoFiscal>(
+      '/ventas/detalles-nota-debito-fiscal/',
+      payload as unknown as Record<string, unknown>,
+    );
+  }
+
+  async deleteDetalle(id: string): Promise<void> {
+    await delete_<void>(`/ventas/detalles-nota-debito-fiscal/${id}/`);
+  }
+}
+
 // Instancias de servicios
 export const cotizacionService = new CotizacionService();
 export const pedidoService = new PedidoService();
@@ -258,4 +333,5 @@ export const notaVentaService = new NotaVentaService();
 export const facturaFiscalService = new FacturaFiscalService();
 export const notaCreditoVentaService = new NotaCreditoVentaService();
 export const notaCreditoFiscalService = new NotaCreditoFiscalService();
+export const notaDebitoFiscalService = new NotaDebitoFiscalService();
 export const devolucionVentaService = new DevolucionVentaService();

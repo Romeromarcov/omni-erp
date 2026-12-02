@@ -43,6 +43,7 @@ export const ordenCompraSchema = z.object({
   id_proveedor: z.string().min(1, 'El proveedor es obligatorio'),
   numero_orden: z.string().min(1, 'El número de orden es obligatorio').max(50, 'Máximo 50 caracteres'),
   fecha_orden: z.string().min(1, 'La fecha de la orden es obligatoria'),
+  ambito: z.union([z.enum(['FISCAL', 'GERENCIAL']), z.literal('')]).optional(),
   observaciones: z.string().max(1000, 'Máximo 1000 caracteres').optional(),
   detalles: z.array(lineaOrdenCompraSchema).min(1, 'La orden debe tener al menos un producto'),
 });
@@ -79,6 +80,7 @@ export const facturaCompraSchema = z.object({
     .min(1, 'El número de factura es obligatorio')
     .max(50, 'Máximo 50 caracteres'),
   fecha_emision: z.string().optional(),
+  ambito: z.union([z.enum(['FISCAL', 'GERENCIAL']), z.literal('')]).optional(),
 });
 
 export type FacturaCompraInput = z.infer<typeof facturaCompraSchema>;

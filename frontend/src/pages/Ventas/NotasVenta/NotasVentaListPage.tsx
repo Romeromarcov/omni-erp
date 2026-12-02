@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Button, Stack, Typography } from '@mui/material';
+import { Button, FormControl, InputLabel, MenuItem, Select, Stack, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { notaVentaService } from '../../../services/ventas';
-import type { NotaVenta } from '../../../types/ventas';
+import type { AmbitoDocumento, NotaVenta } from '../../../types/ventas';
 import type { PaginatedResponse } from '../../../services/ventas';
 import Pagination from '../../../components/Pagination';
-import { PageContainer, PageHeader, DataTable, StatusChip } from '../../../components/ui';
+import { AmbitoChip, PageContainer, PageHeader, DataTable, StatusChip } from '../../../components/ui';
 import type { Column } from '../../../components/ui';
 
 const PAGE_SIZE = 20;
@@ -17,10 +17,11 @@ export default function NotasVentaListPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [page, setPage] = useState(1);
+  const [ambitoFiltro, setAmbitoFiltro] = useState<'' | AmbitoDocumento>('');
 
   const { data, isLoading } = useQuery<PaginatedResponse<NotaVenta>>({
-    queryKey: ['notas-venta', page],
-    queryFn: () => notaVentaService.getAllPaginated(page, PAGE_SIZE),
+    queryKey: ambitoFiltro ? ['notas-venta', page, ambitoFiltro] : ['notas-venta', page],
+    queryFn: () => notaVentaService.getAllPaginated(page, PAGE_SIZE, ambitoFiltro || undefined),
   });
 
   const notasVenta = data?.results ?? [];
@@ -29,6 +30,7 @@ export default function NotasVentaListPage() {
   const columns: Column<NotaVenta>[] = [
     { key: 'numero', header: t('ventas.tabla.numero'), render: (n) => n.numero_nota_venta },
     { key: 'fecha', header: t('ventas.tabla.fecha'), render: (n) => new Date(n.fecha_nota_venta).toLocaleDateString() },
+    { key: 'ambito', header: 'Ámbito', render: (n) => <AmbitoChip value={n.ambito} /> },
     { key: 'estado', header: t('ventas.tabla.estado'), render: (n) => <StatusChip value={n.estado} /> },
     {
       key: 'cliente',
@@ -65,9 +67,27 @@ export default function NotasVentaListPage() {
       <PageHeader
         title={t('ventas.notasVenta.title')}
         actions={
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('new')}>
-            {t('ventas.notasVenta.nueva')}
-          </Button>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <FormControl size="small" sx={{ minWidth: 160 }}>
+              <InputLabel id="notas-venta-ambito-filter">Ámbito</InputLabel>
+              <Select
+                labelId="notas-venta-ambito-filter"
+                label="Ámbito"
+                value={ambitoFiltro}
+                onChange={(e) => {
+                  setAmbitoFiltro(e.target.value as '' | AmbitoDocumento);
+                  setPage(1);
+                }}
+              >
+                <MenuItem value="">Todos los ámbitos</MenuItem>
+                <MenuItem value="FISCAL">Fiscal (SENIAT)</MenuItem>
+                <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
+              </Select>
+            </FormControl>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('new')}>
+              {t('ventas.notasVenta.nueva')}
+            </Button>
+          </Stack>
         }
       />
       <DataTable

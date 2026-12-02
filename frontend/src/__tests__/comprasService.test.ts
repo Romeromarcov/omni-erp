@@ -225,4 +225,48 @@ describe('comprasService', () => {
     expect(fetchBlob).toHaveBeenCalledWith('/compras/ordenes-compra/oc-1/pdf/', { headers: { Accept: '*/*' } });
     clickSpy.mockRestore();
   });
+
+  it('soporta ámbito en getOrdenesPaginated, crearOrden, facturar y getFacturasCompra', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce({ count: 1, next: null, previous: null, results: [orden] })
+      .mockResolvedValueOnce({ results: [{ id_factura_compra: 'fc-1', numero_factura: 'FC-01' }] })
+      .mockResolvedValueOnce([{ id_factura_compra: 'fc-2', numero_factura: 'FC-02' }]);
+    vi.mocked(post)
+      .mockResolvedValueOnce({ ...orden, ambito: 'GERENCIAL' })
+      .mockResolvedValueOnce({ factura_id: 'fc-1', numero_factura: 'FC-01', monto_total: '100.00' });
+
+    await comprasService.getOrdenesPaginated(1, 20, 'GERENCIAL');
+    expect(get).toHaveBeenNthCalledWith(1, '/compras/ordenes-compra/?page=1&page_size=20&ambito=GERENCIAL');
+
+    await comprasService.getFacturasCompra({ ambito: 'FISCAL', page_size: 50 });
+    expect(get).toHaveBeenNthCalledWith(2, '/compras/facturas-compra/?ambito=FISCAL&page_size=50');
+
+    const fcs = await comprasService.getFacturasCompra();
+    expect(get).toHaveBeenNthCalledWith(3, '/compras/facturas-compra/?page_size=100');
+    expect(fcs).toHaveLength(1);
+
+    await comprasService.crearOrden({
+      id_proveedor: 'prov-1',
+      numero_orden: 'OC-G1',
+      fecha_orden: '2026-12-01',
+      ambito: 'GERENCIAL',
+    });
+    expect(post).toHaveBeenNthCalledWith(1, '/compras/ordenes-compra/', {
+      id_proveedor: 'prov-1',
+      numero_orden: 'OC-G1',
+      fecha_orden: '2026-12-01',
+      ambito: 'GERENCIAL',
+    });
+
+    await comprasService.facturar({
+      recepcion_id: 'rec-1',
+      numero_factura: 'FC-01',
+      ambito: 'GERENCIAL',
+    });
+    expect(post).toHaveBeenNthCalledWith(2, '/compras/facturas-compra/facturar/', {
+      recepcion_id: 'rec-1',
+      numero_factura: 'FC-01',
+      ambito: 'GERENCIAL',
+    });
+  });
 });
