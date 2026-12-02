@@ -159,6 +159,8 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
         { label: 'Recepciones', path: '/inventario/recepciones' },
         { label: 'Entregas', path: '/inventario/entregas' },
         { label: 'Requisiciones Internas', path: '/inventario/requisiciones' },
+        { label: 'Transferencias en Tránsito', path: '/inventario/transferencias-transito' },
+        { label: 'Conteo Cíclico Dual', path: '/inventario/conteos' },
         { label: 'Ajuste Manual', path: '/inventario/ajustes' },
         { label: 'Valoración', path: '/inventario/valoracion' },
         { label: 'Pasos de Operación', path: '/inventario/pasos-operacion' },
@@ -196,6 +198,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       items: [
         { label: 'Aprovisionamiento', path: '/compras/aprovisionamiento' },
         { label: 'Órdenes de Compra', path: '/compras/ordenes' },
+        { label: 'Costos en Destino y 3-Way', path: '/compras/costos-destino' },
         { label: 'Cuentas por Pagar', path: '/compras/cuentas-por-pagar' },
       ],
     },
@@ -253,6 +256,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       items: [
         { label: 'Movimientos Bancarios', path: '/tesoreria/movimientos-bancarios' },
         { label: 'Conciliación Bancaria', path: '/tesoreria/conciliaciones' },
+        { label: 'Extractos VE y Pre-conciliación', path: '/tesoreria/extractos-preconciliacion' },
         { label: 'Cambio de Divisa', path: '/tesoreria/cambio-divisa' },
         { label: 'Movimientos Internos', path: '/tesoreria/movimientos-internos' },
       ],
