@@ -23,6 +23,17 @@ export const inventarioKeys = {
     ['inv-requisiciones-internas', estado ?? null] as const,
   pasosOperacion: (almacen: string, tipo: string) =>
     ['inv-pasos-operacion', almacen, tipo] as const,
+  conteosInventarioAll: () => ['inventario', 'conteos-inventario'] as const,
+  conteosInventario: (params?: { estado?: string; ambito?: string; search?: string; page?: number }) =>
+    [
+      'inventario',
+      'conteos-inventario',
+      'list',
+      params?.page ?? 1,
+      params?.estado ?? null,
+      params?.ambito ?? null,
+      params?.search ?? null,
+    ] as const,
 };
 
 // ── Inventario: Datos Maestros (variantes, conversiones UM, consignación) ─────
@@ -88,6 +99,17 @@ export const almacenesKeys = {
   stockUbicacionesAll: () => ['almacenes', 'stock-ubicaciones'] as const,
   stockUbicaciones: (almacen?: string | null, ubicacion?: string | null, producto?: string | null) =>
     ['almacenes', 'stock-ubicaciones', 'list', almacen ?? null, ubicacion ?? null, producto ?? null] as const,
+  transferenciasTransitoAll: () => ['almacenes', 'transferencias-transito'] as const,
+  transferenciasTransito: (params?: { estado?: string; ambito?: string; search?: string; page?: number }) =>
+    [
+      'almacenes',
+      'transferencias-transito',
+      'list',
+      params?.page ?? 1,
+      params?.estado ?? null,
+      params?.ambito ?? null,
+      params?.search ?? null,
+    ] as const,
 };
 
 export const productosKeys = {
@@ -333,6 +355,19 @@ export const comprasKeys = {
   detalles: (ordenId: string) => ['compras', 'ordenes', 'detalles', ordenId] as const,
   recepciones: (ordenId: string) => ['compras', 'ordenes', 'recepciones', ordenId] as const,
   proveedores: () => ['compras', 'proveedores'] as const,
+  costosDestinoAll: () => ['compras', 'costos-destino'] as const,
+  costosDestino: (params?: { estado?: string; ambito?: string; search?: string; page?: number }) =>
+    [
+      'compras',
+      'costos-destino',
+      'list',
+      params?.page ?? 1,
+      params?.estado ?? null,
+      params?.ambito ?? null,
+      params?.search ?? null,
+    ] as const,
+  facturasCompraAll: () => ['compras', 'facturas-compra'] as const,
+  recepcionesMercanciaAll: () => ['compras', 'recepciones-mercancia'] as const,
 };
 
 // ── Aprovisionamiento (source-to-PO: requisiciones, RFQ, ofertas) ─────────────
@@ -639,6 +674,30 @@ export const tesoreriaKeys = {
   cuentasBancarias: (empresaId?: string | null) =>
     ['tesoreria', 'cuentas-bancarias', empresaId ?? null] as const,
   cajas: (empresaId?: string | null) => ['tesoreria', 'cajas', empresaId ?? null] as const,
+  extractosAll: () => ['tesoreria', 'extractos-bancarios'] as const,
+  extractos: (params?: { cuenta?: string; formato?: string; page?: number }) =>
+    [
+      'tesoreria',
+      'extractos-bancarios',
+      'list',
+      params?.page ?? 1,
+      params?.cuenta ?? null,
+      params?.formato ?? null,
+    ] as const,
+  saldosConsolidados: (empresaId?: string | null, cuenta?: string | null) =>
+    ['tesoreria', 'saldos-consolidados', empresaId ?? null, cuenta ?? null] as const,
+  propuestasAll: () => ['tesoreria', 'propuestas-conciliacion'] as const,
+  propuestas: (params?: { cuenta?: string; estado?: string; page?: number }) =>
+    [
+      'tesoreria',
+      'propuestas-conciliacion',
+      'list',
+      params?.page ?? 1,
+      params?.cuenta ?? null,
+      params?.estado ?? null,
+    ] as const,
+  bitacoraPreconciliacion: (params?: { propuesta?: string; accion?: string }) =>
+    ['tesoreria', 'propuestas-conciliacion', 'bitacora', params?.propuesta ?? null, params?.accion ?? null] as const,
 };
 
 // ── Servicio al Cliente (mesa de ayuda: tickets, interacciones, KB, feedback) ─
@@ -734,6 +793,7 @@ export const migracionDatosKeys = {
   erroresAll: () => ['migracion-datos', 'errores'] as const,
   errores: (procesoId?: string | null) =>
     ['migracion-datos', 'errores', 'list', procesoId ?? null] as const,
+  migrador1ClickFormatos: () => ['migracion-datos', 'migrador-1click', 'formatos'] as const,
 };
 
 // ── Personalización (versiones del DSL de personalización por empresa) ────────

@@ -34,6 +34,7 @@ import {
 import { migracionDatosKeys } from '../../lib/queryKeys';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
+import WizardMigrador1ClickPanel from './WizardMigrador1ClickPanel';
 
 const estadoProcesoLabel = (v: string): string =>
   ESTADO_PROCESO_OPCIONES.find((o) => o.value === v)?.label ?? v;
@@ -585,11 +586,13 @@ const MigracionDatosPage: React.FC = () => {
         <Tab label="Plantillas" />
         <Tab label="Procesos" />
         <Tab label="Errores" />
+        <Tab label="Migrador 1-Click" />
       </Tabs>
 
       {tab === 0 && <PlantillasSeccion />}
       {tab === 1 && <ProcesosSeccion empresaId={empresaId} plantillas={plantillas} />}
       {tab === 2 && <ErroresSeccion procesos={procesos} plantillas={plantillas} />}
+      {tab === 3 && <WizardMigrador1ClickPanel />}
     </PageContainer>
   );
 };

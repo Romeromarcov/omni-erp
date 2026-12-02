@@ -252,6 +252,12 @@ export default function OrdenCompraDetailPage() {
             </Button>
             <Button
               variant="outlined"
+              onClick={() => navigate('/compras/costos-destino')}
+            >
+              Costos en Destino / 3-Way
+            </Button>
+            <Button
+              variant="outlined"
               disabled={!orden}
               onClick={() =>
                 orden &&

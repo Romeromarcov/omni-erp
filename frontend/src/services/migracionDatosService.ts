@@ -17,6 +17,7 @@
  * defensa en profundidad CWE-915).
  */
 import { get, post, patch, del } from './api';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { toList, type PaginatedResponse } from '../utils/api';
 
 // ── Estados de proceso (convención de UI; backend acepta CharField libre) ─────
@@ -227,4 +228,71 @@ export const detallesErrorMigracionService = {
   remove: async (id: string): Promise<void> => {
     await del<void>(`${BASE}/detalles-error-migracion/${id}/`);
   },
+};
+
+// ── Migrador 1-Click (Odoo SOLO LECTURA + CSV Saint/Profit/Galac/Omni) ───────
+
+export type FuenteMigracion1Click = 'ODOO' | 'SAINT' | 'PROFIT' | 'GALAC' | 'OMNI_CSV';
+export type EntidadMigracion1Click = 'plan_cuentas' | 'contactos' | 'productos' | 'stock' | 'cxc_cxp';
+
+export interface Migrador1ClickFormatosResponse {
+  odoo_solo_lectura: boolean;
+  odoo_metodos_permitidos: string[];
+  fuentes: Array<{ codigo: FuenteMigracion1Click | string; [key: string]: unknown }>;
+  entidades: Array<EntidadMigracion1Click | string>;
+  columnas_canonicas: Record<string, Record<string, string[]>>;
+}
+
+export interface Migrador1ClickPayload {
+  id_empresa?: string | null;
+  fuente: FuenteMigracion1Click;
+  entidad: EntidadMigracion1Click;
+  id_conector?: string | null;
+  contenido_csv?: string | null;
+  limite?: number;
+  muestra?: number;
+}
+
+export interface Migrador1ClickPreviewResponse {
+  empresa_id: string;
+  fuente: string;
+  entidad: string;
+  dry_run: boolean;
+  total_detectados: number;
+  validos: number;
+  invalidos: number;
+  muestra_normalizada: Array<Record<string, unknown>>;
+  errores: Array<Record<string, unknown>>;
+}
+
+export interface Migrador1ClickEjecutarResponse {
+  id_proceso_migracion: string;
+  empresa_id: string;
+  fuente: string;
+  entidad: string;
+  estado_proceso: string;
+  total_detectados: number;
+  total_exitosos: number;
+  creados: number;
+  actualizados: number;
+  total_fallidos: number;
+  errores: Array<Record<string, unknown>>;
+}
+
+export const migrador1ClickService = {
+  getFormatos: async (): Promise<Migrador1ClickFormatosResponse> =>
+    get<Migrador1ClickFormatosResponse>(`${BASE}/migrador-1click/formatos/`),
+
+  preview: async (payload: Migrador1ClickPayload): Promise<Migrador1ClickPreviewResponse> =>
+    post<Migrador1ClickPreviewResponse>(
+      `${BASE}/migrador-1click/preview/`,
+      payload as unknown as Record<string, unknown>,
+    ),
+
+  ejecutar: async (payload: Migrador1ClickPayload): Promise<Migrador1ClickEjecutarResponse> =>
+    post<Migrador1ClickEjecutarResponse>(
+      `${BASE}/migrador-1click/ejecutar/`,
+      payload as unknown as Record<string, unknown>,
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    ),
 };

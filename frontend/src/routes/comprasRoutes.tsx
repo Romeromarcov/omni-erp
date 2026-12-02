@@ -6,6 +6,7 @@ const OrdenCompraFormPage = lazy(() => import('../pages/Compras/OrdenCompraFormP
 const OrdenCompraDetailPage = lazy(() => import('../pages/Compras/OrdenCompraDetailPage'));
 const CuentasPorPagarPage = lazy(() => import('../pages/Compras/CuentasPorPagarPage'));
 const AprovisionamientoPage = lazy(() => import('../pages/Compras/AprovisionamientoPage'));
+const CostosDestinoPage = lazy(() => import('../pages/Compras/CostosDestinoPage'));
 
 export function comprasRoutes() {
   return (
@@ -17,6 +18,7 @@ export function comprasRoutes() {
       <Route path="/compras/ordenes" element={<OrdenesCompraListPage />} />
       <Route path="/compras/ordenes/nueva" element={<OrdenCompraFormPage />} />
       <Route path="/compras/ordenes/:id" element={<OrdenCompraDetailPage />} />
+      <Route path="/compras/costos-destino" element={<CostosDestinoPage />} />
       <Route path="/compras/cuentas-por-pagar" element={<CuentasPorPagarPage />} />
     </>
   );
