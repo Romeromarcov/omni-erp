@@ -23,30 +23,53 @@ test.describe('Auditoría E2E Navegador: Cobertura Integral Multi-Módulo VE', (
       }
     });
 
-    await iniciarSesion(page);
+    const sesion = await iniciarSesion(page);
 
     const rutasAutenticadas: string[] = [
       '/inicio',
+      '/onboarding',
+      '/pos',
       '/ventas/pedidos',
       '/ventas/notas-venta',
+      '/ventas/notas-debito-fiscal',
       '/ventas/facturas-fiscales',
       '/ventas/listas-precio',
+      '/ventas/reglas-precio-dinamico',
       '/ventas/portal-vendedor',
       '/compras/ordenes',
+      '/compras/costos-destino',
       '/compras/cuentas-por-pagar',
       '/inventario/productos',
       '/inventario/stock',
+      '/inventario/requisiciones',
+      '/inventario/transferencias-transito',
+      '/inventario/conteos',
+      '/escaner',
+      '/contabilidad/centros-costo',
+      '/contabilidad/periodos',
+      '/contabilidad/asientos',
       '/contabilidad/reportes',
       '/fiscal/libro-ventas',
       '/fiscal/libro-compras',
+      '/fiscal/libro-inventario-art177',
+      '/fiscal/retenciones',
+      '/fiscal/periodos',
+      '/fiscal/imprenta-digital',
       '/nomina/procesos',
+      '/nomina/dual',
       '/tesoreria/cambio-divisa',
       '/tesoreria/conciliaciones',
+      '/tesoreria/extractos-preconciliacion',
       '/gastos',
       '/crm/pipeline',
       '/despacho',
+      '/despacho/tms',
       '/despacho/portal-conductor',
+      '/flota',
+      '/migracion-datos',
       '/agentes',
+      '/empresas',
+      `/empresas/${sesion.empresaId}`,
     ];
 
     // Iniciar dentro del origin SPA con page.goto('/inicio') y recorrer el resto
@@ -68,6 +91,27 @@ test.describe('Auditoría E2E Navegador: Cobertura Integral Multi-Módulo VE', (
         expect(page.url()).not.toContain('/login');
       });
     }
+
+    await test.step('verificar endpoints Plan 10 (onboarding, flota TCO, preview membrete PDF)', async () => {
+      const estadoOnboarding = await sesion.api.get<{ pasos: unknown[] }>(
+        `/core/empresas/${sesion.empresaId}/estado-onboarding/`,
+      );
+      expect(Array.isArray(estadoOnboarding.pasos)).toBeTruthy();
+
+      const flotaTco = await sesion.api.get<{ total_unidades: number }>(
+        '/flota/unidades/tco-resumen/',
+      );
+      expect(typeof flotaTco.total_unidades).toBe('number');
+
+      const pdfResp = await page.request.get(
+        `/api/core/empresas/${sesion.empresaId}/preview-membrete-pdf/`,
+        { headers: { Authorization: `Bearer ${sesion.api.access}` } },
+      );
+      expect(pdfResp.status()).toBe(200);
+      expect(pdfResp.headers()['content-type'] ?? '').toContain('application/pdf');
+      const pdfBytes = await pdfResp.body();
+      expect(pdfBytes.subarray(0, 4).toString('ascii')).toBe('%PDF');
+    });
 
     await test.step('verificar ruta pública /portal/cliente sin errores 5xx o pageerror', async () => {
       await page.goto('/portal/cliente', { waitUntil: 'domcontentloaded' });

@@ -21,18 +21,17 @@ def generar_pdf_orden_compra(orden) -> bytes:
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=1.8 * cm, bottomMargin=1.8 * cm)
     styles = getSampleStyleSheet()
-    story = []
+
+    from apps.core.pdf_membrete import (
+        construir_membrete_pdf,
+        construir_pie_pdf,
+        resolver_color_empresa,
+    )
 
     empresa = orden.id_empresa
     proveedor = orden.id_proveedor
-    nombre_empresa = html.escape(str(getattr(empresa, "nombre_legal", None) or empresa))
-    rif_empresa = html.escape(str(getattr(empresa, "identificador_fiscal", None) or "N/A"))
-
-    story.append(Paragraph(f"<b>{nombre_empresa}</b>", styles["Title"]))
-    story.append(Paragraph(f"RIF: {rif_empresa}", styles["Normal"]))
-    story.append(Spacer(1, 0.4 * cm))
-    story.append(Paragraph("<b>ORDEN DE COMPRA</b>", styles["Heading1"]))
-    story.append(Spacer(1, 0.3 * cm))
+    color_primario = resolver_color_empresa(empresa)
+    story = construir_membrete_pdf(empresa, styles, titulo_documento="ORDEN DE COMPRA")
 
     datos_doc = [
         ["N° Orden:", str(orden.numero_orden)],
@@ -112,7 +111,7 @@ def generar_pdf_orden_compra(orden) -> bytes:
     t_det.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1B365D")),
+                ("BACKGROUND", (0, 0), (-1, 0), color_primario),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -142,5 +141,6 @@ def generar_pdf_orden_compra(orden) -> bytes:
         story.append(Spacer(1, 0.4 * cm))
         story.append(Paragraph(f"<i>Observaciones: {html.escape(str(orden.observaciones))}</i>", styles["Normal"]))
 
+    story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)
     return buffer.getvalue()

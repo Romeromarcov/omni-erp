@@ -55,6 +55,18 @@ class EmpresaSerializer(BaseModelSerializer):
         except OnboardingError as exc:
             raise serializers.ValidationError(str(exc)) from exc
 
+    def validate_color_primario_pdf(self, value):
+        import re
+
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return "#1B365D"
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", cleaned):
+            raise serializers.ValidationError(
+                "El color primario debe tener formato hexadecimal #RRGGBB (ej. #1B365D)."
+            )
+        return cleaned.upper()
+
     id_moneda_pais = serializers.UUIDField(source="id_moneda_pais.id_moneda", read_only=True)
     moneda_pais_codigo_iso = serializers.CharField(source="id_moneda_pais.codigo_iso", read_only=True)
     moneda_pais_nombre = serializers.CharField(source="id_moneda_pais.nombre", read_only=True)

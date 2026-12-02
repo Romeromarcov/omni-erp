@@ -21,18 +21,12 @@ def generar_pdf_recibo_pago(pago) -> bytes:
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=1.8 * cm, bottomMargin=1.8 * cm)
     styles = getSampleStyleSheet()
-    story = []
+
+    from apps.core.pdf_membrete import construir_membrete_pdf, construir_pie_pdf
 
     empresa = pago.id_empresa
-    nombre_empresa = html.escape(str(getattr(empresa, "nombre_legal", None) or empresa))
-    rif_empresa = html.escape(str(getattr(empresa, "identificador_fiscal", None) or "N/A"))
     tipo_op = "INGRESO (COBRO)" if pago.tipo_operacion == "INGRESO" else "EGRESO (PAGO)"
-
-    story.append(Paragraph(f"<b>{nombre_empresa}</b>", styles["Title"]))
-    story.append(Paragraph(f"RIF: {rif_empresa}", styles["Normal"]))
-    story.append(Spacer(1, 0.4 * cm))
-    story.append(Paragraph(f"<b>RECIBO DE {html.escape(tipo_op)}</b>", styles["Heading1"]))
-    story.append(Spacer(1, 0.3 * cm))
+    story = construir_membrete_pdf(empresa, styles, titulo_documento=f"RECIBO DE {tipo_op}")
 
     moneda = getattr(pago, "id_moneda", None)
     moneda_txt = str(getattr(moneda, "codigo_iso", None) or moneda or "")
@@ -96,5 +90,6 @@ def generar_pdf_recibo_pago(pago) -> bytes:
         story.append(Spacer(1, 0.4 * cm))
         story.append(Paragraph(f"<i>Observaciones: {html.escape(str(pago.observaciones))}</i>", styles["Normal"]))
 
+    story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)
     return buffer.getvalue()

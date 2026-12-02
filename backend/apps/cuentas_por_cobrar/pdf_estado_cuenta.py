@@ -52,15 +52,15 @@ def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> byt
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm)
     styles = getSampleStyleSheet()
-    story = []
 
-    # ── Encabezado ────────────────────────────────────────────────────────────
-    story.append(Paragraph(f"<b>{getattr(empresa, 'nombre_legal', str(empresa))}</b>", styles["Title"]))
-    story.append(Paragraph(f"RIF: {getattr(empresa, 'identificador_fiscal', 'N/A')}", styles["Normal"]))
-    story.append(Spacer(1, 0.3 * cm))
+    from apps.core.pdf_membrete import (
+        construir_membrete_pdf,
+        construir_pie_pdf,
+        resolver_color_empresa,
+    )
 
-    story.append(Paragraph("<b>ESTADO DE CUENTA</b>", styles["Heading1"]))
-    story.append(Spacer(1, 0.2 * cm))
+    color_primario = resolver_color_empresa(empresa)
+    story = construir_membrete_pdf(empresa, styles, titulo_documento="ESTADO DE CUENTA")
 
     nombre_cliente = getattr(cliente, "razon_social", str(cliente))
     rif_cliente = getattr(cliente, "rif", "")
@@ -101,7 +101,7 @@ def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> byt
     t_cxc.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.darkgreen),
+                ("BACKGROUND", (0, 0), (-1, 0), color_primario),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -136,5 +136,6 @@ def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> byt
     )
     story.append(t_res)
 
+    story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)
     return buffer.getvalue()

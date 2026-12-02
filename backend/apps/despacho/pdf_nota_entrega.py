@@ -25,6 +25,12 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
         from reportlab.lib.styles import getSampleStyleSheet
         from reportlab.lib.units import cm
         from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        from apps.core.pdf_membrete import (
+            construir_membrete_pdf,
+            construir_pie_pdf,
+            resolver_color_empresa,
+        )
     except ImportError as exc:
         raise ImportError("reportlab no está instalado. Instálelo con: pip install reportlab") from exc
 
@@ -33,17 +39,10 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm)
     styles = getSampleStyleSheet()
-    story = []
 
     empresa = despacho.id_empresa
-
-    # ── Encabezado ────────────────────────────────────────────────────────────
-    story.append(Paragraph(f"<b>{getattr(empresa, 'nombre_legal', str(empresa))}</b>", styles["Title"]))
-    story.append(Paragraph(f"RIF: {getattr(empresa, 'identificador_fiscal', 'N/A')}", styles["Normal"]))
-    story.append(Spacer(1, 0.5 * cm))
-
-    story.append(Paragraph("<b>NOTA DE ENTREGA</b>", styles["Heading1"]))
-    story.append(Spacer(1, 0.3 * cm))
+    color_primario = resolver_color_empresa(empresa, default="#1B365D")
+    story = construir_membrete_pdf(empresa, styles, titulo_documento="NOTA DE ENTREGA")
 
     # ── Datos del despacho ────────────────────────────────────────────────────
     fecha_despacho = despacho.fecha_despacho
@@ -124,7 +123,7 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
     t_det.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.darkblue),
+                ("BACKGROUND", (0, 0), (-1, 0), color_primario),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -160,5 +159,6 @@ def generar_pdf_nota_entrega(despacho) -> bytes:
         story.append(Spacer(1, 0.5 * cm))
         story.append(Paragraph(f"<i>Obs: {despacho.observaciones}</i>", styles["Normal"]))
 
+    story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)
     return buffer.getvalue()
