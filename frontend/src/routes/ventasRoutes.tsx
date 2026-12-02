@@ -16,6 +16,9 @@ const NotaCreditoVentaFormPage = lazy(() => import('../pages/Ventas/NotasCredito
 const NotasCreditoFiscalListPage = lazy(() => import('../pages/Ventas/NotasCreditoFiscal/NotasCreditoFiscalListPage'));
 const NotaCreditoFiscalDetailPage = lazy(() => import('../pages/Ventas/NotasCreditoFiscal/NotaCreditoFiscalDetailPage'));
 const NotaCreditoFiscalFormPage = lazy(() => import('../pages/Ventas/NotasCreditoFiscal/NotaCreditoFiscalFormPage'));
+const NotasDebitoFiscalListPage = lazy(() => import('../pages/Ventas/NotasDebitoFiscal/NotasDebitoFiscalListPage'));
+const NotaDebitoFiscalDetailPage = lazy(() => import('../pages/Ventas/NotasDebitoFiscal/NotaDebitoFiscalDetailPage'));
+const NotaDebitoFiscalFormPage = lazy(() => import('../pages/Ventas/NotasDebitoFiscal/NotaDebitoFiscalFormPage'));
 const DevolucionesVentaListPage = lazy(() => import('../pages/Ventas/DevolucionesVenta/DevolucionesVentaListPage'));
 const DevolucionVentaDetailPage = lazy(() => import('../pages/Ventas/DevolucionesVenta/DevolucionVentaDetailPage'));
 const DevolucionVentaFormPage = lazy(() => import('../pages/Ventas/DevolucionesVenta/DevolucionVentaFormPage'));
@@ -53,6 +56,11 @@ export function ventasRoutes() {
       <Route path="/ventas/notas-credito-fiscal/new" element={<NotaCreditoFiscalFormPage />} />
       <Route path="/ventas/notas-credito-fiscal/:id" element={<NotaCreditoFiscalDetailPage />} />
       <Route path="/ventas/notas-credito-fiscal/:id/edit" element={<NotaCreditoFiscalFormPage />} />
+
+      <Route path="/ventas/notas-debito-fiscal" element={<NotasDebitoFiscalListPage />} />
+      <Route path="/ventas/notas-debito-fiscal/new" element={<NotaDebitoFiscalFormPage />} />
+      <Route path="/ventas/notas-debito-fiscal/:id" element={<NotaDebitoFiscalDetailPage />} />
+      <Route path="/ventas/notas-debito-fiscal/:id/edit" element={<NotaDebitoFiscalFormPage />} />
 
       <Route path="/ventas/devoluciones-venta" element={<DevolucionesVentaListPage />} />
       <Route path="/ventas/devoluciones-venta/new" element={<DevolucionVentaFormPage />} />

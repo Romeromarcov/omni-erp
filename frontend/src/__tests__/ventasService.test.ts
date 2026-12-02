@@ -17,6 +17,7 @@ import {
   facturaFiscalService,
   notaCreditoVentaService,
   notaCreditoFiscalService,
+  notaDebitoFiscalService,
   devolucionVentaService,
 } from '../services/ventas';
 
@@ -203,5 +204,70 @@ describe('acciones específicas de cada documento de venta', () => {
     expect(fetchBlob).toHaveBeenNthCalledWith(2, '/ventas/pedidos/p1/pdf/', { headers: { Accept: '*/*' } });
     expect(fetchBlob).toHaveBeenNthCalledWith(3, '/ventas/notas-venta/nv1/pdf/', { headers: { Accept: '*/*' } });
     clickSpy.mockRestore();
+  });
+
+  it('notaVentaService.getAllPaginated soporta filtro ambito y normaliza respuestas', async () => {
+    mockGet
+      .mockResolvedValueOnce({ count: 1, next: null, previous: null, results: [{ id_nota_venta: 'nv1' }] })
+      .mockResolvedValueOnce([{ id_nota_venta: 'nv2' }])
+      .mockResolvedValueOnce(null);
+
+    const p1 = await notaVentaService.getAllPaginated(2, 15, 'GERENCIAL');
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/ventas/notas-venta/?page=2&page_size=15&ambito=GERENCIAL');
+    expect(p1.count).toBe(1);
+
+    const p2 = await notaVentaService.getAllPaginated();
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/ventas/notas-venta/?page=1&page_size=20');
+    expect(p2.results).toEqual([{ id_nota_venta: 'nv2' }]);
+
+    const p3 = await notaVentaService.getAllPaginated(1, 20, 'FISCAL');
+    expect(p3.results).toEqual([]);
+  });
+
+  it('notaDebitoFiscalService cubre getFilteredPaginated, emitir, createDetalle y deleteDetalle', async () => {
+    mockGet
+      .mockResolvedValueOnce({ count: 1, next: null, previous: null, results: [{ id_nota_debito_fiscal: 'nd1' }] })
+      .mockResolvedValueOnce([{ id_nota_debito_fiscal: 'nd2' }]);
+    mockPost
+      .mockResolvedValueOnce({ nota_debito: { id_nota_debito_fiscal: 'nd1' }, cxc_id: 'cxc1' })
+      .mockResolvedValueOnce({ id_detalle_nota_debito: 'det1' });
+    mockFetcher.mockResolvedValueOnce(undefined);
+
+    const r1 = await notaDebitoFiscalService.getFilteredPaginated(1, 20, {
+      estado: 'BORRADOR',
+      motivo: 'AJUSTE_PRECIO',
+      search: 'ND',
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(
+      1,
+      '/ventas/notas-debito-fiscales/?page=1&page_size=20&estado=BORRADOR&motivo=AJUSTE_PRECIO&search=ND',
+    );
+    expect(r1.count).toBe(1);
+
+    const r2 = await notaDebitoFiscalService.getFilteredPaginated();
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/ventas/notas-debito-fiscales/?page=1&page_size=20');
+    expect(r2.results).toEqual([{ id_nota_debito_fiscal: 'nd2' }]);
+
+    await notaDebitoFiscalService.emitir('nd1');
+    expect(mockPost).toHaveBeenNthCalledWith(1, '/ventas/notas-debito-fiscales/nd1/emitir/', {}, idempotencyHeaders);
+
+    await notaDebitoFiscalService.createDetalle({
+      id_nota_debito_fiscal: 'nd1',
+      descripcion: 'Cargo mora',
+      cantidad: '1.0000',
+      precio_unitario: '10.0000',
+      alicuota_iva: '16.00',
+      subtotal: '10.0000',
+      monto_impuesto: '1.6000',
+      total_linea: '11.6000',
+    });
+    expect(mockPost).toHaveBeenNthCalledWith(
+      2,
+      '/ventas/detalles-nota-debito-fiscal/',
+      expect.objectContaining({ id_nota_debito_fiscal: 'nd1', descripcion: 'Cargo mora' }),
+    );
+
+    await notaDebitoFiscalService.deleteDetalle('det1');
+    expect(mockFetcher).toHaveBeenCalledWith('/ventas/detalles-nota-debito-fiscal/det1/', { method: 'DELETE' });
   });
 });

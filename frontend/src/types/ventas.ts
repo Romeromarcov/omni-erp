@@ -1,3 +1,5 @@
+export type AmbitoDocumento = 'FISCAL' | 'GERENCIAL';
+
 // --- AGREGADO PARA TIPOS DE PEDIDO Y NOTA DE VENTA ---
 export interface DetallePedido {
   id_detalle_pedido?: string;
@@ -70,6 +72,8 @@ export interface NotaVenta {
   numero_nota_venta: string;
   fecha_nota_venta: string;
   estado: string;
+  ambito?: AmbitoDocumento;
+  ambito_display?: string;
   id_empresa: string;
   id_sucursal: string;
   id_cliente: {
@@ -330,4 +334,56 @@ export interface DetalleDevolucionVenta {
   estado_producto: 'BUENO' | 'DEFECTUOSO' | 'VENCIDO' | 'DAÑADO';
   accion_inventario: 'REINTEGRAR' | 'CUARENTENA' | 'DESCARTAR' | 'REPARAR';
   observaciones?: string;
+}
+
+export type MotivoNotaDebitoFiscal =
+  | 'INTERES_MORA'
+  | 'DIFERENCIA_CAMBIARIA'
+  | 'AJUSTE_PRECIO'
+  | 'CARGO_ADICIONAL'
+  | 'ERROR_FACTURACION'
+  | 'OTRO';
+
+export type EstadoNotaDebitoFiscal = 'BORRADOR' | 'EMITIDA' | 'APLICADA' | 'ANULADA';
+
+export interface DetalleNotaDebitoFiscal {
+  id_detalle_nota_debito?: string;
+  id_nota_debito_fiscal: string;
+  id_producto?: string | null;
+  descripcion: string;
+  cantidad: string;
+  precio_unitario: string;
+  alicuota_iva: string;
+  subtotal: string;
+  monto_impuesto: string;
+  total_linea: string;
+  observaciones?: string;
+}
+
+export interface NotaDebitoFiscal {
+  id_nota_debito_fiscal: string;
+  id_empresa: string;
+  id_cliente: string;
+  cliente_nombre?: string;
+  id_factura_origen: string;
+  factura_numero?: string;
+  numero_control: string;
+  numero_nota_debito: string;
+  fecha_emision: string;
+  fecha_vencimiento?: string | null;
+  base_imponible: string;
+  monto_iva: string;
+  monto_total: string;
+  id_moneda: string;
+  tasa_cambio: string;
+  motivo: MotivoNotaDebitoFiscal;
+  motivo_display?: string;
+  estado: EstadoNotaDebitoFiscal;
+  estado_display?: string;
+  ambito: 'FISCAL' | 'GERENCIAL';
+  ambito_display?: string;
+  observaciones?: string;
+  activo: boolean;
+  fecha_creacion: string;
+  detalles?: DetalleNotaDebitoFiscal[];
 }

@@ -74,6 +74,7 @@ export default function OrdenCompraFormPage() {
       id_proveedor: '',
       numero_orden: '',
       fecha_orden: hoy(),
+      ambito: 'FISCAL',
       observaciones: '',
       detalles: [{ id_producto: '', cantidad: '', precio_unitario: '' }],
     },
@@ -96,6 +97,7 @@ export default function OrdenCompraFormPage() {
         id_proveedor: input.id_proveedor,
         numero_orden: input.numero_orden,
         fecha_orden: input.fecha_orden,
+        ambito: input.ambito || 'FISCAL',
         observaciones: input.observaciones || '',
       });
       // Las líneas se crean en secuencia; el subtotal se fija con decimal.js.
@@ -172,6 +174,18 @@ export default function OrdenCompraFormPage() {
               helperText={errors.fecha_orden?.message}
               {...register('fecha_orden')}
             />
+            <TextField
+              select
+              label="Ámbito"
+              fullWidth
+              defaultValue="FISCAL"
+              error={!!errors.ambito}
+              helperText={errors.ambito?.message}
+              {...register('ambito')}
+            >
+              <MenuItem value="FISCAL">Fiscal (SENIAT)</MenuItem>
+              <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
+            </TextField>
           </Stack>
           <TextField
             label={t('compras.form.observaciones')}

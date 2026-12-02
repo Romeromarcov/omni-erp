@@ -100,6 +100,7 @@ export type PedidoFormInput = z.infer<typeof pedidoFormSchema>;
 export const notaVentaFormSchema = z.object({
   numero_nota_venta: z.string().optional(),
   fecha_emision: z.string().min(1, 'La fecha de emisión es obligatoria'),
+  ambito: z.enum(['FISCAL', 'GERENCIAL']).optional(),
   id_empresa: requiredUUID('Empresa'),
   id_sucursal: requiredUUID('Sucursal'),
   id_cliente: z.string().optional(),
