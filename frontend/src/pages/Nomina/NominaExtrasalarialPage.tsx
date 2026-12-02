@@ -189,9 +189,14 @@ const NominaExtrasalarialPage: React.FC = () => {
   const confirmarProcesar = () => {
     if (!procesandoTarget) return;
     const params: ProcesarExtrasalarialParams = {};
-    if (diasUtilidades.trim()) params.dias_utilidades = Number(diasUtilidades);
-    if (diasVacaciones.trim()) params.dias_vacaciones = Number(diasVacaciones);
-    if (diasVacPendientes.trim()) params.dias_vacaciones_pendientes = Number(diasVacPendientes);
+    const parsedUt = Number.parseInt(diasUtilidades, 10);
+    if (diasUtilidades.trim() && Number.isFinite(parsedUt)) params.dias_utilidades = parsedUt;
+    const parsedVac = Number.parseInt(diasVacaciones, 10);
+    if (diasVacaciones.trim() && Number.isFinite(parsedVac)) params.dias_vacaciones = parsedVac;
+    const parsedVacPend = Number.parseInt(diasVacPendientes, 10);
+    if (diasVacPendientes.trim() && Number.isFinite(parsedVacPend)) {
+      params.dias_vacaciones_pendientes = parsedVacPend;
+    }
     if (despidoInjustificado) params.despido_injustificado = true;
     if (montoBono.trim()) params.monto_bono = montoBono.trim();
     procesar.mutate({ id: procesandoTarget.id_proceso_extrasalarial, params });

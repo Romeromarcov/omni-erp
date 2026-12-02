@@ -56,6 +56,7 @@ import {
 import { nominaService } from '../../services/nominaService';
 import { rrhhService } from '../../services/rrhhService';
 import { nominaDualKeys, nominaKeys, rrhhKeys } from '../../lib/queryKeys';
+import { newIdempotencyKey } from '../../lib/idempotency';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 import { toFixedStr } from '../../lib/decimal';
@@ -165,6 +166,7 @@ export default function NominaDualPage() {
   const [canalFichaFiltro, setCanalFichaFiltro] = useState('');
   const [searchFicha, setSearchFicha] = useState('');
   const [fichaDialogOpen, setFichaDialogOpen] = useState(false);
+  const [fichaError, setFichaError] = useState('');
   const [editandoFicha, setEditandoFicha] = useState<FichaSalarialDual | null>(null);
   const [fichaForm, setFichaForm] = useState<FichaForm>(fichaVacia());
 
@@ -178,16 +180,21 @@ export default function NominaDualPage() {
   });
 
   const guardarFicha = useMutation({
-    mutationFn: (payload: FichaSalarialDualPayload) =>
-      editandoFicha
-        ? fichasSalarialesDualService.update(editandoFicha.id_ficha, payload)
-        : fichasSalarialesDualService.create(payload),
+    mutationFn: (payload: FichaSalarialDualPayload) => {
+      if (editandoFicha) {
+        const { id_empresa: _omit, ...patchPayload } = payload;
+        void _omit;
+        return fichasSalarialesDualService.update(editandoFicha.id_ficha, patchPayload);
+      }
+      return fichasSalarialesDualService.create(payload);
+    },
     onSuccess: () => {
       snackbar.success(editandoFicha ? 'Ficha dual actualizada.' : 'Ficha dual creada.');
+      setFichaError('');
       setFichaDialogOpen(false);
       void queryClient.invalidateQueries({ queryKey: nominaDualKeys.fichasAll() });
     },
-    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo guardar la ficha dual.')),
+    onError: (e: unknown) => setFichaError(mensajeDeError(e, 'No se pudo guardar la ficha dual.')),
   });
 
   const eliminarFicha = useMutation({
@@ -203,6 +210,7 @@ export default function NominaDualPage() {
   const [estadoPrestamoFiltro, setEstadoPrestamoFiltro] = useState('');
   const [ambitoPrestamoFiltro, setAmbitoPrestamoFiltro] = useState('');
   const [prestamoDialogOpen, setPrestamoDialogOpen] = useState(false);
+  const [prestamoError, setPrestamoError] = useState('');
   const [prestamoForm, setPrestamoForm] = useState<PrestamoForm>(prestamoVacio());
 
   const { data: prestamos = [], isLoading: cargandoPrestamos } = useQuery({
@@ -232,10 +240,11 @@ export default function NominaDualPage() {
       }),
     onSuccess: () => {
       snackbar.success('Préstamo registrado.');
+      setPrestamoError('');
       setPrestamoDialogOpen(false);
       void queryClient.invalidateQueries({ queryKey: nominaDualKeys.prestamosAll() });
     },
-    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo crear el préstamo.')),
+    onError: (e: unknown) => setPrestamoError(mensajeDeError(e, 'No se pudo crear el préstamo.')),
   });
 
   const anularPrestamo = useMutation({
@@ -257,15 +266,18 @@ export default function NominaDualPage() {
   const [procesoExportId, setProcesoExportId] = useState('');
 
   const corridaDual = useMutation({
-    mutationFn: () =>
-      nominaDualService.procesarDual({
-        id_empresa: empresaId || undefined,
-        id_periodo_nomina: periodoId,
-        tasa_bcv: tasaBcv.trim() || null,
-        incluir_asistencia: incluirAsistencia,
-        amortizar_prestamos: amortizarPrestamos,
-        generar_dispersion: generarDispersion,
-      }),
+    mutationFn: (idempotencyKey: string) =>
+      nominaDualService.procesarDual(
+        {
+          id_empresa: empresaId || undefined,
+          id_periodo_nomina: periodoId,
+          tasa_bcv: tasaBcv.trim() || null,
+          incluir_asistencia: incluirAsistencia,
+          amortizar_prestamos: amortizarPrestamos,
+          generar_dispersion: generarDispersion,
+        },
+        idempotencyKey,
+      ),
     onSuccess: (res) => {
       setResultadoDual(res);
       setProcesoExportId(res.proceso_fiscal.id_proceso_nomina);
@@ -340,7 +352,7 @@ export default function NominaDualPage() {
   const abrirNuevaFicha = () => {
     setEditandoFicha(null);
     setFichaForm(fichaVacia());
-    setErrorMsg('');
+    setFichaError('');
     setFichaDialogOpen(true);
   };
 
@@ -362,15 +374,16 @@ export default function NominaDualPage() {
       referencia_pago_gerencial: f.referencia_pago_gerencial,
       activo: f.activo,
     });
-    setErrorMsg('');
+    setFichaError('');
     setFichaDialogOpen(true);
   };
 
   const handleGuardarFicha = () => {
     if (!fichaForm.id_empleado) {
-      setErrorMsg('Seleccione un empleado para la ficha dual.');
+      setFichaError('Seleccione un empleado para la ficha dual.');
       return;
     }
+    setFichaError('');
     guardarFicha.mutate({
       id_empresa: empresaId,
       id_empleado: Number(fichaForm.id_empleado),
@@ -610,6 +623,7 @@ export default function NominaDualPage() {
               startIcon={<AddOutlined />}
               onClick={() => {
                 setPrestamoForm(prestamoVacio());
+                setPrestamoError('');
                 setPrestamoDialogOpen(true);
               }}
             >
@@ -674,7 +688,7 @@ export default function NominaDualPage() {
                   variant="contained"
                   startIcon={<PlayArrowOutlined />}
                   disabled={!periodoId || corridaDual.isPending}
-                  onClick={() => corridaDual.mutate()}
+                  onClick={() => corridaDual.mutate(newIdempotencyKey())}
                 >
                   Procesar Nómina Dual
                 </Button>
@@ -917,6 +931,11 @@ export default function NominaDualPage() {
         <DialogTitle>{editandoFicha ? 'Editar ficha dual' : 'Nueva ficha salarial dual'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {fichaError && (
+              <Alert severity="error" onClose={() => setFichaError('')}>
+                {fichaError}
+              </Alert>
+            )}
             <TextField
               select
               label="Empleado"
@@ -1009,6 +1028,11 @@ export default function NominaDualPage() {
         <DialogTitle>Nuevo préstamo a empleado</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {prestamoError && (
+              <Alert severity="error" onClose={() => setPrestamoError('')}>
+                {prestamoError}
+              </Alert>
+            )}
             <TextField
               select
               label="Empleado préstamo"

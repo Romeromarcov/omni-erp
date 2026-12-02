@@ -551,5 +551,8 @@ def procesar_proceso_nomina_extrasalarial(proceso, *, params: dict[str, Any] | N
     proceso.fecha_proceso = ahora
     proceso.save()
 
-    asiento, advertencia = generar_asiento_o_fallar("NOMINA", proceso, empresa, monto=total_monto, usuario=usuario)
+    if total_monto > 0:
+        asiento, advertencia = generar_asiento_o_fallar("NOMINA", proceso, empresa, monto=total_monto, usuario=usuario)
+    else:
+        asiento, advertencia = None, None
     return proceso, asiento, advertencia
