@@ -159,6 +159,12 @@
 | fiscal | Retencion | ✅ | — | — |
 | fiscal | RetencionEmpresaActiva | ✅ | — | empresa+retencion |
 | fiscal | TasaIVAEmpresa | ✅ | ✅ | id_empresa+tipo |
+| flota | CargaCombustible | ✅ | ✅ | — |
+| flota | DocumentoVehiculo | ✅ | ✅ | — |
+| flota | HistorialAsignacionConductor | ✅ | ✅ | — |
+| flota | LecturaOdometro | ✅ | ✅ | — |
+| flota | MantenimientoVehiculo | ✅ | ✅ | — |
+| flota | UnidadFlota | ✅ | ✅ | id_empresa+placa; id_empresa+codigo |
 | gastos | CategoriaGasto | ✅ | ✅ | — |
 | gastos | DetalleGasto | — | ✅ | — |
 | gastos | Gasto | ✅ | ✅ | — |
@@ -296,4 +302,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 293_
+_Total modelos: 299_

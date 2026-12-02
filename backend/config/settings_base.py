@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "apps.integration_hub",
     "apps.migracion_datos",
     "apps.despacho",
+    "apps.flota",
     "apps.costos",
     "apps.agentes",
     "apps.personalizacion",
@@ -679,6 +680,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "connect.purgar_toques_antiguos",
         "schedule": _crontab(hour=3, minute=30),
     },
+    # Alertas diarias de vencimiento de documentos de flota VE (RCV/SADA/RACDA/INTT) — Plan 10 PR-10.11
+    "flota-alertas-documentos-diario": {
+        "task": "flota.verificar_vencimientos_documentos_todos",
+        "schedule": _crontab(hour=12, minute=0),
+    },
 }
 
 # ─────────────────────────────────────────────────────────────────
@@ -744,6 +750,7 @@ MCP_AGENT_CAPABILITIES: dict = {
         "apps.contabilidad.mcp",
         "apps.manufactura.mcp",
         "apps.despacho.mcp",
+        "apps.flota.mcp",
         "apps.bots_ingest.mcp",
         "apps.tesoreria.mcp",
         "apps.banca_electronica.mcp",
@@ -788,6 +795,8 @@ MCP_AGENT_CAPABILITIES: dict = {
         "localizacion:read": "Consulta de estado y puertos de localización por empresa",
         "manufactura:read": "Consulta de OF, costeo real y MRP",
         "despacho:read": "Consulta de despachos/entregas pendientes",
+        "flota:read": "Consulta de unidades patrimoniales, TCO y alertas de flota",
+        "flota:write": "Registro de odómetro y operaciones de flota patrimonial",
         "*": "Acceso completo (solo uso interno)",
     },
 }

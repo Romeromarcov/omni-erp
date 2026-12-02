@@ -8,6 +8,7 @@ import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufac
 import CalculateOutlined from '@mui/icons-material/CalculateOutlined';
 import ShoppingCartOutlined from '@mui/icons-material/ShoppingCartOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import DirectionsCarOutlined from '@mui/icons-material/DirectionsCarOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
 import LocalGasStationOutlined from '@mui/icons-material/LocalGasStationOutlined';
@@ -176,6 +177,12 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
         { label: 'Torre TMS y Rutas VRP', path: '/despacho/tms' },
         { label: 'Portal Conductores', path: '/despacho/portal-conductor' },
       ],
+    },
+    {
+      id: 'flota',
+      label: 'Flota Patrimonial',
+      icon: <DirectionsCarOutlined />,
+      path: '/flota',
     },
     {
       id: 'manufactura',

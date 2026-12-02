@@ -20,6 +20,7 @@ import { gestionDocumentalRoutes } from './routes/gestionDocumentalRoutes';
 import { proveedoresRoutes } from './routes/proveedoresRoutes';
 import { gastosRoutes } from './routes/gastosRoutes';
 import { despachoRoutes } from './routes/despachoRoutes';
+import { flotaRoutes } from './routes/flotaRoutes';
 import { manufacturaRoutes } from './routes/manufacturaRoutes';
 import { costosRoutes } from './routes/costosRoutes';
 import { comprasRoutes } from './routes/comprasRoutes';
@@ -97,6 +98,7 @@ export default function AuthenticatedApp() {
           {proveedoresRoutes()}
           {gastosRoutes()}
           {despachoRoutes()}
+          {isModuleEnabled('flota') ? flotaRoutes() : null}
           {isModuleEnabled('manufactura') ? manufacturaRoutes() : null}
           {costosRoutes()}
           {isModuleEnabled('compras') ? comprasRoutes() : null}
