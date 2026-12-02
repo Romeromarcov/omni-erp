@@ -340,7 +340,7 @@ class ReembolsoGastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: er
                 referencia=str(request.data.get("referencia") or "").strip(),
             )
         except GastoError as exc:
-            return Response({"error": str(exc), "detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
 
         reembolso.refresh_from_db()
         serializer = self.get_serializer(reembolso)
@@ -353,7 +353,7 @@ class ReembolsoGastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: er
         try:
             anular_reembolso(reembolso)
         except GastoError as exc:
-            return Response({"error": str(exc), "detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
 
         reembolso.refresh_from_db()
         serializer = self.get_serializer(reembolso)
