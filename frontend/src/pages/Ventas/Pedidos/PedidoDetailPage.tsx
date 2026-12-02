@@ -27,6 +27,7 @@ import {
   Box,
   Button,
   Card,
+  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -34,17 +35,19 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
+  FormControlLabel,
   List,
   ListItem,
   ListItemText,
   MenuItem,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
-import { PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
+import { ChatterDocumentoPanel, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface PedidoDetalle {
   id_detalle_pedido: string;
@@ -115,6 +118,8 @@ const PedidoDetailPage: React.FC = () => {
   // Confirmación de pedido (gap E2E PR #76: no existía botón en la UI)
   const [showConfirmarDialog, setShowConfirmarDialog] = useState(false);
   const [almacenSeleccionado, setAlmacenSeleccionado] = useState('');
+  const [validarCredito, setValidarCredito] = useState(false);
+  const [omitirBloqueoCredito, setOmitirBloqueoCredito] = useState(false);
   const [confirmarError, setConfirmarError] = useState('');
   const navigate = useNavigate();
 
@@ -136,13 +141,28 @@ const PedidoDetailPage: React.FC = () => {
     enabled: showConfirmarDialog,
   });
 
+  const { data: evaluacionCredito } = useQuery({
+    queryKey: ['ventas', 'pedidos', 'evaluar-credito', id_pedido ?? ''],
+    queryFn: () => pedidoService.evaluarCredito(id_pedido!),
+    enabled: showConfirmarDialog && Boolean(id_pedido) && typeof pedidoService.evaluarCredito === 'function',
+    retry: false,
+  });
+
   const pedidoEmpresaId = resolverEmpresaId(pedido?.id_empresa);
   const almacenesEmpresa = almacenes.filter(
     (a) => !pedidoEmpresaId || a.id_empresa === pedidoEmpresaId,
   );
 
   const confirmarMutation = useMutation({
-    mutationFn: () => pedidoService.confirmar(id_pedido!, almacenSeleccionado),
+    mutationFn: () => {
+      if (validarCredito || omitirBloqueoCredito) {
+        return pedidoService.confirmar(id_pedido!, almacenSeleccionado, {
+          validar_credito: validarCredito,
+          ...(omitirBloqueoCredito ? { omitir_bloqueo_credito: true } : {}),
+        });
+      }
+      return pedidoService.confirmar(id_pedido!, almacenSeleccionado);
+    },
     onSuccess: (res) => {
       setShowConfirmarDialog(false);
       setConfirmarError('');
@@ -389,6 +409,13 @@ const PedidoDetailPage: React.FC = () => {
               <Typography>No hay pagos registrados para este pedido.</Typography>
             )}
           </Card>
+
+          <ChatterDocumentoPanel
+            tipoDocumento="PEDIDO"
+            documentoId={pedido.id_pedido}
+            empresaId={pedidoEmpresaId || undefined}
+            referenciaDocumento={pedido.numero_pedido}
+          />
         </>
       )}
       <Dialog
@@ -426,6 +453,43 @@ const PedidoDetailPage: React.FC = () => {
               </MenuItem>
             ))}
           </TextField>
+          {evaluacionCredito && typeof evaluacionCredito.saldo_pendiente === 'string' && (
+            <Alert
+              severity={evaluacionCredito.bloqueado ? 'warning' : 'info'}
+              sx={{ mt: 2 }}
+            >
+              <Stack spacing={0.5}>
+                <Typography variant="body2">
+                  Saldo pendiente: {evaluacionCredito.saldo_pendiente} · Vencido: {evaluacionCredito.monto_vencido} ({evaluacionCredito.dias_mora_max} d mora)
+                </Typography>
+                {evaluacionCredito.bloqueado && evaluacionCredito.motivo_bloqueo && (
+                  <Typography variant="caption">{evaluacionCredito.motivo_bloqueo}</Typography>
+                )}
+              </Stack>
+            </Alert>
+          )}
+          <Stack spacing={0.5} sx={{ mt: 1.5 }}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={validarCredito}
+                  onChange={(e) => setValidarCredito(e.target.checked)}
+                />
+              }
+              label="Validar crédito y mora antes de confirmar"
+            />
+            {(evaluacionCredito?.bloqueado || validarCredito) && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={omitirBloqueoCredito}
+                    onChange={(e) => setOmitirBloqueoCredito(e.target.checked)}
+                  />
+                }
+                label="Omitir bloqueo de crédito (solo administradores)"
+              />
+            )}
+          </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setShowConfirmarDialog(false)} disabled={confirmarMutation.isPending}>

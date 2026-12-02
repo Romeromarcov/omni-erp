@@ -123,6 +123,27 @@ export interface ConfirmacionPedido {
   cxc_id: string | null;
 }
 
+export interface ConfirmarPedidoOptions {
+  validar_credito?: boolean;
+  omitir_bloqueo_credito?: boolean;
+}
+
+export interface EvaluacionCreditoPedido {
+  pedido_id: string;
+  cliente_id: string;
+  monto_pedido: string;
+  saldo_pendiente: string;
+  monto_vencido: string;
+  cxc_vencidas: number;
+  dias_mora_max: number;
+  limite_credito: string;
+  credito_disponible: string | null;
+  bloqueado_por_mora: boolean;
+  excede_limite: boolean;
+  bloqueado: boolean;
+  motivo_bloqueo: string;
+}
+
 export class PedidoService extends BaseVentasService<Pedido> {
   constructor() {
     super('ventas/pedidos');
@@ -135,12 +156,25 @@ export class PedidoService extends BaseVentasService<Pedido> {
   }
 
   /** Confirma el pedido (APROBADO): reserva stock en el almacén y genera CxC si aplica. */
-  async confirmar(id: string, almacenId: string): Promise<ConfirmacionPedido> {
-    return post<ConfirmacionPedido>(
-      `/ventas/pedidos/${id}/confirmar/`,
-      { almacen_id: almacenId },
-      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
-    );
+  async confirmar(
+    id: string,
+    almacenId: string,
+    options?: ConfirmarPedidoOptions,
+  ): Promise<ConfirmacionPedido> {
+    const body: Record<string, unknown> = { almacen_id: almacenId };
+    if (options?.validar_credito !== undefined) {
+      body.validar_credito = options.validar_credito;
+    }
+    if (options?.omitir_bloqueo_credito !== undefined) {
+      body.omitir_bloqueo_credito = options.omitir_bloqueo_credito;
+    }
+    return post<ConfirmacionPedido>(`/ventas/pedidos/${id}/confirmar/`, body, {
+      headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
+    });
+  }
+
+  async evaluarCredito(id: string): Promise<EvaluacionCreditoPedido> {
+    return get<EvaluacionCreditoPedido>(`/ventas/pedidos/${id}/evaluar-credito/`);
   }
 
   async getByCliente(clienteId: string): Promise<Pedido[]> {

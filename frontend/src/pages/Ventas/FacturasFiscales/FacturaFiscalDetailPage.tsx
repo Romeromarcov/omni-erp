@@ -14,7 +14,7 @@ import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
 import { resolverEmpresaId, resolverEmpresaNombre, type EmpresaRef } from '../../../services/ventas';
-import { PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
+import { ChatterDocumentoPanel, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface FacturaFiscalDetalle {
   id_detalle_factura: string;
@@ -330,6 +330,14 @@ const FacturaFiscalDetailPage: React.FC = () => {
               <Typography>No hay pagos registrados para esta factura fiscal.</Typography>
             )}
           </Card>
+
+          <ChatterDocumentoPanel
+            tipoDocumento="FACTURA"
+            documentoId={factura.id_factura}
+            empresaId={empresaId || undefined}
+            telefonoDefault={factura.id_cliente?.telefono || ''}
+            referenciaDocumento={factura.numero_factura}
+          />
         </>
       )}
       {!loading && factura && (

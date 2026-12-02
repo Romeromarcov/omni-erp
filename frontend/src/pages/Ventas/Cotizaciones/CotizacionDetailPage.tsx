@@ -22,7 +22,7 @@ import { useSnackbar } from '../../../contexts/feedbackTypes';
 import { Alert, Box, Button, Card, Divider, List, ListItem, ListItemText, Typography } from '@mui/material';
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
-import { PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
+import { ChatterDocumentoPanel, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface ClienteInfoAPI {
   id_cliente?: string;
@@ -296,6 +296,14 @@ const CotizacionDetailPage: React.FC = () => {
               <Typography>No hay pagos registrados para esta cotización.</Typography>
             )}
           </Card>
+
+          <ChatterDocumentoPanel
+            tipoDocumento="COTIZACION"
+            documentoId={cotizacion.id_cotizacion}
+            empresaId={empresaId || undefined}
+            telefonoDefault={cotizacion.id_cliente?.telefono || ''}
+            referenciaDocumento={cotizacion.numero_cotizacion}
+          />
         </>
       )}
       {!loading && cotizacion && (

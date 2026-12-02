@@ -124,6 +124,24 @@ export const ventasKeys = {
     all: () => ['ventas', 'cotizaciones'] as const,
     detail: (id: string) => ['ventas', 'cotizaciones', id] as const,
   },
+  reglasPrecio: {
+    all: () => ['ventas', 'reglas-precio-dinamico'] as const,
+    list: (
+      empresaId?: string | null,
+      filtros?: { tipo_factor?: string; modo_calculo?: string; activo?: string; search?: string; page?: number },
+    ) =>
+      [
+        'ventas',
+        'reglas-precio-dinamico',
+        'list',
+        empresaId ?? null,
+        filtros?.tipo_factor ?? null,
+        filtros?.modo_calculo ?? null,
+        filtros?.activo ?? null,
+        filtros?.search ?? null,
+        filtros?.page ?? 1,
+      ] as const,
+  },
 };
 
 // ── Listas de Precio (ventas) ─────────────────────────────────────────────────
@@ -993,4 +1011,10 @@ export const fiscalKeys = {
     search?: string | null,
     page?: number,
   ) => ['fiscal', 'imprenta-digital', empresaId ?? null, tipoDocumento ?? null, search ?? null, page ?? 1] as const,
+};
+
+export const chatterKeys = {
+  all: () => ['notificaciones', 'chatter'] as const,
+  porDocumento: (tipoDocumento: string, documentoId: string, empresaId?: string | null) =>
+    ['notificaciones', 'chatter', tipoDocumento, documentoId, empresaId ?? null] as const,
 };
