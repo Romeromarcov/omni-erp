@@ -56,6 +56,26 @@ class Gasto(models.Model):
         blank=True,
         related_name="gastos",
     )
+    # Centro de costo analítico opcional (Plan 10 · PR-10.4).
+    id_centro_costo = models.ForeignKey(
+        "contabilidad.CentroCosto",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="gastos",
+    )
+    # Adjunto de respaldo (factura/comprobante)
+    adjunto = models.FileField(upload_to="gastos/adjuntos/%Y/%m/", null=True, blank=True)
+    adjunto_nombre = models.CharField(max_length=255, null=True, blank=True)
+    # Trazabilidad de pago real desde Caja o Cuenta Bancaria
+    id_movimiento_pago = models.ForeignKey(
+        "finanzas.MovimientoCajaBanco",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="gastos_pagados",
+    )
+    fecha_pago = models.DateField(null=True, blank=True)
     # Respaldo documental: tiene_factura mapea has_invoice. numero_factura guarda
     # la referencia. sin_respaldo se marca al aprobar un gasto sin factura.
     tiene_factura = models.BooleanField(default=False)
@@ -85,6 +105,7 @@ class Gasto(models.Model):
             ("RECHAZADO", "Rechazado"),
             ("REEMBOLSADO", "Reembolsado"),
             ("CONTABILIZADO", "Contabilizado"),
+            ("PAGADO", "Pagado"),
         ],
         default="PENDIENTE_APROBACION",
     )
@@ -141,6 +162,27 @@ class ReembolsoGasto(models.Model):
     monto_reembolso = models.DecimalField(max_digits=18, decimal_places=2)
     id_moneda = models.ForeignKey("finanzas.Moneda", on_delete=models.CASCADE)
     id_metodo_pago = models.ForeignKey("finanzas.MetodoPago", on_delete=models.CASCADE)
+    id_caja = models.ForeignKey(
+        "finanzas.Caja",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reembolsos_gasto",
+    )
+    id_cuenta_bancaria = models.ForeignKey(
+        "finanzas.CuentaBancariaEmpresa",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reembolsos_gasto",
+    )
+    id_movimiento_pago = models.ForeignKey(
+        "finanzas.MovimientoCajaBanco",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reembolsos_pagados",
+    )
     fecha_reembolso = models.DateField()
     estado_reembolso = models.CharField(
         max_length=20, choices=[("PENDIENTE", "Pendiente"), ("PAGADO", "Pagado"), ("ANULADO", "Anulado")]

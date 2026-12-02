@@ -32900,11 +32900,243 @@
                 }
             ]
         },
+        "/gastos/gastos/{id_gasto}/adjunto/": {
+            "get": {
+                "operationId": "gastos_gastos_adjunto_read",
+                "description": "Sube (POST) o descarga (GET) el archivo de respaldo del gasto.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Gasto"
+                        }
+                    }
+                },
+                "consumes": [
+                    "multipart/form-data",
+                    "application/x-www-form-urlencoded"
+                ],
+                "tags": [
+                    "gastos"
+                ]
+            },
+            "post": {
+                "operationId": "gastos_gastos_adjunto_create",
+                "description": "Sube (POST) o descarga (GET) el archivo de respaldo del gasto.",
+                "parameters": [
+                    {
+                        "name": "id_gasto",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    {
+                        "name": "fecha_gasto",
+                        "in": "formData",
+                        "required": true,
+                        "type": "string",
+                        "format": "date"
+                    },
+                    {
+                        "name": "descripcion",
+                        "in": "formData",
+                        "required": true,
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    {
+                        "name": "monto",
+                        "in": "formData",
+                        "required": true,
+                        "type": "string",
+                        "format": "decimal"
+                    },
+                    {
+                        "name": "monto_iva",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "decimal"
+                    },
+                    {
+                        "name": "tasa_cambio",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "decimal"
+                    },
+                    {
+                        "name": "id_proveedor",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "id_centro_costo",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "id_producto",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "tiene_factura",
+                        "in": "formData",
+                        "required": false,
+                        "type": "boolean"
+                    },
+                    {
+                        "name": "numero_factura",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "maxLength": 100,
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "ambito",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "FISCAL",
+                            "GERENCIAL"
+                        ]
+                    },
+                    {
+                        "name": "id_empleado_responsable",
+                        "in": "formData",
+                        "required": false,
+                        "type": "integer",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "id_empleado_responsable_temp",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "id_usuario_registro",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "id_usuario_registro_temp",
+                        "in": "formData",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid",
+                        "x-nullable": true
+                    },
+                    {
+                        "name": "id_empresa",
+                        "in": "formData",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    {
+                        "name": "id_moneda",
+                        "in": "formData",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    {
+                        "name": "id_categoria_gasto",
+                        "in": "formData",
+                        "required": true,
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Gasto"
+                        }
+                    }
+                },
+                "consumes": [
+                    "multipart/form-data",
+                    "application/x-www-form-urlencoded"
+                ],
+                "tags": [
+                    "gastos"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_gasto",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este gasto.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/gastos/gastos/{id_gasto}/aprobar/": {
             "post": {
                 "operationId": "gastos_gastos_aprobar",
                 "summary": "Aprueba un gasto y genera su(s) asiento(s) contable(s) (R-CODE-11).",
                 "description": "La validación de respaldo documental, el enforcement de período fiscal y\nla generación de asientos viven en ``services.aprobar_gasto`` (atómico).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Gasto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Gasto"
+                        }
+                    }
+                },
+                "tags": [
+                    "gastos"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_gasto",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este gasto.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/gastos/gastos/{id_gasto}/pagar/": {
+            "post": {
+                "operationId": "gastos_gastos_pagar",
+                "description": "Paga un gasto APROBADO/CONTABILIZADO descontando caja o banco con asiento atómico.",
                 "parameters": [
                     {
                         "name": "data",
@@ -33263,7 +33495,7 @@
         "/gastos/reembolsos-gasto/{id_reembolso}/procesar_pago/": {
             "post": {
                 "operationId": "gastos_reembolsos-gasto_procesar_pago",
-                "description": "Procesa el pago de un reembolso",
+                "description": "Procesa atómicamente el pago de un reembolso, descontando caja/banco si aplica.",
                 "parameters": [
                     {
                         "name": "data",
@@ -69952,7 +70184,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-01T18:07:09.881389-04:00"
+                    "default": "2026-12-01T20:02:51.655941-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -75208,6 +75440,26 @@
                     "format": "uuid",
                     "x-nullable": true
                 },
+                "proveedor_nombre": {
+                    "title": "Proveedor nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1,
+                    "x-nullable": true
+                },
+                "id_centro_costo": {
+                    "title": "Id centro costo",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "centro_costo_nombre": {
+                    "title": "Centro costo nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1,
+                    "x-nullable": true
+                },
                 "id_producto": {
                     "title": "Id producto",
                     "type": "string",
@@ -75228,6 +75480,32 @@
                     "title": "Sin respaldo",
                     "type": "boolean",
                     "readOnly": true
+                },
+                "adjunto_nombre": {
+                    "title": "Adjunto nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1,
+                    "x-nullable": true
+                },
+                "tiene_adjunto": {
+                    "title": "Tiene adjunto",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "id_movimiento_pago": {
+                    "title": "Id movimiento pago",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_pago": {
+                    "title": "Fecha pago",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "x-nullable": true
                 },
                 "ambito": {
                     "title": "Ambito",
@@ -75262,7 +75540,8 @@
                         "APROBADO",
                         "RECHAZADO",
                         "REEMBOLSADO",
-                        "CONTABILIZADO"
+                        "CONTABILIZADO",
+                        "PAGADO"
                     ],
                     "readOnly": true
                 },
@@ -75389,6 +75668,13 @@
                     "type": "string",
                     "format": "uuid"
                 },
+                "gasto_descripcion": {
+                    "title": "Gasto descripcion",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1,
+                    "x-nullable": true
+                },
                 "id_moneda": {
                     "title": "Id moneda",
                     "type": "string",
@@ -75398,6 +75684,25 @@
                     "title": "Id metodo pago",
                     "type": "string",
                     "format": "uuid"
+                },
+                "id_caja": {
+                    "title": "Id caja",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_cuenta_bancaria": {
+                    "title": "Id cuenta bancaria",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_movimiento_pago": {
+                    "title": "Id movimiento pago",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
                 }
             }
         },

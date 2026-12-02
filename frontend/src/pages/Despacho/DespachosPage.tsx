@@ -10,7 +10,6 @@ import {
   Divider,
   Drawer,
   IconButton,
-  Link,
   MenuItem,
   Stack,
   TextField,
@@ -394,10 +393,24 @@ interface DetalleDespachoDrawerProps {
 }
 
 const DetalleDespachoDrawer: React.FC<DetalleDespachoDrawerProps> = ({ despacho, onClose }) => {
+  const [descargandoPdf, setDescargandoPdf] = useState(false);
+  const [pdfError, setPdfError] = useState('');
   const { data: lineas = [] } = useQuery({
     queryKey: despachoKeys.detalles(despacho.id_despacho),
     queryFn: () => detalleDespachoService.getAll({ despacho: despacho.id_despacho }),
   });
+
+  const handleDescargarPdf = async () => {
+    setPdfError('');
+    setDescargandoPdf(true);
+    try {
+      await despachoService.descargarPdf(despacho.id_despacho, despacho.numero_despacho);
+    } catch (e: unknown) {
+      setPdfError(mensajeDeError(e, 'No se pudo descargar la nota de entrega en PDF.'));
+    } finally {
+      setDescargandoPdf(false);
+    }
+  };
 
   return (
     <Stack spacing={2}>
@@ -413,13 +426,20 @@ const DetalleDespachoDrawer: React.FC<DetalleDespachoDrawerProps> = ({ despacho,
       </Typography>
       <Typography variant="body2">{despacho.direccion_destino}</Typography>
 
-      <Link
-        href={despachoService.pdfUrl(despacho.id_despacho)}
-        target="_blank"
-        rel="noopener noreferrer"
+      {pdfError && (
+        <Alert severity="error" onClose={() => setPdfError('')}>
+          {pdfError}
+        </Alert>
+      )}
+      <Button
+        variant="outlined"
+        size="small"
+        disabled={descargandoPdf}
+        onClick={handleDescargarPdf}
+        sx={{ alignSelf: 'flex-start' }}
       >
-        Ver nota de entrega (PDF)
-      </Link>
+        {descargandoPdf ? 'Descargando PDF…' : 'Descargar nota de entrega (PDF)'}
+      </Button>
 
       <Divider />
 

@@ -11,7 +11,7 @@ vi.mock('../services/api', () => ({
 }));
 vi.mock('../utils/empresa', () => ({ getEmpresaId: () => 'e1' }));
 
-import { get, post } from '../services/api';
+import { get, post, fetchBlob } from '../services/api';
 import DespachosPage from '../pages/Despacho/DespachosPage';
 
 const despachoPendiente = {
@@ -277,15 +277,30 @@ describe('DespachosPage', () => {
     promptSpy.mockRestore();
   });
 
-  it('abre el drawer de detalle con las líneas y el enlace al PDF', async () => {
+  it('abre el drawer de detalle con las líneas y descarga el PDF autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-pdf');
+    URL.revokeObjectURL = vi.fn();
+
     renderPage();
     await screen.findByText('DESP-001');
     const fila = screen.getByText('DESP-001').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
     expect(await screen.findByText('Líneas del despacho')).toBeInTheDocument();
     expect(await screen.findByText(/Producto A · 5 UND/)).toBeInTheDocument();
-    const enlace = screen.getByRole('link', { name: /Ver nota de entrega/ });
-    expect(enlace).toHaveAttribute('href', 'http://localhost:8000/api/despacho/despachos/d1/pdf/');
+
+    const btnPdf = screen.getByRole('button', { name: /Descargar nota de entrega/i });
+    fireEvent.click(btnPdf);
+    await waitFor(() =>
+      expect(fetchBlob).toHaveBeenCalledWith('/despacho/despachos/d1/pdf/', {
+        headers: { Accept: 'application/pdf' },
+      }),
+    );
+
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
   });
 
   it('muestra error al fallar una transición', async () => {

@@ -5,9 +5,11 @@ vi.mock('../services/api', () => ({
   post: vi.fn(),
   patch: vi.fn(),
   del: vi.fn(),
+  postForm: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post, patch, del } from '../services/api';
+import { get, post, patch, del, postForm, fetchBlob } from '../services/api';
 import {
   categoriasGastoService,
   gastosService,
@@ -356,6 +358,41 @@ describe('reembolsosGastoService', () => {
     vi.mocked(post).mockResolvedValue({ id_reembolso: 'r1', estado_reembolso: 'PAGADO' });
     await reembolsosGastoService.procesarPago('r1');
     expect(post).toHaveBeenCalledWith('/gastos/reembolsos-gasto/r1/procesar_pago/', {});
+  });
+
+  it('procesarPago con caja/banco incluye payload e Idempotency-Key', async () => {
+    vi.mocked(post).mockResolvedValue({ id_reembolso: 'r1', estado_reembolso: 'PAGADO' });
+    await reembolsosGastoService.procesarPago('r1', { id_caja: 'c1', referencia: 'R-1' });
+    expect(post).toHaveBeenCalledWith(
+      '/gastos/reembolsos-gasto/r1/procesar_pago/',
+      { id_caja: 'c1', referencia: 'R-1' },
+      { headers: { 'Idempotency-Key': expect.any(String) } },
+    );
+  });
+
+  it('gastosService.pagar, subirAdjunto y descargarAdjunto', async () => {
+    vi.mocked(post).mockResolvedValue({ id_gasto: 'g1', estado_gasto: 'PAGADO' });
+    await gastosService.pagar('g1', { id_cuenta_bancaria: 'b1', referencia: 'TRF-1' });
+    expect(post).toHaveBeenCalledWith(
+      '/gastos/gastos/g1/pagar/',
+      { id_cuenta_bancaria: 'b1', referencia: 'TRF-1' },
+      { headers: { 'Idempotency-Key': expect.any(String) } },
+    );
+
+    vi.mocked(postForm).mockResolvedValue({ id_gasto: 'g1', tiene_adjunto: true });
+    const file = new File(['pdf'], 'soporte.pdf', { type: 'application/pdf' });
+    await gastosService.subirAdjunto('g1', file);
+    expect(postForm).toHaveBeenCalledWith('/gastos/gastos/g1/adjunto/', expect.any(FormData));
+
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:adj');
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['pdf']));
+    await gastosService.descargarAdjunto('g1', 'soporte.pdf');
+    expect(fetchBlob).toHaveBeenCalledWith('/gastos/gastos/g1/adjunto/');
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
   });
 
   it('anular postea cuerpo vacío', async () => {

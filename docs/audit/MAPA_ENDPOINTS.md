@@ -681,8 +681,12 @@
 | `^flujos-aprobacion\.(?P<format>[a-z0-9]+)/?$` | FlujoAprobacionViewSet | FlujoAprobacion | — | ✅ | IsAuthenticated |
 | `^gastos/$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
 | `^gastos/(?P<pk>[^/.]+)/$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
+| `^gastos/(?P<pk>[^/.]+)/adjunto/$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
+| `^gastos/(?P<pk>[^/.]+)/adjunto\.(?P<format>[a-z0-9]+)/?$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
 | `^gastos/(?P<pk>[^/.]+)/aprobar/$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
 | `^gastos/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
+| `^gastos/(?P<pk>[^/.]+)/pagar/$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
+| `^gastos/(?P<pk>[^/.]+)/pagar\.(?P<format>[a-z0-9]+)/?$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
 | `^gastos/(?P<pk>[^/.]+)/rechazar/$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
 | `^gastos/(?P<pk>[^/.]+)/rechazar\.(?P<format>[a-z0-9]+)/?$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
 | `^gastos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | GastoViewSet | Gasto | ✅ | ✅ | IsAuthenticated |
