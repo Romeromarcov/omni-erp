@@ -3,6 +3,7 @@ import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { FeedbackProvider } from '../contexts/FeedbackContext';
 
 const mockTriggerBlobDownload = vi.fn();
 
@@ -34,12 +35,38 @@ vi.mock('../services/comprasService', () => ({
   comprasService: {
     getOrdenesPaginated: vi.fn(),
     getFacturasCompra: vi.fn().mockResolvedValue([]),
+    getOrden: vi.fn(),
+    getDetallesOrden: vi.fn().mockResolvedValue([]),
+    getRecepcionesOrden: vi.fn().mockResolvedValue([]),
+    aprobarOrden: vi.fn(),
+    recepcionar: vi.fn(),
+    facturar: vi.fn(),
   },
 }));
+
+vi.mock('../services/almacenesService', () => ({
+  almacenesService: {
+    getAll: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('../services/productosService', () => ({
+  fetchProductos: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('../services/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/api')>();
+  return {
+    ...actual,
+    get: vi.fn().mockResolvedValue([{ id_moneda: 'mon-1', codigo_iso: 'USD', nombre: 'Dólar' }]),
+  };
+});
 
 vi.mock('../services/ventas', () => ({
   notaVentaService: {
     getAllPaginated: vi.fn(),
+    update: vi.fn(),
+    create: vi.fn(),
   },
   facturaFiscalService: {
     getAllPaginated: vi.fn().mockResolvedValue({ count: 0, next: null, previous: null, results: [] }),
@@ -74,6 +101,7 @@ vi.mock('../services/fiscalService', () => ({
   },
   retencionIvaService: {
     list: vi.fn(),
+    listPaginated: vi.fn(),
     emitir: vi.fn(),
     anular: vi.fn(),
     descargarPdf: vi.fn(),
@@ -81,6 +109,7 @@ vi.mock('../services/fiscalService', () => ({
   },
   retencionIslrService: {
     list: vi.fn(),
+    listPaginated: vi.fn(),
     emitir: vi.fn(),
     anular: vi.fn(),
     descargarPdf: vi.fn(),
@@ -95,13 +124,14 @@ vi.mock('../services/fiscalService', () => ({
   },
   imprentaDigitalService: {
     list: vi.fn(),
+    listPaginated: vi.fn(),
     emitir: vi.fn(),
     anular: vi.fn(),
   },
 }));
 
 import { comprasService } from '../services/comprasService';
-import { notaDebitoFiscalService, notaVentaService } from '../services/ventas';
+import { facturaFiscalService, notaDebitoFiscalService, notaVentaService } from '../services/ventas';
 import {
   imprentaDigitalService,
   libroInventarioArt177Service,
@@ -112,7 +142,9 @@ import {
 import { buildNavigation } from '../config/navigation';
 import NotasVentaListPage from '../pages/Ventas/NotasVenta/NotasVentaListPage';
 import OrdenesCompraListPage from '../pages/Compras/OrdenesCompraListPage';
+import OrdenCompraDetailPage from '../pages/Compras/OrdenCompraDetailPage';
 import NotasDebitoFiscalListPage from '../pages/Ventas/NotasDebitoFiscal/NotasDebitoFiscalListPage';
+import NotaDebitoFiscalFormPage from '../pages/Ventas/NotasDebitoFiscal/NotaDebitoFiscalFormPage';
 import NotaDebitoFiscalDetailPage from '../pages/Ventas/NotasDebitoFiscal/NotaDebitoFiscalDetailPage';
 import RetencionesPage from '../pages/Fiscal/RetencionesPage';
 import LibroInventarioArt177Page from '../pages/Fiscal/LibroInventarioArt177Page';
@@ -300,57 +332,67 @@ describe('PR-10.6 — Dualidad FISCAL/GERENCIAL, NotaDebitoFiscal y SENIAT 360°
   });
 
   it('RetencionesPage soporta tabs IVA y ISLR, descargas PDF/TXT/XML, emisión y anulación', async () => {
-    vi.mocked(retencionIvaService.list).mockResolvedValue([
-      {
-        id_comprobante: 'riva-1',
-        id_empresa: 'emp-001',
-        numero_comprobante: '2026120001',
-        tipo_operacion: 'COMPRA',
-        contacto: 'con-1',
-        contacto_nombre: 'Proveedor Uno',
-        contacto_rif: 'J-1',
-        fecha_emision: '2026-12-01',
-        periodo_impositivo: '202612',
-        numero_documento: 'FC-10',
-        numero_control: '00-10',
-        numero_documento_afectado: '0',
-        tipo_transaccion: '01',
-        monto_total_documento: '116.0000',
-        monto_exento: '0.0000',
-        base_imponible: '100.0000',
-        alicuota_iva: '16.00',
-        monto_iva: '16.0000',
-        porcentaje_retencion: '75.00',
-        monto_retenido: '12.0000',
-        estado: 'EMITIDO',
-        fecha_creacion: '2026-12-01T10:00:00Z',
-        fecha_actualizacion: '2026-12-01T10:00:00Z',
-      },
-    ]);
-    vi.mocked(retencionIslrService.list).mockResolvedValue([
-      {
-        id_comprobante: 'rislr-1',
-        id_empresa: 'emp-001',
-        numero_comprobante: 'ISLR-2026-01',
-        contacto: 'con-1',
-        contacto_nombre: 'Proveedor Uno',
-        concepto: 'conc-1',
-        concepto_codigo: '015',
-        concepto_nombre: 'Servicios Profesionales',
-        fecha_emision: '2026-12-01',
-        periodo_impositivo: '202612',
-        numero_factura: 'FC-10',
-        numero_control: '00-10',
-        monto_operacion: '100.0000',
-        valor_ut_aplicado: '9.0000',
-        sustraendo: '0.0000',
-        porcentaje_retencion: '5.00',
-        monto_retenido: '5.0000',
-        estado: 'EMITIDO',
-        fecha_creacion: '2026-12-01T10:00:00Z',
-        fecha_actualizacion: '2026-12-01T10:00:00Z',
-      },
-    ]);
+    vi.mocked(retencionIvaService.listPaginated).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id_comprobante: 'riva-1',
+          id_empresa: 'emp-001',
+          numero_comprobante: '2026120001',
+          tipo_operacion: 'COMPRA',
+          contacto: 'con-1',
+          contacto_nombre: 'Proveedor Uno',
+          contacto_rif: 'J-1',
+          fecha_emision: '2026-12-01',
+          periodo_impositivo: '202612',
+          numero_documento: 'FC-10',
+          numero_control: '00-10',
+          numero_documento_afectado: '0',
+          tipo_transaccion: '01',
+          monto_total_documento: '116.0000',
+          monto_exento: '0.0000',
+          base_imponible: '100.0000',
+          alicuota_iva: '16.00',
+          monto_iva: '16.0000',
+          porcentaje_retencion: '75.00',
+          monto_retenido: '12.0000',
+          estado: 'EMITIDO',
+          fecha_creacion: '2026-12-01T10:00:00Z',
+          fecha_actualizacion: '2026-12-01T10:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(retencionIslrService.listPaginated).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id_comprobante: 'rislr-1',
+          id_empresa: 'emp-001',
+          numero_comprobante: 'ISLR-2026-01',
+          contacto: 'con-1',
+          contacto_nombre: 'Proveedor Uno',
+          concepto: 'conc-1',
+          concepto_codigo: '015',
+          concepto_nombre: 'Servicios Profesionales',
+          fecha_emision: '2026-12-01',
+          periodo_impositivo: '202612',
+          numero_factura: 'FC-10',
+          numero_control: '00-10',
+          monto_operacion: '100.0000',
+          valor_ut_aplicado: '9.0000',
+          sustraendo: '0.0000',
+          porcentaje_retencion: '5.00',
+          monto_retenido: '5.0000',
+          estado: 'EMITIDO',
+          fecha_creacion: '2026-12-01T10:00:00Z',
+          fecha_actualizacion: '2026-12-01T10:00:00Z',
+        },
+      ],
+    });
     vi.mocked(retencionIvaService.descargarPdf).mockResolvedValue();
     vi.mocked(retencionIvaService.exportarTxt).mockResolvedValue();
     vi.mocked(retencionIvaService.anular).mockResolvedValue({} as never);
@@ -440,36 +482,41 @@ describe('PR-10.6 — Dualidad FISCAL/GERENCIAL, NotaDebitoFiscal y SENIAT 360°
   });
 
   it('ImprentaDigitalPage emite, valida URL segura http/https (no XSS javascript:) y anula con motivo', async () => {
-    vi.mocked(imprentaDigitalService.list).mockResolvedValue([
-      {
-        id_emision: 'imp-safe',
-        id_empresa: 'emp-001',
-        proveedor: 'SIMULADO',
-        tipo_documento: 'FACTURA',
-        referencia_documento: 'FAC-100',
-        numero_control_asignado: '00-000100',
-        codigo_validacion: 'VAL-100',
-        url_verificacion: 'https://seniat.example.com/verify/100',
-        estado: 'EMITIDO',
-        emitido_en: '2026-12-01T10:00:00Z',
-        fecha_creacion: '2026-12-01T10:00:00Z',
-        fecha_actualizacion: '2026-12-01T10:00:00Z',
-      },
-      {
-        id_emision: 'imp-xss',
-        id_empresa: 'emp-001',
-        proveedor: 'UNIDIGITAL',
-        tipo_documento: 'NOTA_DEBITO',
-        referencia_documento: 'ND-200',
-        numero_control_asignado: '00-000200',
-        codigo_validacion: 'VAL-200',
-        url_verificacion: 'javascript:alert(1)',
-        estado: 'ANULADO',
-        emitido_en: '2026-12-01T10:00:00Z',
-        fecha_creacion: '2026-12-01T10:00:00Z',
-        fecha_actualizacion: '2026-12-01T10:00:00Z',
-      },
-    ]);
+    vi.mocked(imprentaDigitalService.listPaginated).mockResolvedValue({
+      count: 2,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id_emision: 'imp-safe',
+          id_empresa: 'emp-001',
+          proveedor: 'SIMULADO',
+          tipo_documento: 'FACTURA',
+          referencia_documento: 'FAC-100',
+          numero_control_asignado: '00-000100',
+          codigo_validacion: 'VAL-100',
+          url_verificacion: 'https://seniat.example.com/verify/100',
+          estado: 'EMITIDO',
+          emitido_en: '2026-12-01T10:00:00Z',
+          fecha_creacion: '2026-12-01T10:00:00Z',
+          fecha_actualizacion: '2026-12-01T10:00:00Z',
+        },
+        {
+          id_emision: 'imp-xss',
+          id_empresa: 'emp-001',
+          proveedor: 'UNIDIGITAL',
+          tipo_documento: 'NOTA_DEBITO',
+          referencia_documento: 'ND-200',
+          numero_control_asignado: '00-000200',
+          codigo_validacion: 'VAL-200',
+          url_verificacion: 'javascript:alert(1)',
+          estado: 'ANULADO',
+          emitido_en: '2026-12-01T10:00:00Z',
+          fecha_creacion: '2026-12-01T10:00:00Z',
+          fecha_actualizacion: '2026-12-01T10:00:00Z',
+        },
+      ],
+    });
     vi.mocked(imprentaDigitalService.emitir).mockResolvedValue({
       id_emision: 'imp-new',
       id_empresa: 'emp-001',
@@ -522,6 +569,200 @@ describe('PR-10.6 — Dualidad FISCAL/GERENCIAL, NotaDebitoFiscal y SENIAT 360°
         '/fiscal/periodos',
         '/fiscal/imprenta-digital',
       ]),
+    );
+  });
+
+  it('NotaDebitoFiscalFormPage mantiene exactitud de 4 decimales (base + iva === total) y crea borrador', async () => {
+    vi.mocked(facturaFiscalService.getAllPaginated).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id_factura: 'fac-1',
+          id_empresa: 'emp-001',
+          id_cliente: { id_cliente: 'cli-1', nombre: 'Cli', razon_social: 'Cliente Uno', rif: 'J-1', telefono: '' },
+          numero_factura: 'F-0001',
+          numero_control: '00-0001',
+          fecha_emision: '2026-12-01',
+          id_moneda: 'mon-1',
+          tasa_cambio: '1.000000',
+          estado: 'EMITIDA',
+          base_imponible: '100.00',
+          monto_iva: '16.00',
+          monto_total: '116.00',
+          fecha_creacion: '2026-12-01T10:00:00Z',
+          detalles: [],
+        },
+      ],
+    });
+    vi.mocked(notaDebitoFiscalService.create).mockResolvedValue({
+      id_nota_debito_fiscal: 'nd-created',
+      id_empresa: 'emp-001',
+      id_cliente: 'cli-1',
+      id_factura_origen: 'fac-1',
+      numero_control: '',
+      numero_nota_debito: '',
+      fecha_emision: '2026-12-01',
+      base_imponible: '10.0050',
+      monto_iva: '1.6008',
+      monto_total: '11.6058',
+      id_moneda: 'mon-1',
+      tasa_cambio: '1.000000',
+      motivo: 'AJUSTE_PRECIO',
+      estado: 'BORRADOR',
+      ambito: 'FISCAL',
+      activo: true,
+      fecha_creacion: '2026-12-01T10:00:00Z',
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/ventas/notas-debito-fiscal/new']}>
+          <Routes>
+            <Route path="/ventas/notas-debito-fiscal/new" element={<NotaDebitoFiscalFormPage />} />
+            <Route path="/ventas/notas-debito-fiscal/:id" element={<div>nd-detalle-ok</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByLabelText(/factura fiscal origen/i));
+    await user.click(await screen.findByRole('option', { name: /F-0001/i }));
+
+    const baseInput = screen.getByLabelText(/base imponible/i);
+    await user.clear(baseInput);
+    await user.type(baseInput, '10.005');
+    await user.click(screen.getByRole('button', { name: /calcular iva 16%/i }));
+
+    expect(screen.getByDisplayValue('1.6008')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('11.6058')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /guardar nota de débito/i }));
+    await waitFor(() =>
+      expect(notaDebitoFiscalService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          base_imponible: '10.0050',
+          monto_iva: '1.6008',
+          monto_total: '11.6058',
+        }),
+      ),
+    );
+    expect(await screen.findByText('nd-detalle-ok')).toBeInTheDocument();
+  });
+
+  it('NotaDebitoFiscalDetailPage permite eliminar borrador tras confirmar y navega al listado', async () => {
+    vi.mocked(notaDebitoFiscalService.getById).mockResolvedValue({
+      id_nota_debito_fiscal: 'nd-del-1',
+      id_empresa: 'emp-001',
+      id_cliente: 'cli-1',
+      id_factura_origen: 'fac-1',
+      numero_control: '00-01',
+      numero_nota_debito: 'ND-DEL',
+      fecha_emision: '2026-12-01',
+      base_imponible: '10.0000',
+      monto_iva: '1.6000',
+      monto_total: '11.6000',
+      id_moneda: 'mon-1',
+      tasa_cambio: '1.000000',
+      motivo: 'OTRO',
+      estado: 'BORRADOR',
+      ambito: 'FISCAL',
+      activo: true,
+      fecha_creacion: '2026-12-01T10:00:00Z',
+    });
+    vi.mocked(notaDebitoFiscalService.delete).mockResolvedValue(undefined);
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/ventas/notas-debito-fiscal/nd-del-1']}>
+          <Routes>
+            <Route path="/ventas/notas-debito-fiscal/:id" element={<NotaDebitoFiscalDetailPage />} />
+            <Route path="/ventas/notas-debito-fiscal" element={<div>nd-lista-ok</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/Nota de Débito Fiscal ND-DEL/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^eliminar$/i }));
+    await user.click(await screen.findByRole('button', { name: /confirmar eliminación/i }));
+    await waitFor(() => expect(notaDebitoFiscalService.delete).toHaveBeenCalledWith('nd-del-1'));
+    expect(await screen.findByText('nd-lista-ok')).toBeInTheDocument();
+  });
+
+  it('OrdenCompraDetailPage bloquea ámbito FISCAL cuando la OC es GERENCIAL y envía GERENCIAL al facturar', async () => {
+    vi.mocked(comprasService.getOrden).mockResolvedValue({
+      id_orden_compra: 'oc-g1',
+      id_empresa: 'emp-001',
+      id_proveedor: 'prov-1',
+      tipo_operacion: null,
+      fecha_cierre_estimada: null,
+      numero_orden: 'OC-GER-1',
+      fecha_orden: '2026-12-01',
+      estado: 'APROBADA',
+      ambito: 'GERENCIAL',
+      observaciones: null,
+      activo: true,
+      fecha_creacion: '2026-12-01T10:00:00Z',
+    });
+    vi.mocked(comprasService.getRecepcionesOrden).mockResolvedValue([
+      {
+        id_recepcion: 'rec-g1',
+        id_empresa: 'emp-001',
+        id_orden_compra: 'oc-g1',
+        fecha_recepcion: '2026-12-01',
+        ambito: 'GERENCIAL',
+        monto_total: '50.0000',
+        observaciones: null,
+        activo: true,
+        fecha_creacion: '2026-12-01T10:00:00Z',
+      },
+    ]);
+    vi.mocked(comprasService.facturar).mockResolvedValue({
+      factura_id: 'fc-g1',
+      numero_factura: 'INT-001',
+      monto_total: '50.0000',
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={qc}>
+        <FeedbackProvider>
+          <MemoryRouter initialEntries={['/compras/ordenes/oc-g1']}>
+            <Routes>
+              <Route path="/compras/ordenes/:id" element={<OrdenCompraDetailPage />} />
+            </Routes>
+          </MemoryRouter>
+        </FeedbackProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/OC-GER-1/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^registrar factura$/i }));
+
+    await user.click(await screen.findByLabelText(/ámbito/i));
+    const fiscalOpt = await screen.findByRole('option', { name: /fiscal \(seniat\)/i });
+    expect(fiscalOpt).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('option', { name: /gerencial \(interno\)/i }));
+
+    await user.type(screen.getByLabelText(/número de factura/i), 'INT-001');
+    const submitBtn = screen
+      .getAllByRole('button', { name: /registrar factura/i })
+      .find((b) => b.getAttribute('type') === 'submit')!;
+    await user.click(submitBtn);
+
+    await waitFor(() =>
+      expect(comprasService.facturar).toHaveBeenCalledWith({
+        recepcion_id: 'rec-g1',
+        numero_factura: 'INT-001',
+        ambito: 'GERENCIAL',
+      }),
     );
   });
 });

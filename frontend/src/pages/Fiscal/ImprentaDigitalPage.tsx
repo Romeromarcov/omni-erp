@@ -27,6 +27,7 @@ import {
   type ProveedorImprentaDigital,
   type TipoDocImprentaDigital,
 } from '../../services/fiscalService';
+import Pagination from '../../components/Pagination';
 import { DataTable, PageContainer, PageHeader, StatusChip, type Column } from '../../components/ui';
 
 function esUrlHttpSegura(url: string | null | undefined): boolean {
@@ -40,6 +41,7 @@ export default function ImprentaDigitalPage() {
   const queryClient = useQueryClient();
   const empresaId = getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
 
+  const [page, setPage] = useState(1);
   const [tipoFiltro, setTipoFiltro] = useState('');
   const [searchFiltro, setSearchFiltro] = useState('');
   const [bannerErr, setBannerErr] = useState('');
@@ -57,14 +59,18 @@ export default function ImprentaDigitalPage() {
   const [motivoAnulacion, setMotivoAnulacion] = useState('');
   const [anularErr, setAnularErr] = useState('');
 
-  const { data: emisiones = [], isLoading } = useQuery({
-    queryKey: fiscalKeys.imprentaDigital(tipoFiltro || null, searchFiltro || null),
+  const { data, isLoading } = useQuery({
+    queryKey: fiscalKeys.imprentaDigital(empresaId, tipoFiltro || null, searchFiltro || null, page),
     queryFn: () =>
-      imprentaDigitalService.list({
+      imprentaDigitalService.listPaginated({
         tipo_documento: tipoFiltro || undefined,
         search: searchFiltro || undefined,
+        page,
+        page_size: 20,
       }),
   });
+  const emisiones = data?.results ?? [];
+  const count = data?.count ?? 0;
 
   const emitirMutation = useMutation({
     mutationFn: () => {
@@ -127,7 +133,7 @@ export default function ImprentaDigitalPage() {
       header: 'Verificación',
       render: (d) =>
         esUrlHttpSegura(d.url_verificacion) ? (
-          <Link href={d.url_verificacion} target="_blank" rel="noopener noreferrer">
+          <Link href={d.url_verificacion.trim()} target="_blank" rel="noopener noreferrer">
             Verificar SENIAT
           </Link>
         ) : (
@@ -190,7 +196,10 @@ export default function ImprentaDigitalPage() {
             labelId="imp-tipo-label"
             label="Tipo Documento"
             value={tipoFiltro}
-            onChange={(e) => setTipoFiltro(e.target.value)}
+            onChange={(e) => {
+              setTipoFiltro(e.target.value);
+              setPage(1);
+            }}
           >
             <MenuItem value="">Todos</MenuItem>
             <MenuItem value="FACTURA">FACTURA</MenuItem>
@@ -203,7 +212,10 @@ export default function ImprentaDigitalPage() {
           size="small"
           label="Buscar referencia o control"
           value={searchFiltro}
-          onChange={(e) => setSearchFiltro(e.target.value)}
+          onChange={(e) => {
+            setSearchFiltro(e.target.value);
+            setPage(1);
+          }}
         />
       </Stack>
 
@@ -214,6 +226,7 @@ export default function ImprentaDigitalPage() {
         loading={isLoading}
         emptyMessage="No hay documentos emitidos ante la Imprenta Digital."
       />
+      <Pagination page={page} count={count} pageSize={20} onChange={setPage} />
 
       <Dialog open={openEmitir} onClose={() => setOpenEmitir(false)} fullWidth maxWidth="sm">
         <DialogTitle>Emitir Documento ante Imprenta Digital</DialogTitle>

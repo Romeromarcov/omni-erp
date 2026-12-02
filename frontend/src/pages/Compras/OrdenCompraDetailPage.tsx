@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import {
@@ -467,24 +467,31 @@ export default function OrdenCompraDetailPage() {
                 helperText={formFactura.formState.errors.fecha_emision?.message}
                 {...formFactura.register('fecha_emision')}
               />
-              <TextField
-                select
-                label="Ámbito"
-                fullWidth
-                defaultValue={orden?.ambito === 'FISCAL' || orden?.ambito === 'GERENCIAL' ? orden.ambito : ''}
-                helperText={
-                  orden?.ambito === 'GERENCIAL'
-                    ? 'Orden gerencial: no se permite emitir factura FISCAL.'
-                    : 'Ámbito contable de la factura de compra'
-                }
-                {...formFactura.register('ambito')}
-              >
-                <MenuItem value="">Automático (según recepción)</MenuItem>
-                <MenuItem value="FISCAL" disabled={orden?.ambito === 'GERENCIAL'}>
-                  Fiscal (SENIAT)
-                </MenuItem>
-                <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
-              </TextField>
+              <Controller
+                name="ambito"
+                control={formFactura.control}
+                render={({ field }) => (
+                  <TextField
+                    select
+                    label="Ámbito"
+                    fullWidth
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    helperText={
+                      orden?.ambito === 'GERENCIAL'
+                        ? 'Orden gerencial: no se permite emitir factura FISCAL.'
+                        : 'Ámbito contable de la factura de compra'
+                    }
+                  >
+                    <MenuItem value="">Automático (según recepción)</MenuItem>
+                    <MenuItem value="FISCAL" disabled={orden?.ambito === 'GERENCIAL'}>
+                      Fiscal (SENIAT)
+                    </MenuItem>
+                    <MenuItem value="GERENCIAL">Gerencial (Interno)</MenuItem>
+                  </TextField>
+                )}
+              />
             </Stack>
           </DialogContent>
           <DialogActions>

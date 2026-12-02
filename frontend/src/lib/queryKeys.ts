@@ -957,21 +957,40 @@ export const fiscalKeys = {
   all: () => ['fiscal'] as const,
   conceptosIslr: () => ['fiscal', 'conceptos-islr'] as const,
   retencionesIvaAll: () => ['fiscal', 'retenciones-iva'] as const,
-  retencionesIva: (filtros?: { periodo?: string; estado?: string; tipo_operacion?: string }) =>
+  retencionesIva: (
+    empresaId?: string | null,
+    filtros?: { periodo?: string; estado?: string; tipo_operacion?: string; page?: number },
+  ) =>
     [
       'fiscal',
       'retenciones-iva',
+      empresaId ?? null,
       filtros?.periodo ?? null,
       filtros?.estado ?? null,
       filtros?.tipo_operacion ?? null,
+      filtros?.page ?? 1,
     ] as const,
   retencionesIslrAll: () => ['fiscal', 'retenciones-islr'] as const,
-  retencionesIslr: (filtros?: { periodo?: string; estado?: string }) =>
-    ['fiscal', 'retenciones-islr', filtros?.periodo ?? null, filtros?.estado ?? null] as const,
+  retencionesIslr: (
+    empresaId?: string | null,
+    filtros?: { periodo?: string; estado?: string; page?: number },
+  ) =>
+    [
+      'fiscal',
+      'retenciones-islr',
+      empresaId ?? null,
+      filtros?.periodo ?? null,
+      filtros?.estado ?? null,
+      filtros?.page ?? 1,
+    ] as const,
   libroArt177: (empresaId?: string | null, periodo?: string | null, desde?: string | null, hasta?: string | null) =>
     ['fiscal', 'libro-art177', empresaId ?? null, periodo ?? null, desde ?? null, hasta ?? null] as const,
   periodos: (empresaId?: string | null) => ['fiscal', 'periodos', empresaId ?? null] as const,
   imprentaDigitalAll: () => ['fiscal', 'imprenta-digital'] as const,
-  imprentaDigital: (tipoDocumento?: string | null, search?: string | null) =>
-    ['fiscal', 'imprenta-digital', tipoDocumento ?? null, search ?? null] as const,
+  imprentaDigital: (
+    empresaId?: string | null,
+    tipoDocumento?: string | null,
+    search?: string | null,
+    page?: number,
+  ) => ['fiscal', 'imprenta-digital', empresaId ?? null, tipoDocumento ?? null, search ?? null, page ?? 1] as const,
 };

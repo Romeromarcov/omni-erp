@@ -42,6 +42,7 @@ import {
   type ComprobanteRetencionISLR,
   type ComprobanteRetencionIVA,
 } from '../../services/fiscalService';
+import Pagination from '../../components/Pagination';
 import { DataTable, KpiCard, PageContainer, PageHeader, StatusChip, type Column } from '../../components/ui';
 
 function currentYYYYMM(): string {
@@ -56,6 +57,8 @@ export default function RetencionesPage() {
   const empresaId = getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
 
   const [tab, setTab] = useState<'IVA' | 'ISLR'>('IVA');
+  const [pageIva, setPageIva] = useState(1);
+  const [pageIslr, setPageIslr] = useState(1);
   const [periodoMes, setPeriodoMes] = useState('');
   const [estadoFiltro, setEstadoFiltro] = useState('');
   const [tipoOperacionFiltro, setTipoOperacionFiltro] = useState('');
@@ -98,36 +101,50 @@ export default function RetencionesPage() {
   const [confirmAnular, setConfirmAnular] = useState<{ tipo: 'IVA' | 'ISLR'; id: string; numero: string } | null>(null);
 
   // Queries
-  const { data: retencionesIva = [], isLoading: loadingIva } = useQuery({
-    queryKey: fiscalKeys.retencionesIva({
+  const { data: ivaPage, isLoading: loadingIva } = useQuery({
+    queryKey: fiscalKeys.retencionesIva(empresaId, {
       periodo: periodoAAAAMM || undefined,
       estado: estadoFiltro || undefined,
       tipo_operacion: tipoOperacionFiltro || undefined,
+      page: pageIva,
     }),
     queryFn: () =>
-      retencionIvaService.list({
+      retencionIvaService.listPaginated({
         periodo: periodoAAAAMM || undefined,
         estado: estadoFiltro || undefined,
         tipo_operacion: tipoOperacionFiltro || undefined,
+        page: pageIva,
+        page_size: 20,
       }),
   });
+  const retencionesIva = ivaPage?.results ?? [];
+  const countIva = ivaPage?.count ?? 0;
 
-  const { data: retencionesIslr = [], isLoading: loadingIslr } = useQuery({
-    queryKey: fiscalKeys.retencionesIslr({
+  const { data: islrPage, isLoading: loadingIslr } = useQuery({
+    queryKey: fiscalKeys.retencionesIslr(empresaId, {
       periodo: periodoAAAAMM || undefined,
       estado: estadoFiltro || undefined,
+      page: pageIslr,
     }),
     queryFn: () =>
-      retencionIslrService.list({
+      retencionIslrService.listPaginated({
         periodo: periodoAAAAMM || undefined,
         estado: estadoFiltro || undefined,
+        page: pageIslr,
+        page_size: 20,
       }),
   });
+  const retencionesIslr = islrPage?.results ?? [];
+  const countIslr = islrPage?.count ?? 0;
 
-  const { data: contactos = [] } = useQuery({
-    queryKey: ['contabilidad', 'contactos-selector-fiscal'],
+  const { data: contactosRaw = [] } = useQuery({
+    queryKey: ['contabilidad', 'contactos-selector-fiscal', empresaId],
     queryFn: () => contabilidadService.getContactosSelector(),
     enabled: openEmitirIva || openEmitirIslr,
+  });
+  const contactos = contactosRaw.filter((c) => {
+    const emp = (c as { id_empresa?: string }).id_empresa;
+    return !empresaId || !emp || emp === empresaId;
   });
 
   const { data: conceptosIslr = [] } = useQuery({
@@ -136,18 +153,23 @@ export default function RetencionesPage() {
     enabled: openEmitirIslr,
   });
 
-  const { data: facturasCompra = [] } = useQuery({
-    queryKey: ['compras', 'facturas-compra', 'selector-fiscal'],
+  const { data: facturasCompraRaw = [] } = useQuery({
+    queryKey: ['compras', 'facturas-compra', 'selector-fiscal', empresaId],
     queryFn: () => comprasService.getFacturasCompra({ ambito: 'FISCAL', page_size: 100 }),
     enabled: openEmitirIva || openEmitirIslr,
   });
+  const facturasCompra = facturasCompraRaw.filter(
+    (f) => !empresaId || !f.id_empresa || f.id_empresa === empresaId,
+  );
 
   const { data: facturasVentaResp } = useQuery({
-    queryKey: ['ventas', 'facturas-fiscales', 'selector-retencion'],
+    queryKey: ['ventas', 'facturas-fiscales', 'selector-retencion', empresaId],
     queryFn: () => facturaFiscalService.getAllPaginated(1, 100),
     enabled: openEmitirIva && ivaTipoOp === 'VENTA',
   });
-  const facturasVenta = facturasVentaResp?.results ?? [];
+  const facturasVenta = (facturasVentaResp?.results ?? []).filter(
+    (f) => !empresaId || !f.id_empresa || f.id_empresa === empresaId,
+  );
 
   // Mutations
   const emitirIvaMutation = useMutation({
@@ -443,7 +465,11 @@ export default function RetencionesPage() {
           label="Período Impositivo"
           InputLabelProps={{ shrink: true }}
           value={periodoMes}
-          onChange={(e) => setPeriodoMes(e.target.value)}
+          onChange={(e) => {
+            setPeriodoMes(e.target.value);
+            setPageIva(1);
+            setPageIslr(1);
+          }}
         />
         <FormControl size="small" sx={{ minWidth: 150 }}>
           <InputLabel id="ret-estado-label">Estado</InputLabel>
@@ -451,7 +477,11 @@ export default function RetencionesPage() {
             labelId="ret-estado-label"
             label="Estado"
             value={estadoFiltro}
-            onChange={(e) => setEstadoFiltro(e.target.value)}
+            onChange={(e) => {
+              setEstadoFiltro(e.target.value);
+              setPageIva(1);
+              setPageIslr(1);
+            }}
           >
             <MenuItem value="">Todos</MenuItem>
             <MenuItem value="EMITIDO">Emitido</MenuItem>
@@ -465,7 +495,10 @@ export default function RetencionesPage() {
               labelId="ret-tipo-op-label"
               label="Tipo Operación"
               value={tipoOperacionFiltro}
-              onChange={(e) => setTipoOperacionFiltro(e.target.value)}
+              onChange={(e) => {
+                setTipoOperacionFiltro(e.target.value);
+                setPageIva(1);
+              }}
             >
               <MenuItem value="">Todas</MenuItem>
               <MenuItem value="COMPRA">Compra</MenuItem>
@@ -496,6 +529,7 @@ export default function RetencionesPage() {
             loading={loadingIva}
             emptyMessage="No hay comprobantes de retención de IVA para los filtros seleccionados."
           />
+          <Pagination page={pageIva} count={countIva} pageSize={20} onChange={setPageIva} />
         </>
       ) : (
         <>
@@ -518,6 +552,7 @@ export default function RetencionesPage() {
             loading={loadingIslr}
             emptyMessage="No hay comprobantes de retención de ISLR para los filtros seleccionados."
           />
+          <Pagination page={pageIslr} count={countIslr} pageSize={20} onChange={setPageIslr} />
         </>
       )}
 

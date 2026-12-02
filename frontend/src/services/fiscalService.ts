@@ -306,7 +306,36 @@ export const conceptoIslrService = {
   },
 };
 
+function normalizePaginated<T>(resp: PaginatedResponse<T> | T[]): PaginatedResponse<T> {
+  if (resp && typeof resp === 'object' && 'results' in resp) {
+    return resp;
+  }
+  const arr = toList<T>(resp);
+  return { count: arr.length, next: null, previous: null, results: arr };
+}
+
 export const retencionIvaService = {
+  async listPaginated(params?: {
+    periodo?: string;
+    estado?: string;
+    tipo_operacion?: string;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedResponse<ComprobanteRetencionIVA>> {
+    const qs = new URLSearchParams();
+    if (params?.periodo) qs.set('periodo', params.periodo);
+    if (params?.estado) qs.set('estado', params.estado);
+    if (params?.tipo_operacion) qs.set('tipo_operacion', params.tipo_operacion);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    qs.set('page_size', String(params?.page_size ?? 20));
+    const resp = await get<PaginatedResponse<ComprobanteRetencionIVA> | ComprobanteRetencionIVA[]>(
+      `/fiscal/retenciones-iva/?${qs.toString()}`,
+    );
+    return normalizePaginated(resp);
+  },
+
   async list(params?: {
     periodo?: string;
     estado?: string;
@@ -315,17 +344,8 @@ export const retencionIvaService = {
     page?: number;
     page_size?: number;
   }): Promise<ComprobanteRetencionIVA[]> {
-    const qs = new URLSearchParams();
-    if (params?.periodo) qs.set('periodo', params.periodo);
-    if (params?.estado) qs.set('estado', params.estado);
-    if (params?.tipo_operacion) qs.set('tipo_operacion', params.tipo_operacion);
-    if (params?.search) qs.set('search', params.search);
-    if (params?.page) qs.set('page', String(params.page));
-    qs.set('page_size', String(params?.page_size ?? 100));
-    const resp = await get<PaginatedResponse<ComprobanteRetencionIVA> | ComprobanteRetencionIVA[]>(
-      `/fiscal/retenciones-iva/?${qs.toString()}`,
-    );
-    return toList<ComprobanteRetencionIVA>(resp);
+    const page = await this.listPaginated({ ...params, page_size: params?.page_size ?? 100 });
+    return page.results;
   },
 
   async emitir(payload: EmitirRetencionIVAPayload): Promise<ComprobanteRetencionIVA> {
@@ -357,6 +377,25 @@ export const retencionIvaService = {
 };
 
 export const retencionIslrService = {
+  async listPaginated(params?: {
+    periodo?: string;
+    estado?: string;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedResponse<ComprobanteRetencionISLR>> {
+    const qs = new URLSearchParams();
+    if (params?.periodo) qs.set('periodo', params.periodo);
+    if (params?.estado) qs.set('estado', params.estado);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    qs.set('page_size', String(params?.page_size ?? 20));
+    const resp = await get<PaginatedResponse<ComprobanteRetencionISLR> | ComprobanteRetencionISLR[]>(
+      `/fiscal/retenciones-islr/?${qs.toString()}`,
+    );
+    return normalizePaginated(resp);
+  },
+
   async list(params?: {
     periodo?: string;
     estado?: string;
@@ -364,16 +403,8 @@ export const retencionIslrService = {
     page?: number;
     page_size?: number;
   }): Promise<ComprobanteRetencionISLR[]> {
-    const qs = new URLSearchParams();
-    if (params?.periodo) qs.set('periodo', params.periodo);
-    if (params?.estado) qs.set('estado', params.estado);
-    if (params?.search) qs.set('search', params.search);
-    if (params?.page) qs.set('page', String(params.page));
-    qs.set('page_size', String(params?.page_size ?? 100));
-    const resp = await get<PaginatedResponse<ComprobanteRetencionISLR> | ComprobanteRetencionISLR[]>(
-      `/fiscal/retenciones-islr/?${qs.toString()}`,
-    );
-    return toList<ComprobanteRetencionISLR>(resp);
+    const page = await this.listPaginated({ ...params, page_size: params?.page_size ?? 100 });
+    return page.results;
   },
 
   async emitir(payload: EmitirRetencionISLRPayload): Promise<ComprobanteRetencionISLR> {
@@ -434,21 +465,31 @@ export const periodoFiscalService = {
 };
 
 export const imprentaDigitalService = {
+  async listPaginated(params?: {
+    tipo_documento?: string;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedResponse<DocumentoImprentaDigital>> {
+    const qs = new URLSearchParams();
+    if (params?.tipo_documento) qs.set('tipo_documento', params.tipo_documento);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    qs.set('page_size', String(params?.page_size ?? 20));
+    const resp = await get<PaginatedResponse<DocumentoImprentaDigital> | DocumentoImprentaDigital[]>(
+      `/fiscal/imprenta-digital/?${qs.toString()}`,
+    );
+    return normalizePaginated(resp);
+  },
+
   async list(params?: {
     tipo_documento?: string;
     search?: string;
     page?: number;
     page_size?: number;
   }): Promise<DocumentoImprentaDigital[]> {
-    const qs = new URLSearchParams();
-    if (params?.tipo_documento) qs.set('tipo_documento', params.tipo_documento);
-    if (params?.search) qs.set('search', params.search);
-    if (params?.page) qs.set('page', String(params.page));
-    qs.set('page_size', String(params?.page_size ?? 100));
-    const resp = await get<PaginatedResponse<DocumentoImprentaDigital> | DocumentoImprentaDigital[]>(
-      `/fiscal/imprenta-digital/?${qs.toString()}`,
-    );
-    return toList<DocumentoImprentaDigital>(resp);
+    const page = await this.listPaginated({ ...params, page_size: params?.page_size ?? 100 });
+    return page.results;
   },
 
   async emitir(payload: EmitirImprentaDigitalPayload): Promise<DocumentoImprentaDigital> {

@@ -161,7 +161,7 @@ describe('SENIAT 360° services (PR-10.6)', () => {
     expect(defList).toHaveLength(1);
     expect(get).toHaveBeenNthCalledWith(1, '/fiscal/retenciones-iva/?page_size=100');
 
-    await retencionIvaService.list({
+    const pagedIva = await retencionIvaService.listPaginated({
       periodo: '202612',
       estado: 'EMITIDO',
       tipo_operacion: 'COMPRA',
@@ -169,6 +169,7 @@ describe('SENIAT 360° services (PR-10.6)', () => {
       page: 2,
       page_size: 25,
     });
+    expect(pagedIva.count).toBe(1);
     expect(get).toHaveBeenNthCalledWith(
       2,
       '/fiscal/retenciones-iva/?periodo=202612&estado=EMITIDO&tipo_operacion=COMPRA&search=J123&page=2&page_size=25',
@@ -215,7 +216,14 @@ describe('SENIAT 360° services (PR-10.6)', () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
     await retencionIslrService.list();
-    await retencionIslrService.list({ periodo: '202612', estado: 'EMITIDO', search: 'F1', page: 3, page_size: 50 });
+    const pagedIslr = await retencionIslrService.listPaginated({
+      periodo: '202612',
+      estado: 'EMITIDO',
+      search: 'F1',
+      page: 3,
+      page_size: 50,
+    });
+    expect(pagedIslr.results).toHaveLength(1);
     expect(get).toHaveBeenNthCalledWith(1, '/fiscal/retenciones-islr/?page_size=100');
     expect(get).toHaveBeenNthCalledWith(
       2,
@@ -277,7 +285,13 @@ describe('SENIAT 360° services (PR-10.6)', () => {
     expect(post).toHaveBeenNthCalledWith(1, '/fiscal/periodos-fiscales/2026/12/cerrar/?empresa=emp-1', {});
 
     await imprentaDigitalService.list();
-    await imprentaDigitalService.list({ tipo_documento: 'FACTURA', search: 'F-1', page: 2, page_size: 20 });
+    const pagedImp = await imprentaDigitalService.listPaginated({
+      tipo_documento: 'FACTURA',
+      search: 'F-1',
+      page: 2,
+      page_size: 20,
+    });
+    expect(pagedImp.results).toHaveLength(1);
     expect(get).toHaveBeenNthCalledWith(4, '/fiscal/imprenta-digital/?page_size=100');
     expect(get).toHaveBeenNthCalledWith(
       5,

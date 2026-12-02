@@ -131,4 +131,20 @@ describe('NotaVentaFormPage (characterization)', () => {
     expect(Array.isArray(payload.detalles)).toBe(true);
     expect((payload.detalles as unknown[]).length).toBe(1);
   });
+
+  it('deshabilita selector Ámbito y lo omite del PATCH cuando el estado no es BORRADOR', async () => {
+    paramsMock = { id_nota_venta: 'nv-1' };
+    localStorage.setItem('id_sucursal', 'suc-1');
+    setGetRouting({ ...EXISTING_NOTA, estado: 'ENTREGADA', ambito: 'GERENCIAL' });
+    renderForm();
+
+    const submit = await screen.findByRole('button', { name: /guardar nota de venta/i });
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(screen.getByLabelText(/ámbito/i)).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.submit(submit.closest('form')!);
+    await waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1));
+    const [, payload] = patchMock.mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.ambito).toBeUndefined();
+  });
 });

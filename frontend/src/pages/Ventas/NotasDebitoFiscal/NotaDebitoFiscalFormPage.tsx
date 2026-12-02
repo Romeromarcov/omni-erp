@@ -110,7 +110,9 @@ export default function NotaDebitoFiscalFormPage() {
     setHidratado(true);
   }, [isEditing, notaExistente, hidratado]);
 
-  const montoTotal = toFixedStr(D(baseImponible).plus(D(montoIva)), 2);
+  const base4 = toFixedStr(D(baseImponible), 4);
+  const iva4 = toFixedStr(D(montoIva), 4);
+  const montoTotal = toFixedStr(D(base4).plus(D(iva4)), 4);
 
   const facturaSeleccionada = facturas.find((f: FacturaFiscal) => f.id_factura === idFacturaOrigen);
 
@@ -126,7 +128,7 @@ export default function NotaDebitoFiscalFormPage() {
 
   function calcularIva16() {
     const iva = D(baseImponible).times(D('0.16'));
-    setMontoIva(toFixedStr(iva, 2));
+    setMontoIva(toFixedStr(iva, 4));
   }
 
   function recalcularDesdeLineas(items: LineaDetalleInput[]) {
@@ -138,8 +140,8 @@ export default function NotaDebitoFiscalFormPage() {
       base = base.plus(sub);
       iva = iva.plus(imp);
     }
-    setBaseImponible(toFixedStr(base, 2));
-    setMontoIva(toFixedStr(iva, 2));
+    setBaseImponible(toFixedStr(base, 4));
+    setMontoIva(toFixedStr(iva, 4));
   }
 
   const guardarMutation = useMutation({
@@ -147,8 +149,25 @@ export default function NotaDebitoFiscalFormPage() {
       if (!idFacturaOrigen || !idCliente || !idMoneda) {
         throw new Error('Seleccione una factura fiscal de origen y una moneda válida.');
       }
+      if (D(base4).lt(D(0)) || D(iva4).lt(D(0))) {
+        throw new Error('La base imponible y el IVA no pueden ser negativos.');
+      }
       if (D(montoTotal).lte(D(0))) {
         throw new Error('El monto total debe ser mayor que cero.');
+      }
+      if (!isEditing && lineas.length > 0) {
+        for (let i = 0; i < lineas.length; i++) {
+          const l = lineas.at(i);
+          if (!l || !l.descripcion.trim()) {
+            throw new Error(`La línea ${i + 1} requiere una descripción.`);
+          }
+          if (D(l.cantidad).lte(D(0))) {
+            throw new Error(`La cantidad de la línea ${i + 1} debe ser mayor que cero.`);
+          }
+          if (D(l.precio_unitario).lt(D(0)) || D(l.alicuota_iva).lt(D(0))) {
+            throw new Error(`El precio y la alícuota de la línea ${i + 1} no pueden ser negativos.`);
+          }
+        }
       }
       const payload = {
         id_factura_origen: idFacturaOrigen,
@@ -160,9 +179,9 @@ export default function NotaDebitoFiscalFormPage() {
         fecha_vencimiento: fechaVencimiento || null,
         motivo,
         tasa_cambio: tasaCambio || '1.000000',
-        base_imponible: toFixedStr(D(baseImponible), 4),
-        monto_iva: toFixedStr(D(montoIva), 4),
-        monto_total: toFixedStr(D(montoTotal), 4),
+        base_imponible: base4,
+        monto_iva: iva4,
+        monto_total: montoTotal,
         observaciones,
       };
       const saved = isEditing
