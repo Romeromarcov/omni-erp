@@ -1683,11 +1683,15 @@
 | `^tickets-soporte/(?P<pk>[^/.]+)/cambiar_estado\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/(?P<pk>[^/.]+)/escalar/$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/(?P<pk>[^/.]+)/escalar\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^tickets-soporte/(?P<pk>[^/.]+)/vincular-rma/$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^tickets-soporte/(?P<pk>[^/.]+)/vincular-rma\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/abiertos/$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/abiertos\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/dashboard/$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/dashboard\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^tickets-soporte/evaluar-sla/$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^tickets-soporte/evaluar-sla\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/por_prioridad/$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte/por_prioridad\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^tickets-soporte\.(?P<format>[a-z0-9]+)/?$` | TicketSoporteViewSet | TicketSoporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1749,6 +1753,10 @@
 | `^unidades/tco-resumen/$` | UnidadFlotaViewSet | UnidadFlota | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^unidades/tco-resumen\.(?P<format>[a-z0-9]+)/?$` | UnidadFlotaViewSet | UnidadFlota | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^unidades\.(?P<format>[a-z0-9]+)/?$` | UnidadFlotaViewSet | UnidadFlota | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^usuario-roles/$` | UsuarioRolesViewSet | UsuarioRoles | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^usuario-roles/(?P<pk>[^/.]+)/$` | UsuarioRolesViewSet | UsuarioRoles | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^usuario-roles/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | UsuarioRolesViewSet | UsuarioRoles | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^usuario-roles\.(?P<format>[a-z0-9]+)/?$` | UsuarioRolesViewSet | UsuarioRoles | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^usuarios/$` | BotUsuarioViewSet | BotUsuario | ✅ | ✅ | PuedePanelBots |
 | `^usuarios/$` | UsuariosViewSet | Usuarios | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^usuarios/(?P<pk>[^/.]+)/$` | BotUsuarioViewSet | BotUsuario | ✅ | ✅ | PuedePanelBots |
@@ -1863,4 +1871,4 @@
 | `validar-cuenta-ve/` | ValidarCuentaVeView | — | — | — | IsAuthenticated |
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated |
 
-_Total ViewSets: 320_
+_Total ViewSets: 321_

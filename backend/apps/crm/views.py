@@ -72,6 +72,7 @@ def _empresas(request):
 class ClienteViewSet(BaseModelViewSet):
     queryset = Cliente.objects.all()
     serializer_class = ClienteSerializer
+    search_fields = ["razon_social", "nombre_comercial", "rif", "email", "telefono"]
 
     def get_queryset(self):
         empresas = _empresas(self.request)

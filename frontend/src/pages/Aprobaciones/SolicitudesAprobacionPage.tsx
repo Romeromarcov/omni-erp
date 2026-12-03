@@ -27,11 +27,9 @@ import {
   flujosAprobacionService,
   solicitudEstaCerrada,
   ESTADO_SOLICITUD_OPCIONES,
-  TIPO_DECISION_OPCIONES,
   type SolicitudAprobacion,
   type SolicitudAprobacionPayload,
   type FlujoAprobacion,
-  type TipoDecision,
   type EstadoSolicitud,
 } from '../../services/aprobacionesService';
 import { fetchUsuarios, type Usuario } from '../../services/users';
@@ -385,9 +383,6 @@ const DetalleSolicitudDrawer: React.FC<DetalleSolicitudDrawerProps> = ({
   onMutated,
 }) => {
   const queryClient = useQueryClient();
-  const [etapaId, setEtapaId] = useState('');
-  const [aprobadorId, setAprobadorId] = useState('');
-  const [decision, setDecision] = useState<TipoDecision>('APROBADO');
   const [comentario, setComentario] = useState('');
   const [error, setError] = useState('');
 
@@ -410,42 +405,26 @@ const DetalleSolicitudDrawer: React.FC<DetalleSolicitudDrawerProps> = ({
       queryKey: aprobacionesKeys.registros(solicitud.id_solicitud_aprobacion),
     });
 
-  // Registrar decisión = crear RegistroAprobacion + PATCH del estado de la
-  // solicitud (no hay endpoint dedicado: se modela sobre los CRUD disponibles).
-  const registrar = useMutation({
-    mutationFn: async () => {
-      await registrosAprobacionService.create({
-        id_solicitud_aprobacion: solicitud.id_solicitud_aprobacion,
-        id_flujo_aprobacion_etapa: etapaId,
-        id_usuario_aprobador: aprobadorId,
-        tipo_decision: decision,
-        comentarios: comentario.trim() || null,
-      });
-      const nuevoEstado = decision === 'APROBADO' ? 'APROBADA' : 'RECHAZADA';
-      return solicitudesAprobacionService.cambiarEstado(
-        solicitud.id_solicitud_aprobacion,
-        nuevoEstado,
-      );
-    },
+  // Decisión real vía POST /gestion-aprobaciones/solicitudes-aprobacion/{id}/decidir/
+  // El backend deriva el aprobador desde request.user y aplica SoD + avance multi-etapa.
+  const decidir = useMutation({
+    mutationFn: (aprobado: boolean) =>
+      solicitudesAprobacionService.decidir(solicitud.id_solicitud_aprobacion, {
+        aprobado,
+        comentarios: comentario.trim(),
+      }),
     onSuccess: (s) => {
+      setError('');
       setComentario('');
-      setAprobadorId('');
       invalidarRegistros();
       onMutated(s);
     },
     onError: (e: unknown) => setError(mensajeDeError(e, 'No se pudo registrar la decisión.')),
   });
 
-  const handleRegistrar = () => {
-    if (!etapaId) {
-      setError('Seleccione la etapa del flujo.');
-      return;
-    }
-    if (!aprobadorId) {
-      setError('Seleccione el usuario aprobador.');
-      return;
-    }
-    registrar.mutate();
+  const handleDecidir = (aprobado: boolean) => {
+    setError('');
+    decidir.mutate(aprobado);
   };
 
   const usuarioLabel = (id: string) => usuarios.find((u) => u.id === id)?.username ?? id;
@@ -494,51 +473,7 @@ const DetalleSolicitudDrawer: React.FC<DetalleSolicitudDrawerProps> = ({
             La solicitud está cerrada: no admite más decisiones.
           </Typography>
         ) : (
-          <Stack spacing={2}>
-            <TextField
-              select
-              label="Etapa del flujo"
-              value={etapaId}
-              onChange={(e) => setEtapaId(e.target.value)}
-              size="small"
-              fullWidth
-            >
-              <MenuItem value="">— Seleccione —</MenuItem>
-              {etapas.map((e) => (
-                <MenuItem key={e.id_flujo_aprobacion} value={e.id_flujo_aprobacion}>
-                  {e.orden_etapa}. {e.nombre_etapa}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              label="Usuario aprobador"
-              value={aprobadorId}
-              onChange={(e) => setAprobadorId(e.target.value)}
-              size="small"
-              fullWidth
-            >
-              <MenuItem value="">— Seleccione —</MenuItem>
-              {usuarios.map((u) => (
-                <MenuItem key={u.id} value={u.id}>
-                  {u.username}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              label="Decisión"
-              value={decision}
-              onChange={(e) => setDecision(e.target.value as TipoDecision)}
-              size="small"
-              fullWidth
-            >
-              {TIPO_DECISION_OPCIONES.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {o.label}
-                </MenuItem>
-              ))}
-            </TextField>
+          <Stack spacing={1.5}>
             <TextField
               label="Comentario"
               value={comentario}
@@ -548,15 +483,24 @@ const DetalleSolicitudDrawer: React.FC<DetalleSolicitudDrawerProps> = ({
               minRows={2}
               fullWidth
             />
-            <Box>
+            <Stack direction="row" spacing={1.5}>
               <Button
                 variant="contained"
-                onClick={handleRegistrar}
-                disabled={registrar.isPending}
+                color="success"
+                onClick={() => handleDecidir(true)}
+                disabled={decidir.isPending}
               >
-                Registrar decisión
+                Aprobar
               </Button>
-            </Box>
+              <Button
+                variant="outlined"
+                color="error"
+                onClick={() => handleDecidir(false)}
+                disabled={decidir.isPending}
+              >
+                Rechazar
+              </Button>
+            </Stack>
           </Stack>
         )}
       </Box>

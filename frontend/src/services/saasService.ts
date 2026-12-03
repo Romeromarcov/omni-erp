@@ -36,6 +36,7 @@ export interface Plan {
   permite_api: boolean;
   permite_reportes_avanzados: boolean;
   permite_multimoneda: boolean;
+  modulos_permitidos?: string[];
   soporte: PlanSoporte;
   activo: boolean;
   fecha_creacion: string;
@@ -156,6 +157,23 @@ export async function cancelarSuscripcion(idSuscripcion: string, notas = ''): Pr
 }
 
 // ── Auto-registro (signup, público — Fase C3) ────────────────────────────────
+export type SignupPaisCodigo = 'VE' | 'CO' | 'MX' | 'ES' | 'US' | 'GENERIC';
+export type SignupPerfilOperativo = 'ERP_COMPLETO' | 'MICROAPP_STANDALONE';
+
+export const PAIS_SIGNUP_OPCIONES: { value: SignupPaisCodigo; label: string }[] = [
+  { value: 'VE', label: 'Venezuela (VE — USD / VES)' },
+  { value: 'CO', label: 'Colombia (CO — USD / COP)' },
+  { value: 'MX', label: 'México (MX — USD / MXN)' },
+  { value: 'ES', label: 'España (ES — EUR)' },
+  { value: 'US', label: 'Estados Unidos (US — USD)' },
+  { value: 'GENERIC', label: 'Otro / Genérico (USD)' },
+];
+
+export const PERFIL_SIGNUP_OPCIONES: { value: SignupPerfilOperativo; label: string }[] = [
+  { value: 'ERP_COMPLETO', label: 'ERP Completo (ventas, compras, inventario, finanzas y más)' },
+  { value: 'MICROAPP_STANDALONE', label: 'Microapp / POS Standalone (operación ágil enfocada)' },
+];
+
 export interface SignupPayload {
   empresa_nombre_legal: string;
   empresa_nombre_comercial?: string;
@@ -167,6 +185,8 @@ export interface SignupPayload {
   first_name?: string;
   last_name?: string;
   plan_nivel?: PlanNivel;
+  codigo_pais?: SignupPaisCodigo;
+  perfil_operativo?: SignupPerfilOperativo;
 }
 
 export interface SignupResult {
@@ -177,6 +197,8 @@ export interface SignupResult {
   plan: string;
   estado: SuscripcionEstado;
   trial_fin: string;
+  codigo_pais?: string;
+  perfil_operativo?: string;
 }
 
 /** Endpoint PÚBLICO: crea empresa + admin + suscripción TRIAL. No requiere auth. */

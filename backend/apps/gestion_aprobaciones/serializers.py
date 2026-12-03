@@ -15,6 +15,7 @@ class TipoAprobacionSerializer(BaseModelSerializer):
             "nombre_tipo",
             "descripcion",
             "modulo_origen",
+            "permitir_autoaprobacion",
             "activo",
             "id_empresa",
         ]
@@ -122,9 +123,13 @@ class SolicitudAprobacionSerializer(BaseModelSerializer):
             "escalada",
             "fecha_escalacion",
         ]
-        # estado/etapa/monto/SLA los gobierna el servicio (crear_solicitud /
-        # registrar_decision / escalar_solicitudes_vencidas), nunca un PATCH directo.
+        # estado/etapa/monto/SLA/identidad de origen los gobierna el servicio
+        # (crear_solicitud / registrar_decision / escalar_solicitudes_vencidas), nunca un PATCH directo.
         read_only_fields = [
+            "id_tipo_aprobacion",
+            "id_entidad_origen",
+            "nombre_modelo_origen",
+            "id_usuario_solicitante",
             "estado_solicitud",
             "etapa_actual_flujo",
             "monto",

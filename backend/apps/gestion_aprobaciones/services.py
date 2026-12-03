@@ -22,6 +22,7 @@ from decimal import Decimal
 import logging
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -34,8 +35,13 @@ APROBADA = "APROBADA"
 RECHAZADA = "RECHAZADA"
 
 
-class AprobacionError(Exception):
-    pass
+class AprobacionError(ValidationError):
+    """Error de dominio / SoD en aprobaciones; hereda ValidationError para compatibilidad DRF/Django."""
+
+    def __str__(self) -> str:
+        if getattr(self, "messages", None):
+            return "; ".join(str(m) for m in self.messages)
+        return super().__str__()
 
 
 def _nombre_modelo_documento(documento) -> str:
@@ -173,7 +179,17 @@ def crear_solicitud(documento, empresa, usuario, codigo_tipo: str, monto, *, dep
         return None
 
     abierta = _solicitud_abierta(documento)
+    monto_dec = Decimal(str(monto))
     if abierta is not None:
+        cambios = []
+        if abierta.monto != monto_dec:
+            abierta.monto = monto_dec
+            cambios.append("monto")
+        if not _etapa_aplica(abierta.etapa_actual_flujo, monto_dec) if abierta.etapa_actual_flujo else True:
+            abierta.etapa_actual_flujo = etapas[0]
+            cambios.append("etapa_actual_flujo")
+        if cambios:
+            abierta.save(update_fields=cambios)
         return abierta
 
     dep_obj = departamento if hasattr(departamento, "pk") else None
@@ -185,7 +201,7 @@ def crear_solicitud(documento, empresa, usuario, codigo_tipo: str, monto, *, dep
         id_usuario_solicitante=usuario,
         estado_solicitud=PENDIENTE,
         etapa_actual_flujo=etapas[0],
-        monto=Decimal(str(monto)),
+        monto=monto_dec,
         fecha_inicio_etapa=timezone.now(),
         escalada=False,
         fecha_escalacion=None,
@@ -215,8 +231,21 @@ def registrar_decision(solicitud, usuario, aprobado: bool, comentarios: str = ""
     if etapa is None:
         raise AprobacionError("La solicitud pendiente no tiene etapa actual asignada.")
 
+    # SoD (Segregación de Funciones): por defecto, el solicitante nunca puede decidir
+    # su propia solicitud salvo que la regla explícitamente habilite `permitir_autoaprobacion`.
+    if not getattr(
+        solicitud.id_tipo_aprobacion, "permitir_autoaprobacion", False
+    ) and solicitud.id_usuario_solicitante_id == getattr(usuario, "pk", None):
+        raise AprobacionError(
+            "Segregación de funciones (SoD): el solicitante no puede aprobar ni decidir su propia solicitud."
+        )
+
     # Authz (SEC HIGH): solo el aprobador designado (o destinatario de escalación) puede decidir.
     _verificar_aprobador(etapa, usuario, solicitud=solicitud)
+    if solicitud.monto is not None and not _etapa_aplica(etapa, solicitud.monto):
+        raise AprobacionError(
+            f"El monto de la solicitud ({solicitud.monto}) no corresponde al rango autorizado para la etapa '{etapa.nombre_etapa}'."
+        )
     RegistroAprobacion.objects.create(
         id_solicitud_aprobacion=solicitud,
         id_flujo_aprobacion_etapa=etapa,

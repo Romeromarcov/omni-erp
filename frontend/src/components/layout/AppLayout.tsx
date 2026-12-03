@@ -1,6 +1,6 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Box, CircularProgress, Drawer, Toolbar, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, CircularProgress, Drawer, Toolbar, useMediaQuery, useTheme } from '@mui/material';
 import { AssistantProvider } from '../../contexts/AssistantContext';
 import AssistantDrawer from '../assistant/AssistantDrawer';
 import Topbar from './Topbar';
@@ -8,6 +8,7 @@ import Sidebar from './Sidebar';
 import AppBreadcrumbs from './AppBreadcrumbs';
 import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
+import { SUBSCRIPTION_REQUIRED_EVENT, resetSubscriptionWarningGuard } from '../../services/api';
 import { DRAWER_WIDTH, MOBILE_NAV_HEIGHT, RAIL_WIDTH, TOPBAR_HEIGHT } from './constants';
 
 function PageLoader() {
@@ -23,6 +24,13 @@ export default function AppLayout() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [collapsed, setCollapsed] = useState(localStorage.getItem('sidebar_collapsed') === '1');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [subscriptionWarning, setSubscriptionWarning] = useState(false);
+
+  useEffect(() => {
+    const handler = () => setSubscriptionWarning(true);
+    window.addEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+    return () => window.removeEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+  }, []);
 
   const sidebarWidth = collapsed ? RAIL_WIDTH : DRAWER_WIDTH;
 
@@ -84,6 +92,18 @@ export default function AppLayout() {
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Toolbar sx={{ minHeight: `${TOPBAR_HEIGHT}px !important` }} />
           <OfflineBanner />
+          {subscriptionWarning && (
+            <Alert
+              severity="warning"
+              onClose={() => {
+                setSubscriptionWarning(false);
+                resetSubscriptionWarningGuard();
+              }}
+              sx={{ borderRadius: 0 }}
+            >
+              Tu suscripción está vencida o alcanzó el límite de su plan. Contacta al administrador o renueva tu plan para continuar operando sin restricciones.
+            </Alert>
+          )}
           <Box
             sx={{
               px: { xs: 2, md: 3 },

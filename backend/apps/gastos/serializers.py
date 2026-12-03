@@ -25,6 +25,15 @@ class CategoriaGastoSerializer(serializers.ModelSerializer):
 
 
 class DetalleGastoSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        gasto = attrs.get("id_gasto") or getattr(self.instance, "id_gasto", None)
+        if gasto is not None and gasto.estado_gasto in ("APROBADO", "CONTABILIZADO", "REEMBOLSADO", "PAGADO"):
+            raise serializers.ValidationError(
+                {"id_gasto": f"No se pueden modificar líneas de un gasto en estado {gasto.estado_gasto}."}
+            )
+        return attrs
+
     class Meta:
         model = models.DetalleGasto
         fields = [
@@ -64,6 +73,30 @@ class GastoSerializer(serializers.ModelSerializer):
         proveedor = attrs.get("id_proveedor", getattr(self.instance, "id_proveedor", None))
         if proveedor is not None:
             validar_fk_empresa(proveedor, "id_proveedor", empresa_ref, visibles, etiqueta="Proveedor")
+
+        if self.instance is not None and self.instance.estado_gasto in (
+            "APROBADO",
+            "CONTABILIZADO",
+            "REEMBOLSADO",
+            "PAGADO",
+        ):
+            campos_bloqueados = (
+                "monto",
+                "monto_iva",
+                "tasa_cambio",
+                "id_moneda",
+                "id_categoria_gasto",
+                "id_centro_costo",
+                "id_proveedor",
+                "ambito",
+            )
+            for campo in campos_bloqueados:
+                if campo in attrs and getattr(attrs[campo], "pk", attrs[campo]) != getattr(
+                    getattr(self.instance, campo, None), "pk", getattr(self.instance, campo, None)
+                ):
+                    raise serializers.ValidationError(
+                        f"No se puede modificar los montos o datos contables de un gasto en estado {self.instance.estado_gasto}."
+                    )
 
         return attrs
 

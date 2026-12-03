@@ -389,6 +389,7 @@ class MonedaViewSet(_CatalogoTenantGuardMixin, BaseModelViewSet):
     _guard_global_flags = ("es_generica", "es_publica")
     _guard_recurso_nombre = "monedas"
     _guard_auto_empresa_en_create = True
+    search_fields = ["codigo_iso", "nombre", "simbolo"]
 
     @action(detail=False, methods=["get"], url_path="activas")
     def activas(self, request):
@@ -487,6 +488,7 @@ class MetodoPagoViewSet(_CatalogoTenantGuardMixin, BaseModelViewSet):
 
     queryset = MetodoPago.objects.all()
     serializer_class = MetodoPagoSerializer
+    search_fields = ["nombre_metodo", "tipo_metodo"]
     lookup_field = "id_metodo_pago"
     lookup_value_regex = "[0-9a-f-]{36}"
 
@@ -735,6 +737,7 @@ class CajaViewSet(BaseModelViewSet):
         "metodos_pago"
     )
     serializer_class = CajaSerializer
+    search_fields = ["nombre", "descripcion", "tipo_caja"]
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -1333,6 +1336,7 @@ class DepositoDatafonoViewSet(BaseModelViewSet):
 class CajaFisicaViewSet(BaseModelViewSet):
     queryset = CajaFisica.objects.all()
     serializer_class = CajaFisicaSerializer
+    search_fields = ["nombre", "identificador_dispositivo", "tipo_caja"]
 
     def get_queryset(self):
         queryset = (

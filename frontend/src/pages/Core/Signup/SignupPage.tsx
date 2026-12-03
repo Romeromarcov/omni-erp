@@ -2,7 +2,16 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { BrandMark, Wordmark } from '../../../components/ui';
-import { signup, PLAN_NIVELES, type SignupPayload, type PlanNivel } from '../../../services/saasService';
+import {
+  signup,
+  PLAN_NIVELES,
+  PAIS_SIGNUP_OPCIONES,
+  PERFIL_SIGNUP_OPCIONES,
+  type SignupPayload,
+  type PlanNivel,
+  type SignupPaisCodigo,
+  type SignupPerfilOperativo,
+} from '../../../services/saasService';
 import { useAuth } from '../../../contexts/AuthContext';
 
 interface FormState {
@@ -17,6 +26,8 @@ interface FormState {
   first_name: string;
   last_name: string;
   plan_nivel: '' | PlanNivel;
+  codigo_pais: SignupPaisCodigo;
+  perfil_operativo: SignupPerfilOperativo;
 }
 
 const EMPTY: FormState = {
@@ -31,6 +42,8 @@ const EMPTY: FormState = {
   first_name: '',
   last_name: '',
   plan_nivel: '',
+  codigo_pais: 'VE',
+  perfil_operativo: 'ERP_COMPLETO',
 };
 
 /** Extrae un mensaje legible del error JSON del backend (DRF). */
@@ -94,14 +107,22 @@ const SignupPage: React.FC = () => {
       first_name: form.first_name.trim() || undefined,
       last_name: form.last_name.trim() || undefined,
       plan_nivel: form.plan_nivel || undefined,
+      codigo_pais: form.codigo_pais,
+      perfil_operativo: form.perfil_operativo,
     };
 
     try {
-      await signup(payload);
+      const res = await signup(payload);
+      if (res?.empresa_id) {
+        localStorage.setItem('id_empresa', res.empresa_id);
+      }
       // Cuenta creada en TRIAL. Auto-login reutilizando el flujo seguro de sesión.
       try {
         await login(form.username.trim(), form.password);
-        navigate('/dashboard');
+        if (res?.empresa_id) {
+          localStorage.setItem('id_empresa', res.empresa_id);
+        }
+        navigate('/onboarding');
       } catch {
         // Si el auto-login no completa (p. ej. paso de dispositivo), enviamos al
         // login normal: la cuenta ya existe y el trial está activo.
@@ -186,6 +207,32 @@ const SignupPage: React.FC = () => {
                   <MenuItem key={n} value={n}>{n}</MenuItem>
                 ))}
               </TextField>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  select
+                  label="País"
+                  value={form.codigo_pais}
+                  onChange={(e) => set('codigo_pais', e.target.value as SignupPaisCodigo)}
+                  fullWidth
+                  size="small"
+                >
+                  {PAIS_SIGNUP_OPCIONES.map((op) => (
+                    <MenuItem key={op.value} value={op.value}>{op.label}</MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  select
+                  label="Perfil operativo"
+                  value={form.perfil_operativo}
+                  onChange={(e) => set('perfil_operativo', e.target.value as SignupPerfilOperativo)}
+                  fullWidth
+                  size="small"
+                >
+                  {PERFIL_SIGNUP_OPCIONES.map((op) => (
+                    <MenuItem key={op.value} value={op.value}>{op.label}</MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
 
               <Typography variant="subtitle2" color="text.secondary" sx={{ pt: 1 }}>Tu usuario administrador</Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

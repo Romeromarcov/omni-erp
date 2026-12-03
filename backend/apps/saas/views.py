@@ -216,12 +216,29 @@ class SignupView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "signup"
 
+    _PAIS_CONFIG = {
+        "VE": ("VE", "Venezuela", "USD", "VES", "USDT"),
+        "CO": ("CO", "Colombia", "USD", "COP", None),
+        "MX": ("MX", "México", "USD", "MXN", None),
+        "ES": ("ES", "España", "EUR", "EUR", None),
+        "US": ("US", "Estados Unidos", "USD", "USD", None),
+        "GENERIC": ("GEN", "Internacional", "USD", "USD", None),
+    }
+
     def post(self, request):
         serializer = SignupSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
         plan = self._resolver_plan(data.get("plan_nivel"))
+        if plan is None and not Plan.objects.exists():
+            # Fallback defensivo Día 1: si el entorno arrancó sin correr seeds,
+            # sembramos planes base + catálogo de métodos de pago una sola vez.
+            from .seed_data import sembrar_planes_y_metodos_base
+
+            sembrar_planes_y_metodos_base(solo_si_faltan_planes=True)
+            plan = self._resolver_plan(data.get("plan_nivel"))
+
         if plan is None:
             return Response(
                 {"detail": "No hay planes disponibles para el registro. " "Contacte al proveedor."},
@@ -229,7 +246,22 @@ class SignupView(APIView):
             )
 
         from apps.core import rls
-        from apps.core.models import Empresa
+        from apps.core.models import Empresa, Roles, Sucursal, UsuarioRoles
+        from apps.core.services_onboarding import _PERFIL_MODULOS, inicializar_empresa_operativa
+
+        codigo_pais_req = data.get("codigo_pais") or "VE"
+        pais_iso, pais_nombre, mon_base, mon_pais, mon_ref = self._PAIS_CONFIG.get(
+            codigo_pais_req, self._PAIS_CONFIG["VE"]
+        )
+        perfil = data.get("perfil_operativo") or "ERP_COMPLETO"
+        if data.get("modulos_activos"):
+            modulos_signup = list(data["modulos_activos"])
+        elif perfil in _PERFIL_MODULOS:
+            modulos_signup = list(_PERFIL_MODULOS[perfil])
+        elif perfil == "MICROAPP_STANDALONE":
+            modulos_signup = list(_PERFIL_MODULOS["SOLO_VENTAS_POS"])
+        else:
+            modulos_signup = list(_PERFIL_MODULOS["COMPLETA_VE"])
 
         # localdate() (fecha en TIME_ZONE), NO now().date() (UTC con USE_TZ): si no,
         # cerca de medianoche UTC el trial nacería con fecha_inicio=mañana y
@@ -260,15 +292,31 @@ class SignupView(APIView):
                 usuario.save()
                 usuario.empresas.add(empresa)
 
-                from apps.core.services_onboarding import inicializar_empresa_operativa
-
                 inicializar_empresa_operativa(
                     empresa,
-                    pais_codigo_iso="VE",
+                    pais_codigo_iso=pais_iso,
+                    pais_nombre=pais_nombre,
+                    moneda_base_iso=mon_base,
+                    moneda_pais_iso=mon_pais,
+                    moneda_referencia_iso=mon_ref,
+                    modulos_activos=modulos_signup,
                     activar_contabilidad=False,
                     crear_plan_cuentas=True,
                     marcar_completado=False,
                 )
+
+                sucursal = Sucursal.objects.filter(id_empresa=empresa, activo=True).order_by("fecha_creacion").first()
+                if sucursal is not None:
+                    usuario.sucursales.add(sucursal)
+                    usuario.id_sucursal_predeterminada = sucursal
+                    usuario.save(update_fields=["id_sucursal_predeterminada"])
+
+                rol_admin, _ = Roles.objects.get_or_create(
+                    id_empresa=empresa,
+                    nombre_rol="Administrador",
+                    defaults={"descripcion": "Administrador principal de la empresa"},
+                )
+                UsuarioRoles.objects.get_or_create(id_usuario=usuario, id_rol=rol_admin)
 
                 suscripcion = Suscripcion.objects.create(
                     id_empresa=empresa,
@@ -288,6 +336,8 @@ class SignupView(APIView):
                 "plan": plan.nombre,
                 "estado": suscripcion.estado,
                 "trial_fin": suscripcion.fecha_fin.isoformat(),
+                "codigo_pais": empresa.pais_codigo_iso,
+                "perfil_operativo": perfil,
             },
             status=status.HTTP_201_CREATED,
         )

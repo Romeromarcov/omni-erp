@@ -13,7 +13,7 @@ import { PageContainer, BrandMark, KpiCard, SectionTitle } from '../../../compon
 
 interface DashboardPageProps {
   user: {
-    id: number;
+    id: string | number;
     first_name: string;
     last_name: string;
     roles: { id: number; name: string }[];

@@ -101,6 +101,7 @@ def _responder_pdf(pdf_callable, obj, filename: str):
 class PedidoViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = Pedido.objects.all()
     serializer_class = PedidoSerializer
+    search_fields = ["numero_pedido", "observaciones", "id_cliente__razon_social"]
 
     def get_queryset(self):
         """Filtrar pedidos por empresas visibles del usuario"""
@@ -741,6 +742,7 @@ class DetalleDevolucionVentaViewSet(BaseModelViewSet):
 class CotizacionViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = Cotizacion.objects.all()
     serializer_class = CotizacionSerializer
+    search_fields = ["numero_cotizacion", "observaciones", "id_cliente__razon_social"]
 
     def get_queryset(self):
         """Filtrar cotizaciones por empresas visibles del usuario"""

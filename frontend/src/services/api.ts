@@ -52,6 +52,32 @@ function signalLogout(): void {
   }
 }
 
+// ── 402 Subscription required / plan limit handler ────────────────────────────
+export const SUBSCRIPTION_REQUIRED_EVENT = 'omni:subscription-required';
+
+export interface SubscriptionRequiredDetail {
+  status: 402;
+  endpoint: string;
+}
+
+let subscriptionNoticeDispatched = false;
+
+export function resetSubscriptionWarningGuard(): void {
+  subscriptionNoticeDispatched = false;
+}
+
+function notifySubscriptionRequired(endpoint: string): void {
+  if (subscriptionNoticeDispatched || typeof window === 'undefined') {
+    return;
+  }
+  subscriptionNoticeDispatched = true;
+  window.dispatchEvent(
+    new CustomEvent<SubscriptionRequiredDetail>(SUBSCRIPTION_REQUIRED_EVENT, {
+      detail: { status: 402, endpoint },
+    }),
+  );
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function isAuthEndpoint(endpoint: string): boolean {
   // Solo los endpoints de INTERCAMBIO de credenciales van sin Bearer y no deben
@@ -183,6 +209,9 @@ async function request(endpoint: string, options: RequestOptions = {}): Promise<
     } else {
       signalLogout();
     }
+  }
+  if (res.status === 402) {
+    notifySubscriptionRequired(endpoint);
   }
   return res;
 }

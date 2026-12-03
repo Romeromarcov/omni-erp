@@ -68,7 +68,9 @@ def aprobar_orden_compra(orden_compra, usuario) -> None:
     empresa = orden_compra.id_empresa
     # OrdenCompra no almacena total: se suma el subtotal de sus líneas.
     monto = orden_compra.detalles.aggregate(t=Sum("subtotal"))["t"] or Decimal("0")
-    if requiere_aprobacion(empresa, "ORDEN_COMPRA", monto) and not esta_aprobada(orden_compra):
+    if requiere_aprobacion(empresa, "ORDEN_COMPRA", monto) and not esta_aprobada(
+        orden_compra, monto_minimo_aprobado=monto
+    ):
         crear_solicitud(orden_compra, empresa, usuario, "ORDEN_COMPRA", monto)
         raise CompraError(
             "La orden supera el umbral y requiere aprobación. Se registró la "
