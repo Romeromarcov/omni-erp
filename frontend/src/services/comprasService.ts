@@ -87,9 +87,34 @@ export interface FacturaCompra {
   numero_factura: string;
   numero_control?: string | null;
   fecha_emision: string;
+  id_moneda?: string | null;
+  tasa_cambio?: string;
+  base_imponible?: string;
+  alicuota_iva?: string;
+  monto_iva?: string;
+  es_exento?: boolean;
   ambito?: AmbitoCompra;
   monto_total: string;
   estado?: string;
+}
+
+export interface DevolucionCompra {
+  id_devolucion_compra: string;
+  id_empresa: string;
+  id_proveedor: string;
+  id_factura_compra?: string | null;
+  id_recepcion?: string | null;
+  id_almacen: string;
+  numero_devolucion: string;
+  numero_nota_credito?: string;
+  fecha_devolucion: string;
+  motivo: string;
+  base_imponible: string;
+  monto_iva: string;
+  monto_total: string;
+  monto_aplicado_cxp: string;
+  monto_anticipo_proveedor: string;
+  estado: string;
 }
 
 export interface Proveedor {
@@ -392,5 +417,13 @@ export const comprasService = {
   descargarOrdenCompraPdf: async (id: string, numeroOrden?: string): Promise<void> => {
     const filename = `orden_compra_${numeroOrden || id}.pdf`;
     await descargarArchivoAutenticado(`${BASE}/ordenes-compra/${id}/pdf/`, filename);
+  },
+
+  /** Lista devoluciones de compra (P2P Ola 2D). */
+  getDevolucionesCompra: async (): Promise<DevolucionCompra[]> => {
+    const response = await get<PaginatedResponse<DevolucionCompra> | DevolucionCompra[]>(
+      `${BASE}/devoluciones-compra/`,
+    );
+    return toList<DevolucionCompra>(response);
   },
 };

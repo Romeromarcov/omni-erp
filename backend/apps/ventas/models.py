@@ -91,6 +91,13 @@ class DetallePedido(models.Model):
     id_detalle_pedido = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_pedido = models.ForeignKey(Pedido, related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE)
+    id_unidad_medida = models.ForeignKey(
+        "inventario.UnidadMedida",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_pedido",
+    )
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
     cantidad_entregada = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)
@@ -188,6 +195,13 @@ class DetalleNotaVenta(models.Model):
     id_detalle_nota_venta = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_nota_venta = models.ForeignKey(NotaVenta, related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE)
+    id_unidad_medida = models.ForeignKey(
+        "inventario.UnidadMedida",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_nota_venta",
+    )
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
     cantidad_entregada = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)

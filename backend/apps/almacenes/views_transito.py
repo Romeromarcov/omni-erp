@@ -46,8 +46,8 @@ class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewse
     def get_queryset(self):
         qs = (
             TransferenciaTransito.objects.filter(id_empresa__in=get_empresas_visible(self.request.user))
-            .select_related("id_almacen_origen", "id_almacen_destino", "id_ubicacion_transito")
-            .prefetch_related("detalles__id_producto")
+            .select_related("id_almacen_origen", "id_almacen_destino", "id_ubicacion_transito", "id_asiento_merma")
+            .prefetch_related("detalles__id_producto", "detalles__id_lote")
         )
         estado = self.request.query_params.get("estado")
         if estado:
@@ -112,7 +112,14 @@ class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewse
                         {"items": f"Variante {it['variante']} no corresponde al producto."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-            items_resueltos.append({"producto": prod, "variante": var, "cantidad": it["cantidad"]})
+            items_resueltos.append(
+                {
+                    "producto": prod,
+                    "variante": var,
+                    "cantidad": it["cantidad"],
+                    "lote": it.get("lote") or it.get("numero_lote"),
+                }
+            )
 
         try:
             trans = despachar_transferencia_transito(
@@ -164,6 +171,8 @@ class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewse
                 "transferencia": TransferenciaTransitoSerializer(trans, context={"request": request}).data,
                 "movimientos_entrada": res["movimientos_entrada"],
                 "mermas": res["mermas"],
+                "movimientos_merma": res.get("movimientos_merma", []),
+                "asiento_merma_id": res.get("asiento_merma_id"),
             },
             status=status.HTTP_200_OK,
         )

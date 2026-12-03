@@ -13,7 +13,9 @@ class CostoProduccionViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1
-        return models.CostoProduccion.objects.filter(id_empresa__in=_empresas(self.request))
+        return models.CostoProduccion.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
+            "id_empresa", "id_orden_produccion", "id_moneda"
+        )
 
 
 class CostoEstandarProductoViewSet(BaseModelViewSet):
@@ -22,7 +24,9 @@ class CostoEstandarProductoViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1
-        return models.CostoEstandarProducto.objects.filter(id_empresa__in=_empresas(self.request))
+        return models.CostoEstandarProducto.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
+            "id_empresa", "id_producto", "id_moneda"
+        )
 
 
 class AnalisisVariacionCostoViewSet(BaseModelViewSet):
@@ -31,4 +35,6 @@ class AnalisisVariacionCostoViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1
-        return models.AnalisisVariacionCosto.objects.filter(id_empresa__in=_empresas(self.request))
+        return models.AnalisisVariacionCosto.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
+            "id_empresa", "id_orden_produccion", "id_producto"
+        )

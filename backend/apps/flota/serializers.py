@@ -12,6 +12,7 @@ from apps.proveedores.models import Proveedor
 
 from .models import (
     CargaCombustible,
+    DetalleRepuestoMantenimiento,
     DocumentoVehiculo,
     HistorialAsignacionConductor,
     LecturaOdometro,
@@ -221,10 +222,36 @@ class CargaCombustibleSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class DetalleRepuestoMantenimientoSerializer(serializers.ModelSerializer):
+    producto_nombre = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
+    almacen_nombre = serializers.CharField(source="id_almacen.nombre_almacen", read_only=True)
+
+    class Meta:
+        model = DetalleRepuestoMantenimiento
+        fields = [
+            "id_detalle_repuesto",
+            "id_empresa",
+            "id_mantenimiento",
+            "id_producto",
+            "producto_nombre",
+            "id_almacen",
+            "almacen_nombre",
+            "cantidad",
+            "costo_unitario_usd",
+            "costo_total_usd",
+            "id_movimiento_inventario",
+            "observaciones",
+            "activo",
+            "fecha_creacion",
+        ]
+        read_only_fields = fields
+
+
 class MantenimientoVehiculoSerializer(serializers.ModelSerializer):
     unidad_codigo = serializers.CharField(source="id_unidad.codigo", read_only=True)
     unidad_placa = serializers.CharField(source="id_unidad.placa", read_only=True)
     proveedor_nombre = serializers.CharField(source="id_proveedor.razon_social", read_only=True)
+    repuestos = DetalleRepuestoMantenimientoSerializer(many=True, read_only=True)
 
     class Meta:
         model = MantenimientoVehiculo
@@ -254,6 +281,7 @@ class MantenimientoVehiculoSerializer(serializers.ModelSerializer):
             "id_gasto",
             "id_factura_compra",
             "id_cuenta_por_pagar",
+            "repuestos",
             "activo",
             "fecha_creacion",
             "fecha_actualizacion",
@@ -417,6 +445,17 @@ class FlotaIniciarMantenimientoInputSerializer(serializers.Serializer):
     fecha_inicio = serializers.DateField(required=False, allow_null=True)
 
 
+class FlotaRepuestoItemInputSerializer(serializers.Serializer):
+    id_producto = serializers.UUIDField()
+    id_almacen = serializers.UUIDField()
+    cantidad = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0.0001"))
+    observaciones = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class FlotaConsumirRepuestosInputSerializer(serializers.Serializer):
+    repuestos = FlotaRepuestoItemInputSerializer(many=True, allow_empty=False)
+
+
 class FlotaCompletarMantenimientoInputSerializer(serializers.Serializer):
     fecha_completado = serializers.DateField(required=False, allow_null=True)
     odometro_km = serializers.DecimalField(
@@ -441,6 +480,7 @@ class FlotaCompletarMantenimientoInputSerializer(serializers.Serializer):
     tasa_cambio = serializers.DecimalField(
         max_digits=18, decimal_places=6, required=False, default=Decimal("1.000000"), min_value=Decimal("0.000001")
     )
+    repuestos = FlotaRepuestoItemInputSerializer(many=True, required=False, default=list)
 
 
 class FlotaEvaluarVencimientosInputSerializer(serializers.Serializer):

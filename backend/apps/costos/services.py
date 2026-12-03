@@ -14,6 +14,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 # Mapa tipo de CostoProduccion → clave del dict de costeo_real_orden.
@@ -83,4 +84,114 @@ def persistir_costos_orden(orden, *, fecha_hora=None, forzar=False):
                 fecha_calculo=fecha,
             )
         )
+    return creados
+
+
+@transaction.atomic
+def generar_analisis_variacion_orden(orden, *, fecha_hora=None, usuario=None, forzar=False):
+    """Genera registros `AnalisisVariacionCosto` comparando el costo real vs
+    el `CostoEstandarProducto` vigente del producto terminado (Ola 2D).
+
+    Si existe mapeo `VARIACION_COSTO_WIP` activo y variación neta != 0, contabiliza
+    la variación contra WIP vía `generar_asiento_o_fallar`.
+    """
+    from apps.contabilidad.models import MapeoContable
+    from apps.contabilidad.services import generar_asiento_o_fallar
+    from apps.manufactura.models import ProduccionTerminada
+    from apps.manufactura.services import costeo_real_orden
+
+    from .models import AnalisisVariacionCosto, CostoEstandarProducto, CostoProduccion
+
+    existentes = AnalisisVariacionCosto.objects.filter(id_orden_produccion=orden, activo=True)
+    if existentes.exists():
+        if not forzar:
+            return []
+        existentes.update(activo=False)
+
+    fecha = fecha_hora or timezone.now()
+    fecha_dia = fecha.date()
+    producido = sum(
+        (_d(p.cantidad) for p in ProduccionTerminada.objects.filter(orden_produccion=orden)),
+        Decimal("0"),
+    )
+    if producido <= 0:
+        producido = _d(orden.cantidad)
+
+    reales_qs = list(CostoProduccion.objects.filter(id_orden_produccion=orden, activo=True))
+    if reales_qs:
+        mapa_real = {r.tipo_costo: _d(r.costo_total) for r in reales_qs}
+    else:
+        costo_calc = costeo_real_orden(orden, cantidad_producida=producido)
+        mapa_real = {tipo: _d(costo_calc[clave]) for tipo, clave in _TIPOS}
+
+    estandares_qs = (
+        CostoEstandarProducto.objects.filter(
+            id_empresa=orden.empresa,
+            id_producto=orden.producto,
+            activo=True,
+            fecha_vigencia_desde__lte=fecha_dia,
+        )
+        .filter(Q(fecha_vigencia_hasta__isnull=True) | Q(fecha_vigencia_hasta__gte=fecha_dia))
+        .order_by("-fecha_vigencia_desde", "-fecha_creacion")
+    )
+    estandar_por_tipo: dict[str, CostoEstandarProducto] = {}
+    for est in estandares_qs:
+        estandar_por_tipo.setdefault(est.tipo_costo, est)
+
+    creados = []
+    variacion_neta = Decimal("0")
+    for tipo, _clave in _TIPOS:
+        est = estandar_por_tipo.get(tipo)
+        if est is None and tipo == "COSTOS_INDIRECTOS":
+            est = estandar_por_tipo.get("OVERHEAD")
+        if est is None:
+            continue
+
+        costo_est = (_d(est.costo_unitario_estandar) * producido).quantize(_CUATRO)
+        costo_real = _d(mapa_real.get(tipo, Decimal("0"))).quantize(_CUATRO)
+        variacion_total = (costo_real - costo_est).quantize(_CUATRO)
+        if variacion_total < Decimal("0"):
+            tipo_variacion = "FAVORABLE"
+        elif variacion_total > Decimal("0"):
+            tipo_variacion = "DESFAVORABLE"
+        else:
+            tipo_variacion = "NEUTRO"
+
+        if costo_est > Decimal("0"):
+            pct = ((variacion_total / costo_est) * Decimal("100")).quantize(Decimal("0.01"))
+        else:
+            pct = Decimal("0.00")
+
+        creados.append(
+            AnalisisVariacionCosto.objects.create(
+                id_empresa=orden.empresa,
+                id_orden_produccion=orden,
+                id_producto=orden.producto,
+                tipo_costo=tipo,
+                costo_estandar=costo_est,
+                costo_real=costo_real,
+                variacion_cantidad=Decimal("0"),
+                variacion_precio=variacion_total,
+                variacion_total=variacion_total,
+                porcentaje_variacion=pct,
+                tipo_variacion=tipo_variacion,
+                fecha_analisis=fecha,
+                observaciones=f"Análisis automático al cierre OP {orden.pk}",
+            )
+        )
+        variacion_neta += variacion_total
+
+    if creados and abs(variacion_neta) > Decimal("0"):
+        tiene_mapeo = MapeoContable.objects.filter(
+            id_empresa=orden.empresa, tipo_asiento="VARIACION_COSTO_WIP", activo=True
+        ).exists()
+        if tiene_mapeo:
+            generar_asiento_o_fallar(
+                "VARIACION_COSTO_WIP",
+                creados[0],
+                orden.empresa,
+                monto=abs(variacion_neta),
+                usuario=usuario,
+            )
+
     return creados

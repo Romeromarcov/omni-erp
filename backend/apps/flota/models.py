@@ -459,3 +459,58 @@ class HistorialAsignacionConductor(TenantModel, IntegrationFieldsMixin):
     def __str__(self):
         estado = "Vigente" if self.vigente else "Cerrada"
         return f"{self.id_unidad.placa} -> {self.conductor_nombre} [{estado}]"
+
+
+class DetalleRepuestoMantenimiento(TenantModel):
+    """Consumo real de repuesto de inventario en un mantenimiento vehicular (Ola 2D)."""
+
+    id_detalle_repuesto = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa", on_delete=models.CASCADE, related_name="repuestos_mantenimiento_flota"
+    )
+    id_mantenimiento = models.ForeignKey(MantenimientoVehiculo, on_delete=models.CASCADE, related_name="repuestos")
+    id_producto = models.ForeignKey(
+        "inventario.Producto", on_delete=models.PROTECT, related_name="usos_mantenimiento_flota"
+    )
+    id_almacen = models.ForeignKey(
+        "almacenes.Almacen", on_delete=models.PROTECT, related_name="repuestos_mantenimiento_flota"
+    )
+    cantidad = models.DecimalField(max_digits=18, decimal_places=4)
+    costo_unitario_usd = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
+    costo_total_usd = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
+    id_movimiento_inventario = models.ForeignKey(
+        "inventario.MovimientoInventario",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="repuestos_mantenimiento_flota",
+    )
+    observaciones = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "flota_detalle_repuesto_mantenimiento"
+        verbose_name = "Repuesto Consumido en Mantenimiento"
+        verbose_name_plural = "Repuestos Consumidos en Mantenimiento"
+        ordering = ["fecha_creacion"]
+        indexes = [models.Index(fields=["id_empresa", "id_mantenimiento"])]
+        constraints = [
+            models.CheckConstraint(condition=Q(cantidad__gt=0), name="flota_rep_cant_gt_0"),
+            models.CheckConstraint(condition=Q(costo_unitario_usd__gte=0), name="flota_rep_cu_gte_0"),
+            models.CheckConstraint(condition=Q(costo_total_usd__gte=0), name="flota_rep_tot_gte_0"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if (
+            self.id_mantenimiento_id
+            and self.id_empresa_id
+            and self.id_mantenimiento.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"id_mantenimiento": "El mantenimiento no pertenece a la empresa indicada."})
+        if self.id_almacen_id and self.id_empresa_id and self.id_almacen.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"id_almacen": "El almacén no pertenece a la empresa indicada."})
+        if self.id_producto_id and self.id_empresa_id and self.id_producto.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"id_producto": "El producto no pertenece a la empresa indicada."})
+
+    def __str__(self):
+        return f"{self.id_mantenimiento.titulo} - {self.id_producto.nombre_producto} x {self.cantidad}"

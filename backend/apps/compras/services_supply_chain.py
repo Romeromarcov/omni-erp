@@ -15,8 +15,8 @@ from typing import Any
 
 from django.db import transaction
 
-from apps.contabilidad.models import MapeoContable
-from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+from apps.contabilidad.models import MapeoContable, PlanCuentas
+from apps.contabilidad.services import AsientoError, crear_asiento_compuesto, generar_asiento_o_fallar
 from apps.inventario.models import Producto, ValoracionInventario
 
 from .models import (
@@ -161,6 +161,8 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
 
     asignaciones: list[AsignacionCostoDestino] = []
     productos_revaluados: list[dict[str, Any]] = []
+    total_monto_inventario = _CERO
+    total_monto_cogs = _CERO
 
     for idx, (det, peso) in enumerate(pesos):
         adicional_total = montos_asignados[idx]
@@ -168,6 +170,26 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
         adicional_unitario = _q4(adicional_total / qty) if qty > _CERO else _CERO
         costo_anterior = _dec(det.costo_unitario)
         costo_nuevo = _q4(costo_anterior + adicional_unitario)
+
+        capas = list(
+            ValoracionInventario.objects.select_for_update().filter(
+                id_empresa=empresa,
+                id_producto=det.id_producto,
+                id_movimiento__id_documento_origen=recepcion.id_recepcion,
+                sentido="ENTRADA",
+            )
+        )
+        total_capa_qty = sum((_dec(c.cantidad) for c in capas), _CERO)
+        total_capa_rest = sum((_dec(c.cantidad_restante) for c in capas), _CERO)
+        if total_capa_qty > _CERO:
+            monto_inv_linea = _q4(adicional_total * (total_capa_rest / total_capa_qty))
+            monto_cogs_linea = _q4(adicional_total - monto_inv_linea)
+        else:
+            monto_inv_linea = adicional_total
+            monto_cogs_linea = _CERO
+
+        total_monto_inventario = _q4(total_monto_inventario + monto_inv_linea)
+        total_monto_cogs = _q4(total_monto_cogs + monto_cogs_linea)
 
         asig = AsignacionCostoDestino.objects.create(
             id_empresa=empresa,
@@ -178,17 +200,13 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
             porcentaje_prorrateo=porcentajes[idx],
             costo_adicional_total=adicional_total,
             costo_adicional_unitario=adicional_unitario,
+            monto_inventario=monto_inv_linea,
+            monto_cogs=monto_cogs_linea,
             costo_unitario_anterior=_q4(costo_anterior),
             costo_unitario_nuevo=costo_nuevo,
         )
         asignaciones.append(asig)
 
-        capas = ValoracionInventario.objects.select_for_update().filter(
-            id_empresa=empresa,
-            id_producto=det.id_producto,
-            id_movimiento__id_documento_origen=recepcion.id_recepcion,
-            sentido="ENTRADA",
-        )
         for capa in capas:
             nuevo_costo_capa = _q4(_dec(capa.costo_unitario) + adicional_unitario)
             capa.costo_unitario = nuevo_costo_capa
@@ -207,6 +225,8 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
                 "porcentaje": str(porcentajes[idx]),
                 "costo_adicional_total": str(adicional_total),
                 "costo_adicional_unitario": str(adicional_unitario),
+                "monto_inventario": str(monto_inv_linea),
+                "monto_cogs": str(monto_cogs_linea),
                 "costo_unitario_anterior": str(_q4(costo_anterior)),
                 "costo_unitario_nuevo": str(costo_nuevo),
                 "costo_promedio_actualizado": str(nuevo_promedio),
@@ -221,17 +241,86 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
         tipo_asiento = "RECEPCION_MERCANCIA"
 
     asiento = None
-    try:
-        asiento, _ = generar_asiento_o_fallar(
-            tipo_asiento,
-            costo_locked,
-            empresa,
-            monto=monto_total,
-            usuario=usuario,
-            ambito=costo_locked.ambito,
+    if total_monto_cogs <= _CERO:
+        try:
+            asiento, _ = generar_asiento_o_fallar(
+                tipo_asiento,
+                costo_locked,
+                empresa,
+                monto=monto_total,
+                usuario=usuario,
+                ambito=costo_locked.ambito,
+            )
+        except AsientoError as exc:
+            raise SupplyChainCompraError(f"Error generando asiento de costo en destino: {exc}") from exc
+    else:
+        mapeo_cd = (
+            MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
+            .filter(id_empresa=empresa, tipo_asiento=tipo_asiento, activo=True)
+            .first()
         )
-    except AsientoError as exc:
-        raise SupplyChainCompraError(f"Error generando asiento de costo en destino: {exc}") from exc
+        mapeo_cogs = (
+            MapeoContable.objects.select_related("cuenta_debe")
+            .filter(id_empresa=empresa, tipo_asiento__in=("COSTO_DESTINO_COGS", "COSTO_VENTA"), activo=True)
+            .order_by("tipo_asiento")
+            .first()
+        )
+        cta_cogs = (
+            mapeo_cogs.cuenta_debe
+            if mapeo_cogs is not None and mapeo_cogs.cuenta_debe.activo
+            else PlanCuentas.objects.filter(
+                id_empresa=empresa, codigo_cuenta="5.1.01", activo=True, es_imputable=True
+            ).first()
+        )
+        if mapeo_cd is not None and cta_cogs is not None:
+            inv_q = _q2(total_monto_inventario)
+            cogs_q = _q2(total_monto_cogs)
+            tot_q = _q2(inv_q + cogs_q)
+            lineas_cd: list[dict[str, Any]] = []
+            if inv_q > _CERO:
+                lineas_cd.append(
+                    {
+                        "cuenta": mapeo_cd.cuenta_debe,
+                        "debe": inv_q,
+                        "haber": _CERO,
+                        "descripcion_detalle": f"Landed cost inventario remanente {costo_locked.numero_documento}",
+                    }
+                )
+            if cogs_q > _CERO:
+                lineas_cd.append(
+                    {
+                        "cuenta": cta_cogs,
+                        "debe": cogs_q,
+                        "haber": _CERO,
+                        "descripcion_detalle": f"Landed cost unidades vendidas (COGS) {costo_locked.numero_documento}",
+                    }
+                )
+            lineas_cd.append(
+                {
+                    "cuenta": mapeo_cd.cuenta_haber,
+                    "debe": _CERO,
+                    "haber": tot_q,
+                    "descripcion_detalle": f"Liquidación costo destino {costo_locked.numero_documento}",
+                }
+            )
+            try:
+                asiento = crear_asiento_compuesto(
+                    empresa=empresa,
+                    fecha_asiento=costo_locked.fecha,
+                    documento=costo_locked,
+                    tipo="COSTO_DESTINO",
+                    diario=mapeo_cd.id_diario,
+                    ambito=costo_locked.ambito,
+                    usuario=usuario,
+                    descripcion=f"Costo en Destino {costo_locked.numero_documento}",
+                    lineas=lineas_cd,
+                )
+            except AsientoError as exc:
+                raise SupplyChainCompraError(f"Error generando asiento de costo en destino: {exc}") from exc
+        elif getattr(empresa, "contabilidad_activa", False):
+            raise SupplyChainCompraError(
+                "Configure el Mapeo Contable COSTO_DESTINO y COSTO_VENTA antes de aplicar costos en destino."
+            )
 
     costo_locked.monto_total = monto_total
     costo_locked.estado = "APLICADO"
@@ -241,6 +330,8 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
     return {
         "costo_destino": costo_locked,
         "monto_total": monto_total,
+        "monto_inventario": total_monto_inventario,
+        "monto_cogs": total_monto_cogs,
         "asignaciones": asignaciones,
         "productos_revaluados": productos_revaluados,
         "asiento_id": str(asiento.pk) if asiento is not None else None,
@@ -304,11 +395,25 @@ def validar_three_way_matching(
             "comparativo_productos": [],
         }
 
+    from apps.inventario.services import MovimientoInvalidoError, convertir_a_unidad_base
+
     oc_agg: dict[str, dict[str, Any]] = defaultdict(lambda: {"nombre": "", "qty": _CERO, "subtotal": _CERO})
-    for d_oc in DetalleOrdenCompra.objects.filter(id_orden_compra=orden).select_related("id_producto"):
+    for d_oc in DetalleOrdenCompra.objects.filter(id_orden_compra=orden).select_related(
+        "id_producto", "id_unidad_medida"
+    ):
         pid = str(d_oc.id_producto_id)
         oc_agg[pid]["nombre"] = d_oc.id_producto.nombre_producto
-        oc_agg[pid]["qty"] += _dec(d_oc.cantidad)
+        qty_oc_linea = _dec(d_oc.cantidad)
+        if d_oc.id_unidad_medida_id is not None and d_oc.id_unidad_medida_id != getattr(
+            d_oc.id_producto, "id_unidad_medida_base_id", None
+        ):
+            try:
+                qty_oc_linea, _ = convertir_a_unidad_base(
+                    orden.id_empresa, d_oc.id_producto, qty_oc_linea, d_oc.id_unidad_medida
+                )
+            except MovimientoInvalidoError as exc:
+                raise SupplyChainCompraError(str(exc)) from exc
+        oc_agg[pid]["qty"] += qty_oc_linea
         oc_agg[pid]["subtotal"] += _dec(d_oc.subtotal)
 
     rec_agg: dict[str, dict[str, Any]] = defaultdict(lambda: {"nombre": "", "qty": _CERO, "subtotal": _CERO})
@@ -389,9 +494,11 @@ def validar_three_way_matching(
                 }
             )
     else:
-        # Factura sin líneas de detalle: valida total contra recepciones y OC.
-        total_rec = _q4(sum((_dec(r.monto_total) for r in recepciones), _CERO))
-        total_fac = _q4(_dec(factura_compra.monto_total))
+        # Factura sin líneas de detalle: valida base (sin IVA) contra recepciones y OC.
+        total_rec = _q4(sum((_dec(r.base_imponible) or _dec(r.monto_total) for r in recepciones), _CERO))
+        base_fac = _dec(getattr(factura_compra, "base_imponible", _CERO))
+        iva_fac = _dec(getattr(factura_compra, "monto_iva", _CERO))
+        total_fac = _q4(base_fac if base_fac > _CERO else (_dec(factura_compra.monto_total) - iva_fac))
         if total_rec <= _CERO:
             discrepancia_cantidad = True
             discrepancias.append("La recepción asociada tiene monto total cero.")
@@ -401,7 +508,7 @@ def validar_three_way_matching(
             if var_total_pct > tol_efectiva:
                 discrepancia_precio = True
                 discrepancias.append(
-                    f"Monto total facturado ({total_fac}) difiere del recibido ({total_rec}) "
+                    f"Monto base facturado ({total_fac}) difiere del recibido ({total_rec}) "
                     f"en {var_total_pct}% (máx {tol_efectiva}%)."
                 )
 

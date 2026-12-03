@@ -8,6 +8,7 @@ from .models import (
     MovimientoLote,
     Producto,
     ReglaReabastecimiento,
+    SerialProducto,
     StockActual,
     StockConsignacionCliente,
     StockConsignacionProveedor,
@@ -73,5 +74,11 @@ class LoteProductoAdmin(admin.ModelAdmin):
 
 @admin.register(MovimientoLote)
 class MovimientoLoteAdmin(admin.ModelAdmin):
+    list_display = ["__str__"]
+    search_fields = ["__str__"]
+
+
+@admin.register(SerialProducto)
+class SerialProductoAdmin(admin.ModelAdmin):
     list_display = ["__str__"]
     search_fields = ["__str__"]

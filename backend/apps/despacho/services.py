@@ -21,6 +21,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from .models import Despacho, DetalleDespacho
@@ -57,7 +58,7 @@ def cantidades_pendientes_por_producto(nota_venta) -> dict:
             id_despacho__estado_despacho__in=Despacho.ESTADOS_CONSUMEN_CUPO,
         )
         .values("id_producto")
-        .annotate(total=Sum("cantidad_despachada"))
+        .annotate(total=Sum(Coalesce("cantidad_entregada", "cantidad_despachada")))
     )
     despachado_map = {row["id_producto"]: row["total"] for row in despachado}
 
@@ -252,15 +253,17 @@ def transicionar_despacho(
         despacho.fecha_en_ruta = ahora
         update_fields.append("fecha_en_ruta")
 
-    elif nuevo_estado == Despacho.ESTADO_ENTREGADO:
+    elif nuevo_estado in (Despacho.ESTADO_ENTREGADO, Despacho.ESTADO_ENTREGA_PARCIAL):
         receptor_limpio = (receptor or "").strip()
         if not receptor_limpio:
-            raise DespachoError("Para marcar ENTREGADO se requiere el nombre del receptor.")
+            raise DespachoError(f"Para marcar {nuevo_estado} se requiere el nombre del receptor.")
         despacho.fecha_entrega_real = ahora
-        documento["entrega"] = {
+        clave_doc = "entrega" if nuevo_estado == Despacho.ESTADO_ENTREGADO else "entrega_parcial"
+        documento[clave_doc] = {
             "receptor": receptor_limpio,
             "documento_receptor": (documento_receptor or "").strip() or None,
             "firma_base64": firma_base64 or None,
+            "motivo": (motivo or "").strip() or None,
             "registrado_por": str(usuario.pk),
             "fecha": ahora.isoformat(),
         }

@@ -81,6 +81,7 @@ export interface VehiculoTms {
   capacidad_litros: string;
   velocidad_promedio_kmh: string;
   estado: EstadoVehiculoTms | string;
+  kilometraje_actual?: string;
   latitud_actual: string | null;
   longitud_actual: string | null;
   gps_actualizado_en: string | null;
@@ -375,6 +376,16 @@ export const tmsService = {
       post<RutaDespachoTms>(
         `${BASE}/rutas/${id}/cancelar/`,
         {},
+        { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
+      ),
+    cerrar: (
+      id: string,
+      payload?: { kilometraje_final?: string | null; observaciones?: string },
+      idempotencyKey?: string,
+    ) =>
+      post<RutaDespachoTms>(
+        `${BASE}/rutas/${id}/cerrar/`,
+        (payload ?? {}) as unknown as Record<string, unknown>,
         { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
       ),
     cotizarDelivery: (payload: CotizarDeliveryPayload) =>

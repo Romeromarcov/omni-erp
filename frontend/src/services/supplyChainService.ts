@@ -86,6 +86,8 @@ export interface CrearLineaCostoDestinoPayload {
 export interface AplicarCostoDestinoResponse {
   costo_destino: CostoDestino;
   monto_total: string;
+  monto_inventario?: string;
+  monto_cogs?: string;
   productos_revaluados: Array<Record<string, unknown>>;
   asiento_id: string | null;
 }

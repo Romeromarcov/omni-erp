@@ -13,6 +13,7 @@ from apps.core.exceptions import DomainError
 
 from .models import (
     CargaCombustible,
+    DetalleRepuestoMantenimiento,
     DocumentoVehiculo,
     HistorialAsignacionConductor,
     LecturaOdometro,
@@ -349,6 +350,101 @@ def iniciar_mantenimiento(
     return mant
 
 
+def _consumir_repuestos_locked(
+    mant: MantenimientoVehiculo,
+    *,
+    repuestos: list[dict[str, Any]],
+    usuario=None,
+) -> list[DetalleRepuestoMantenimiento]:
+    from apps.almacenes.models import Almacen
+    from apps.inventario.models import Producto
+    from apps.inventario.services import MovimientoInvalidoError, StockInsuficienteError, registrar_movimiento
+
+    if not repuestos:
+        raise FlotaError("Debe especificar al menos un repuesto a consumir.")
+
+    creados: list[DetalleRepuestoMantenimiento] = []
+    ahora = timezone.now()
+    for item in repuestos:
+        prod_id = item.get("id_producto")
+        alm_id = item.get("id_almacen")
+        cant = _dec(item.get("cantidad"), _CERO_4).quantize(_CERO_4)
+        if not prod_id or not alm_id:
+            raise FlotaError("Cada repuesto requiere 'id_producto' e 'id_almacen'.")
+        if cant <= _CERO_4:
+            raise FlotaError("La cantidad de repuesto debe ser mayor a cero.")
+
+        producto = Producto.objects.filter(pk=prod_id, id_empresa=mant.id_empresa).first()
+        if producto is None:
+            raise FlotaError("El repuesto no existe o no pertenece a la empresa.")
+        almacen = Almacen.objects.filter(pk=alm_id, id_empresa=mant.id_empresa).first()
+        if almacen is None:
+            raise FlotaError("El almacén no existe o no pertenece a la empresa.")
+
+        try:
+            mov = registrar_movimiento(
+                empresa=mant.id_empresa,
+                fecha_hora_movimiento=ahora,
+                tipo_movimiento="SALIDA",
+                producto=producto,
+                cantidad=cant,
+                almacen_origen=almacen,
+                costo_unitario=None,
+                documento_origen_id=mant.pk,
+                nombre_modelo_origen="flota.MantenimientoVehiculo",
+                usuario=usuario,
+                observaciones=item.get("observaciones") or f"Consumo repuesto mantenimiento: {mant.titulo}",
+            )
+        except (ValueError, StockInsuficienteError, MovimientoInvalidoError) as exc:
+            raise FlotaError(f"Error al consumir repuesto '{producto.nombre_producto}': {exc}") from exc
+
+        cu = (
+            _dec(mov.costo_unitario_movimiento, _CERO_4)
+            if mov.costo_unitario_movimiento is not None
+            else _dec(producto.costo_promedio, _CERO_4)
+        ).quantize(_CERO_4)
+        tot = (cu * cant).quantize(_CERO_4)
+        creados.append(
+            DetalleRepuestoMantenimiento.objects.create(
+                id_empresa=mant.id_empresa,
+                id_mantenimiento=mant,
+                id_producto=producto,
+                id_almacen=almacen,
+                cantidad=cant,
+                costo_unitario_usd=cu,
+                costo_total_usd=tot,
+                id_movimiento_inventario=mov,
+                observaciones=(item.get("observaciones") or "").strip(),
+            )
+        )
+
+    total_repuestos = sum(
+        (
+            _dec(r.costo_total_usd)
+            for r in DetalleRepuestoMantenimiento.objects.filter(id_mantenimiento=mant, activo=True)
+        ),
+        _CERO,
+    ).quantize(Decimal("0.01"))
+    mant.costo_repuestos_usd = total_repuestos
+    mant.costo_total_usd = (_dec(mant.costo_mano_obra_usd) + total_repuestos).quantize(Decimal("0.01"))
+    mant.save(update_fields=["costo_repuestos_usd", "costo_total_usd", "fecha_actualizacion"])
+    return creados
+
+
+@transaction.atomic
+def consumir_repuestos_mantenimiento(
+    mantenimiento: MantenimientoVehiculo,
+    *,
+    repuestos: list[dict[str, Any]],
+    usuario=None,
+) -> list[DetalleRepuestoMantenimiento]:
+    """Descuenta repuestos del inventario real (SALIDA_INTERNA) y suma su costo al mantenimiento."""
+    mant = MantenimientoVehiculo.objects.select_for_update().get(pk=mantenimiento.pk)
+    if mant.estado not in ("PROGRAMADO", "EN_TALLER"):
+        raise FlotaError(f"No se pueden consumir repuestos en estado {mant.estado}.")
+    return _consumir_repuestos_locked(mant, repuestos=repuestos, usuario=usuario)
+
+
 @transaction.atomic
 def completar_mantenimiento(
     mantenimiento: MantenimientoVehiculo,
@@ -366,9 +462,10 @@ def completar_mantenimiento(
     id_categoria_gasto=None,
     id_moneda=None,
     tasa_cambio: Decimal = Decimal("1.000000"),
+    repuestos: list[dict[str, Any]] | None = None,
     usuario=None,
 ) -> MantenimientoVehiculo:
-    """Completa mantenimiento, actualiza TCO/odómetro/próximo servicio y genera gasto contable opcional."""
+    """Completa mantenimiento, consume repuestos opcionales de inventario, actualiza TCO/odómetro y genera gasto."""
     mant = MantenimientoVehiculo.objects.select_for_update().select_related("id_unidad").get(pk=mantenimiento.pk)
     if mant.estado not in ("PROGRAMADO", "EN_TALLER"):
         raise FlotaError(f"No se puede completar un mantenimiento en estado {mant.estado}.")
@@ -376,8 +473,14 @@ def completar_mantenimiento(
     unidad = UnidadFlota.objects.select_for_update().get(pk=mant.id_unidad_id)
     fecha_fin = fecha_completado or timezone.localdate()
 
+    if repuestos:
+        _consumir_repuestos_locked(mant, repuestos=repuestos, usuario=usuario)
+
     mo = _dec(costo_mano_obra_usd, mant.costo_mano_obra_usd).quantize(Decimal("0.01"))
-    rep = _dec(costo_repuestos_usd, mant.costo_repuestos_usd).quantize(Decimal("0.01"))
+    if repuestos or costo_repuestos_usd is None:
+        rep = _dec(mant.costo_repuestos_usd).quantize(Decimal("0.01"))
+    else:
+        rep = _dec(costo_repuestos_usd).quantize(Decimal("0.01"))
     if mo < 0 or rep < 0:
         raise FlotaError("Los costos de mano de obra y repuestos no pueden ser negativos.")
     total = (mo + rep).quantize(Decimal("0.01"))

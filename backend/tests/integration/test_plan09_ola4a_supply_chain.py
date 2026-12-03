@@ -813,12 +813,12 @@ class TestTransferenciaTransitoInterAlmacen:
         assert r_desp.data["estado"] == "EN_TRANSITO"
         assert client_b.get(f"/api/almacenes/transferencias-transito/{trf_id}/").status_code == 404
 
-        # Stock origen bajó de 10 a 5, destino aún no tiene stock (está en tránsito)
+        # Stock origen bajó de 10 a 5, destino registra 5 en tránsito y 0 disponible
         sa_orig = StockActual.objects.get(id_empresa=empresa_a, id_almacen=ctx["alm_orig"], id_producto=ctx["prod_a"])
         assert sa_orig.cantidad_disponible == Decimal("5.0000")
-        assert not StockActual.objects.filter(
-            id_empresa=empresa_a, id_almacen=ctx["alm_dest"], id_producto=ctx["prod_a"]
-        ).exists()
+        sa_dest = StockActual.objects.get(id_empresa=empresa_a, id_almacen=ctx["alm_dest"], id_producto=ctx["prod_a"])
+        assert sa_dest.cantidad_disponible == Decimal("0.0000")
+        assert sa_dest.cantidad_en_transito == Decimal("5.0000")
 
         # 2) Recepción parcial en destino (4 recibidas, 1 merma)
         r_rec = client.post(
@@ -830,8 +830,9 @@ class TestTransferenciaTransitoInterAlmacen:
         assert r_rec.status_code == 200
         assert len(r_rec.data["mermas"]) == 1
         assert Decimal(r_rec.data["mermas"][0]["diferencia_merma"]) == Decimal("1.0000")
-        sa_dest = StockActual.objects.get(id_empresa=empresa_a, id_almacen=ctx["alm_dest"], id_producto=ctx["prod_a"])
+        sa_dest.refresh_from_db()
         assert sa_dest.cantidad_disponible == Decimal("4.0000")
+        assert sa_dest.cantidad_en_transito == Decimal("0.0000")
 
         # 3) Despacho + cancelación revierte stock a origen
         r_desp2 = client.post(

@@ -14,6 +14,7 @@ from apps.core.idempotency import idempotent
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     BaseModelViewSet,
+    BaseReadOnlyViewSet,
     EmpresaInjectMixin,
     NulSafeFilterMixin,
     filtrar_ambito_queryset,
@@ -34,6 +35,7 @@ from .models import (
     Producto,
     ReglaReabastecimiento,
     RequisicionInterna,
+    SerialProducto,
     StockActual,
     StockConsignacionCliente,
     StockConsignacionProveedor,
@@ -55,6 +57,7 @@ from .serializers import (
     ProductoSerializer,
     ReglaReabastecimientoSerializer,
     RequisicionInternaSerializer,
+    SerialProductoSerializer,
     StockActualSerializer,
     StockConsignacionClienteSerializer,
     StockConsignacionProveedorSerializer,
@@ -232,23 +235,24 @@ class VarianteProductoViewSet(BaseModelViewSet):
 # ── Stock ─────────────────────────────────────────────────────────────────────
 
 
-class StockActualViewSet(BaseModelViewSet):
+class StockActualViewSet(BaseReadOnlyViewSet):
     queryset = StockActual.objects.all()
     serializer_class = StockActualSerializer
+    rbac_modulo = "inventario"
 
     def get_queryset(self):
         qs = StockActual.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
-            "id_producto", "id_almacen"
+            "id_producto", "id_almacen", "id_variante"
         )
         producto_id = self.request.query_params.get("producto")
         almacen_id = self.request.query_params.get("almacen")
         empresa_id = self.request.query_params.get("empresa")
         if producto_id:
-            qs = qs.filter(id_producto=producto_id)
+            qs = qs.filter(id_producto_id=validar_uuid_param(producto_id, "producto"))
         if almacen_id:
-            qs = qs.filter(id_almacen=almacen_id)
+            qs = qs.filter(id_almacen_id=validar_uuid_param(almacen_id, "almacen"))
         if empresa_id:
-            qs = qs.filter(id_empresa=empresa_id)
+            qs = qs.filter(id_empresa_id=validar_uuid_param(empresa_id, "empresa"))
         return qs.order_by("id_producto", "id_almacen")
 
 
@@ -266,7 +270,7 @@ class MovimientoInventarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
     def get_queryset(self):
         qs = (
             MovimientoInventario.objects.filter(id_empresa__in=_empresas(self.request))
-            .select_related("id_producto", "id_almacen_origen", "id_almacen_destino", "id_lote")
+            .select_related("id_producto", "id_almacen_origen", "id_almacen_destino", "id_lote", "id_unidad_medida")
             .order_by("-fecha_hora_movimiento")
         )
         return filtrar_ambito_queryset(qs, self.request)
@@ -294,6 +298,8 @@ class MovimientoInventarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
                 lote=lote_arg,
                 fecha_fabricacion=vd.get("fecha_fabricacion"),
                 fecha_vencimiento=vd.get("fecha_vencimiento"),
+                unidad_medida=vd.get("id_unidad_medida"),
+                seriales=vd.get("seriales") or None,
                 ambito=vd.get("ambito", "FISCAL"),
             )
         except (StockInsuficienteError, MovimientoInvalidoError) as exc:
@@ -831,3 +837,26 @@ class RequisicionInternaViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseMode
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
         req.refresh_from_db()
         return Response(RequisicionInternaSerializer(req, context={"request": request}).data)
+
+
+class SerialProductoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
+    queryset = SerialProducto.objects.all()
+    serializer_class = SerialProductoSerializer
+    rbac_modulo = "inventario"
+    search_fields = ["numero_serie", "id_producto__nombre_producto", "id_producto__sku"]
+    ordering_fields = ["numero_serie", "estado", "fecha_garantia_fin", "fecha_creacion"]
+
+    def get_queryset(self):
+        qs = SerialProducto.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
+            "id_producto", "id_almacen", "id_lote"
+        )
+        producto_id = self.request.query_params.get("producto")
+        almacen_id = self.request.query_params.get("almacen")
+        estado = self.request.query_params.get("estado")
+        if producto_id:
+            qs = qs.filter(id_producto_id=validar_uuid_param(producto_id, "producto"))
+        if almacen_id:
+            qs = qs.filter(id_almacen_id=validar_uuid_param(almacen_id, "almacen"))
+        if estado:
+            qs = qs.filter(estado=estado.strip().upper())
+        return qs.order_by("id_producto__nombre_producto", "numero_serie", "pk")

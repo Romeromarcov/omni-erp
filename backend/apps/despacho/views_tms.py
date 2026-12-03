@@ -30,6 +30,7 @@ from .delivery_externo import DeliveryExternoError, obtener_proveedor_delivery
 from .models import Conductor, Despacho, ParadaEntrega, RutaDespacho, TarifaFlete, Vehiculo, ZonaLogistica
 from .serializers_tms import (
     ActualizarGPSVehiculoInputSerializer,
+    CerrarRutaInputSerializer,
     ConductorSerializer,
     CotizarDeliveryInputSerializer,
     EmitirGuiaSeniatInputSerializer,
@@ -46,6 +47,7 @@ from .services_tms import (
     TMSError,
     actualizar_gps_vehiculo,
     cancelar_ruta_despacho,
+    cerrar_ruta_despacho,
     consultar_tracking_delivery_ruta,
     emitir_guia_despacho_seniat,
     generar_payload_tracking_whatsapp,
@@ -325,6 +327,31 @@ class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
         return Response(RutaDespachoSerializer(upd, context={"request": request}).data)
 
+    @swagger_auto_schema(request_body=CerrarRutaInputSerializer)
+    @idempotent(scope="despacho:cerrar_ruta")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="cerrar",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def cerrar(self, request, pk=None):
+        """Cierra la ruta TMS, libera el vehículo y actualiza kilometraje/odómetro en Flota."""
+        ruta = self.get_object()
+        ser = CerrarRutaInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        vd = ser.validated_data
+        try:
+            upd = cerrar_ruta_despacho(
+                ruta,
+                request.user,
+                kilometraje_final=vd.get("kilometraje_final"),
+                observaciones=vd.get("observaciones", ""),
+            )
+        except TMSError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(RutaDespachoSerializer(upd, context={"request": request}).data)
+
     @swagger_auto_schema(request_body=CotizarDeliveryInputSerializer)
     @action(
         detail=False,
@@ -460,6 +487,8 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
                 observaciones=vd["observaciones"],
                 motivo_rechazo=vd["motivo_rechazo"],
                 cobro=vd.get("cobro"),
+                detalles_entrega=vd.get("detalles_entrega"),
+                kilometraje_final=vd.get("kilometraje_final"),
             )
         except TMSError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
@@ -469,6 +498,8 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
                 "parada": ParadaEntregaSerializer(parada, context={"request": request}).data,
                 "despacho_estado": res["despacho_estado"],
                 "pago_id": res["pago_id"],
+                "asignaciones_cxc": res.get("asignaciones_cxc", []),
+                "movimientos_devolucion": res.get("movimientos_devolucion", []),
                 "ruta_completada": res["ruta_completada"],
             },
             status=status.HTTP_200_OK,

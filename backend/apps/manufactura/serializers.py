@@ -27,6 +27,7 @@ class ListaMaterialesSerializer(serializers.ModelSerializer):
             "documento_json",
             "nombre",
             "descripcion",
+            "activo",
             "empresa",
             "producto_final",
         ]
@@ -119,6 +120,7 @@ class ListaMaterialesDetalleSerializer(serializers.ModelSerializer):
             "id_detalle_lista",
             "cantidad_requerida",
             "es_opcional",
+            "porcentaje_merma",
             "observaciones",
             "id_lista_materiales",
             "id_producto",

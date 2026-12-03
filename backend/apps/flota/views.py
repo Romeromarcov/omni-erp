@@ -38,6 +38,7 @@ from .serializers import (
     DocumentoVehiculoSerializer,
     FlotaAsignarConductorInputSerializer,
     FlotaCompletarMantenimientoInputSerializer,
+    FlotaConsumirRepuestosInputSerializer,
     FlotaEvaluarVencimientosInputSerializer,
     FlotaIniciarMantenimientoInputSerializer,
     FlotaRegistrarOdometroInputSerializer,
@@ -52,6 +53,7 @@ from .services import (
     calcular_tco_unidad,
     cancelar_mantenimiento,
     completar_mantenimiento,
+    consumir_repuestos_mantenimiento,
     evaluar_vencimientos_documentos,
     iniciar_mantenimiento,
     registrar_carga_combustible,
@@ -328,6 +330,7 @@ class MantenimientoVehiculoViewSet(_FlotaBaseViewSet):
             .get_queryset()
             .filter(id_empresa__in=get_empresas_visible(self.request.user))
             .select_related("id_unidad", "id_proveedor", "id_gasto")
+            .prefetch_related("repuestos__id_producto", "repuestos__id_almacen")
         )
         id_unidad = self.request.query_params.get("id_unidad")
         if id_unidad:
@@ -421,11 +424,36 @@ class MantenimientoVehiculoViewSet(_FlotaBaseViewSet):
                 id_categoria_gasto=cat,
                 id_moneda=mon,
                 tasa_cambio=vd.get("tasa_cambio", Decimal("1.000000")),
+                repuestos=vd.get("repuestos") or None,
                 usuario=request.user,
             )
         except FlotaError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
         return Response(MantenimientoVehiculoSerializer(upd, context={"request": request}).data)
+
+    @swagger_auto_schema(request_body=FlotaConsumirRepuestosInputSerializer)
+    @idempotent(scope="flota:consumir_repuestos")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="consumir-repuestos",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def consumir_repuestos(self, request, pk=None):
+        """Descuenta repuestos del inventario real y los suma al mantenimiento."""
+        mant = self.get_object()
+        ser = FlotaConsumirRepuestosInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            consumir_repuestos_mantenimiento(
+                mant,
+                repuestos=ser.validated_data["repuestos"],
+                usuario=request.user,
+            )
+        except FlotaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        mant.refresh_from_db()
+        return Response(MantenimientoVehiculoSerializer(mant, context={"request": request}).data)
 
     @swagger_auto_schema(request_body=no_body)
     @idempotent(scope="flota:cancelar_mantenimiento")

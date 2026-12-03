@@ -25,14 +25,17 @@
 | bots_ingest | IngestaBot | ✅ | ✅ | — |
 | compras | AsignacionCostoDestino | ✅ | ✅ | id_costo_destino+id_detalle_recepcion |
 | compras | CostoDestino | ✅ | ✅ | id_empresa+numero_documento |
-| compras | DetalleFacturaCompra | — | ✅ | — |
+| compras | DetalleDevolucionCompra | ✅ | ✅ | — |
+| compras | DetalleFacturaCompra | ✅ | ✅ | — |
 | compras | DetalleOfertaProveedor | — | ✅ | — |
 | compras | DetalleOrdenCompra | — | ✅ | — |
 | compras | DetalleRecepcionMercancia | — | ✅ | — |
 | compras | DetalleRequisicionCompra | — | ✅ | — |
 | compras | DetalleSolicitudCotizacion | — | ✅ | — |
-| compras | FacturaCompra | ✅ | ✅ | id_empresa+numero_factura |
+| compras | DevolucionCompra | ✅ | ✅ | id_empresa+numero_devolucion |
+| compras | FacturaCompra | ✅ | ✅ | id_empresa+id_proveedor+numero_factura |
 | compras | LineaCostoDestino | ✅ | ✅ | — |
+| compras | NotaCreditoProveedor | ✅ | ✅ | id_empresa+id_proveedor+numero_nota_credito |
 | compras | OfertaProveedor | — | ✅ | — |
 | compras | OrdenCompra | ✅ | ✅ | id_empresa+numero_orden |
 | compras | RecepcionMercancia | ✅ | ✅ | — |
@@ -163,6 +166,7 @@
 | fiscal | RetencionEmpresaActiva | ✅ | — | empresa+retencion |
 | fiscal | TasaIVAEmpresa | ✅ | ✅ | id_empresa+tipo |
 | flota | CargaCombustible | ✅ | ✅ | — |
+| flota | DetalleRepuestoMantenimiento | ✅ | ✅ | — |
 | flota | DocumentoVehiculo | ✅ | ✅ | — |
 | flota | HistorialAsignacionConductor | ✅ | ✅ | — |
 | flota | LecturaOdometro | ✅ | ✅ | — |
@@ -204,6 +208,7 @@
 | inventario | Producto | ✅ | ✅ | id_empresa+sku |
 | inventario | ReglaReabastecimiento | ✅ | ✅ | — |
 | inventario | RequisicionInterna | ✅ | ✅ | id_empresa+numero_requisicion |
+| inventario | SerialProducto | ✅ | ✅ | id_empresa+id_producto+numero_serie |
 | inventario | StockActual | ✅ | ✅ | id_producto+id_variante+id_almacen |
 | inventario | StockConsignacionCliente | ✅ | ✅ | — |
 | inventario | StockConsignacionProveedor | ✅ | ✅ | — |
@@ -306,4 +311,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 303_
+_Total modelos: 308_

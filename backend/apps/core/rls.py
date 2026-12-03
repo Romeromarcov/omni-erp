@@ -498,6 +498,13 @@ RLS_TABLES = {
     "ventas_pago_portal_cliente": "id_empresa_id",
     "ventas_regla_precio_dinamico": "id_empresa_id",
     "ventas_token_portal_cliente": "id_empresa_id",
+    # Ola 2D — P2P, Inventario Serial, Flota Repuestos
+    "compras_detalle_factura_compra": "id_empresa_id",
+    "compras_devolucion_compra": "id_empresa_id",
+    "compras_detalle_devolucion_compra": "id_empresa_id",
+    "compras_nota_credito_proveedor": "id_empresa_id",
+    "inventario_serial_producto": "id_empresa_id",
+    "flota_detalle_repuesto_mantenimiento": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con
