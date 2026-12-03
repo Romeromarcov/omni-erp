@@ -1181,6 +1181,7 @@ def test_e2e_empresa_venezolana_completa_desde_cero(db, moneda_usd, empresa_b):
 
     # Pago CxP con diferencial cambiario (tasa original 45 -> tasa pago 50 = PERDIDA)
     cxp_fis = rec_fis["cxp"]
+    cxp_fis.refresh_from_db()
     # Ajuste pendiente por retenciones: pagamos monto_pendiente completo en CxP para probar Dif Cambiaria
     abono_cxp = registrar_abono_cxp(
         cxp_fis,

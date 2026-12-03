@@ -8,6 +8,7 @@ from .models import (
     ComprobanteRetencionISLR,
     ComprobanteRetencionIVA,
     ConceptoRetencionISLR,
+    DeclaracionIVA,
     DocumentoImprentaDigital,
 )
 
@@ -98,6 +99,7 @@ class EmitirRetencionIVAInputSerializer(serializers.Serializer):
     )
     factura_compra = serializers.UUIDField(required=False, allow_null=True)
     factura_venta = serializers.UUIDField(required=False, allow_null=True)
+    numero_comprobante = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
 
 
 class ComprobanteRetencionISLRSerializer(serializers.ModelSerializer):
@@ -113,6 +115,7 @@ class ComprobanteRetencionISLRSerializer(serializers.ModelSerializer):
             "id_comprobante",
             "id_empresa",
             "numero_comprobante",
+            "tipo_operacion",
             "contacto",
             "contacto_nombre",
             "contacto_rif",
@@ -120,6 +123,7 @@ class ComprobanteRetencionISLRSerializer(serializers.ModelSerializer):
             "concepto_codigo",
             "concepto_nombre",
             "factura_compra",
+            "factura_venta",
             "fecha_emision",
             "periodo_impositivo",
             "numero_factura",
@@ -144,10 +148,49 @@ class EmitirRetencionISLRInputSerializer(serializers.Serializer):
     fecha_emision = serializers.DateField(required=False)
     numero_factura = serializers.CharField(max_length=64)
     numero_control = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
+    tipo_operacion = serializers.ChoiceField(choices=["COMPRA", "VENTA"], required=False, default="COMPRA")
     monto_operacion = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0.01"))
     valor_ut = serializers.DecimalField(max_digits=14, decimal_places=4, min_value=Decimal("0"), required=False)
     factura_compra = serializers.UUIDField(required=False, allow_null=True)
+    factura_venta = serializers.UUIDField(required=False, allow_null=True)
+    numero_comprobante = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     omitir_exencion = serializers.BooleanField(required=False, default=False)
+
+
+class DeclaracionIVASerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DeclaracionIVA
+        fields = [
+            "id_declaracion",
+            "id_empresa",
+            "anio",
+            "mes",
+            "periodo_impositivo",
+            "debito_fiscal",
+            "credito_fiscal",
+            "retenciones_iva_clientes",
+            "excedente_anterior",
+            "iva_por_pagar",
+            "excedente_trasladable",
+            "estado",
+            "asiento_contable",
+            "fecha_presentacion",
+            "observaciones",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = fields
+
+
+class CalcularDeclaracionIVAInputSerializer(serializers.Serializer):
+    id_empresa = serializers.UUIDField(required=False)
+    anio = serializers.IntegerField(min_value=2000, max_value=2100)
+    mes = serializers.IntegerField(min_value=1, max_value=12)
+    excedente_anterior_manual = serializers.DecimalField(
+        max_digits=18, decimal_places=2, min_value=Decimal("0.00"), required=False, allow_null=True
+    )
+    guardar = serializers.BooleanField(required=False, default=True)
+    observaciones = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
 
 class DocumentoImprentaDigitalSerializer(serializers.ModelSerializer):

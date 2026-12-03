@@ -53,6 +53,196 @@ def _limpiar_texto(valor: str | None) -> str:
     return _CTRL_RE.sub(" ", valor or "").strip()
 
 
+def _resolver_cuenta_banco_tesoreria(empresa: "Empresa", cuenta_bancaria: "CuentaBancariaEmpresa"):
+    """Resuelve la cuenta contable imputable de bancos para asientos de tesorería."""
+    from apps.contabilidad.models import MapeoContable, PlanCuentas
+
+    for tipo in ("PAGO_CXC", "PAGO_CXP", "CAMBIO_DIVISA"):
+        mapeo = (
+            MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento=tipo, activo=True)
+            .select_related("cuenta_debe", "cuenta_haber")
+            .first()
+        )
+        if mapeo is None:
+            continue
+        candidato = mapeo.cuenta_haber if tipo == "PAGO_CXP" else mapeo.cuenta_debe
+        if candidato is not None and candidato.activo and getattr(candidato, "es_imputable", True):
+            return candidato
+    return (
+        PlanCuentas.objects.filter(
+            id_empresa=empresa,
+            codigo_cuenta__in=["1.1.02", "1.1.1.02", "1.1.01"],
+            activo=True,
+            es_imputable=True,
+        )
+        .order_by("codigo_cuenta")
+        .first()
+    )
+
+
+def _resolver_usuario_movimiento(empresa: "Empresa", usuario_autenticado: "Usuarios | None"):
+    if usuario_autenticado is not None:
+        return usuario_autenticado
+    from apps.core.models import Usuarios
+
+    return Usuarios.objects.filter(empresas=empresa).first() or Usuarios.objects.first()
+
+
+def _aplicar_efecto_tipo_cuenta(
+    *,
+    empresa: "Empresa",
+    cuenta_locked: "CuentaBancariaEmpresa",
+    mov: "MovimientoBancario",
+    prop: "PropuestaConciliacionBancaria",
+    cuenta_contable: Any,
+    usuario_autenticado: "Usuarios | None",
+    ahora: Any,
+) -> None:
+    """Crea MovimientoCajaBanco, actualiza saldo_actual y contabiliza partida TIPO_CUENTA."""
+    from apps.contabilidad.services import AsientoError, crear_asiento_compuesto
+    from apps.finanzas.models import MovimientoCajaBanco
+
+    monto_mov = abs(Decimal(str(mov.monto))).quantize(CENT)
+    if monto_mov <= Decimal("0.00"):
+        return
+
+    saldo_ant = Decimal(str(cuenta_locked.saldo_actual))
+    if mov.tipo == "DEBITO":
+        tipo_mcb = "EGRESO"
+        saldo_nuevo = saldo_ant - monto_mov
+    else:
+        tipo_mcb = "INGRESO"
+        saldo_nuevo = saldo_ant + monto_mov
+
+    usuario_mov = _resolver_usuario_movimiento(empresa, usuario_autenticado)
+    if usuario_mov is not None:
+        mcb = MovimientoCajaBanco.objects.create(
+            id_empresa=empresa,
+            fecha_movimiento=mov.fecha_mov,
+            hora_movimiento=ahora.time(),
+            tipo_movimiento=tipo_mcb,
+            monto=monto_mov,
+            id_moneda=cuenta_locked.id_moneda,
+            concepto=(mov.descripcion or prop.cuenta_contable_codigo or "Pre-conciliación bancaria")[:255],
+            referencia=(mov.referencia or "")[:100],
+            id_caja=None,
+            id_cuenta_bancaria=cuenta_locked,
+            id_transaccion_financiera=None,
+            saldo_anterior=saldo_ant,
+            saldo_nuevo=saldo_nuevo,
+            id_usuario_registro=usuario_mov,
+        )
+        prop.movimiento_caja_banco = mcb
+
+    cuenta_locked.saldo_actual = saldo_nuevo
+    cuenta_locked.save(update_fields=["saldo_actual"])
+
+    if cuenta_contable is None:
+        return
+    if not getattr(cuenta_contable, "es_imputable", True):
+        raise DecisionPreconciliacionInvalida(f"La cuenta '{cuenta_contable.codigo_cuenta}' no es imputable.")
+
+    cuenta_banco = _resolver_cuenta_banco_tesoreria(empresa, cuenta_locked)
+    if cuenta_banco is None:
+        if getattr(empresa, "contabilidad_activa", False):
+            raise DecisionPreconciliacionInvalida(
+                "No existe cuenta contable de bancos (1.1.02 / PAGO_CXC) para contabilizar la partida."
+            )
+        logger.warning(
+            "Preconciliación TIPO_CUENTA sin cuenta contable bancaria | empresa=%s | mov=%s",
+            empresa.pk,
+            mov.pk,
+        )
+        return
+
+    if mov.tipo == "DEBITO":
+        lineas = [
+            {"cuenta": cuenta_contable, "debe": monto_mov, "haber": Decimal("0.00")},
+            {"cuenta": cuenta_banco, "debe": Decimal("0.00"), "haber": monto_mov},
+        ]
+    else:
+        lineas = [
+            {"cuenta": cuenta_banco, "debe": monto_mov, "haber": Decimal("0.00")},
+            {"cuenta": cuenta_contable, "debe": Decimal("0.00"), "haber": monto_mov},
+        ]
+
+    try:
+        asiento = crear_asiento_compuesto(
+            empresa=empresa,
+            descripcion=f"Pre-conciliación {mov.tipo} {mov.referencia or mov.descripcion}".strip()[:255],
+            lineas=lineas,
+            fecha_asiento=mov.fecha_mov,
+            documento=prop,
+            tipo="VARIOS",
+            usuario=usuario_autenticado,
+            ambito="FISCAL",
+            aprobar=True,
+        )
+        prop.asiento_contable = asiento
+    except AsientoError as exc:
+        raise DecisionPreconciliacionInvalida(str(exc)) from exc
+
+
+def _revertir_efecto_tipo_cuenta(
+    *,
+    empresa: "Empresa",
+    cuenta_locked: "CuentaBancariaEmpresa",
+    mov: "MovimientoBancario",
+    prop: "PropuestaConciliacionBancaria",
+    usuario_autenticado: "Usuarios | None",
+    comentario: str,
+    ahora: Any,
+) -> None:
+    """Revierte saldo_actual, MovimientoCajaBanco y AsientoContable al reabrir TIPO_CUENTA."""
+    from apps.contabilidad.services import AsientoError, revertir_asiento
+    from apps.finanzas.models import MovimientoCajaBanco
+
+    mcb = prop.movimiento_caja_banco
+    if mcb is not None:
+        saldo_ant = Decimal(str(cuenta_locked.saldo_actual))
+        if mcb.tipo_movimiento == "EGRESO":
+            saldo_nuevo = saldo_ant + Decimal(str(mcb.monto))
+            tipo_rev = "AJUSTE_POSITIVO"
+        else:
+            saldo_nuevo = saldo_ant - Decimal(str(mcb.monto))
+            tipo_rev = "AJUSTE_NEGATIVO"
+
+        usuario_mov = _resolver_usuario_movimiento(empresa, usuario_autenticado)
+        if usuario_mov is not None:
+            MovimientoCajaBanco.objects.create(
+                id_empresa=empresa,
+                fecha_movimiento=ahora.date(),
+                hora_movimiento=ahora.time(),
+                tipo_movimiento=tipo_rev,
+                monto=mcb.monto,
+                id_moneda=cuenta_locked.id_moneda,
+                concepto=f"Reverso pre-conciliación: {comentario or mcb.concepto}"[:255],
+                referencia=(mcb.referencia or "")[:100],
+                id_caja=None,
+                id_cuenta_bancaria=cuenta_locked,
+                id_transaccion_financiera=None,
+                saldo_anterior=saldo_ant,
+                saldo_nuevo=saldo_nuevo,
+                id_usuario_registro=usuario_mov,
+            )
+        cuenta_locked.saldo_actual = saldo_nuevo
+        cuenta_locked.save(update_fields=["saldo_actual"])
+        prop.movimiento_caja_banco = None
+
+    asiento = prop.asiento_contable
+    if asiento is not None and asiento.estado_asiento == "APROBADO" and asiento.asiento_revertido_id is None:
+        try:
+            revertir_asiento(
+                asiento,
+                usuario=usuario_autenticado,
+                fecha_reversion=mov.fecha_mov,
+                motivo=comentario or "Reapertura de partida pre-conciliación",
+            )
+        except AsientoError as exc:
+            raise DecisionPreconciliacionInvalida(str(exc)) from exc
+        prop.asiento_contable = None
+
+
 def _construir_reglas_cuenta(
     empresa: "Empresa",
     cfg: "ConfiguracionConciliacionCuenta | None",
@@ -676,6 +866,15 @@ def decidir_propuesta_conciliacion(
         if accion_norm == "REABRIR":
             if prop.estado == "PENDIENTE":
                 raise DecisionPreconciliacionInvalida("La propuesta ya se encuentra en estado PENDIENTE.")
+            _revertir_efecto_tipo_cuenta(
+                empresa=empresa,
+                cuenta_locked=cuenta_locked,
+                mov=mov,
+                prop=prop,
+                usuario_autenticado=usuario_autenticado,
+                comentario=comentario_limpio,
+                ahora=ahora,
+            )
             prop.estado = "PENDIENTE"
             prop.decidida_por = None
             prop.decidida_en = None
@@ -699,14 +898,25 @@ def decidir_propuesta_conciliacion(
                     raise DecisionPreconciliacionInvalida(
                         "No hay pago ni cuenta propuesta para aprobar; utilice CORREGIR."
                     )
-                if prop.tipo == TIPO_CUENTA and prop.id_cuenta_contable_id:
-                    cuenta_activa = PlanCuentas.objects.filter(
-                        pk=prop.id_cuenta_contable_id, id_empresa=empresa, activo=True
-                    ).exists()
-                    if not cuenta_activa:
-                        raise DecisionPreconciliacionInvalida(
-                            "La cuenta contable propuesta está inactiva o ya no pertenece a la empresa."
-                        )
+                if prop.tipo == TIPO_CUENTA:
+                    cuenta_prop_obj = None
+                    if prop.id_cuenta_contable_id:
+                        cuenta_prop_obj = PlanCuentas.objects.filter(
+                            pk=prop.id_cuenta_contable_id, id_empresa=empresa, activo=True
+                        ).first()
+                        if cuenta_prop_obj is None:
+                            raise DecisionPreconciliacionInvalida(
+                                "La cuenta contable propuesta está inactiva o ya no pertenece a la empresa."
+                            )
+                    _aplicar_efecto_tipo_cuenta(
+                        empresa=empresa,
+                        cuenta_locked=cuenta_locked,
+                        mov=mov,
+                        prop=prop,
+                        cuenta_contable=cuenta_prop_obj,
+                        usuario_autenticado=usuario_autenticado,
+                        ahora=ahora,
+                    )
                 pago_conciliar = None
                 if prop.tipo == TIPO_PAGO and prop.id_pago_nativo_id:
                     pago_conciliar = (
@@ -817,6 +1027,15 @@ def decidir_propuesta_conciliacion(
                     prop.pago_socio = ""
                     prop.id_cuenta_contable = cuenta_obj
                     prop.cuenta_contable_codigo = etiqueta_cuenta[:150]
+                    _aplicar_efecto_tipo_cuenta(
+                        empresa=empresa,
+                        cuenta_locked=cuenta_locked,
+                        mov=mov,
+                        prop=prop,
+                        cuenta_contable=cuenta_obj,
+                        usuario_autenticado=usuario_autenticado,
+                        ahora=ahora,
+                    )
                     mov.estado = "CONCILIADO"
                     mov.id_pago_conciliado = None
                     mov.save(update_fields=["estado", "id_pago_conciliado"])
