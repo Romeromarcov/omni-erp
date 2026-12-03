@@ -21,13 +21,20 @@ import {
   idMonedaReal,
   nombreMetodoPagoReal,
 } from './posCatalog';
-import { restantePorPagar, totalPagado, vuelto, type PosPago } from './posTotals';
+import {
+  calcularIgtfPos,
+  restantePorPagar,
+  totalPagado,
+  vuelto,
+  type PosPago,
+  type PosVuelto,
+} from './posTotals';
 
 interface Props {
   open: boolean;
-  /** Total del documento (con IVA, según backend) en la moneda del documento. */
+  /** Total del documento (con IVA, según backend o estimado POS) en la moneda del documento. */
   total: Decimal;
-  /** IVA informativo devuelto por el backend. */
+  /** IVA informativo. */
   montoImpuesto: Decimal;
   codigoIsoDocumento: string;
   metodos: MetodoPagoEmpresaActiva[];
@@ -36,22 +43,26 @@ interface Props {
   tasaBcv: string;
   /** true mientras se registran los pagos en el backend. */
   procesando: boolean;
-  /** true cuando se opera sin conexión (total provisional, sin IVA calculado). */
+  /** true cuando se opera sin conexión (total provisional, sin IVA/IGTF calculado). */
   modoOffline?: boolean;
+  /** Aplica cálculo de IGTF 3% exclusivamente sobre tramos en divisa extranjera. */
+  aplicaIgtf?: boolean;
   error: string | null;
-  onConfirm: (pagos: PosPago[], vueltoCalculado: string) => void;
+  onConfirm: (pagos: PosPago[], vueltoCalculado: string, vueltos?: PosVuelto[]) => void;
   onClose: () => void;
 }
 
 export default function PosPagoDialog({
   open, total, montoImpuesto, codigoIsoDocumento, metodos, monedas, tasaBcv,
-  procesando, modoOffline = false, error, onConfirm, onClose,
+  procesando, modoOffline = false, aplicaIgtf = true, error, onConfirm, onClose,
 }: Props) {
   const [pagos, setPagos] = useState<PosPago[]>([]);
   const [idMetodo, setIdMetodo] = useState('');
   const [idMoneda, setIdMoneda] = useState('');
   const [monto, setMonto] = useState('');
   const [referencia, setReferencia] = useState('');
+  const [idMetodoVuelto, setIdMetodoVuelto] = useState('');
+  const [idMonedaVuelto, setIdMonedaVuelto] = useState('');
   const [errorForm, setErrorForm] = useState('');
 
   useEffect(() => {
@@ -60,6 +71,8 @@ export default function PosPagoDialog({
       setErrorForm('');
       setMonto('');
       setReferencia('');
+      setIdMetodoVuelto('');
+      setIdMonedaVuelto('');
     }
   }, [open]);
 
@@ -73,10 +86,62 @@ export default function PosPagoDialog({
     [metodoSel, monedas],
   );
 
-  const restante = restantePorPagar(total, pagos, codigoIsoDocumento);
+  const montoIgtf = useMemo(
+    () => (aplicaIgtf && !modoOffline ? calcularIgtfPos(total, pagos, codigoIsoDocumento) : new Decimal(0)),
+    [aplicaIgtf, modoOffline, total, pagos, codigoIsoDocumento],
+  );
+  const totalConIgtf = total.plus(montoIgtf);
+  const restante = restantePorPagar(totalConIgtf, pagos, codigoIsoDocumento);
   const pagado = totalPagado(pagos, codigoIsoDocumento);
-  const vueltoCalc = vuelto(total, pagos, codigoIsoDocumento);
+  const vueltoCalc = vuelto(totalConIgtf, pagos, codigoIsoDocumento);
   const cubierto = restante.isZero() && pagos.length > 0;
+
+  const metodoVueltoDefault = useMemo(() => {
+    if (idMetodoVuelto) {
+      const m = metodos.find((x) => idMetodoPagoReal(x) === idMetodoVuelto);
+      if (m) return m;
+    }
+    return metodos.find((x) => nombreMetodoPagoReal(x).toLowerCase().includes('efectivo')) ?? metodos[0];
+  }, [idMetodoVuelto, metodos]);
+
+  const monedaVueltoDefault = useMemo(() => {
+    if (idMonedaVuelto) {
+      const mo = monedas.find((x) => idMonedaReal(x) === idMonedaVuelto);
+      if (mo) return mo;
+    }
+    return (
+      monedas.find((x) => codigoIsoMonedaReal(x).toUpperCase() === codigoIsoDocumento.toUpperCase()) ??
+      monedas[0]
+    );
+  }, [idMonedaVuelto, monedas, codigoIsoDocumento]);
+
+  const vueltosConfirm = useMemo<PosVuelto[]>(() => {
+    if (vueltoCalc.lessThanOrEqualTo(0) || !metodoVueltoDefault || !monedaVueltoDefault) return [];
+    const isoV = codigoIsoMonedaReal(monedaVueltoDefault).toUpperCase();
+    const isoDoc = codigoIsoDocumento.toUpperCase();
+    const tasaNum = D(tasaBcv || '1');
+    let montoV = vueltoCalc;
+    let tasaV = '1';
+    if (isoV !== isoDoc && tasaNum.greaterThan(0)) {
+      if (isoDoc === 'VES' && isoV !== 'VES') {
+        montoV = vueltoCalc.dividedBy(tasaNum);
+        tasaV = tasaBcv || '1';
+      } else if (isoDoc !== 'VES' && isoV === 'VES') {
+        montoV = vueltoCalc.times(tasaNum);
+        tasaV = tasaBcv || '1';
+      }
+    }
+    return [
+      {
+        id_metodo_pago: idMetodoPagoReal(metodoVueltoDefault),
+        id_moneda: idMonedaReal(monedaVueltoDefault),
+        codigo_iso: isoV,
+        monto: toFixedStr(montoV),
+        tasa: tasaV,
+        referencia: 'VUELTO-POS',
+      },
+    ];
+  }, [vueltoCalc, metodoVueltoDefault, monedaVueltoDefault, codigoIsoDocumento, tasaBcv]);
 
   const agregarPago = () => {
     const moneda = monedas.find((mo) => idMonedaReal(mo) === idMoneda);
@@ -122,13 +187,18 @@ export default function PosPagoDialog({
         <Stack spacing={2} sx={{ mt: 1 }}>
           <Box>
             <Typography variant="h5" data-testid="pos-total-cobrar">
-              Total: {toFixedStr(total)} {codigoIsoDocumento}
+              Total: {toFixedStr(totalConIgtf)} {codigoIsoDocumento}
             </Typography>
             <Typography variant="body2" color="text.secondary" data-testid="pos-iva-cobrar">
               {modoOffline
                 ? `IVA provisional: ${toFixedStr(montoImpuesto)} ${codigoIsoDocumento} (se calcula al sincronizar)`
                 : `IVA incluido: ${toFixedStr(montoImpuesto)} ${codigoIsoDocumento}`}
             </Typography>
+            {montoIgtf.greaterThan(0) && (
+              <Typography variant="body2" color="warning.main" data-testid="pos-igtf-cobrar">
+                IGTF (3% divisa): {toFixedStr(montoIgtf)} {codigoIsoDocumento}
+              </Typography>
+            )}
           </Box>
           {modoOffline && (
             <Alert severity="info" data-testid="pos-pago-modo-offline">
@@ -219,9 +289,59 @@ export default function PosPagoDialog({
             <Typography data-testid="pos-restante">Restante: {toFixedStr(restante)} {codigoIsoDocumento}</Typography>
           </Stack>
           {vueltoCalc.greaterThan(0) && (
-            <Alert severity="info" data-testid="pos-vuelto">
-              Vuelto: {toFixedStr(vueltoCalc)} {codigoIsoDocumento}
-            </Alert>
+            <Stack spacing={1}>
+              <Alert severity="info" data-testid="pos-vuelto">
+                Vuelto: {toFixedStr(vueltoCalc)} {codigoIsoDocumento}
+              </Alert>
+              {vueltosConfirm.length > 0 && (
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label="Método de vuelto"
+                    value={metodoVueltoDefault ? idMetodoPagoReal(metodoVueltoDefault) : ''}
+                    onChange={(e) => setIdMetodoVuelto(e.target.value)}
+                    slotProps={{
+                      select: { native: true },
+                      htmlInput: { 'data-testid': 'pos-vuelto-metodo' },
+                      inputLabel: { shrink: true },
+                    }}
+                  >
+                    {metodos.map((m) => {
+                      const mId = idMetodoPagoReal(m);
+                      return (
+                        <option key={m.id || mId} value={mId}>
+                          {nombreMetodoPagoReal(m)}
+                        </option>
+                      );
+                    })}
+                  </TextField>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label="Moneda de vuelto"
+                    value={monedaVueltoDefault ? idMonedaReal(monedaVueltoDefault) : ''}
+                    onChange={(e) => setIdMonedaVuelto(e.target.value)}
+                    slotProps={{
+                      select: { native: true },
+                      htmlInput: { 'data-testid': 'pos-vuelto-moneda' },
+                      inputLabel: { shrink: true },
+                    }}
+                  >
+                    {monedas.map((mo) => {
+                      const moId = idMonedaReal(mo);
+                      return (
+                        <option key={mo.id || moId} value={moId}>
+                          {codigoIsoMonedaReal(mo)}
+                        </option>
+                      );
+                    })}
+                  </TextField>
+                </Stack>
+              )}
+            </Stack>
           )}
           {error && <Alert severity="error" data-testid="pos-cobro-error">{error}</Alert>}
         </Stack>
@@ -231,7 +351,7 @@ export default function PosPagoDialog({
         <Button
           variant="contained"
           disabled={!cubierto || procesando}
-          onClick={() => onConfirm(pagos, toFixedStr(vueltoCalc))}
+          onClick={() => onConfirm(pagos, toFixedStr(vueltoCalc), vueltosConfirm)}
           data-testid="pos-confirmar-cobro"
         >
           {procesando ? 'Procesando…' : 'Confirmar cobro'}

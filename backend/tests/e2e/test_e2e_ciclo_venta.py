@@ -373,7 +373,7 @@ class TestAsientoContableCreado:
         assert asiento.nombre_modelo_origen == "FacturaFiscal"
 
         detalles = DetalleAsiento.objects.filter(id_asiento=asiento)
-        assert detalles.count() == 2, "El asiento debe tener exactamente 2 líneas (debe/haber)"
+        assert detalles.count() >= 2, "El asiento compuesto debe tener al menos 2 líneas (debe/haber)"
 
         total_debe = sum(d.debe for d in detalles)
         total_haber = sum(d.haber for d in detalles)

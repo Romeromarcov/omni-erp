@@ -53,6 +53,7 @@ TIPOS_ASIENTO = frozenset(
     {
         "FACTURA_VENTA",
         "FACTURA_VENTA_IVA",  # CTF-001: asiento separado para el IVA
+        "FACTURA_VENTA_IGTF",  # Ola 2C: IGTF percibido por pagar
         "NOTA_VENTA",  # CTF-001: asiento al confirmar nota de venta
         "DEVOLUCION_VENTA",  # 1.G: reverso de la venta (espejo del asiento de venta)
         "DEVOLUCION_VENTA_IVA",  # 1.G: reverso del IVA débito fiscal de la factura
@@ -69,6 +70,8 @@ TIPOS_ASIENTO = frozenset(
         "PAGO_CXP",
         "GANANCIA_CAMBIARIA",  # Diferencia en cambio favorable al pagar una CxP en divisa
         "PERDIDA_CAMBIARIA",  # Diferencia en cambio desfavorable al pagar una CxP en divisa
+        "SOBRANTE_CAJA",  # Ola 2C: sobrante en arqueo de caja
+        "FALTANTE_CAJA",  # Ola 2C: faltante en arqueo de caja
         "NOMINA",  # CTF-013: asiento del proceso de nómina LOTTT
         "NOMINA_GERENCIAL",  # Plan 09 Ola 3B: nómina gerencial / paquete bonificaciones
         "PROVISION_NOMINA",  # Plan 09 Ola 3B: provisiones prestaciones/utilidades/vacaciones LOTTT
@@ -88,6 +91,7 @@ TIPOS_ASIENTO = frozenset(
 _TIPO_ASIENTO_TO_DIARIO: dict[str, str] = {
     "FACTURA_VENTA": "VENTAS",
     "FACTURA_VENTA_IVA": "VENTAS",
+    "FACTURA_VENTA_IGTF": "VENTAS",
     "NOTA_VENTA": "VENTAS",
     "DEVOLUCION_VENTA": "VENTAS",
     "DEVOLUCION_VENTA_IVA": "VENTAS",
@@ -97,6 +101,8 @@ _TIPO_ASIENTO_TO_DIARIO: dict[str, str] = {
     "RETENCION_ISLR_VENTA": "VENTAS",
     "COSTO_VENTA": "VENTAS",
     "PAGO_CXC": "VENTAS",
+    "SOBRANTE_CAJA": "CAJA",
+    "FALTANTE_CAJA": "CAJA",
     "FACTURA_COMPRA": "COMPRAS",
     "GASTO": "COMPRAS",
     "GASTO_IVA": "COMPRAS",

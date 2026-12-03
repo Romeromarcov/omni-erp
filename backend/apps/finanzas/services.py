@@ -10,6 +10,7 @@ realizar_cierre_caja()     — cierre con corte persistente (patrón PR #73) com
 """
 
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
@@ -17,6 +18,54 @@ from django.utils import timezone
 
 class TasaCambioError(Exception):
     pass
+
+
+def resolver_moneda_empresa(empresa: Any, moneda_id: Any, *, solo_activas: bool = True) -> Any:
+    """Resuelve una ``Moneda`` visible para ``empresa`` (propia, global/null, pública o genérica)."""
+    from django.core.exceptions import ObjectDoesNotExist
+    from django.core.exceptions import ValidationError as DjangoValidationError
+    from django.db.models import Q
+
+    from .models import Moneda
+
+    if not moneda_id:
+        raise ValueError("Debe especificar una moneda válida.")
+    pk_val = moneda_id.pk if isinstance(moneda_id, Moneda) else moneda_id
+    try:
+        qs = Moneda.objects.filter(pk=pk_val)
+        if solo_activas:
+            qs = qs.filter(activo=True)
+        qs = qs.filter(Q(empresa=empresa) | Q(empresa__isnull=True) | Q(es_publica=True) | Q(es_generica=True))
+        moneda = qs.first()
+    except (ObjectDoesNotExist, DjangoValidationError, ValueError, TypeError) as exc:
+        raise ValueError("Moneda no encontrada o no disponible para esta empresa.") from exc
+    if moneda is None:
+        raise ValueError("Moneda no encontrada o no disponible para esta empresa.")
+    return moneda
+
+
+def resolver_metodo_pago_empresa(empresa: Any, metodo_id: Any, *, solo_activos: bool = True) -> Any:
+    """Resuelve un ``MetodoPago`` visible para ``empresa`` (propio, global/null, público o genérico)."""
+    from django.core.exceptions import ObjectDoesNotExist
+    from django.core.exceptions import ValidationError as DjangoValidationError
+    from django.db.models import Q
+
+    from .models import MetodoPago
+
+    if not metodo_id:
+        raise ValueError("Debe especificar un método de pago válido.")
+    pk_val = metodo_id.pk if isinstance(metodo_id, MetodoPago) else metodo_id
+    try:
+        qs = MetodoPago.objects.filter(pk=pk_val)
+        if solo_activos:
+            qs = qs.filter(activo=True)
+        qs = qs.filter(Q(empresa=empresa) | Q(empresa__isnull=True) | Q(es_publico=True) | Q(es_generico=True))
+        metodo = qs.first()
+    except (ObjectDoesNotExist, DjangoValidationError, ValueError, TypeError) as exc:
+        raise ValueError("Método de pago no encontrado o no disponible para esta empresa.") from exc
+    if metodo is None:
+        raise ValueError("Método de pago no encontrado o no disponible para esta empresa.")
+    return metodo
 
 
 # Priority order for rate lookup (lowest index = highest priority)
@@ -184,8 +233,10 @@ def registrar_efectos_pago(pago):
     """
     from .models import (
         Caja,
+        CajaFisica,
         CuentaBancariaEmpresa,
         MovimientoCajaBanco,
+        SesionCajaFisica,
         TransaccionDatafono,
         TransaccionFinanciera,
     )
@@ -240,17 +291,35 @@ def registrar_efectos_pago(pago):
             id_usuario_registro=pago.id_usuario_registro,
         )
 
-    movimiento = None
-    if pago.id_caja_virtual_id or pago.id_cuenta_bancaria_id:
+    movimiento: Any = None
+    if pago.id_caja_virtual_id or pago.id_cuenta_bancaria_id or pago.id_caja_fisica_id:
         # Lock pesimista sobre el contenedor de saldo para evitar carreras.
+        contenedor: Any = None
         if pago.id_caja_virtual_id:
             contenedor = Caja.objects.select_for_update().get(pk=pago.id_caja_virtual_id)
-        else:
+            saldo_anterior = Decimal(str(contenedor.saldo_actual))
+        elif pago.id_cuenta_bancaria_id:
             contenedor = CuentaBancariaEmpresa.objects.select_for_update().get(pk=pago.id_cuenta_bancaria_id)
+            saldo_anterior = Decimal(str(contenedor.saldo_actual))
+        else:
+            caja_fis_locked = CajaFisica.objects.select_for_update().get(pk=pago.id_caja_fisica_id)
+            ultimo_mov_fis = (
+                MovimientoCajaBanco.objects.filter(id_caja_fisica=caja_fis_locked)
+                .order_by("-fecha_movimiento", "-hora_movimiento", "-fecha_creacion")
+                .first()
+            )
+            if ultimo_mov_fis is not None:
+                saldo_anterior = Decimal(str(ultimo_mov_fis.saldo_nuevo))
+            else:
+                sesion_fis = (
+                    SesionCajaFisica.objects.filter(caja_fisica=caja_fis_locked, estado="ABIERTA")
+                    .order_by("-fecha_apertura")
+                    .first()
+                )
+                saldo_anterior = Decimal(str(sesion_fis.saldo_inicial)) if sesion_fis is not None else Decimal("0.00")
 
         tipo_movimiento = "INGRESO" if pago.tipo_operacion == "INGRESO" else "EGRESO"
-        saldo_anterior = contenedor.saldo_actual
-        delta = pago.monto if tipo_movimiento == "INGRESO" else -pago.monto
+        delta = Decimal(str(pago.monto)) if tipo_movimiento == "INGRESO" else -Decimal(str(pago.monto))
         saldo_nuevo = saldo_anterior + delta
 
         movimiento = MovimientoCajaBanco.objects.create(
@@ -263,6 +332,7 @@ def registrar_efectos_pago(pago):
             concepto=f"{pago.tipo_operacion} - {pago.get_tipo_documento_display()}",
             referencia=pago.referencia or f"Pago {pago.id_pago}",
             id_caja=pago.id_caja_virtual,
+            id_caja_fisica=pago.id_caja_fisica,
             id_cuenta_bancaria=pago.id_cuenta_bancaria,
             id_transaccion_financiera=transaccion,
             saldo_anterior=saldo_anterior,
@@ -270,10 +340,95 @@ def registrar_efectos_pago(pago):
             id_usuario_registro=pago.id_usuario_registro,
         )
 
-        contenedor.saldo_actual = saldo_nuevo
-        contenedor.save(update_fields=["saldo_actual"])
+        if contenedor is not None:
+            contenedor.saldo_actual = saldo_nuevo
+            contenedor.save(update_fields=["saldo_actual"])
 
     return transaccion, movimiento
+
+
+def registrar_movimiento_sesion_caja(
+    sesion: Any,
+    *,
+    tipo_movimiento: str,
+    monto: Decimal | str | int,
+    usuario: Any = None,
+    concepto: str = "",
+    moneda: Any = None,
+    caja_virtual: Any = None,
+) -> Any:
+    """Registra una entrada (INGRESO) o salida/retiro (RETIRO/EGRESO) manual de efectivo en sesión abierta."""
+    from apps.core.models import Usuarios
+
+    from .models import Caja, CajaFisica, MovimientoCajaBanco, SesionCajaFisica
+
+    tipo_norm = (tipo_movimiento or "").strip().upper()
+    if tipo_norm == "RETIRO":
+        tipo_norm = "EGRESO"
+    if tipo_norm not in ("INGRESO", "EGRESO"):
+        raise ValueError("tipo_movimiento debe ser INGRESO o RETIRO/EGRESO.")
+
+    monto_dec = Decimal(str(monto)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if monto_dec <= Decimal("0"):
+        raise ValueError("El monto del movimiento debe ser mayor que cero.")
+
+    with transaction.atomic():
+        sesion_locked = SesionCajaFisica.objects.select_for_update(of=("self",)).get(pk=sesion.pk)
+        if sesion_locked.estado != "ABIERTA":
+            raise ValueError("Solo se pueden registrar movimientos en una sesión de caja ABIERTA.")
+
+        caja_fis = CajaFisica.objects.select_for_update().get(pk=sesion_locked.caja_fisica_id)
+        caja_v_locked: Any = None
+        if caja_virtual is not None:
+            if getattr(caja_virtual, "caja_fisica_id", None) != caja_fis.pk:
+                raise ValueError("La caja virtual no pertenece a la caja física de la sesión.")
+            caja_v_sel = Caja.objects.select_for_update().get(pk=caja_virtual.pk)
+            caja_v_locked = caja_v_sel
+            saldo_ant = Decimal(str(caja_v_sel.saldo_actual))
+            moneda_resuelta = moneda or caja_v_sel.moneda
+        else:
+            ultimo = (
+                MovimientoCajaBanco.objects.filter(id_caja_fisica=caja_fis)
+                .order_by("-fecha_movimiento", "-hora_movimiento", "-fecha_creacion")
+                .first()
+            )
+            saldo_ant = (
+                Decimal(str(ultimo.saldo_nuevo))
+                if ultimo is not None
+                else Decimal(str(sesion_locked.saldo_inicial or "0.00"))
+            )
+            moneda_resuelta = moneda or getattr(sesion_locked.empresa, "id_moneda_base", None)
+
+        if moneda_resuelta is None:
+            raise ValueError("Debe especificar moneda para registrar el movimiento de caja.")
+
+        delta = monto_dec if tipo_norm == "INGRESO" else -monto_dec
+        saldo_nuevo = saldo_ant + delta
+        ahora = timezone.now()
+        usuario_reg: Usuarios = (
+            usuario
+            if isinstance(usuario, Usuarios) and getattr(usuario, "is_authenticated", False)
+            else sesion_locked.usuario
+        )
+        mov = MovimientoCajaBanco.objects.create(
+            id_empresa=sesion_locked.empresa,
+            fecha_movimiento=ahora.date(),
+            hora_movimiento=ahora.time(),
+            tipo_movimiento=tipo_norm,
+            monto=monto_dec,
+            id_moneda=moneda_resuelta,
+            concepto=(concepto or f"{tipo_norm} manual de efectivo en sesión").strip(),
+            referencia=f"SESION-{str(sesion_locked.id_sesion)[:8]}",
+            id_caja=caja_v_locked,
+            id_caja_fisica=caja_fis,
+            saldo_anterior=saldo_ant,
+            saldo_nuevo=saldo_nuevo,
+            id_usuario_registro=usuario_reg,
+        )
+        if caja_v_locked is not None:
+            caja_v_locked.saldo_actual = saldo_nuevo
+            caja_v_locked.save(update_fields=["saldo_actual"])
+        return mov
 
 
 def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
@@ -358,6 +513,16 @@ def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
             )
         else:
             saldo_base = Decimal("0.00")
+            if not es_virtual:
+                from .models import SesionCajaFisica
+
+                sesion_abierta = (
+                    SesionCajaFisica.objects.filter(caja_fisica=caja, estado="ABIERTA")
+                    .order_by("-fecha_apertura")
+                    .first()
+                )
+                if sesion_abierta is not None and sesion_abierta.saldo_inicial is not None:
+                    saldo_base = Decimal(str(sesion_abierta.saldo_inicial))
             movimientos = caja.movimientos.all()
         # Hasta el límite del cierre, inclusive
         movimientos = movimientos.filter(
@@ -375,6 +540,7 @@ def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
         descuadre = saldo_real - saldo_teorico
 
         movimiento_ajuste = None
+        asiento_descuadre: Any = None
         if descuadre != 0:
             # Crear ajuste para cuadrar el saldo. Se fecha en el límite del
             # cierre (no en now()) para que pertenezca a la ventana recién
@@ -393,6 +559,22 @@ def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
                 fecha_movimiento=fecha_limite,
                 hora_movimiento=hora_limite,
             )
+            from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+
+            tipo_asiento_descuadre = "SOBRANTE_CAJA" if descuadre > 0 else "FALTANTE_CAJA"
+            try:
+                asiento_descuadre, _err_desc = generar_asiento_o_fallar(
+                    tipo_asiento_descuadre,
+                    movimiento_ajuste,
+                    caja.empresa,
+                    monto=abs(descuadre),
+                    usuario=usuario,
+                    ambito="FISCAL",
+                )
+            except AsientoError:
+                if getattr(caja.empresa, "contabilidad_activa", False):
+                    raise
+                asiento_descuadre = None
         # Registrar movimiento de cierre (corte persistente: saldo_nuevo y
         # fecha/hora son la base y el inicio de la ventana del siguiente
         # cierre).
@@ -439,6 +621,7 @@ def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
         "descuadre": descuadre,
         "movimiento_cierre_id": movimiento_cierre.id_movimiento,
         "movimiento_ajuste_id": movimiento_ajuste.id_movimiento if movimiento_ajuste else None,
+        "asiento_descuadre_id": str(asiento_descuadre.pk) if asiento_descuadre is not None else None,
         "fecha_cierre": limite,
         "mensaje": (
             f"Cierre de {etiqueta} realizado." if descuadre == 0 else f"Cierre de {etiqueta} realizado con ajuste."

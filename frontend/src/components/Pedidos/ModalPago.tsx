@@ -193,16 +193,27 @@ const ModalPago: React.FC<ModalPagoProps> = ({
     const vueltoDisp = calcularVueltoDisponible();
     if (vueltoDisp.lte(0)) return;
     setMostrarVueltos(true);
-    const monedaVuelto = monedaPais?.codigo_iso ?? 'VES';
+    const monedaVuelto = monedaPais?.codigo_iso ?? monedaBase?.codigo_iso ?? 'VES';
     const tasaVuelto = monedaVuelto === monedaBase?.codigo_iso ? '1' : tasaBCV;
+    const metodoEfectivo =
+      metodos.find((m) => m.tipo_metodo?.toLowerCase().includes('efectivo'))?.id_metodo_pago ??
+      form.id_metodo_pago ??
+      metodos[0]?.id_metodo_pago ??
+      '';
+    const cajaVuelto =
+      cajas.find((c) => c.moneda_codigo_iso === monedaVuelto)?.id_caja ?? form.id_caja_virtual;
+    const montoVuelto =
+      monedaVuelto === monedaBase?.codigo_iso
+        ? vueltoDisp.toFixed(2)
+        : vueltoDisp.times(D(tasaVuelto)).toFixed(2);
     setVuelto({
-      id_metodo_pago: 'efectivo',
+      id_metodo_pago: metodoEfectivo,
       id_moneda: monedaVuelto,
-      monto: D(tasaVuelto).isZero() ? '0' : vueltoDisp.dividedBy(D(tasaVuelto)).toString(),
+      monto: montoVuelto,
       tasa: tasaVuelto,
       referencia: 'Vuelto automático',
       observaciones: 'Vuelto generado automáticamente por pago excedente',
-      id_caja_virtual: form.id_caja_virtual,
+      id_caja_virtual: cajaVuelto,
     });
   };
 
@@ -343,7 +354,18 @@ const ModalPago: React.FC<ModalPagoProps> = ({
           monedas={monedas}
           monedaBase={monedaBase}
           onConfigurar={handleConfigurarVuelto}
-          onMonedaChange={id => setVuelto(prev => prev ? { ...prev, id_moneda: id } : null)}
+          onMonedaChange={(codigoIso) =>
+            setVuelto((prev) => {
+              if (!prev) return null;
+              const tasaNueva = codigoIso === monedaBase?.codigo_iso ? '1' : tasaBCV;
+              const cajaCompat = cajas.find((c) => c.moneda_codigo_iso === codigoIso)?.id_caja ?? prev.id_caja_virtual;
+              const montoNuevo =
+                codigoIso === monedaBase?.codigo_iso
+                  ? vueltoDisponible.toFixed(2)
+                  : vueltoDisponible.times(D(tasaNueva)).toFixed(2);
+              return { ...prev, id_moneda: codigoIso, tasa: tasaNueva, monto: montoNuevo, id_caja_virtual: cajaCompat };
+            })
+          }
           onMontoChange={val => setVuelto(prev => prev ? { ...prev, monto: val } : null)}
           onTasaChange={val => setVuelto(prev => prev ? { ...prev, tasa: val } : null)}
           onConfirmarVuelto={() => { /* lógica adicional de vuelto si aplica */ }}
@@ -388,7 +410,13 @@ const ModalPago: React.FC<ModalPagoProps> = ({
                 snackbar.warning(`El total de pagos tiene una diferencia que excede la tolerancia configurada (${toFixedStr(toleranciaPositiva)}). No se pueden confirmar los pagos.`);
                 return;
               }
-              onConfirm(pagos, vuelto ? [vuelto] : undefined, notasCreditoSeleccionadas);
+              const vueltoResuelto = vuelto
+                ? {
+                    ...vuelto,
+                    id_moneda: monedas.find((m) => m.codigo_iso === vuelto.id_moneda)?.id_moneda ?? vuelto.id_moneda,
+                  }
+                : null;
+              onConfirm(pagos, vueltoResuelto ? [vueltoResuelto] : undefined, notasCreditoSeleccionadas);
             }}
             disabled={tasaBCVNoDisponible || (pagos.length === 0 && notasCreditoSeleccionadas.length === 0)}
           >

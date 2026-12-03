@@ -29,6 +29,15 @@ export interface PosPago {
   referencia?: string;
 }
 
+export interface PosVuelto {
+  id_metodo_pago: string;
+  id_moneda: string;
+  codigo_iso: string;
+  monto: string;
+  tasa: string;
+  referencia?: string;
+}
+
 /** Total de una línea del carrito: cantidad × precio. */
 export function lineaTotal(item: Pick<PosCartItem, 'cantidad' | 'precio'>): Decimal {
   return D(item.cantidad).times(D(item.precio));
@@ -80,4 +89,29 @@ export function restantePorPagar(
 export function vuelto(total: Decimal, pagos: PosPago[], codigoIsoDocumento: string): Decimal {
   const v = totalPagado(pagos, codigoIsoDocumento).minus(total);
   return v.isNegative() ? new Decimal(0) : v;
+}
+
+/**
+ * Calcula el IGTF (3% por defecto) estrictamente sobre los tramos en divisa extranjera
+ * (monedas distintas de VES), topado al total base del documento.
+ */
+export function calcularIgtfPos(
+  totalBase: Decimal,
+  pagos: PosPago[],
+  codigoIsoDocumento: string,
+  tasaIgtf = '0.03',
+): Decimal {
+  if (totalBase.lessThanOrEqualTo(0) || pagos.length === 0) {
+    return new Decimal(0);
+  }
+  const foreignDoc = sumDecimals(
+    pagos
+      .filter((p) => (p.codigo_iso || '').trim().toUpperCase() !== 'VES')
+      .map((p) => montoEnDocumento(p, codigoIsoDocumento)),
+  );
+  if (foreignDoc.lessThanOrEqualTo(0)) {
+    return new Decimal(0);
+  }
+  const baseIgtf = Decimal.min(foreignDoc, totalBase);
+  return baseIgtf.times(D(tasaIgtf)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 }

@@ -375,6 +375,27 @@ def get_empresa_primaria(user):
     return get_empresas_visible(user).first()
 
 
+def resolver_empresa_activa(request):
+    """Resuelve la empresa activa respetando X-Empresa-ID / id_empresa visible o fallback a primaria."""
+    from collections.abc import Mapping
+
+    empresas = get_empresas_visible(request.user)
+    header_id = request.headers.get("X-Empresa-ID")
+    query_params = getattr(request, "query_params", getattr(request, "GET", {}))
+    qp_id = query_params.get("id_empresa") if hasattr(query_params, "get") else None
+    req_data = getattr(request, "data", None)
+    body_id = req_data.get("id_empresa") if isinstance(req_data, Mapping) else None
+    raw_id = header_id or body_id or qp_id
+    if raw_id not in (None, ""):
+        campo = "X-Empresa-ID" if header_id else "id_empresa"
+        uid = validar_uuid_param(str(raw_id), campo)
+        empresa = empresas.filter(pk=uid).first()
+        if empresa is None:
+            raise PermissionDenied("No tiene acceso a la empresa solicitada.")
+        return empresa
+    return get_empresa_primaria(request.user)
+
+
 class EmpresaInjectMixin:
     """
     H-API-1/H-API-2: inyecta la empresa del usuario autenticado al crear, en

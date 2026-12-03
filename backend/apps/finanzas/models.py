@@ -1261,19 +1261,35 @@ class SesionCajaFisica(models.Model):
         return queryset.first()
 
     @classmethod
-    def abrir_sesion(cls, caja_fisica, usuario, ip_address=None, user_agent=None):
+    def abrir_sesion(cls, caja_fisica, usuario, ip_address=None, user_agent=None, *, saldo_inicial=None):
         """
-        Abre una nueva sesión para una caja física.
+        Abre una nueva sesión para una caja física con saldo inicial real
+        (declarado o heredado del último cierre de la caja física).
+        """
+        from decimal import Decimal, InvalidOperation
 
-        Carrera de doble apertura (bugs lote 4): dos POST simultáneos sin
-        sesión previa pasan ambos el cierre de "sesiones anteriores" y los dos
-        INSERTan; la constraint parcial ``unique_sesion_abierta_por_caja``
-        protege la integridad pero el perdedor moría con IntegrityError → 500.
-        El INSERT corre en un savepoint y SOLO esa violación se traduce a
-        ValueError (las vistas responden 400); cualquier otra IntegrityError
-        es un bug distinto y se re-lanza.
-        """
         from django.db import IntegrityError, transaction
+
+        if saldo_inicial is not None:
+            try:
+                saldo_inicial_resuelto = Decimal(str(saldo_inicial)).quantize(Decimal("0.01"))
+            except (InvalidOperation, ValueError, TypeError) as exc:
+                raise ValueError("El saldo_inicial debe ser un valor numérico válido.") from exc
+            if saldo_inicial_resuelto < Decimal("0.00"):
+                raise ValueError("El saldo_inicial no puede ser negativo.")
+        else:
+            ultimo_cierre = (
+                MovimientoCajaBanco.objects.filter(id_caja_fisica=caja_fisica, tipo_movimiento="CIERRE")
+                .order_by("-fecha_movimiento", "-hora_movimiento", "-fecha_creacion")
+                .first()
+            )
+            if ultimo_cierre is not None:
+                saldo_inicial_resuelto = Decimal(str(ultimo_cierre.saldo_nuevo))
+            else:
+                saldo_virtuales = caja_fisica.cajas_virtuales.filter(activa=True).aggregate(
+                    t=models.Sum("saldo_actual")
+                )["t"]
+                saldo_inicial_resuelto = Decimal(str(saldo_virtuales or "0.00"))
 
         with transaction.atomic():
             # Cerrar cualquier sesión anterior abierta para esta caja
@@ -1302,7 +1318,7 @@ class SesionCajaFisica(models.Model):
                         sucursal=caja_fisica.sucursal,
                         ip_address=ip_address,
                         user_agent=user_agent,
-                        saldo_inicial=caja_fisica.saldo_actual if hasattr(caja_fisica, "saldo_actual") else 0.00,
+                        saldo_inicial=saldo_inicial_resuelto,
                     )
             except IntegrityError as exc:
                 if "unique_sesion_abierta_por_caja" not in str(exc):

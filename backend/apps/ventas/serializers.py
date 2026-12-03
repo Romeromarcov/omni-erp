@@ -31,6 +31,7 @@ from .models import (
     NotaCreditoVenta,
     NotaDebitoFiscal,
     NotaVenta,
+    PagoPortalCliente,
     Pedido,
     ReglaPrecioDinamico,
 )
@@ -45,6 +46,18 @@ logger = logging.getLogger(__name__)
 class DetallePedidoNestedSerializer(serializers.ModelSerializer):
     id_pedido = serializers.PrimaryKeyRelatedField(queryset=Pedido.objects.all(), required=False)
     id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
+    precio_unitario = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
+    subtotal = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
+
+    def validate_cantidad(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("La cantidad debe ser mayor que cero.")
+        return value
+
+    def validate_precio_unitario(self, value):
+        if value < 0:
+            raise serializers.ValidationError("El precio unitario debe ser mayor o igual a cero.")
+        return value
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
@@ -67,10 +80,14 @@ class DetallePedidoNestedSerializer(serializers.ModelSerializer):
             "id_pedido",
             "id_producto",
             "cantidad",
+            "cantidad_entregada",
             "precio_unitario",
+            "descuento_porcentaje",
+            "descuento_monto",
             "subtotal",
             "observaciones",
         ]
+        read_only_fields = ("cantidad_entregada",)
 
 
 class PedidoListSerializer(serializers.ListSerializer):
@@ -182,15 +199,19 @@ class PedidoSerializer(serializers.ModelSerializer):
             )
         return data
 
+    @transaction.atomic
     def create(self, validated_data):
         detalles_data = validated_data.pop("detalles", [])
 
-        # Asignación automática del número de pedido
-
-        from apps.core.models import Sucursal
+        # Asignación automática del número de pedido con lock por empresa
+        from apps.core.models import Empresa, Sucursal
         from apps.finanzas.models import Caja, SesionCajaFisica
 
         id_empresa = validated_data.get("id_empresa")
+        if id_empresa is not None:
+            Empresa.objects.select_for_update().get(pk=id_empresa.pk)
+            _validar_cliente_empresa(validated_data.get("id_cliente"), id_empresa)
+            _validar_productos_detalle_empresa(detalles_data, id_empresa)
 
         # Buscar sucursal y caja - PRIMERO intentar usar sesión activa del usuario
         sucursal = None
@@ -259,8 +280,10 @@ class PedidoSerializer(serializers.ModelSerializer):
         if caja:
             filtro["documento_json__id_caja"] = str(caja.id_caja)
 
-        # Obtener todos los números de pedido con este prefijo y extraer las secuencias
-        pedidos_con_prefijo = Pedido.objects.filter(**filtro).values_list("numero_pedido", flat=True)
+        # Obtener todos los números de pedido con este prefijo bajo select_for_update
+        pedidos_con_prefijo = (
+            Pedido.objects.select_for_update().filter(**filtro).values_list("numero_pedido", flat=True)
+        )
         secuencias = []
         import re
 
@@ -287,7 +310,44 @@ class PedidoSerializer(serializers.ModelSerializer):
         pedido = super().create(validated_data)
 
         for detalle in detalles_data:
-            DetallePedido.objects.create(id_pedido=pedido, **detalle)
+            det_data = dict(detalle)
+            prod_det = det_data["id_producto"]
+            cant = Decimal(str(det_data["cantidad"]))
+            if det_data.get("precio_unitario") is None and id_empresa is not None:
+                from apps.ventas.services_precios import calcular_precio_dinamico
+
+                res_dyn = calcular_precio_dinamico(
+                    prod_det,
+                    id_empresa,
+                    contacto=getattr(pedido.id_cliente, "contacto", None),
+                    cantidad=cant,
+                )
+                det_data["precio_unitario"] = res_dyn["precio_final"]
+            precio = Decimal(str(det_data["precio_unitario"]))
+            desc_pct = Decimal(str(det_data.get("descuento_porcentaje") or 0))
+            desc_mto = Decimal(str(det_data.get("descuento_monto") or 0))
+            if det_data.get("subtotal") is None:
+                det_data["subtotal"] = max(
+                    cant * precio * (Decimal("1") - desc_pct / Decimal("100")) - desc_mto,
+                    Decimal("0"),
+                ).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+            if id_empresa is not None and cant > Decimal("0"):
+                from apps.ventas.services import VentaError, _validar_piso_precio_linea
+
+                precio_eff = (Decimal(str(det_data["subtotal"])) / cant).quantize(
+                    Decimal("0.0001"), rounding=ROUND_HALF_UP
+                )
+                try:
+                    _validar_piso_precio_linea(
+                        prod_det,
+                        id_empresa,
+                        precio_eff,
+                        contacto=getattr(pedido.id_cliente, "contacto", None),
+                        documento=pedido,
+                    )
+                except VentaError as exc:
+                    raise serializers.ValidationError({"detalles": str(exc)}) from exc
+            DetallePedido.objects.create(id_pedido=pedido, **det_data)
 
         return pedido
 
@@ -406,6 +466,13 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
     fecha_emision = serializers.DateField(required=False)
     monto_total = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
     id_moneda = serializers.PrimaryKeyRelatedField(queryset=Moneda.objects.all(), required=False)
+    notas_venta_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        write_only=True,
+        required=False,
+        help_text="Notas de venta entregadas a consolidar en esta factura fiscal.",
+    )
+    notas_venta_consolidadas = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
@@ -476,8 +543,10 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         from apps.fiscal.services import PeriodoCerradoError, siguiente_numero, validar_periodo_abierto
+        from apps.ventas.services import VentaError, _resolver_tasa_bcv_factura, emitir_factura_fiscal
 
         detalles_data = validated_data.pop("detalles", [])
+        notas_venta_ids = validated_data.pop("notas_venta_ids", None)
         empresa = validated_data.get("id_empresa")
         _validar_cliente_empresa(validated_data.get("id_cliente"), empresa)
         if not validated_data.get("fecha_emision"):
@@ -492,15 +561,75 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
             if moneda is None:
                 raise serializers.ValidationError({"id_moneda": "Configure moneda base en la empresa."})
             validated_data["id_moneda"] = moneda
+
+        nota_origen = validated_data.get("id_nota_venta_origen")
+        estado_req = validated_data.get("estado") or "BORRADOR"
+        lineas, base_sum, iva_lineas = self._preparar_lineas(detalles_data, empresa=empresa)
+
+        # Delegar transaccionalmente a emitir_factura_fiscal cuando se solicita emisión
+        # o viene desde nota(s) de venta, manteniendo BORRADOR editable cuando se solicita draft.
+        if notas_venta_ids or nota_origen is not None or estado_req == "EMITIDA":
+            notas_objs = []
+            if nota_origen is not None:
+                if empresa is not None and nota_origen.id_empresa_id != empresa.pk:
+                    raise serializers.ValidationError(
+                        {"id_nota_venta_origen": "La nota de venta no pertenece a esta empresa."}
+                    )
+                notas_objs.append(nota_origen)
+            if notas_venta_ids:
+                qs_nvs = NotaVenta.objects.filter(pk__in=notas_venta_ids)
+                if empresa is not None:
+                    qs_nvs = qs_nvs.filter(id_empresa=empresa)
+                encontradas = list(qs_nvs)
+                if len(encontradas) != len(set(notas_venta_ids)):
+                    raise serializers.ValidationError(
+                        {"notas_venta_ids": "Alguna nota de venta no existe en esta empresa."}
+                    )
+                for nv in encontradas:
+                    if nv.pk not in {x.pk for x in notas_objs}:
+                        notas_objs.append(nv)
+
+            req_user = self.context["request"].user if self.context and "request" in self.context else None
+            if req_user is not None and not getattr(req_user, "is_authenticated", False):
+                req_user = None
+            try:
+                res = emitir_factura_fiscal(
+                    nota_venta=notas_objs[0] if len(notas_objs) == 1 else None,
+                    notas_venta=notas_objs if len(notas_objs) > 1 else None,
+                    numero_control=(validated_data.get("numero_control") or "").strip() or None,
+                    numero_factura=(validated_data.get("numero_factura") or "").strip() or None,
+                    moneda=validated_data.get("id_moneda"),
+                    usuario=req_user,
+                    factura_directa_data=None if notas_objs else validated_data,
+                    detalles_directos=None if notas_objs else lineas,
+                    tasa_cambio=validated_data.get("tasa_cambio"),
+                    empresa=empresa,
+                    descuento_global_porcentaje=validated_data.get("descuento_global_porcentaje"),
+                    descuento_global_monto=validated_data.get("descuento_global_monto"),
+                )
+            except VentaError as exc:
+                raise serializers.ValidationError({"detail": str(exc)}) from exc
+            return res["factura"]
+
         if not validated_data.get("numero_factura") and empresa is not None:
             validated_data["numero_factura"] = siguiente_numero(empresa, "FACTURA")
         if not validated_data.get("numero_control") and empresa is not None:
             validated_data["numero_control"] = siguiente_numero(empresa, "CONTROL")
 
-        lineas, base_sum, iva_lineas = self._preparar_lineas(detalles_data, empresa=empresa)
+        if empresa is not None:
+            validated_data["tasa_cambio"] = _resolver_tasa_bcv_factura(
+                empresa,
+                validated_data.get("id_moneda"),
+                validated_data["fecha_emision"],
+                tasa_explicit=validated_data.get("tasa_cambio"),
+            )
+
+        desc_glob_pct = Decimal(str(validated_data.get("descuento_global_porcentaje") or 0))
+        desc_glob_mto = Decimal(str(validated_data.get("descuento_global_monto") or 0))
+        base_neta = max(base_sum * (Decimal("1") - desc_glob_pct / Decimal("100")) - desc_glob_mto, Decimal("0"))
         if validated_data.get("monto_total") is None:
             totales = self._calcular_totales_factura(
-                base_sum,
+                base_neta,
                 iva_lineas,
                 empresa,
                 validated_data.get("id_moneda"),
@@ -519,7 +648,12 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        if instance.estado in ("EMITIDA", "PAGADA", "VENCIDA", "ANULADA"):
+            raise serializers.ValidationError(
+                {"estado": f"No se puede modificar una factura fiscal en estado {instance.estado}."}
+            )
         detalles_data = validated_data.pop("detalles", None)
+        validated_data.pop("notas_venta_ids", None)
         if "id_cliente" in validated_data:
             _validar_cliente_empresa(validated_data["id_cliente"], instance.id_empresa)
         if detalles_data is not None and instance.estado != "BORRADOR":
@@ -532,8 +666,11 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
             factura.detalles.all().delete()
             for linea in lineas:
                 DetalleFacturaFiscal.objects.create(id_factura=factura, **linea)
+            desc_glob_pct = Decimal(str(factura.descuento_global_porcentaje or 0))
+            desc_glob_mto = Decimal(str(factura.descuento_global_monto or 0))
+            base_neta = max(base_sum * (Decimal("1") - desc_glob_pct / Decimal("100")) - desc_glob_mto, Decimal("0"))
             totales = self._calcular_totales_factura(
-                base_sum,
+                base_neta,
                 iva_lineas,
                 instance.id_empresa,
                 factura.id_moneda,
@@ -688,6 +825,7 @@ class DetalleDevolucionVentaSerializer(serializers.ModelSerializer):
 class DetalleCotizacionNestedSerializer(_DetalleCantidadPrecioValidationMixin, serializers.ModelSerializer):
     id_cotizacion = serializers.PrimaryKeyRelatedField(queryset=Cotizacion.objects.all(), required=False)
     id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
+    precio_unitario = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
     subtotal = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
 
     def to_representation(self, instance):
@@ -740,23 +878,51 @@ class CotizacionSerializer(serializers.ModelSerializer):
         read_only_fields = ("id_empresa", "id_cotizacion", "fecha_creacion", "numero_cotizacion")
 
     @staticmethod
-    def _preparar_lineas(detalles_data, empresa=None):
+    def _preparar_lineas(detalles_data, empresa=None, cliente=None, cotizacion=None):
         _validar_productos_detalle_empresa(detalles_data, empresa)
         lineas = []
         total = Decimal("0")
         for det in detalles_data:
             cant = Decimal(str(det["cantidad"]))
-            precio = Decimal(str(det["precio_unitario"]))
+            prod_det = det["id_producto"]
+            precio_raw = det.get("precio_unitario")
+            if precio_raw is None and empresa is not None:
+                from apps.ventas.services_precios import calcular_precio_dinamico
+
+                res_dyn = calcular_precio_dinamico(
+                    prod_det,
+                    empresa,
+                    contacto=getattr(cliente, "contacto", None) if cliente is not None else None,
+                    cantidad=cant,
+                )
+                precio = Decimal(str(res_dyn["precio_final"]))
+            else:
+                precio = Decimal(str(precio_raw))
             desc_pct = Decimal(str(det.get("descuento_porcentaje") or 0))
             desc_mto = Decimal(str(det.get("descuento_monto") or 0))
             sub = det.get("subtotal")
             if sub is None:
-                sub = (cant * precio * (Decimal("1") - desc_pct / Decimal("100")) - desc_mto).quantize(
-                    Decimal("0.0001"), rounding=ROUND_HALF_UP
-                )
+                sub = max(
+                    cant * precio * (Decimal("1") - desc_pct / Decimal("100")) - desc_mto,
+                    Decimal("0"),
+                ).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
             else:
                 sub = Decimal(str(sub))
-            lineas.append({**det, "subtotal": sub})
+            if empresa is not None and cant > Decimal("0"):
+                from apps.ventas.services import VentaError, _validar_piso_precio_linea
+
+                precio_eff = (sub / cant).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                try:
+                    _validar_piso_precio_linea(
+                        prod_det,
+                        empresa,
+                        precio_eff,
+                        contacto=getattr(cliente, "contacto", None) if cliente is not None else None,
+                        documento=cotizacion,
+                    )
+                except VentaError as exc:
+                    raise serializers.ValidationError({"detalles": str(exc)}) from exc
+            lineas.append({**det, "precio_unitario": precio, "subtotal": sub})
             total += sub
         return lineas, total
 
@@ -764,7 +930,8 @@ class CotizacionSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         detalles_data = validated_data.pop("detalles", [])
         empresa = validated_data.get("id_empresa")
-        _validar_cliente_empresa(validated_data.get("id_cliente"), empresa)
+        cliente = validated_data.get("id_cliente")
+        _validar_cliente_empresa(cliente, empresa)
         if not validated_data.get("fecha_cotizacion"):
             validated_data["fecha_cotizacion"] = timezone.localdate()
         if not validated_data.get("fecha_vencimiento"):
@@ -775,9 +942,12 @@ class CotizacionSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"id_moneda": "Configure moneda base en la empresa."})
             validated_data["id_moneda"] = moneda
 
-        lineas, total_calc = self._preparar_lineas(detalles_data, empresa=empresa)
-        if not validated_data.get("monto_total") and total_calc > Decimal("0"):
-            validated_data["monto_total"] = total_calc
+        lineas, total_calc = self._preparar_lineas(detalles_data, empresa=empresa, cliente=cliente)
+        desc_glob_pct = Decimal(str(validated_data.get("descuento_global_porcentaje") or 0))
+        desc_glob_mto = Decimal(str(validated_data.get("descuento_global_monto") or 0))
+        total_neto = max(total_calc * (Decimal("1") - desc_glob_pct / Decimal("100")) - desc_glob_mto, Decimal("0"))
+        if not validated_data.get("monto_total") and total_neto > Decimal("0"):
+            validated_data["monto_total"] = total_neto.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
         cot = super().create(validated_data)
         for linea in lineas:
@@ -826,6 +996,7 @@ class DetalleCotizacionSerializer(serializers.ModelSerializer):
 class DetalleNotaVentaNestedSerializer(_DetalleCantidadPrecioValidationMixin, serializers.ModelSerializer):
     id_nota_venta = serializers.PrimaryKeyRelatedField(queryset=NotaVenta.objects.all(), required=False)
     id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
+    precio_unitario = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
     subtotal = serializers.DecimalField(max_digits=18, decimal_places=4, required=False)
 
     def to_representation(self, instance):
@@ -838,10 +1009,14 @@ class DetalleNotaVentaNestedSerializer(_DetalleCantidadPrecioValidationMixin, se
             "id_nota_venta",
             "id_producto",
             "cantidad",
+            "cantidad_entregada",
             "precio_unitario",
+            "descuento_porcentaje",
+            "descuento_monto",
             "subtotal",
             "observaciones",
         ]
+        read_only_fields = ("cantidad_entregada",)
 
 
 class NotaVentaSerializer(serializers.ModelSerializer):
@@ -896,18 +1071,50 @@ class NotaVentaSerializer(serializers.ModelSerializer):
         return value
 
     @staticmethod
-    def _preparar_lineas(detalles_data, empresa=None):
+    def _preparar_lineas(detalles_data, empresa=None, cliente=None, nota=None):
         _validar_productos_detalle_empresa(detalles_data, empresa)
         lineas = []
         for det in detalles_data:
             cant = Decimal(str(det["cantidad"]))
-            precio = Decimal(str(det["precio_unitario"]))
+            prod_det = det["id_producto"]
+            precio_raw = det.get("precio_unitario")
+            if precio_raw is None and empresa is not None:
+                from apps.ventas.services_precios import calcular_precio_dinamico
+
+                res_dyn = calcular_precio_dinamico(
+                    prod_det,
+                    empresa,
+                    contacto=getattr(cliente, "contacto", None) if cliente is not None else None,
+                    cantidad=cant,
+                )
+                precio = Decimal(str(res_dyn["precio_final"]))
+            else:
+                precio = Decimal(str(precio_raw))
+            desc_pct = Decimal(str(det.get("descuento_porcentaje") or 0))
+            desc_mto = Decimal(str(det.get("descuento_monto") or 0))
             sub = det.get("subtotal")
             if sub is None:
-                sub = (cant * precio).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                sub = max(
+                    cant * precio * (Decimal("1") - desc_pct / Decimal("100")) - desc_mto,
+                    Decimal("0"),
+                ).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
             else:
                 sub = Decimal(str(sub))
-            lineas.append({**det, "subtotal": sub})
+            if empresa is not None and cant > Decimal("0"):
+                from apps.ventas.services import VentaError, _validar_piso_precio_linea
+
+                precio_eff = (sub / cant).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                try:
+                    _validar_piso_precio_linea(
+                        prod_det,
+                        empresa,
+                        precio_eff,
+                        contacto=getattr(cliente, "contacto", None) if cliente is not None else None,
+                        documento=nota,
+                    )
+                except VentaError as exc:
+                    raise serializers.ValidationError({"detalles": str(exc)}) from exc
+            lineas.append({**det, "precio_unitario": precio, "subtotal": sub})
         return lineas
 
     @transaction.atomic
@@ -916,7 +1123,8 @@ class NotaVentaSerializer(serializers.ModelSerializer):
 
         detalles_data = validated_data.pop("detalles", [])
         empresa = validated_data.get("id_empresa")
-        _validar_cliente_empresa(validated_data.get("id_cliente"), empresa)
+        cliente = validated_data.get("id_cliente")
+        _validar_cliente_empresa(cliente, empresa)
         if not validated_data.get("fecha_nota"):
             validated_data["fecha_nota"] = timezone.localdate()
         if not validated_data.get("numero_nota"):
@@ -925,7 +1133,7 @@ class NotaVentaSerializer(serializers.ModelSerializer):
             validated_data["numero_nota"] = siguiente_numero(empresa, "NOTA_VENTA")
 
         nota = super().create(validated_data)
-        for linea in self._preparar_lineas(detalles_data, empresa=empresa):
+        for linea in self._preparar_lineas(detalles_data, empresa=empresa, cliente=cliente, nota=nota):
             DetalleNotaVenta.objects.create(id_nota_venta=nota, **linea)
         return nota
 
@@ -1427,3 +1635,107 @@ class ComisionVentaSerializer(serializers.ModelSerializer):
             "id_empresa",
         ]
         read_only_fields = fields
+
+
+class PosLineaInputSerializer(serializers.Serializer):
+    id_producto = serializers.UUIDField()
+    id_variante = serializers.UUIDField(required=False, allow_null=True)
+    cantidad = serializers.DecimalField(max_digits=18, decimal_places=4)
+    precio_unitario = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, allow_null=True)
+    descuento_porcentaje = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, default=Decimal("0.00")
+    )
+    descuento_monto = serializers.DecimalField(
+        max_digits=18, decimal_places=4, required=False, default=Decimal("0.0000")
+    )
+
+
+class PosPagoInputSerializer(serializers.Serializer):
+    id_metodo_pago = serializers.UUIDField()
+    id_moneda = serializers.UUIDField()
+    monto = serializers.DecimalField(max_digits=18, decimal_places=2)
+    tasa = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, default=Decimal("1.0000"))
+    id_caja_virtual = serializers.UUIDField(required=False, allow_null=True)
+    id_cuenta_bancaria = serializers.UUIDField(required=False, allow_null=True)
+    id_datafono = serializers.UUIDField(required=False, allow_null=True)
+    referencia = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+
+
+class PosVueltoInputSerializer(serializers.Serializer):
+    id_metodo_pago = serializers.UUIDField()
+    id_moneda = serializers.UUIDField()
+    monto = serializers.DecimalField(max_digits=18, decimal_places=2)
+    tasa = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, default=Decimal("1.0000"))
+    id_caja_virtual = serializers.UUIDField(required=False, allow_null=True)
+    id_cuenta_bancaria = serializers.UUIDField(required=False, allow_null=True)
+    referencia = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+
+
+class PosCobrarInputSerializer(serializers.Serializer):
+    id_cliente = serializers.UUIDField()
+    id_almacen = serializers.UUIDField()
+    id_caja_fisica = serializers.UUIDField(required=False, allow_null=True)
+    id_sesion_caja = serializers.UUIDField(required=False, allow_null=True)
+    id_moneda = serializers.UUIDField(required=False, allow_null=True)
+    tasa_cambio = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, allow_null=True)
+    ambito = serializers.ChoiceField(choices=["FISCAL", "GERENCIAL"], required=False, default="FISCAL")
+    emitir_factura = serializers.BooleanField(required=False, default=True)
+    descuento_global_porcentaje = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, default=Decimal("0.00")
+    )
+    descuento_global_monto = serializers.DecimalField(
+        max_digits=18, decimal_places=4, required=False, default=Decimal("0.0000")
+    )
+    omitir_piso_precio = serializers.BooleanField(required=False, default=False)
+    id_solicitud_aprobacion = serializers.UUIDField(required=False, allow_null=True)
+    observaciones = serializers.CharField(required=False, allow_blank=True, default="")
+    lineas = PosLineaInputSerializer(many=True)
+    pagos = PosPagoInputSerializer(many=True)
+    vueltos = PosVueltoInputSerializer(many=True, required=False, default=list)
+
+
+class PagoPortalClienteSerializer(serializers.ModelSerializer):
+    cliente_nombre = serializers.CharField(source="id_cliente.razon_social", read_only=True)
+    moneda_iso = serializers.CharField(source="id_moneda.codigo_iso", read_only=True)
+    metodo_pago_nombre = serializers.CharField(source="id_metodo_pago.nombre_metodo", read_only=True)
+
+    class Meta:
+        model = PagoPortalCliente
+        fields = [
+            "id_pago_portal",
+            "id_empresa",
+            "id_cliente",
+            "cliente_nombre",
+            "id_vendedor_reporta",
+            "monto",
+            "id_moneda",
+            "moneda_iso",
+            "id_metodo_pago",
+            "metodo_pago_nombre",
+            "tasa",
+            "referencia",
+            "comprobante_url",
+            "estado",
+            "observaciones",
+            "id_pago_finanzas",
+            "id_usuario_validacion",
+            "fecha_validacion",
+            "id_cuenta_bancaria",
+            "id_caja_virtual",
+            "id_caja_fisica",
+            "id_factura_destino",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = fields
+
+
+class AprobarPagoPortalInputSerializer(serializers.Serializer):
+    id_cuenta_bancaria = serializers.UUIDField(required=False, allow_null=True)
+    id_caja_virtual = serializers.UUIDField(required=False, allow_null=True)
+    id_caja_fisica = serializers.UUIDField(required=False, allow_null=True)
+    id_factura_destino = serializers.UUIDField(required=False, allow_null=True)
+    id_cxc_destino = serializers.IntegerField(required=False, allow_null=True)
+    tasa = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, allow_null=True)
+    aplicar_fifo = serializers.BooleanField(required=False, default=True)
+    observaciones = serializers.CharField(required=False, allow_blank=True, default="")

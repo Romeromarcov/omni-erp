@@ -91,6 +91,7 @@ PLAN_CUENTAS_VE_ESTANDAR: tuple[tuple[str, str, str, str, int, str | None], ...]
     ("2.1.06", "Nómina y Beneficios por Pagar", "PASIVO", "ACREEDORA", 3, "2.1"),
     ("2.1.07", "Provisión Prestaciones Sociales Art. 142 LOTTT", "PASIVO", "ACREEDORA", 3, "2.1"),
     ("2.1.08", "Mercancía Recibida por Facturar", "PASIVO", "ACREEDORA", 3, "2.1"),
+    ("2.1.09", "IGTF Percibido por Pagar", "PASIVO", "ACREEDORA", 3, "2.1"),
     ("3", "PATRIMONIO", "PATRIMONIO", "ACREEDORA", 1, None),
     ("3.1", "Capital Social", "PATRIMONIO", "ACREEDORA", 2, "3"),
     ("3.1.01", "Capital Suscrito y Pagado", "PATRIMONIO", "ACREEDORA", 3, "3.1"),
@@ -100,6 +101,7 @@ PLAN_CUENTAS_VE_ESTANDAR: tuple[tuple[str, str, str, str, int, str | None], ...]
     ("4.1.01", "Ventas de Bienes y Servicios", "INGRESO", "ACREEDORA", 3, "4.1"),
     ("4.1.02", "Devoluciones y Rebajas en Ventas", "INGRESO", "DEUDORA", 3, "4.1"),
     ("4.2.01", "Ganancia en Diferencial Cambiario", "INGRESO", "ACREEDORA", 3, "4"),
+    ("4.2.02", "Sobrantes de Caja", "INGRESO", "ACREEDORA", 3, "4"),
     ("5", "COSTOS Y GASTOS", "COSTO", "DEUDORA", 1, None),
     ("5.1.01", "Costo de Ventas", "COSTO", "DEUDORA", 3, "5"),
     ("5.1.02", "Ajustes y Faltantes de Inventario", "COSTO", "DEUDORA", 3, "5"),
@@ -110,6 +112,7 @@ PLAN_CUENTAS_VE_ESTANDAR: tuple[tuple[str, str, str, str, int, str | None], ...]
     ("6.1.04", "Bonificaciones y Paquete Gerencial", "GASTO", "DEUDORA", 3, "6"),
     ("6.1.05", "Depreciación de Activos Fijos", "GASTO", "DEUDORA", 3, "6"),
     ("6.2.01", "Pérdida en Diferencial Cambiario", "GASTO", "DEUDORA", 3, "6"),
+    ("6.2.02", "Faltantes de Caja", "GASTO", "DEUDORA", 3, "6"),
 )
 
 # Diarios estándar: (codigo, nombre, tipo, ambito, prefijo)
@@ -127,6 +130,7 @@ DIARIOS_ESTANDAR: tuple[tuple[str, str, str, str, str], ...] = (
 MAPEOS_CONTABLES_ESTANDAR: dict[str, tuple[str, str, str]] = {
     "FACTURA_VENTA": ("1.1.03", "4.1.01", "VTA-F"),
     "FACTURA_VENTA_IVA": ("1.1.03", "2.1.02", "VTA-F"),
+    "FACTURA_VENTA_IGTF": ("1.1.03", "2.1.09", "VTA-F"),
     "NOTA_VENTA": ("1.1.03", "4.1.01", "GER-I"),
     "DEVOLUCION_VENTA": ("4.1.02", "1.1.03", "VTA-F"),
     "DEVOLUCION_VENTA_IVA": ("2.1.02", "1.1.03", "VTA-F"),
@@ -143,6 +147,8 @@ MAPEOS_CONTABLES_ESTANDAR: dict[str, tuple[str, str, str]] = {
     "PAGO_CXP": ("2.1.01", "1.1.02", "CAJ-F"),
     "GANANCIA_CAMBIARIA": ("1.1.02", "4.2.01", "VAR-F"),
     "PERDIDA_CAMBIARIA": ("6.2.01", "1.1.02", "VAR-F"),
+    "SOBRANTE_CAJA": ("1.1.01", "4.2.02", "CAJ-F"),
+    "FALTANTE_CAJA": ("6.2.02", "1.1.01", "CAJ-F"),
     "NOMINA": ("6.1.03", "2.1.06", "NOM-F"),
     "NOMINA_GERENCIAL": ("6.1.04", "2.1.06", "GER-I"),
     "PROVISION_NOMINA": ("6.1.03", "2.1.07", "NOM-F"),

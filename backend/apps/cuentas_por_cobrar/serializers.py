@@ -32,6 +32,9 @@ class CuentaPorCobrarSerializer(serializers.ModelSerializer):
             "fecha_cierre_estimada",
             "estado",
             "descripcion",
+            "id_moneda",
+            "tasa_cambio",
+            "id_factura_fiscal",
             "cliente",
             "empresa",
         ]

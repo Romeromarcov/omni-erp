@@ -77,6 +77,8 @@ export const useFacturaFiscalForm = (facturaId?: string) => {
           })
         : [],
     });
+    const descGlob = (factura as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar facturaData
   }, [facturaData, isLoadingFactura]);
@@ -104,6 +106,7 @@ export const useFacturaFiscalForm = (facturaId?: string) => {
     const payload: Record<string, unknown> = {
       ...values,
       id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
       detalles: detallesConSubtotal,
     };
     delete payload.numero_factura;
