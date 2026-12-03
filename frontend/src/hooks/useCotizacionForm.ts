@@ -7,7 +7,7 @@ import { getEmpresaId } from '../utils/empresa';
 import type { Pago } from '../components/Pedidos/ModalPago';
 import { cotizacionService } from '../services/ventas';
 import { useDocumentoVentaBase } from './useDocumentoVentaBase';
-import { subtotalLinea } from '../lib/decimal';
+import { subtotalLinea, toFixedStr } from '../lib/decimal';
 import { cotizacionFormSchema, type CotizacionFormInput } from '../schemas/ventas.schemas';
 
 const initialForm = (): CotizacionFormInput => ({
@@ -87,6 +87,8 @@ export const useCotizacionForm = (cotizacionId?: string) => {
           })
         : [],
     });
+    const descGlob = (cotizacion as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar cotizacionData
   }, [cotizacionData, isLoadingCotizacion]);
@@ -110,7 +112,12 @@ export const useCotizacionForm = (cotizacionId?: string) => {
       ...d,
       subtotal: subtotalLinea(d.cantidad, d.precio_unitario, d.descuento_porcentaje).toFixed(2),
     }));
-    const payload: Record<string, unknown> = { ...values, id_cliente: idClienteFinal, detalles: detallesConSubtotal };
+    const payload: Record<string, unknown> = {
+      ...values,
+      id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
+      detalles: detallesConSubtotal,
+    };
     if (!cotizacionId) delete payload.numero_cotizacion;
 
     try {

@@ -97,13 +97,22 @@ describe('PosPagoDialog', () => {
     expect(onConfirm.mock.calls[0][1]).toBe('0.00');
   });
 
-  it('pago en USD lleva la tasa BCV y genera vuelto', () => {
+  it('pago en VES no cobra IGTF y pago en USD aplica IGTF 3% y calcula vuelto exacto', () => {
     renderDialog();
-    agregarPago('0.3', 'met-efe', 'mon-usd'); // 0.3 × 40 = 12 VES
-    expect(screen.getByTestId('pos-vuelto').textContent).toContain('2.00');
+    agregarPago('10', 'met-efe', 'mon-ves');
+    expect(screen.queryByTestId('pos-igtf-cobrar')).not.toBeInTheDocument();
+
+    // Limpiar y pagar en USD: 0.3 × 40 = 12 VES; IGTF 3% sobre 10.00 = 0.30 VES → total 10.30, vuelto 1.70
+    fireEvent.click(screen.getByLabelText('Quitar pago Efectivo'));
+    agregarPago('0.3', 'met-efe', 'mon-usd');
+    expect(screen.getByTestId('pos-igtf-cobrar').textContent).toContain('0.30');
+    expect(screen.getByTestId('pos-total-cobrar').textContent).toContain('10.30 VES');
+    expect(screen.getByTestId('pos-vuelto').textContent).toContain('1.70');
     fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
     expect(onConfirm.mock.calls[0][0][0]).toMatchObject({ codigo_iso: 'USD', tasa: '40' });
-    expect(onConfirm.mock.calls[0][1]).toBe('2.00');
+    expect(onConfirm.mock.calls[0][1]).toBe('1.70');
+    expect(onConfirm.mock.calls[0][2]).toHaveLength(1);
+    expect(onConfirm.mock.calls[0][2][0]).toMatchObject({ id_metodo_pago: 'met-efe', id_moneda: 'mon-ves', monto: '1.70' });
   });
 
   it('bloquea cierre y confirmación mientras procesa, y muestra el error recibido', () => {

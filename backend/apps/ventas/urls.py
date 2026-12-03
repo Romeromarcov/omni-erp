@@ -31,7 +31,9 @@ from .views import (
     NotaCreditoVentaViewSet,
     NotaDebitoFiscalViewSet,
     NotaVentaViewSet,
+    PagoPortalClienteViewSet,
     PedidoViewSet,
+    PosCobrarView,
     ReglaPrecioDinamicoViewSet,
 )
 
@@ -58,6 +60,7 @@ router.register(r"reglas-precio-dinamico", ReglaPrecioDinamicoViewSet)
 router.register(r"esquemas-comision", EsquemaComisionViewSet)
 router.register(r"esquemas-comision-categorias", EsquemaComisionCategoriaViewSet)
 router.register(r"comisiones", ComisionVentaViewSet)
+router.register(r"pagos-portal", PagoPortalClienteViewSet, basename="pagos-portal")
 router.register(r"portal-vendedor", PortalVendedorViewSet, basename="portal-vendedor")
 
 urlpatterns = [
@@ -67,5 +70,6 @@ urlpatterns = [
     path("portal-cliente/pagos/", PortalClientePagosView.as_view(), name="portal-cliente-pagos"),
     path("portal-cliente/pedidos/", PortalClientePedidosView.as_view(), name="portal-cliente-pedidos"),
     path("portal-cliente/tracking/", PortalClienteTrackingView.as_view(), name="portal-cliente-tracking"),
+    path("pos/cobrar/", PosCobrarView.as_view(), name="pos-cobrar"),
     path("", include(router.urls)),
 ]

@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.db.models import Q
 
@@ -45,6 +47,27 @@ class CuentaPorCobrar(models.Model):
         default="pendiente",
     )
     descripcion = models.TextField(blank=True, null=True)
+    id_moneda = models.ForeignKey(
+        "finanzas.Moneda",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cuentas_por_cobrar",
+    )
+    tasa_cambio = models.DecimalField(
+        max_digits=18,
+        decimal_places=6,
+        default=Decimal("1.000000"),
+        null=True,
+        blank=True,
+    )
+    id_factura_fiscal = models.ForeignKey(
+        "ventas.FacturaFiscal",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cuentas_por_cobrar",
+    )
 
     class Meta:
         constraints = [

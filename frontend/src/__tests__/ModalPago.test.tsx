@@ -323,10 +323,11 @@ describe('ModalPago — vuelto', () => {
     const [, vueltos] = (props.onConfirm as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(vueltos).toHaveLength(1);
     expect(vueltos[0]).toMatchObject({
-      id_metodo_pago: 'efectivo',
-      id_moneda: 'VES',
+      id_metodo_pago: 'efe',
+      id_moneda: 'ves',
+      id_caja_virtual: 'cv1',
       tasa: '10',
-      monto: '5', // 50 USD disponibles / tasa de vuelto 10
+      monto: '500.00', // 50 USD disponibles × tasa de vuelto 10
       referencia: 'Vuelto automático',
     });
   });

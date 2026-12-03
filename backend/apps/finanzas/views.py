@@ -3,6 +3,7 @@ import uuid
 from apps.core.throttling import EscrituraRateThrottle
 
 from django.db import models
+from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import serializers, status
@@ -164,6 +165,59 @@ class SesionCajaFisicaViewSet(BaseModelViewSet):
             return Response({"error": "No se pudo cerrar la sesión. Intente de nuevo."}, status=400)
         sesion.refresh_from_db()
         return Response({"sesion": SesionCajaFisicaSerializer(sesion).data, "cierres": resultados})
+
+    @idempotent("finanzas:movimiento-sesion")
+    @action(detail=True, methods=["post"], url_path="movimiento")
+    def registrar_movimiento(self, request, pk=None):
+        """Registra entrada (INGRESO) o salida/retiro (RETIRO/EGRESO) de efectivo en esta sesión."""
+        from decimal import InvalidOperation
+
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from .models import Caja
+        from .services import TasaCambioError, registrar_movimiento_sesion_caja, resolver_moneda_empresa
+
+        sesion = self.get_object()
+        caja_virtual = None
+        caja_virtual_id = request.data.get("id_caja_virtual")
+        if caja_virtual_id:
+            try:
+                caja_virtual = sesion.caja_fisica.cajas_virtuales.get(pk=caja_virtual_id, activa=True)
+            except (Caja.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                return Response({"error": "La caja virtual indicada no pertenece a esta sesión."}, status=400)
+
+        moneda = None
+        moneda_id = request.data.get("id_moneda")
+        if moneda_id:
+            try:
+                moneda = resolver_moneda_empresa(sesion.empresa, moneda_id)
+            except (ValueError, DjangoValidationError, TypeError):
+                return Response({"error": "Moneda no encontrada o no disponible para esta empresa."}, status=400)
+
+        try:
+            mov = registrar_movimiento_sesion_caja(
+                sesion,
+                tipo_movimiento=str(request.data.get("tipo_movimiento") or ""),
+                monto=request.data.get("monto") or "0",
+                usuario=request.user,
+                concepto=str(request.data.get("concepto") or ""),
+                moneda=moneda,
+                caja_virtual=caja_virtual,
+            )
+        except (ValueError, TypeError, InvalidOperation, DjangoValidationError, TasaCambioError) as exc:
+            return domain_error_response(exc, status_code=400)
+
+        return Response(
+            {
+                "id_movimiento": str(mov.id_movimiento),
+                "tipo_movimiento": mov.tipo_movimiento,
+                "monto": str(mov.monto),
+                "saldo_anterior": str(mov.saldo_anterior),
+                "saldo_nuevo": str(mov.saldo_nuevo),
+                "id_caja_fisica": str(mov.id_caja_fisica_id) if mov.id_caja_fisica_id else None,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(detail=True, methods=["post"], url_path="transferir-entre-cajas")
     def transferir_entre_cajas(self, request, pk=None):
@@ -1433,6 +1487,7 @@ class CajaFisicaViewSet(BaseModelViewSet):
                 usuario=request.user,
                 ip_address=request.META.get("REMOTE_ADDR"),
                 user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:1000] or None,
+                saldo_inicial=request.data.get("saldo_inicial"),
             )
         except ValueError as exc:
             # Carrera de doble apertura (bugs lote 4): 400 de negocio, no 500.
@@ -1444,9 +1499,67 @@ class CajaFisicaViewSet(BaseModelViewSet):
                     "id_sesion": str(sesion.id_sesion),
                     "estado": sesion.estado,
                     "fecha_apertura": sesion.fecha_apertura,
+                    "saldo_inicial": str(sesion.saldo_inicial),
                     "usuario": sesion.usuario.username,
                 },
             }
+        )
+
+    @idempotent("finanzas:movimiento-caja")
+    @action(detail=True, methods=["post"], url_path="movimiento-efectivo")
+    def movimiento_efectivo(self, request, pk=None):
+        """Registra una entrada o salida de efectivo en la sesión abierta de la caja física."""
+        from decimal import InvalidOperation
+
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from .models import Caja, SesionCajaFisica
+        from .services import TasaCambioError, registrar_movimiento_sesion_caja, resolver_moneda_empresa
+
+        caja = self.get_object()
+        sesion = SesionCajaFisica.obtener_sesion_activa(caja)
+        if sesion is None:
+            return Response({"error": "No hay una sesión abierta para esta caja física."}, status=400)
+
+        caja_virtual = None
+        caja_virtual_id = request.data.get("id_caja_virtual")
+        if caja_virtual_id:
+            try:
+                caja_virtual = caja.cajas_virtuales.get(pk=caja_virtual_id, activa=True)
+            except (Caja.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                return Response({"error": "La caja virtual indicada no pertenece a esta caja física."}, status=400)
+
+        moneda = None
+        moneda_id = request.data.get("id_moneda")
+        if moneda_id:
+            try:
+                moneda = resolver_moneda_empresa(caja.empresa, moneda_id)
+            except (ValueError, DjangoValidationError, TypeError):
+                return Response({"error": "Moneda no encontrada o no disponible para esta empresa."}, status=400)
+
+        try:
+            mov = registrar_movimiento_sesion_caja(
+                sesion,
+                tipo_movimiento=str(request.data.get("tipo_movimiento") or ""),
+                monto=request.data.get("monto") or "0",
+                usuario=request.user,
+                concepto=str(request.data.get("concepto") or ""),
+                moneda=moneda,
+                caja_virtual=caja_virtual,
+            )
+        except (ValueError, TypeError, InvalidOperation, DjangoValidationError, TasaCambioError) as exc:
+            return domain_error_response(exc, status_code=400)
+
+        return Response(
+            {
+                "id_movimiento": str(mov.id_movimiento),
+                "tipo_movimiento": mov.tipo_movimiento,
+                "monto": str(mov.monto),
+                "saldo_anterior": str(mov.saldo_anterior),
+                "saldo_nuevo": str(mov.saldo_nuevo),
+                "id_caja_fisica": str(mov.id_caja_fisica_id) if mov.id_caja_fisica_id else None,
+            },
+            status=status.HTTP_201_CREATED,
         )
 
     @action(detail=True, methods=["post"], url_path="cerrar-sesion")
@@ -1579,6 +1692,15 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
                 # asume 1:1 entre monedas distintas.
                 raise serializers.ValidationError({"id_moneda": str(exc)}) from exc
 
+            # Ola 2C: si el Pago (INGRESO) viene vinculado a FACTURA o NOTA_VENTA,
+            # auto-aplicar a su CuentaPorCobrar / FacturaFiscal en la misma transacción.
+            if (
+                pago.tipo_operacion == "INGRESO"
+                and pago.id_documento is not None
+                and pago.tipo_documento in ("FACTURA", "FACTURA_VENTA", "NOTA_VENTA")
+            ):
+                self._auto_aplicar_pago_a_venta(pago)
+
         if pago.tipo_operacion == "INGRESO":
             try:
                 from apps.notificaciones.services import emitir_notificacion
@@ -1595,6 +1717,92 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
                 )
             except Exception:  # noqa: BLE001
                 pass  # notificación best-effort
+
+    def _auto_aplicar_pago_a_venta(self, pago):
+        from decimal import Decimal
+
+        from django.db.models import Q
+
+        from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+        from apps.ventas.models import FacturaFiscal, NotaVenta
+
+        from .services import TasaCambioError, convertir_monto
+        from .services_conciliacion_pagos import (
+            ConciliacionPagoError,
+            _resolver_moneda_documento,
+            aplicar_pago_a_documentos,
+            saldo_pendiente_documento,
+        )
+
+        target_doc = None
+        target_tipo = None
+        target_id = None
+        if pago.tipo_documento in ("FACTURA", "FACTURA_VENTA"):
+            fv = FacturaFiscal.objects.filter(pk=pago.id_documento, id_empresa=pago.id_empresa).first()
+            if fv is not None:
+                if pago.id_contacto_id is None and getattr(fv.id_cliente, "contacto_id", None):
+                    pago.id_contacto_id = fv.id_cliente.contacto_id
+                    pago.save(update_fields=["id_contacto"])
+                cxc = (
+                    CuentaPorCobrar.objects.filter(empresa=pago.id_empresa)
+                    .filter(Q(id_factura_fiscal=fv) | Q(documento_json__id_factura=str(fv.pk)))
+                    .exclude(estado="pagada")
+                    .first()
+                )
+                if cxc is not None and saldo_pendiente_documento(cxc) > Decimal("0"):
+                    target_doc, target_tipo, target_id = cxc, "CUENTA_POR_COBRAR", str(cxc.pk)
+                elif fv.estado in ("EMITIDA", "VENCIDA") and saldo_pendiente_documento(fv) > Decimal("0"):
+                    target_doc, target_tipo, target_id = fv, "FACTURA_VENTA", str(fv.pk)
+        elif pago.tipo_documento == "NOTA_VENTA":
+            nv = NotaVenta.objects.filter(pk=pago.id_documento, id_empresa=pago.id_empresa).first()
+            if nv is not None:
+                if pago.id_contacto_id is None and getattr(nv.id_cliente, "contacto_id", None):
+                    pago.id_contacto_id = nv.id_cliente.contacto_id
+                    pago.save(update_fields=["id_contacto"])
+                cxc = (
+                    CuentaPorCobrar.objects.filter(
+                        empresa=pago.id_empresa,
+                        documento_json__id_nota_venta=str(nv.pk),
+                    )
+                    .exclude(estado="pagada")
+                    .first()
+                )
+                if cxc is not None and saldo_pendiente_documento(cxc) > Decimal("0"):
+                    target_doc, target_tipo, target_id = cxc, "CUENTA_POR_COBRAR", str(cxc.pk)
+
+        if target_doc is not None and target_tipo and target_id and pago.id_contacto_id is not None:
+            saldo_doc = saldo_pendiente_documento(target_doc)
+            moneda_doc = _resolver_moneda_documento(pago.id_empresa, pago, target_tipo, target_doc)
+            if moneda_doc.pk == pago.id_moneda_id:
+                monto_aplicar_pago = min(Decimal(str(pago.monto)), saldo_doc)
+            else:
+                try:
+                    saldo_en_pago = Decimal(
+                        str(convertir_monto(saldo_doc, moneda_doc, pago.id_moneda, empresa=pago.id_empresa))
+                    )
+                except TasaCambioError:
+                    tasa_pago = Decimal(str(pago.tasa or 1))
+                    if tasa_pago <= Decimal("1"):
+                        return
+                    saldo_en_pago = (saldo_doc * tasa_pago).quantize(Decimal("0.01"))
+                monto_aplicar_pago = min(Decimal(str(pago.monto)), saldo_en_pago)
+            if monto_aplicar_pago <= Decimal("0"):
+                return
+            try:
+                aplicar_pago_a_documentos(
+                    pago,
+                    [
+                        {
+                            "tipo_documento": target_tipo,
+                            "id_documento": target_id,
+                            "monto_asignado_pago": str(monto_aplicar_pago),
+                        }
+                    ],
+                    usuario=self.request.user,
+                    generar_asiento=bool(getattr(pago.id_empresa, "contabilidad_activa", False)),
+                )
+            except ConciliacionPagoError as exc:
+                raise serializers.ValidationError({"id_documento": str(exc)}) from exc
 
     def perform_update(self, serializer):
         try:
@@ -1735,6 +1943,156 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
             return _responder_error_conciliacion(exc)
 
         return Response(SugerirDistribucionResponseSerializer(propuesta).data, status=status.HTTP_200_OK)
+
+    @idempotent("finanzas:procesar-vueltos")
+    @action(detail=False, methods=["post"], url_path="procesar-vueltos")
+    def procesar_vueltos(self, request):
+        """
+        POST /api/finanzas/pagos/procesar-vueltos/
+        Registra egresos reales de cambio/vuelto multimoneda (Pago EGRESO + MovimientoCajaBanco).
+        """
+        from decimal import Decimal, InvalidOperation
+
+        from django.core.exceptions import ObjectDoesNotExist
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from django.db import transaction
+
+        from apps.core.viewsets import resolver_empresa_activa
+
+        from .models import Caja, CajaFisica, CuentaBancariaEmpresa, Pago, SesionCajaFisica
+        from .services import (
+            TasaCambioError,
+            registrar_efectos_pago,
+            resolver_metodo_pago_empresa,
+            resolver_moneda_empresa,
+        )
+
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            return Response({"error": "El usuario no tiene una empresa visible asignada."}, status=400)
+
+        vueltos = request.data.get("vueltos") or []
+        if not isinstance(vueltos, list) or not vueltos:
+            raise ValidationError({"vueltos": "Indica al menos un vuelto a registrar."})
+
+        doc_id_raw = request.data.get("id_documento")
+        doc_uuid = None
+        if doc_id_raw:
+            try:
+                doc_uuid = uuid.UUID(str(doc_id_raw))
+            except (ValueError, TypeError):
+                raise ValidationError({"id_documento": "UUID de documento inválido."})
+
+        tipo_doc = str(request.data.get("tipo_documento") or "OTRO").strip().upper()
+        if tipo_doc not in {c[0] for c in Pago.TIPO_DOCUMENTO_CHOICES}:
+            tipo_doc = "OTRO"
+
+        sesion_activa = (
+            SesionCajaFisica.objects.select_related("caja_fisica")
+            .filter(empresa=empresa, usuario=request.user, estado="ABIERTA")
+            .order_by("-fecha_apertura")
+            .first()
+        )
+
+        registrados = []
+        try:
+            with transaction.atomic():
+                for idx, item in enumerate(vueltos, start=1):
+                    if not isinstance(item, dict):
+                        raise ValidationError({"vueltos": f"Vuelto {idx}: formato inválido."})
+                    try:
+                        monto = Decimal(str(item.get("monto") or "0"))
+                    except (InvalidOperation, ValueError, TypeError):
+                        raise ValidationError({"vueltos": f"Vuelto {idx}: monto inválido."})
+                    if monto <= Decimal("0"):
+                        continue
+
+                    try:
+                        moneda = resolver_moneda_empresa(empresa, item.get("id_moneda"))
+                    except (ValueError, DjangoValidationError, TypeError) as exc:
+                        raise ValidationError({"vueltos": f"Vuelto {idx}: moneda inválida o no disponible."}) from exc
+
+                    try:
+                        metodo = resolver_metodo_pago_empresa(empresa, item.get("id_metodo_pago"))
+                    except (ValueError, DjangoValidationError, TypeError) as exc:
+                        raise ValidationError(
+                            {"vueltos": f"Vuelto {idx}: método de pago inválido o no disponible."}
+                        ) from exc
+
+                    try:
+                        tasa = Decimal(str(item.get("tasa") or "1.0000"))
+                    except (InvalidOperation, ValueError, TypeError) as exc:
+                        raise ValidationError({"vueltos": f"Vuelto {idx}: tasa inválida."}) from exc
+                    if tasa <= Decimal("0"):
+                        raise ValidationError({"vueltos": f"Vuelto {idx}: la tasa debe ser mayor a cero."})
+
+                    caja_fisica = sesion_activa.caja_fisica if sesion_activa else None
+                    if item.get("id_caja_fisica"):
+                        try:
+                            caja_fisica = CajaFisica.objects.get(pk=item["id_caja_fisica"], empresa=empresa)
+                        except (CajaFisica.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                            raise ValidationError({"vueltos": f"Vuelto {idx}: caja física no pertenece a la empresa."})
+
+                    caja_virtual = None
+                    if item.get("id_caja_virtual"):
+                        try:
+                            caja_virtual = Caja.objects.get(pk=item["id_caja_virtual"], empresa=empresa)
+                        except (Caja.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                            raise ValidationError(
+                                {"vueltos": f"Vuelto {idx}: caja virtual no pertenece a la empresa."}
+                            )
+                    elif caja_fisica is not None and not item.get("id_cuenta_bancaria"):
+                        caja_virtual = caja_fisica.cajas_virtuales.filter(moneda=moneda, activa=True).first()
+
+                    cuenta_bancaria = None
+                    if item.get("id_cuenta_bancaria"):
+                        try:
+                            cuenta_bancaria = CuentaBancariaEmpresa.objects.get(
+                                pk=item["id_cuenta_bancaria"], id_empresa=empresa
+                            )
+                        except (CuentaBancariaEmpresa.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                            raise ValidationError(
+                                {"vueltos": f"Vuelto {idx}: cuenta bancaria no pertenece a la empresa."}
+                            )
+
+                    pago = Pago.objects.create(
+                        id_empresa=empresa,
+                        tipo_operacion="EGRESO",
+                        tipo_documento=tipo_doc,
+                        id_documento=doc_uuid,
+                        fecha_pago=timezone.now(),
+                        monto=monto,
+                        id_moneda=moneda,
+                        tasa=tasa,
+                        id_metodo_pago=metodo,
+                        referencia=str(item.get("referencia") or f"VUELTO-{idx}")[:100],
+                        observaciones=str(item.get("observaciones") or "Vuelto multimoneda en venta"),
+                        id_caja_fisica=caja_fisica,
+                        id_caja_virtual=caja_virtual,
+                        id_cuenta_bancaria=cuenta_bancaria,
+                        id_usuario_registro=request.user,
+                    )
+                    _tx, mov = registrar_efectos_pago(pago)
+
+                    registrados.append(
+                        {
+                            "id_pago": str(pago.id_pago),
+                            "monto": str(pago.monto),
+                            "id_moneda": str(pago.id_moneda_id),
+                            "id_movimiento": str(mov.id_movimiento) if mov else None,
+                        }
+                    )
+        except (
+            TasaCambioError,
+            ValueError,
+            TypeError,
+            InvalidOperation,
+            DjangoValidationError,
+            ObjectDoesNotExist,
+        ) as exc:
+            return domain_error_response(exc, status_code=400)
+
+        return Response({"vueltos_registrados": registrados}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["get"], url_path="pdf")
     def pdf(self, request, pk=None):

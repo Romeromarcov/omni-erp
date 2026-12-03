@@ -457,6 +457,7 @@ def registrar_movimiento(
     fecha_fabricacion=None,
     fecha_vencimiento=None,
     ambito: str = "FISCAL",
+    generar_asiento_cogs: bool = True,
 ) -> MovimientoInventario:
     """
     Crea un MovimientoInventario y actualiza StockActual de forma atómica.
@@ -536,7 +537,13 @@ def registrar_movimiento(
         # NotaVenta pasa a ENTREGADA DESPUÉS del movimiento (ver entregar_nota_venta en services.py),
         # por lo que el estado válido para DESPACHO_VENTA es BORRADOR.
         # ENTREGADA/FACTURADA/ANULADA indican que el documento ya fue procesado.
-        _estados_validos_nota = {"BORRADOR", "CONFIRMADA", "APROBADA", "PENDIENTE_DESPACHO"}
+        _estados_validos_nota = {
+            "BORRADOR",
+            "CONFIRMADA",
+            "APROBADA",
+            "PENDIENTE_DESPACHO",
+            "PARCIALMENTE_ENTREGADA",
+        }
         if nota and nota.estado not in _estados_validos_nota:
             raise MovimientoInvalidoError(
                 f"La NotaVenta no puede ser despachada en estado {nota.estado!r}. "
@@ -732,7 +739,12 @@ def registrar_movimiento(
     # Promedio). El asiento de ingresos (DR CxC / CR Ingresos) lo genera el flujo
     # de ventas por separado. Best-effort: si no hay mapeo COSTO_VENTA y la
     # empresa no exige contabilidad, se omite; si la exige, revierte la entrega.
-    if tipo in TIPOS_DESPACHO_VENTA and valoracion_salida is not None and valoracion_salida.valor_total > 0:
+    if (
+        generar_asiento_cogs
+        and tipo in TIPOS_DESPACHO_VENTA
+        and valoracion_salida is not None
+        and valoracion_salida.valor_total > 0
+    ):
         from apps.contabilidad.services import generar_asiento_o_fallar
 
         generar_asiento_o_fallar(

@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 # Estados de NotaVenta desde los que se puede despachar: el stock ya salió
 # (entregar_nota_venta) y la venta no está anulada.
-ESTADOS_NOTA_DESPACHABLES = ("ENTREGADA", "FACTURADA")
+ESTADOS_NOTA_DESPACHABLES = ("PARCIALMENTE_ENTREGADA", "ENTREGADA", "FACTURADA")
 
 
 class DespachoError(Exception):
@@ -39,15 +39,17 @@ class DespachoError(Exception):
 def cantidades_pendientes_por_producto(nota_venta) -> dict:
     """
     Cupo despachable por producto de una nota de venta:
-    vendido (líneas de la nota) − despachado en despachos PENDIENTE/EN_RUTA/
+    vendido/entregado (líneas de la nota) − despachado en despachos PENDIENTE/EN_RUTA/
     ENTREGADO de esa nota. CANCELADO y DEVUELTO liberan cupo.
 
     Returns:
         {id_producto (UUID): Decimal pendiente}  (puede ser 0, nunca negativo)
     """
+    es_parcial = getattr(nota_venta, "estado", None) == "PARCIALMENTE_ENTREGADA"
     vendido: dict = {}
     for det in nota_venta.detalles.all():
-        vendido[det.id_producto_id] = vendido.get(det.id_producto_id, Decimal("0")) + det.cantidad
+        cupo_linea = det.cantidad_entregada if es_parcial else det.cantidad
+        vendido[det.id_producto_id] = vendido.get(det.id_producto_id, Decimal("0")) + Decimal(str(cupo_linea))
 
     despachado = (
         DetalleDespacho.objects.filter(

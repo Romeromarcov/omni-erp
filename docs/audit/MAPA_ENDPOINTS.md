@@ -141,6 +141,8 @@
 | `^cajas-fisicas/(?P<pk>[^/.]+)/cerrar-sesion\.(?P<format>[a-z0-9]+)/?$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cajas-fisicas/(?P<pk>[^/.]+)/cierre/$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cajas-fisicas/(?P<pk>[^/.]+)/cierre\.(?P<format>[a-z0-9]+)/?$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^cajas-fisicas/(?P<pk>[^/.]+)/movimiento-efectivo/$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^cajas-fisicas/(?P<pk>[^/.]+)/movimiento-efectivo\.(?P<format>[a-z0-9]+)/?$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cajas-fisicas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cajas-fisicas/tipo-caja-choices/$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cajas-fisicas/tipo-caja-choices\.(?P<format>[a-z0-9]+)/?$` | CajaFisicaViewSet | CajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -705,9 +707,13 @@
 | `^facturas-compra\.(?P<format>[a-z0-9]+)/?$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-fiscales/$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-fiscales/(?P<pk>[^/.]+)/$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^facturas-fiscales/(?P<pk>[^/.]+)/anular/$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^facturas-fiscales/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-fiscales/(?P<pk>[^/.]+)/pdf/$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-fiscales/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-fiscales/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^facturas-fiscales/consolidar-notas-venta/$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^facturas-fiscales/consolidar-notas-venta\.(?P<format>[a-z0-9]+)/?$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-fiscales\.(?P<format>[a-z0-9]+)/?$` | FacturaFiscalViewSet | FacturaFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feedback-cliente/$` | FeedbackClienteViewSet | FeedbackCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feedback-cliente/(?P<pk>[^/.]+)/$` | FeedbackClienteViewSet | FeedbackCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1129,6 +1135,14 @@
 | `^pagos-parafiscales/(?P<pk>[^/.]+)/pagar\.(?P<format>[a-z0-9]+)/?$` | PagoContribucionParafiscalViewSet | PagoContribucionParafiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos-parafiscales/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | PagoContribucionParafiscalViewSet | PagoContribucionParafiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos-parafiscales\.(?P<format>[a-z0-9]+)/?$` | PagoContribucionParafiscalViewSet | PagoContribucionParafiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/(?P<pk>[^/.]+)/$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/(?P<pk>[^/.]+)/aprobar/$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/(?P<pk>[^/.]+)/rechazar/$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/(?P<pk>[^/.]+)/rechazar\.(?P<format>[a-z0-9]+)/?$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos-portal\.(?P<format>[a-z0-9]+)/?$` | PagoPortalClienteViewSet | PagoPortalCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos-terceros/$` | PagoTerceroViewSet | PagoTercero | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos-terceros/(?P<pk>[^/.]+)/$` | PagoTerceroViewSet | PagoTercero | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos-terceros/(?P<pk>[^/.]+)/abonar/$` | PagoTerceroViewSet | PagoTercero | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1159,6 +1173,8 @@
 | `^pagos/(?P<pk>[^/.]+)/sugerir-distribucion\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | PagoLubrikcaViewSet | PagoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^pagos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos/procesar-vueltos/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^pagos/procesar-vueltos\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos/tipos_documento/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos/tipos_documento\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^pagos/tipos_operacion/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1621,6 +1637,8 @@
 | `^sesiones-caja/(?P<pk>[^/.]+)/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)/cerrar/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)/cerrar\.(?P<format>[a-z0-9]+)/?$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^sesiones-caja/(?P<pk>[^/.]+)/movimiento/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^sesiones-caja/(?P<pk>[^/.]+)/movimiento\.(?P<format>[a-z0-9]+)/?$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)/transferir-entre-cajas/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)/transferir-entre-cajas\.(?P<format>[a-z0-9]+)/?$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1881,6 +1899,7 @@
 | `portal-cliente/pedidos/` | PortalClientePedidosView | — | — | — | IsPortalClienteAuthenticated |
 | `portal-cliente/resumen/` | PortalClienteResumenView | — | — | — | IsPortalClienteAuthenticated |
 | `portal-cliente/tracking/` | PortalClienteTrackingView | — | — | — | IsPortalClienteAuthenticated |
+| `pos/cobrar/` | PosCobrarView | — | — | — | IsAuthenticated, HasGranularAccess |
 | `pull/` | SyncPullView | — | — | — | IsAuthenticated |
 | `push/` | SyncPushView | — | — | — | IsAuthenticated |
 | `push/ventas/` | SyncPushVentasView | — | — | — | IsAuthenticated |
@@ -1904,4 +1923,4 @@
 | `validar-cuenta-ve/` | ValidarCuentaVeView | — | — | — | IsAuthenticated |
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated |
 
-_Total ViewSets: 328_
+_Total ViewSets: 330_

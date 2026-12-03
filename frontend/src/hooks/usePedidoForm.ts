@@ -70,6 +70,8 @@ export const usePedidoForm = (pedidoId?: string) => {
           }))
         : [],
     });
+    const descGlob = (pedido as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar pedidoData
   }, [pedidoData, isLoadingPedido]);
@@ -90,9 +92,15 @@ export const usePedidoForm = (pedidoId?: string) => {
     // FE-HIGH-7: subtotal con aritmética decimal (no Number()*Number()).
     const detallesConSubtotal = values.detalles.map(d => ({
       ...d,
-      subtotal: toFixedStr(subtotalLinea(d.cantidad, d.precio_unitario)),
+      descuento_porcentaje: d.descuento_porcentaje || '0',
+      subtotal: toFixedStr(subtotalLinea(d.cantidad, d.precio_unitario, d.descuento_porcentaje)),
     }));
-    const payload: Record<string, unknown> = { ...values, id_cliente: idClienteFinal, detalles: detallesConSubtotal };
+    const payload: Record<string, unknown> = {
+      ...values,
+      id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
+      detalles: detallesConSubtotal,
+    };
     delete payload.numero_pedido;
 
     try {

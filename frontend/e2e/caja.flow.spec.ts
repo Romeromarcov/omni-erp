@@ -30,7 +30,7 @@ test.describe('Caja: pago de pedido → movimiento de caja', () => {
     const sesion = await iniciarSesion(page);
     const suf = sufijoUnico();
     // Monto con céntimos pseudo-únicos para localizarlo sin ambigüedad en la UI.
-    const monto = (50 + Math.floor(Math.random() * 4000) / 100).toFixed(2);
+    const monto = (70 + Math.floor(Math.random() * 4000) / 100).toFixed(2);
 
     const catalogo = await crearCatalogoInventario(sesion.api, sesion.empresaId, {
       stockInicial: '20',

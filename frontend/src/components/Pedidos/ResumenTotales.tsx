@@ -1,4 +1,5 @@
 import React from 'react';
+import Decimal from 'decimal.js';
 import { Box, TextField, Typography, Card, CardContent } from '@mui/material';
 import type { PedidoDetalleForm } from './TablaProductos';
 import { D, subtotalLinea, sumDecimals } from '../../lib/decimal';
@@ -14,7 +15,8 @@ const ResumenTotales: React.FC<ResumenTotalesProps> = ({ detalles, descuentoGene
     detalles.map((det) => subtotalLinea(det.cantidad, det.precio_unitario, det.descuento_porcentaje)),
   );
   const subtotal = subtotalDec.toFixed(2);
-  const totalFinal = subtotalDec.minus(D(descuentoGeneral)).toFixed(2);
+  const descVal = Decimal.max(D(descuentoGeneral || 0), D(0));
+  const totalFinal = Decimal.max(subtotalDec.minus(descVal), D(0)).toFixed(2);
 
   return (
     <Card

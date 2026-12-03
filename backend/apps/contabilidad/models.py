@@ -263,6 +263,9 @@ class MapeoContable(models.Model):
 
     TIPOS_ASIENTO = [
         ("FACTURA_VENTA", "Factura de Venta"),
+        ("FACTURA_VENTA_IVA", "IVA de Factura de Venta"),
+        ("FACTURA_VENTA_IGTF", "IGTF Percibido en Factura de Venta"),
+        ("NOTA_VENTA", "Nota de Venta"),
         ("DEVOLUCION_VENTA", "Devolución de Venta"),
         ("DEVOLUCION_VENTA_IVA", "IVA de Devolución de Venta"),
         ("NOTA_DEBITO_FISCAL", "Nota de Débito Fiscal"),
@@ -278,6 +281,8 @@ class MapeoContable(models.Model):
         ("PAGO_CXP", "Pago de Cuenta por Pagar"),
         ("GANANCIA_CAMBIARIA", "Ganancia Cambiaria"),
         ("PERDIDA_CAMBIARIA", "Pérdida Cambiaria"),
+        ("SOBRANTE_CAJA", "Sobrante en Arqueo de Caja"),
+        ("FALTANTE_CAJA", "Faltante en Arqueo de Caja"),
         ("NOMINA", "Proceso de Nómina"),
         ("NOMINA_GERENCIAL", "Proceso de Nómina Gerencial"),
         ("PROVISION_NOMINA", "Provisión de Prestaciones y Beneficios LOTTT"),

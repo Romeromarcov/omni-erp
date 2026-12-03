@@ -73,7 +73,7 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
               id_producto: prodObj?.id_producto ?? (d.id_producto || ''),
               cantidad: String(d.cantidad ?? 0),
               precio_unitario: String(d.precio_unitario ?? 0),
-              descuento_porcentaje: '',
+              descuento_porcentaje: String((d as unknown as { descuento_porcentaje?: string | number }).descuento_porcentaje ?? ''),
               sku: prodObj?.sku ?? d.sku ?? '',
               producto: prodObj?.nombre_producto ?? d.producto ?? '',
               comentarios: d.observaciones || '',
@@ -81,6 +81,8 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
           })
         : [],
     });
+    const descGlob = (nota as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar notaData
   }, [notaData, isLoadingNota]);
@@ -103,12 +105,14 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
       id_producto: d.id_producto,
       cantidad: d.cantidad,
       precio_unitario: d.precio_unitario,
-      subtotal: toFixedStr(subtotalLinea(d.cantidad, d.precio_unitario)),
+      descuento_porcentaje: d.descuento_porcentaje || '0',
+      subtotal: toFixedStr(subtotalLinea(d.cantidad, d.precio_unitario, d.descuento_porcentaje)),
     }));
     const payload: Record<string, unknown> = {
       ...values,
       ambito: values.ambito || 'FISCAL',
       id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
       detalles: detallesConSubtotal,
     };
     if (notaVentaId && notaData?.estado && notaData.estado !== 'BORRADOR') {
