@@ -1,4 +1,6 @@
 # apps/core/serializers.py
+from typing import Any
+
 from rest_framework import serializers
 
 from .models import (
@@ -26,18 +28,43 @@ class BaseModelSerializer(serializers.ModelSerializer):
 
 class EmpresaSerializer(BaseModelSerializer):
     def validate(self, data):
+        from apps.contabilidad.models import AsientoContable
+        from apps.finanzas.models import Moneda
+        from apps.localizacion.registry import normalizar_codigo_pais
+
+        if self.instance is not None:
+            campos_monetarios = ("id_moneda_pais", "id_moneda_base", "pais_codigo_iso")
+            cambio_monetario = False
+            for campo in campos_monetarios:
+                if campo not in data:
+                    continue
+                nuevo_val = data[campo]
+                nuevo_cmp = getattr(nuevo_val, "pk", nuevo_val)
+                actual_val = getattr(self.instance, campo, None)
+                actual_cmp = getattr(actual_val, "pk", actual_val)
+                if nuevo_cmp != actual_cmp:
+                    cambio_monetario = True
+                    break
+            if cambio_monetario and AsientoContable.objects.filter(id_empresa=self.instance).exists():
+                raise serializers.ValidationError(
+                    {
+                        "id_moneda_pais": (
+                            "No se puede modificar la moneda o país de una empresa que ya tiene asientos contables."
+                        )
+                    }
+                )
+
         # Validación: la moneda país debe coincidir con el país de la empresa y el país de la moneda
         id_moneda_pais = data.get("id_moneda_pais", getattr(self.instance, "id_moneda_pais", None))
         pais_empresa = data.get("pais_codigo_iso", getattr(self.instance, "pais_codigo_iso", None))
         if id_moneda_pais and pais_empresa:
-            from apps.finanzas.models import Moneda
-            from apps.localizacion.registry import normalizar_codigo_pais
-
             try:
                 moneda = Moneda.objects.get(
                     id_moneda=id_moneda_pais.id_moneda if hasattr(id_moneda_pais, "id_moneda") else id_moneda_pais
                 )
-                if normalizar_codigo_pais(moneda.pais_codigo_iso) != normalizar_codigo_pais(pais_empresa):
+                pais_emp_norm = normalizar_codigo_pais(pais_empresa)
+                pais_mon_norm = normalizar_codigo_pais(moneda.pais_codigo_iso)
+                if pais_emp_norm not in (None, "GEN") and pais_mon_norm is not None and pais_mon_norm != pais_emp_norm:
                     raise serializers.ValidationError(
                         {
                             "id_moneda_pais": f"La moneda seleccionada ({moneda.codigo_iso}) no corresponde al país de la empresa ({pais_empresa})."
@@ -46,6 +73,19 @@ class EmpresaSerializer(BaseModelSerializer):
             except Moneda.DoesNotExist:
                 raise serializers.ValidationError({"id_moneda_pais": "La moneda país seleccionada no existe."})
         return super().validate(data)
+
+    def update(self, instance, validated_data):
+        empresa = super().update(instance, validated_data)
+        from apps.finanzas.models import MonedaEmpresaActiva
+
+        for mon in (empresa.id_moneda_pais, empresa.id_moneda_base):
+            if mon is not None:
+                MonedaEmpresaActiva.objects.update_or_create(
+                    empresa=empresa,
+                    moneda=mon,
+                    defaults={"activa": True},
+                )
+        return empresa
 
     def validate_modulos_activos(self, value):
         from .services_onboarding import OnboardingError, validar_modulos_activos
@@ -67,7 +107,17 @@ class EmpresaSerializer(BaseModelSerializer):
             )
         return cleaned.upper()
 
-    id_moneda_pais = serializers.UUIDField(source="id_moneda_pais.id_moneda", read_only=True)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.finanzas.models import Moneda
+
+        self.fields["id_moneda_pais"] = serializers.PrimaryKeyRelatedField(
+            queryset=Moneda.objects.all(),
+            required=False,
+            allow_null=True,
+        )
+
+    id_moneda_pais: Any = serializers.PrimaryKeyRelatedField(read_only=True)
     moneda_pais_codigo_iso = serializers.CharField(source="id_moneda_pais.codigo_iso", read_only=True)
     moneda_pais_nombre = serializers.CharField(source="id_moneda_pais.nombre", read_only=True)
 

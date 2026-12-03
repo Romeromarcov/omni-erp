@@ -314,9 +314,9 @@ class TestSLAYEscalacionCelery:
                 try:
                     res_task = tarea_escalar_sla()
                 finally:
-                    rls.apply_system_default()
                     if rls_test_role is not None:
                         cur.execute("RESET ROLE")
+        rls.apply_system_default()
 
         assert res_task["empresas_procesadas"] >= 2
         assert res_task["escaladas"] == 2
@@ -410,8 +410,14 @@ class TestAprobacionesRestAPIAvanzada:
         assert r_ok.status_code == 201, r_ok.json()
         flujo_id = r_ok.json()["id_flujo_aprobacion"]
 
-        # Crear solicitud por servicio y ejercitar endpoints + filtros + decidir
-        sol = crear_solicitud(_DocDummy(), empresa_a, user_a, "OP_A", Decimal("250.00"), departamento=dep_a)
+        # Crear solicitud por servicio (solicitante distinto de user_a por SoD) y ejercitar filtros + decidir
+        solicitante_dep = Usuarios.objects.create_user(
+            username="sol_dep_sla",
+            email="sol_dep_sla@alpha.test",
+            password="PasswordFuerte2026!",
+        )
+        solicitante_dep.empresas.add(empresa_a)
+        sol = crear_solicitud(_DocDummy(), empresa_a, solicitante_dep, "OP_A", Decimal("250.00"), departamento=dep_a)
         assert (
             client_a.get(
                 f"/api/gestion-aprobaciones/tipos-aprobacion/?id_empresa={empresa_a.pk}&modulo_origen=compras"

@@ -4,11 +4,11 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import MethodNotAllowed, ValidationError
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, BaseReadOnlyViewSet, get_empresas_visible
 
 from .models import FlujoAprobacion, RegistroAprobacion, SolicitudAprobacion, TipoAprobacion
 from .serializers import (
@@ -84,6 +84,7 @@ class FlujoAprobacionViewSet(_NulSafeFilterMixin, BaseModelViewSet):
 
 
 class SolicitudAprobacionViewSet(_NulSafeFilterMixin, BaseModelViewSet):
+    http_method_names = ["get", "post", "patch", "head", "options"]
     queryset = SolicitudAprobacion.objects.all()
     serializer_class = SolicitudAprobacionSerializer
     search_fields = ["nombre_modelo_origen", "estado_solicitud", "comentarios_solicitante"]
@@ -118,6 +119,20 @@ class SolicitudAprobacionViewSet(_NulSafeFilterMixin, BaseModelViewSet):
             {"detail": "Las solicitudes se crean desde el flujo de aprobación, no por POST directo."},
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
+
+    def perform_update(self, serializer):
+        if serializer.instance.estado_solicitud != "PENDIENTE":
+            raise ValidationError(
+                {"estado_solicitud": "Solo se pueden editar comentarios en solicitudes en estado PENDIENTE."}
+            )
+        serializer.save(
+            comentarios_solicitante=serializer.validated_data.get(
+                "comentarios_solicitante", serializer.instance.comentarios_solicitante
+            )
+        )
+
+    def perform_destroy(self, instance):
+        raise MethodNotAllowed("DELETE", detail="No se pueden eliminar solicitudes de aprobación.")
 
     @swagger_auto_schema(
         request_body=DecidirSolicitudInputSerializer,
@@ -157,7 +172,9 @@ class SolicitudAprobacionViewSet(_NulSafeFilterMixin, BaseModelViewSet):
         return Response(self.get_serializer(solicitud).data)
 
 
-class RegistroAprobacionViewSet(_NulSafeFilterMixin, BaseModelViewSet):
+class RegistroAprobacionViewSet(_NulSafeFilterMixin, BaseReadOnlyViewSet):
+    """Bitácora inmutable de decisiones de aprobación (solo lectura)."""
+
     queryset = RegistroAprobacion.objects.all()
     serializer_class = RegistroAprobacionSerializer
     search_fields = ["tipo_decision", "comentarios"]

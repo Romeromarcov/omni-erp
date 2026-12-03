@@ -57,15 +57,21 @@ describe('SignupPage', () => {
     expect(signup).not.toHaveBeenCalled();
   });
 
-  it('envía el registro y hace auto-login cuando los datos son válidos', async () => {
+  it('envía el registro con país y perfil, guarda id_empresa y redirige a /onboarding', async () => {
+    localStorage.removeItem('id_empresa');
     vi.mocked(signup).mockResolvedValue({
       empresa_id: 'e1', usuario_id: 'u1', username: 'admin', suscripcion_id: 's1',
       plan: 'Free', estado: 'TRIAL', trial_fin: '2026-07-07',
+      codigo_pais: 'CO', perfil_operativo: 'MICROAPP_STANDALONE',
     });
     loginMock.mockResolvedValue(null);
     renderPage();
 
     fireEvent.change(screen.getByLabelText(/nombre legal/i), { target: { value: 'Prospecto SA' } });
+    fireEvent.mouseDown(screen.getByLabelText(/^país/i));
+    fireEvent.click(await screen.findByRole('option', { name: /Colombia/i }));
+    fireEvent.mouseDown(screen.getByLabelText(/perfil operativo/i));
+    fireEvent.click(await screen.findByRole('option', { name: /Microapp \/ POS Standalone/i }));
     fireEvent.change(screen.getByLabelText(/^usuario/i), { target: { value: 'admin' } });
     fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'a@b.com' } });
     fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'ContraseñaSegura123' } });
@@ -74,9 +80,16 @@ describe('SignupPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /crear cuenta y empezar/i }));
 
     await waitFor(() => {
-      expect(signup).toHaveBeenCalledTimes(1);
+      expect(signup).toHaveBeenCalledWith(
+        expect.objectContaining({
+          empresa_nombre_legal: 'Prospecto SA',
+          codigo_pais: 'CO',
+          perfil_operativo: 'MICROAPP_STANDALONE',
+        }),
+      );
+      expect(localStorage.getItem('id_empresa')).toBe('e1');
       expect(loginMock).toHaveBeenCalledWith('admin', 'ContraseñaSegura123');
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard');
+      expect(navigateMock).toHaveBeenCalledWith('/onboarding');
     });
   });
 });

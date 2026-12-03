@@ -79,8 +79,9 @@ _Total tareas Celery: 27_
 | `run_mcp_server` | apps.core |
 | `seed_catalogo_monedas` | apps.finanzas |
 | `seed_empresa_inicial` | apps.core |
+| `seed_planes_y_metodos_base` | apps.saas |
 | `seed_proveedores_integracion` | apps.integration_hub |
 | `sincronizar_cxc_lubrikca` | apps.cxc_lubrikca |
 | `validar_conector_odoo` | apps.integration_hub |
 
-_Total commands: 20_
+_Total commands: 21_

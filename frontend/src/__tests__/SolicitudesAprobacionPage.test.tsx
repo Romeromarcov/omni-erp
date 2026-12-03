@@ -217,102 +217,60 @@ describe('SolicitudesAprobacionPage', () => {
     expect(screen.getByText('Historial de decisiones')).toBeInTheDocument();
   });
 
-  it('valida etapa requerida al registrar una decisión', async () => {
+  it('aprueba una solicitud llamando al endpoint real decidir()', async () => {
+    vi.mocked(post).mockResolvedValue({ id_solicitud_aprobacion: 's1', estado_solicitud: 'APROBADA' });
     renderPage();
     await screen.findByText('OrdenCompra');
     const fila = screen.getByText('OrdenCompra').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Registrar decisión' }));
-    expect(await screen.findByText(/Seleccione la etapa del flujo/)).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it('valida aprobador requerido al registrar una decisión', async () => {
-    renderPage();
-    await screen.findByText('OrdenCompra');
-    const fila = screen.getByText('OrdenCompra').closest('tr')!;
-    fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
-    fireEvent.mouseDown(await screen.findByLabelText(/Etapa del flujo/));
-    fireEvent.click(await screen.findByRole('option', { name: /Jefatura/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar decisión' }));
-    expect(await screen.findByText(/Seleccione el usuario aprobador/)).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it('registra una decisión: crea el registro y PATCH-ea el estado', async () => {
-    vi.mocked(post).mockResolvedValue({ id_registro_aprobacion: 'r2' });
-    vi.mocked(patch).mockResolvedValue({ id_solicitud_aprobacion: 's1', estado_solicitud: 'APROBADA' });
-    renderPage();
-    await screen.findByText('OrdenCompra');
-    const fila = screen.getByText('OrdenCompra').closest('tr')!;
-    fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
-    fireEvent.mouseDown(await screen.findByLabelText(/Etapa del flujo/));
-    fireEvent.click(await screen.findByRole('option', { name: /Jefatura/ }));
-    fireEvent.mouseDown(screen.getByLabelText(/Usuario aprobador/));
-    fireEvent.click(await screen.findByRole('option', { name: 'ana' }));
-    fireEvent.change(screen.getByLabelText(/Comentario/), { target: { value: 'aprobado ok' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar decisión' }));
+    fireEvent.change(await screen.findByLabelText(/Comentario/), { target: { value: 'aprobado ok' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/gestion-aprobaciones/registros-aprobacion/',
-        expect.objectContaining({
-          id_solicitud_aprobacion: 's1',
-          id_flujo_aprobacion_etapa: 'f1',
-          id_usuario_aprobador: 'u1',
-          tipo_decision: 'APROBADO',
-          comentarios: 'aprobado ok',
-        }),
-      ),
-    );
-    await waitFor(() =>
-      expect(patch).toHaveBeenCalledWith('/gestion-aprobaciones/solicitudes-aprobacion/s1/', {
-        estado_solicitud: 'APROBADA',
+      expect(post).toHaveBeenCalledWith('/gestion-aprobaciones/solicitudes-aprobacion/s1/decidir/', {
+        aprobado: true,
+        comentarios: 'aprobado ok',
       }),
     );
+    expect(patch).not.toHaveBeenCalled();
   });
 
-  it('registra un rechazo y PATCH-ea el estado a RECHAZADA', async () => {
-    vi.mocked(post).mockResolvedValue({ id_registro_aprobacion: 'r2' });
-    vi.mocked(patch).mockResolvedValue({ id_solicitud_aprobacion: 's1', estado_solicitud: 'RECHAZADA' });
+  it('rechaza una solicitud llamando al endpoint real decidir()', async () => {
+    vi.mocked(post).mockResolvedValue({ id_solicitud_aprobacion: 's1', estado_solicitud: 'RECHAZADA' });
     renderPage();
     await screen.findByText('OrdenCompra');
     const fila = screen.getByText('OrdenCompra').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
-    fireEvent.mouseDown(await screen.findByLabelText(/Etapa del flujo/));
-    fireEvent.click(await screen.findByRole('option', { name: /Jefatura/ }));
-    fireEvent.mouseDown(screen.getByLabelText(/Usuario aprobador/));
-    fireEvent.click(await screen.findByRole('option', { name: 'ana' }));
-    fireEvent.mouseDown(screen.getByLabelText(/Decisión/));
-    fireEvent.click(await screen.findByRole('option', { name: 'Rechazado' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar decisión' }));
+    fireEvent.change(await screen.findByLabelText(/Comentario/), { target: { value: 'sin presupuesto' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
     await waitFor(() =>
-      expect(patch).toHaveBeenCalledWith('/gestion-aprobaciones/solicitudes-aprobacion/s1/', {
-        estado_solicitud: 'RECHAZADA',
+      expect(post).toHaveBeenCalledWith('/gestion-aprobaciones/solicitudes-aprobacion/s1/decidir/', {
+        aprobado: false,
+        comentarios: 'sin presupuesto',
       }),
     );
+    expect(patch).not.toHaveBeenCalled();
   });
 
-  it('en una solicitud cerrada el detalle bloquea registrar decisión', async () => {
+  it('en una solicitud cerrada el detalle bloquea aprobar o rechazar', async () => {
     renderPage();
     await screen.findByText('Gasto');
     const fila = screen.getByText('Gasto').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
     expect(await screen.findByText(/no admite más decisiones/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Registrar decisión' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
   });
 
-  it('muestra error al fallar el registro de la decisión', async () => {
-    vi.mocked(post).mockRejectedValue(new Error(JSON.stringify({ error: 'Etapa inválida.' })));
+  it('muestra error al fallar el registro de la decisión (p. ej. SoD)', async () => {
+    vi.mocked(post).mockRejectedValue(
+      new Error(JSON.stringify({ error: 'Segregación de funciones (SoD): no puede aprobar su solicitud.' })),
+    );
     renderPage();
     await screen.findByText('OrdenCompra');
     const fila = screen.getByText('OrdenCompra').closest('tr')!;
     fireEvent.click(within(fila).getByRole('button', { name: 'Detalle' }));
-    fireEvent.mouseDown(await screen.findByLabelText(/Etapa del flujo/));
-    fireEvent.click(await screen.findByRole('option', { name: /Jefatura/ }));
-    fireEvent.mouseDown(screen.getByLabelText(/Usuario aprobador/));
-    fireEvent.click(await screen.findByRole('option', { name: 'ana' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Registrar decisión' }));
-    expect(await screen.findByText(/Etapa inválida/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
+    expect(await screen.findByText(/Segregación de funciones/)).toBeInTheDocument();
   });
 
   it('muestra error al fallar la creación', async () => {

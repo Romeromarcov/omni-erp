@@ -15,6 +15,7 @@ def _empresas(request):
 class ProveedorViewSet(BaseModelViewSet):
     queryset = Proveedor.objects.all()
     serializer_class = ProveedorSerializer
+    search_fields = ["razon_social", "nombre_comercial", "rif", "email", "telefono"]
 
     def get_queryset(self):
         return Proveedor.objects.filter(id_empresa__in=_empresas(self.request)).order_by("razon_social")

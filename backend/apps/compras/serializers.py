@@ -80,7 +80,8 @@ class OrdenCompraSerializer(serializers.ModelSerializer):
         model = OrdenCompra
         exclude = ("referencia_externa", "documento_json")  # SEC-NEW-3: ocultar campos internos
         # H-API-2: id_empresa nunca lo fija el cliente; lo inyecta el ViewSet.
-        read_only_fields = ("id_empresa", "id_orden_compra", "fecha_creacion")
+        # estado es read-only: solo cambia vía servicio (aprobar/recepción/anular), nunca por PATCH directo.
+        read_only_fields = ("id_empresa", "id_orden_compra", "fecha_creacion", "estado")
 
     def validate_ambito(self, value):
         if self.instance is not None and self.instance.estado != "BORRADOR" and value != self.instance.ambito:
@@ -91,6 +92,21 @@ class OrdenCompraSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        if self.instance is not None and self.instance.estado in ("APROBADA", "CERRADA", "ANULADA"):
+            campos_bloqueados = (
+                "id_proveedor",
+                "id_almacen_destino",
+                "id_oferta_origen",
+                "fecha_orden",
+                "numero_orden",
+            )
+            for campo in campos_bloqueados:
+                if campo in attrs and getattr(attrs[campo], "pk", attrs[campo]) != getattr(
+                    getattr(self.instance, campo, None), "pk", getattr(self.instance, campo, None)
+                ):
+                    raise serializers.ValidationError(
+                        f"No se puede modificar una orden de compra en estado {self.instance.estado}."
+                    )
         prov = attrs["id_proveedor"] if "id_proveedor" in attrs else getattr(self.instance, "id_proveedor", None)
         almacen = (
             attrs["id_almacen_destino"]
@@ -130,6 +146,15 @@ class OrdenCompraSerializer(serializers.ModelSerializer):
 
 
 class DetalleOrdenCompraSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        oc = attrs.get("id_orden_compra") or getattr(self.instance, "id_orden_compra", None)
+        if oc is not None and oc.estado in ("APROBADA", "CERRADA", "ANULADA"):
+            raise serializers.ValidationError(
+                {"id_orden_compra": f"No se pueden modificar líneas de una orden de compra en estado {oc.estado}."}
+            )
+        return attrs
+
     class Meta:
         model = DetalleOrdenCompra
         # CTF-005: whitelist explícita (defensa en profundidad CWE-915).

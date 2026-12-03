@@ -28,6 +28,7 @@ class PlanSerializer(serializers.ModelSerializer):
             "permite_api",
             "permite_reportes_avanzados",
             "permite_multimoneda",
+            "modulos_permitidos",
             "soporte",
             "activo",
             "fecha_creacion",
@@ -102,6 +103,37 @@ class SignupSerializer(serializers.Serializer):
         choices=["FREE", "STARTER", "PRO", "ENTERPRISE"],
         required=False,
     )
+    # Configuración inicial Día 1 (país + perfil operativo / módulos)
+    codigo_pais = serializers.ChoiceField(
+        choices=["VE", "CO", "MX", "ES", "US", "GENERIC"],
+        required=False,
+        default="VE",
+    )
+    perfil_operativo = serializers.ChoiceField(
+        choices=[
+            "ERP_COMPLETO",
+            "MICROAPP_STANDALONE",
+            "COMPLETA_VE",
+            "SOLO_COBRANZA",
+            "SOLO_FLOTA",
+            "SOLO_VENTAS_POS",
+            "SOLO_NOMINA",
+        ],
+        required=False,
+        default="ERP_COMPLETO",
+    )
+    modulos_activos = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+    )
+
+    def validate_modulos_activos(self, value):
+        from apps.core.services_onboarding import OnboardingError, validar_modulos_activos
+
+        try:
+            return validar_modulos_activos(value)
+        except OnboardingError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
 
     def validate_username(self, value):
         if User.objects.filter(username__iexact=value).exists():

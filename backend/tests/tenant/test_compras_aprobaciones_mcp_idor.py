@@ -150,7 +150,10 @@ class TestConectoresOptInAprobaciones:
         )
         assert r_direct.status_code == 200, r_direct.json()
 
-        # 2) Activamos regla PAGO_TERCERO para montos >= 200
+        # 2) Activamos regla PAGO_TERCERO para montos >= 200 (aprobador distinto de user_a por SoD)
+        from tests.factories import UsuariosFactory
+
+        aprobador_pt = UsuariosFactory(username="aprob_pt_1", email="aprob_pt@alpha.test", empresa=empresa_a)
         tipo = TipoAprobacion.objects.create(
             id_empresa=empresa_a, codigo_tipo="PAGO_TERCERO", nombre_tipo="Pago Tercero", modulo_origen="finanzas"
         )
@@ -158,7 +161,7 @@ class TestConectoresOptInAprobaciones:
             id_tipo_aprobacion=tipo,
             orden_etapa=1,
             nombre_etapa="Tesorería",
-            id_usuario_aprobador=user_a,
+            id_usuario_aprobador=aprobador_pt,
             monto_minimo=Decimal("200.00"),
             activo=True,
         )
@@ -182,7 +185,7 @@ class TestConectoresOptInAprobaciones:
         assert sol.estado_solicitud == "PENDIENTE"
 
         # Aprobar solicitud -> ahora abonar con nueva clave sí ejecuta
-        registrar_decision(sol, user_a, aprobado=True, comentarios="Autorizado")
+        registrar_decision(sol, aprobador_pt, aprobado=True, comentarios="Autorizado")
         r_ok = client_a.post(
             f"/api/finanzas/pagos-terceros/{pago2.pk}/abonar/",
             {"cxp": str(cxp.pk)},
@@ -210,7 +213,7 @@ class TestConectoresOptInAprobaciones:
         )
         assert r_reint_block.status_code == 400
         sol3 = SolicitudAprobacion.objects.get(id_entidad_origen=pago3.pk, nombre_modelo_origen="PagoTercero")
-        registrar_decision(sol3, user_a, aprobado=True)
+        registrar_decision(sol3, aprobador_pt, aprobado=True)
         r_reint_ok = client_a.post(
             f"/api/finanzas/pagos-terceros/{pago3.pk}/solicitar-reintegro/",
             {"comision": "5.00"},
@@ -233,6 +236,9 @@ class TestConectoresOptInAprobaciones:
             empresa=empresa_a, nombre="Caja VES Opt", moneda=moneda_ves, tipo_caja="REGISTRADORA"
         )
 
+        from tests.factories import UsuariosFactory
+
+        aprobador_cd = UsuariosFactory(username="aprob_cd_1", email="aprob_cd@alpha.test", empresa=empresa_a)
         tipo = TipoAprobacion.objects.create(
             id_empresa=empresa_a,
             codigo_tipo="OPERACION_CAMBIO_DIVISA",
@@ -243,7 +249,7 @@ class TestConectoresOptInAprobaciones:
             id_tipo_aprobacion=tipo,
             orden_etapa=1,
             nombre_etapa="Dirección Tesorería",
-            id_usuario_aprobador=user_a,
+            id_usuario_aprobador=aprobador_cd,
             monto_minimo=Decimal("500.00"),
             activo=True,
         )
@@ -310,7 +316,7 @@ class TestConectoresOptInAprobaciones:
         )
         ref_uuid = uuid.uuid5(uuid.NAMESPACE_URL, firma_op)
         sol = SolicitudAprobacion.objects.get(id_entidad_origen=ref_uuid, nombre_modelo_origen="OperacionCambioDivisa")
-        registrar_decision(sol, user_a, aprobado=True)
+        registrar_decision(sol, aprobador_cd, aprobado=True)
 
         # [B-2.2] Alterar monto_origen, monto_destino, moneda_destino, tasa_cambio o comision tras aprobar bloquea
         moneda_eur = Moneda.objects.create(
@@ -467,9 +473,12 @@ class TestComprasYAprobacionesMCP:
     def test_flujo_mcp_completo_bajo_rls_y_validaciones(
         self, empresa_a, empresa_b, user_a, user_b, moneda_usd, rls_test_role
     ):
+        from tests.factories import UsuariosFactory
+
+        aprobador_mcp = UsuariosFactory(username="aprob_mcp_1", email="aprob_mcp@alpha.test", empresa=empresa_a)
         dep_a = Departamento.objects.create(id_empresa=empresa_a, nombre_departamento="Logística")
         rol_a = Roles.objects.create(id_empresa=empresa_a, nombre_rol="Aprobador MCP")
-        UsuarioRoles.objects.create(id_usuario=user_a, id_rol=rol_a)
+        UsuarioRoles.objects.create(id_usuario=aprobador_mcp, id_rol=rol_a)
         tipo = TipoAprobacion.objects.create(
             id_empresa=empresa_a, codigo_tipo="REQUISICION_COMPRA", nombre_tipo="Req MCP", modulo_origen="compras"
         )
@@ -543,7 +552,7 @@ class TestComprasYAprobacionesMCP:
             # Verificar filtro solo_escaladas
             assert aprobaciones_pendientes(tok_a_read, emp_id, solo_escaladas=True) == []
 
-            res_dec = aprobaciones_decidir(tok_a_write, emp_id, sol_id, str(user_a.pk), True, "Aprobada MCP")
+            res_dec = aprobaciones_decidir(tok_a_write, emp_id, sol_id, str(aprobador_mcp.pk), True, "Aprobada MCP")
             assert res_dec["estado_solicitud"] == "APROBADA"
 
         # Confirmar requisición → crear RFQ → oferta → adjudicar vía MCP

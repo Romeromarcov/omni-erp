@@ -138,6 +138,13 @@ class GastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: era viewset
 
         return filtrar_ambito_queryset(qs, self.request)
 
+    def perform_destroy(self, instance):
+        if instance.estado_gasto in ("APROBADO", "CONTABILIZADO", "REEMBOLSADO", "PAGADO"):
+            raise ValidationError(
+                {"estado_gasto": f"No se puede eliminar un gasto en estado {instance.estado_gasto}."}
+            )
+        instance.delete()
+
     @action(detail=True, methods=["post"])
     def aprobar(self, request, pk=None):
         """Aprueba un gasto y genera su(s) asiento(s) contable(s) (R-CODE-11).
@@ -408,3 +415,10 @@ class DetalleGastoViewSet(NulSafeFilterMixin, BaseModelViewSet):
         if gasto_raw is not None and gasto_raw != "":
             qs = qs.filter(id_gasto_id=validar_uuid_param(gasto_raw, "id_gasto"))
         return qs
+
+    def perform_destroy(self, instance):
+        if instance.id_gasto.estado_gasto in ("APROBADO", "CONTABILIZADO", "REEMBOLSADO", "PAGADO"):
+            raise ValidationError(
+                {"id_gasto": f"No se pueden eliminar líneas de un gasto en estado {instance.id_gasto.estado_gasto}."}
+            )
+        instance.delete()

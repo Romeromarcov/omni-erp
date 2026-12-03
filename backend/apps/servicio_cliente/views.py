@@ -5,7 +5,8 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.exceptions import domain_error_response
+from apps.core.viewsets import BaseModelViewSet, NulSafeFilterMixin, get_empresas_visible, validar_uuid_param
 
 from .models import BaseConocimientoArticulo, CategoriaTicket, FeedbackCliente, InteraccionTicket, TicketSoporte
 from .serializers import (
@@ -15,6 +16,7 @@ from .serializers import (
     InteraccionTicketSerializer,
     TicketSoporteSerializer,
 )
+from .services import ServicioClienteError, crear_o_vincular_rma, evaluar_sla_ticket, evaluar_sla_tickets_queryset
 
 
 def _empresas(request):
@@ -61,7 +63,7 @@ class CategoriaTicketViewSet(BaseModelViewSet):
         )
 
 
-class TicketSoporteViewSet(BaseModelViewSet):
+class TicketSoporteViewSet(NulSafeFilterMixin, BaseModelViewSet):
     queryset = TicketSoporte.objects.all()
     serializer_class = TicketSoporteSerializer
     filterset_fields = [
@@ -69,7 +71,15 @@ class TicketSoporteViewSet(BaseModelViewSet):
         "prioridad",
         "id_categoria_ticket",
         "id_empresa",
+        "id_cliente",
+        "id_contacto",
+        "id_producto",
+        "id_factura",
+        "id_pedido",
+        "id_devolucion",
+        "sla_incumplido",
         "id_cliente_temp",
+        "id_agente_asignado",
         "id_agente_asignado_temp",
     ]
     search_fields = ["numero_ticket", "asunto", "descripcion"]
@@ -112,7 +122,15 @@ class TicketSoporteViewSet(BaseModelViewSet):
         if not agente_id:
             return Response({"error": "Debe especificar el ID del agente"}, status=status.HTTP_400_BAD_REQUEST)
 
-        ticket.id_agente_asignado_temp = agente_id
+        if str(agente_id).strip().isdigit():
+            from apps.rrhh.models import Empleado
+
+            empleado = Empleado.objects.filter(pk=int(str(agente_id).strip()), empresa=ticket.id_empresa).first()
+            if empleado is None:
+                return Response({"error": "Agente no encontrado en la empresa."}, status=status.HTTP_404_NOT_FOUND)
+            ticket.id_agente_asignado = empleado
+        else:
+            ticket.id_agente_asignado_temp = validar_uuid_param(str(agente_id), "agente_id")
         ticket.estado_ticket = "ASIGNADO"
         ticket.save()
 
@@ -153,11 +171,12 @@ class TicketSoporteViewSet(BaseModelViewSet):
         estado_anterior = ticket.estado_ticket
         ticket.estado_ticket = nuevo_estado
 
-        # Si se cierra el ticket, establecer fecha de cierre
-        if nuevo_estado == "CERRADO":
+        # Si se resuelve/cierra el ticket, establecer fecha de cierre y evaluar SLA
+        if nuevo_estado in ("RESUELTO", "CERRADO") and ticket.fecha_cierre is None:
             ticket.fecha_cierre = timezone.now()
 
         ticket.save()
+        evaluar_sla_ticket(ticket, guardar=True)
 
         # Crear interacción de cambio de estado
         InteraccionTicket.objects.create(
@@ -178,12 +197,24 @@ class TicketSoporteViewSet(BaseModelViewSet):
         nuevo_agente_id = request.data.get("nuevo_agente_id")
 
         ticket.estado_ticket = "ESCALADO"
-        ticket.prioridad = "ALTA"  # Aumentar prioridad al escalar
+        if ticket.prioridad != "URGENTE":
+            ticket.prioridad = "ALTA"
 
         if nuevo_agente_id:
-            ticket.id_agente_asignado_temp = nuevo_agente_id
+            if str(nuevo_agente_id).strip().isdigit():
+                from apps.rrhh.models import Empleado
+
+                empleado = Empleado.objects.filter(
+                    pk=int(str(nuevo_agente_id).strip()), empresa=ticket.id_empresa
+                ).first()
+                if empleado is None:
+                    return Response({"error": "Agente no encontrado en la empresa."}, status=status.HTTP_404_NOT_FOUND)
+                ticket.id_agente_asignado = empleado
+            else:
+                ticket.id_agente_asignado_temp = validar_uuid_param(str(nuevo_agente_id), "nuevo_agente_id")
 
         ticket.save()
+        evaluar_sla_ticket(ticket, guardar=True)
 
         # Crear interacción de escalación
         InteraccionTicket.objects.create(
@@ -195,6 +226,49 @@ class TicketSoporteViewSet(BaseModelViewSet):
 
         serializer = self.get_serializer(ticket)
         return Response(serializer.data)
+
+    @action(detail=True, methods=["post"], url_path="vincular-rma")
+    def vincular_rma(self, request, pk=None):
+        """Vincula o crea una devolución/RMA de ventas asociada al ticket."""
+        ticket = self.get_object()
+        id_devolucion_raw = request.data.get("id_devolucion")
+        devolucion_existente = None
+        if id_devolucion_raw:
+            from apps.ventas.models import DevolucionVenta
+
+            dev_uuid = validar_uuid_param(str(id_devolucion_raw), "id_devolucion")
+            devolucion_existente = DevolucionVenta.objects.filter(
+                pk=dev_uuid, id_empresa__in=_empresas(request)
+            ).first()
+            if devolucion_existente is None:
+                return Response(
+                    {"error": "Devolución RMA no encontrada."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+        try:
+            devolucion = crear_o_vincular_rma(
+                ticket,
+                motivo_devolucion=request.data.get("motivo_devolucion", "DEFECTO"),
+                usuario=request.user,
+                devolucion_existente=devolucion_existente,
+                observaciones=str(request.data.get("observaciones") or ""),
+            )
+        except ServicioClienteError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+
+        ticket.refresh_from_db()
+        data = self.get_serializer(ticket).data
+        data["rma_numero_devolucion"] = devolucion.numero_devolucion
+        data["rma_estado"] = devolucion.estado
+        return Response(data, status=status.HTTP_200_OK if devolucion_existente else status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["post"], url_path="evaluar-sla")
+    def evaluar_sla(self, request):
+        """Evalúa el estado SLA de los tickets abiertos del tenant."""
+        abiertos = self.get_queryset().exclude(estado_ticket__in=["RESUELTO", "CERRADO"])
+        resumen = evaluar_sla_tickets_queryset(abiertos)
+        return Response(resumen)
 
     @action(detail=False, methods=["get"])
     def dashboard(self, request):
@@ -243,6 +317,7 @@ class TicketSoporteViewSet(BaseModelViewSet):
                 "total_tickets": total_tickets,
                 "tickets_abiertos": tickets_abiertos,
                 "tickets_cerrados_hoy": tickets_cerrados_hoy,
+                "tickets_sla_incumplido": queryset.filter(sla_incumplido=True).count(),
                 "tiempo_promedio_resolucion_horas": round(tiempo_promedio, 2),
                 "tickets_por_prioridad": list(tickets_por_prioridad),
                 "tickets_por_estado": list(tickets_por_estado),

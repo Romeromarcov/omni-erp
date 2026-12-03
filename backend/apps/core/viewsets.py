@@ -9,7 +9,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
-from .models import Departamento, Dispositivo, Empresa, Permisos, Roles, Sucursal, Usuarios
+from .models import Departamento, Dispositivo, Empresa, Permisos, Roles, Sucursal, UsuarioRoles, Usuarios
 from .net_security import get_client_ip
 from .permissions import HasGranularAccess, tiene_permiso_admin_empresa
 from .serializer_mixins import TenantFKScopeMixin
@@ -20,6 +20,7 @@ from .serializers import (
     PermisosSerializer,
     RolesSerializer,
     SucursalSerializer,
+    UsuarioRolesSerializer,
     UsuariosSerializer,
 )
 
@@ -81,7 +82,8 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, HasGranularAccess]
     pagination_class: type[PageNumberPagination] | None = PageNumberPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ["razon_social", "rif", "telefono", "nombre_comercial"]
+    # Cada ViewSet declara sus propios campos reales de búsqueda; lista vacía evita FieldError 500.
+    search_fields: list[str] = []
     # DRF acepta lista de campos o el literal "__all__"; las subclases sobreescriben con listas.
     ordering_fields: list[str] | str = "__all__"
 
@@ -90,6 +92,21 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         # Solo aplica si el queryset no trae ya un ordering (Meta.ordering u
         # order_by explícito), para no pisar ordenamientos intencionales.
         # uuid7/auto-id son cronológicos, así que ordenar por pk es estable.
+        if queryset.ordered is False:
+            queryset = queryset.order_by("pk")
+        return super().paginate_queryset(queryset)
+
+
+class BaseReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
+    """ViewSet base de solo lectura (sin POST/PUT/PATCH/DELETE) con RBAC estándar."""
+
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess]
+    pagination_class: type[PageNumberPagination] | None = PageNumberPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    search_fields: list[str] = []
+    ordering_fields: list[str] | str = "__all__"
+
+    def paginate_queryset(self, queryset):
         if queryset.ordered is False:
             queryset = queryset.order_by("pk")
         return super().paginate_queryset(queryset)
@@ -418,6 +435,7 @@ class SuperuserWriteMixin:
 class EmpresaViewSet(BaseModelViewSet):
     queryset = Empresa.objects.all()
     serializer_class = EmpresaSerializer
+    search_fields = ["nombre_legal", "nombre_comercial", "identificador_fiscal", "email_contacto", "telefono"]
 
     def get_queryset(self):
         return get_empresas_visible(self.request.user)
@@ -545,6 +563,7 @@ def get_sucursales_visible(user):
 class SucursalViewSet(BaseModelViewSet):
     queryset = Sucursal.objects.all()
     serializer_class = SucursalSerializer
+    search_fields = ["nombre", "codigo_sucursal", "direccion", "telefono", "email_contacto"]
 
     def get_queryset(self):
         return get_sucursales_visible(self.request.user)
@@ -577,6 +596,7 @@ def get_departamentos_visible(user):
 class DepartamentoViewSet(BaseModelViewSet):
     queryset = Departamento.objects.all()
     serializer_class = DepartamentoSerializer
+    search_fields = ["nombre_departamento", "descripcion"]
 
     def get_queryset(self):
         return get_departamentos_visible(self.request.user)
@@ -585,6 +605,7 @@ class DepartamentoViewSet(BaseModelViewSet):
 class UsuariosViewSet(BaseModelViewSet):
     queryset = Usuarios.objects.all()
     serializer_class = UsuariosSerializer
+    search_fields = ["username", "email", "first_name", "last_name"]
 
     def get_queryset(self):
         user = self.request.user
@@ -1162,6 +1183,7 @@ class PoliticaAccesoRolViewSet(NulSafeFilterMixin, SoftDeleteModelMixin, ActiveF
     rbac_exempt = True
     queryset = PoliticaAccesoRol.objects.all()
     serializer_class = PoliticaAccesoRolSerializer
+    search_fields = ["modulo", "accion", "id_rol__nombre_rol"]
     ordering_fields = ["modulo", "accion", "fecha_creacion"]
     ordering = ["modulo", "accion"]
 
@@ -1259,3 +1281,93 @@ class PoliticaAccesoRolViewSet(NulSafeFilterMixin, SoftDeleteModelMixin, ActiveF
         except ValueError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
         return Response(resultado)
+
+
+class UsuarioRolesViewSet(NulSafeFilterMixin, BaseModelViewSet):
+    """
+    Gestión de asignaciones Usuario-Rol acotada al tenant.
+
+    Permite listar, asignar (POST) y revocar (DELETE) roles de usuarios de la
+    propia empresa para administradores del tenant o superusuarios Omni.
+    """
+
+    http_method_names = ["get", "post", "delete", "head", "options"]
+    queryset = UsuarioRoles.objects.select_related("id_usuario", "id_rol", "id_rol__id_empresa").all()
+    serializer_class = UsuarioRolesSerializer
+    search_fields = ["id_usuario__username", "id_usuario__email", "id_rol__nombre_rol"]
+    ordering_fields = ["fecha_asignacion", "id_usuario__username", "id_rol__nombre_rol"]
+    ordering = ["id_usuario__username", "id_rol__nombre_rol"]
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if request.method in ("POST", "DELETE") and not tiene_permiso_admin_empresa(request.user):
+            self.permission_denied(request, message="Solo administradores de la empresa pueden modificar roles.")
+
+    def get_queryset(self):
+        from .services_rbac import _es_admin_total
+
+        user = self.request.user
+        qs = super().get_queryset()
+        if _es_admin_total(user):
+            pass
+        else:
+            empresas = get_empresas_visible(user)
+            empresas_admin_ids = [emp.pk for emp in empresas if tiene_permiso_admin_empresa(user, emp)]
+            if not empresas_admin_ids:
+                qs = qs.filter(id_usuario=user)
+            else:
+                qs = qs.filter(
+                    Q(id_usuario=user)
+                    | (
+                        (
+                            Q(id_rol__id_empresa_id__in=empresas_admin_ids)
+                            | (Q(id_rol__id_empresa__isnull=True) & Q(id_usuario__empresas__in=empresas_admin_ids))
+                        )
+                        & Q(id_usuario__empresas__in=empresas_admin_ids)
+                    )
+                ).distinct()
+
+        id_usuario = self.request.query_params.get("id_usuario")
+        if id_usuario:
+            qs = qs.filter(id_usuario_id=validar_uuid_param(id_usuario, "id_usuario"))
+        id_rol = self.request.query_params.get("id_rol")
+        if id_rol:
+            qs = qs.filter(id_rol_id=validar_uuid_param(id_rol, "id_rol"))
+        id_empresa = self.request.query_params.get("id_empresa")
+        if id_empresa:
+            qs = qs.filter(id_rol__id_empresa_id=validar_uuid_param(id_empresa, "id_empresa"))
+        return qs
+
+    def perform_create(self, serializer):
+        caller = self.request.user
+        usuario_target = serializer.validated_data["id_usuario"]
+        rol_target = serializer.validated_data["id_rol"]
+        es_omni = getattr(caller, "es_superusuario_omni", False) or getattr(caller, "is_superuser", False)
+
+        if not es_omni:
+            empresa_rol = rol_target.id_empresa
+            if empresa_rol is None:
+                raise PermissionDenied("Solo un superusuario Omni puede asignar roles globales.")
+            if not tiene_permiso_admin_empresa(caller, empresa_rol):
+                raise PermissionDenied("Solo administradores de la empresa pueden asignar roles.")
+            if getattr(usuario_target, "es_superusuario_omni", False):
+                raise PermissionDenied("No puede asignar roles a un superusuario Omni.")
+            if not usuario_target.empresas.filter(pk=empresa_rol.pk).exists():
+                raise ValidationError({"id_usuario": "El usuario no pertenece a la misma empresa que el rol."})
+
+        if UsuarioRoles.objects.filter(id_usuario=usuario_target, id_rol=rol_target).exists():
+            raise ValidationError({"detail": "El usuario ya tiene asignado ese rol."})
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        caller = self.request.user
+        es_omni = getattr(caller, "es_superusuario_omni", False) or getattr(caller, "is_superuser", False)
+        if not es_omni:
+            empresa_rol = instance.id_rol.id_empresa
+            if empresa_rol is None or not tiene_permiso_admin_empresa(caller, empresa_rol):
+                raise PermissionDenied("Solo administradores de la empresa pueden revocar roles.")
+            if getattr(instance.id_usuario, "es_superusuario_omni", False):
+                raise PermissionDenied("No puede revocar roles de un superusuario Omni.")
+            if not instance.id_usuario.empresas.filter(pk=empresa_rol.pk).exists():
+                raise PermissionDenied("No tiene permiso sobre este usuario.")
+        instance.delete()

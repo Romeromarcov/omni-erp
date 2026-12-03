@@ -77,7 +77,9 @@ def aprobar_gasto(gasto, usuario=None) -> dict:
         requiere_aprobacion,
     )
 
-    if requiere_aprobacion(empresa, "GASTO", gasto.monto) and not esta_aprobada(gasto):
+    if requiere_aprobacion(empresa, "GASTO", gasto.monto) and not esta_aprobada(
+        gasto, monto_minimo_aprobado=gasto.monto
+    ):
         crear_solicitud(gasto, empresa, usuario, "GASTO", gasto.monto)
         raise GastoError(
             "El gasto supera el umbral y requiere aprobación. Se registró la "

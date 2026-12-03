@@ -86,6 +86,11 @@ python manage.py seed_proveedores_integracion || echo "WARN: seed de proveedores
 echo "Sembrando catálogo de monedas (idempotente)..."
 python manage.py seed_catalogo_monedas || echo "WARN: seed del catálogo de monedas falló (no bloqueante)."
 
+# Planes SaaS base (Gratuito, Starter, PyME, Enterprise) y catálogo global de métodos de pago.
+# Idempotente y no destructivo: garantiza que /signup y cobranzas funcionen desde el Día 1.
+echo "Sembrando planes SaaS y métodos de pago base (idempotente)..."
+python manage.py seed_planes_y_metodos_base || echo "WARN: seed de planes y métodos de pago falló (no bloqueante)."
+
 # Seed demo opcional e idempotente, SOLO para entornos de desarrollo. Activar con
 # RUN_SEED=1 en un entorno nuevo para crear la empresa y el superusuario demo. El
 # comando create_initial_data está bloqueado fuera de DEBUG (crea admin/admin123),

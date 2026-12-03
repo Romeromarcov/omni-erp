@@ -148,8 +148,9 @@ class TestSolicitudYDecision:
         tipo = _tipo(empresa_a)
         _etapa(tipo, minimo=Decimal("100"))
         oc = _orden(empresa_a, proveedor, "1000", producto)
+        aprobador = _segundo_usuario(empresa_a)
         sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
-        aprob.registrar_decision(sol, user_a, aprobado=True)
+        aprob.registrar_decision(sol, aprobador, aprobado=True)
         sol.refresh_from_db()
         assert sol.estado_solicitud == aprob.APROBADA
         assert aprob.esta_aprobada(oc) is True
@@ -159,8 +160,9 @@ class TestSolicitudYDecision:
         tipo = _tipo(empresa_a)
         _etapa(tipo, minimo=Decimal("100"))
         oc = _orden(empresa_a, proveedor, "1000", producto)
+        aprobador = _segundo_usuario(empresa_a)
         sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
-        aprob.registrar_decision(sol, user_a, aprobado=False, comentarios="Sin presupuesto")
+        aprob.registrar_decision(sol, aprobador, aprobado=False, comentarios="Sin presupuesto")
         sol.refresh_from_db()
         assert sol.estado_solicitud == aprob.RECHAZADA
         assert aprob.esta_aprobada(oc) is False
@@ -170,11 +172,12 @@ class TestSolicitudYDecision:
         _etapa(tipo, orden=1, minimo=Decimal("100"))
         _etapa(tipo, orden=2, minimo=Decimal("100"))
         oc = _orden(empresa_a, proveedor, "1000", producto)
+        aprobador = _segundo_usuario(empresa_a)
         sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
-        aprob.registrar_decision(sol, user_a, aprobado=True)
+        aprob.registrar_decision(sol, aprobador, aprobado=True)
         sol.refresh_from_db()
         assert sol.estado_solicitud == aprob.PENDIENTE  # falta la segunda etapa
-        aprob.registrar_decision(sol, user_a, aprobado=True)
+        aprob.registrar_decision(sol, aprobador, aprobado=True)
         sol.refresh_from_db()
         assert sol.estado_solicitud == aprob.APROBADA
 
@@ -182,10 +185,11 @@ class TestSolicitudYDecision:
         tipo = _tipo(empresa_a)
         _etapa(tipo, minimo=Decimal("100"))
         oc = _orden(empresa_a, proveedor, "1000", producto)
+        aprobador = _segundo_usuario(empresa_a)
         sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
-        aprob.registrar_decision(sol, user_a, aprobado=True)
+        aprob.registrar_decision(sol, aprobador, aprobado=True)
         with pytest.raises(aprob.AprobacionError, match="no está pendiente"):
-            aprob.registrar_decision(sol, user_a, aprobado=True)
+            aprob.registrar_decision(sol, aprobador, aprobado=True)
 
 
 # ── Integración compras ─────────────────────────────────────────────────────
@@ -223,7 +227,7 @@ class TestIntegracionCompras:
         with pytest.raises(CompraError):
             aprobar_orden_compra(oc, user_a)
         sol = SolicitudAprobacion.objects.get(id_entidad_origen=oc.pk)
-        aprob.registrar_decision(sol, user_a, aprobado=True)
+        aprob.registrar_decision(sol, _segundo_usuario(empresa_a), aprobado=True)
         aprobar_orden_compra(oc, user_a)
         oc.refresh_from_db()
         assert oc.estado == "APROBADA"
@@ -274,7 +278,7 @@ class TestIntegracionGastos:
         with pytest.raises(GastoError):
             aprobar_gasto(gasto, usuario=user_a)
         sol = SolicitudAprobacion.objects.get(id_entidad_origen=gasto.pk)
-        aprob.registrar_decision(sol, user_a, aprobado=True)
+        aprob.registrar_decision(sol, _segundo_usuario(empresa_a), aprobado=True)
         aprobar_gasto(gasto, usuario=user_a)
         gasto.refresh_from_db()
         assert gasto.estado_gasto in ("APROBADO", "CONTABILIZADO")
@@ -296,7 +300,8 @@ class TestDecidirEndpoint:
         tipo = _tipo(empresa_a)
         _etapa(tipo, minimo=Decimal("100"))
         oc = _orden(empresa_a, proveedor, "1000", producto)
-        sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
+        solicitante = _segundo_usuario(empresa_a)
+        sol = aprob.crear_solicitud(oc, empresa_a, solicitante, "ORDEN_COMPRA", Decimal("1000"))
         url = f"/api/gestion-aprobaciones/solicitudes-aprobacion/{sol.pk}/decidir/"
         resp = client_a.post(url, {"aprobado": True, "comentarios": "ok"}, format="json")
         assert resp.status_code == 200
@@ -315,10 +320,10 @@ class TestDecidirEndpoint:
 # ── Authz del aprobador (SEC HIGH) + blindaje de creación (SEC LOW-5) ─────────
 
 
-def _segundo_usuario(empresa):
+def _segundo_usuario(empresa, username="user_a2"):
     from tests.factories import UsuariosFactory
 
-    return UsuariosFactory(username="user_a2", email="a2@alpha.test", empresa=empresa)
+    return UsuariosFactory(username=username, email=f"{username}@alpha.test", empresa=empresa)
 
 
 class TestAuthzAprobador:
@@ -326,8 +331,9 @@ class TestAuthzAprobador:
         tipo = _tipo(empresa_a)
         _etapa(tipo, minimo=Decimal("100"), usuario=user_a)  # aprobador designado
         oc = _orden(empresa_a, proveedor, "1000", producto)
-        sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
-        otro = _segundo_usuario(empresa_a)
+        solicitante = _segundo_usuario(empresa_a, username="sol_designado")
+        sol = aprob.crear_solicitud(oc, empresa_a, solicitante, "ORDEN_COMPRA", Decimal("1000"))
+        otro = _segundo_usuario(empresa_a, username="otro_no_designado")
         with pytest.raises(aprob.AprobacionError, match="aprobador designado"):
             aprob.registrar_decision(sol, otro, aprobado=True)
         # El designado sí puede.
@@ -350,7 +356,8 @@ class TestAuthzAprobador:
             activo=True,
         )
         oc = _orden(empresa_a, proveedor, "1000", producto)
-        sol = aprob.crear_solicitud(oc, empresa_a, user_a, "ORDEN_COMPRA", Decimal("1000"))
+        solicitante = _segundo_usuario(empresa_a, username="sol_rol")
+        sol = aprob.crear_solicitud(oc, empresa_a, solicitante, "ORDEN_COMPRA", Decimal("1000"))
         with pytest.raises(aprob.AprobacionError, match="rol aprobador"):
             aprob.registrar_decision(sol, user_a, aprobado=True)
         UsuarioRoles.objects.create(id_usuario=user_a, id_rol=rol)

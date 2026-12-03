@@ -93,6 +93,11 @@ class OrdenCompraViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
             self.request,
         )
 
+    def perform_destroy(self, instance):
+        if instance.estado in ("APROBADA", "CERRADA", "ANULADA"):
+            raise ValidationError({"estado": f"No se puede eliminar una orden de compra en estado {instance.estado}."})
+        instance.delete()
+
     @action(detail=True, methods=["post"], url_path="aprobar")
     def aprobar(self, request, pk=None):
         """POST /ordenes-compra/{pk}/aprobar/ — Aprueba una OC en estado BORRADOR/ENVIADA."""
@@ -133,6 +138,17 @@ class DetalleOrdenCompraViewSet(_NulSafeFilterMixin, BaseModelViewSet):
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleOrdenCompra.objects.filter(id_orden_compra__id_empresa__in=_empresas(self.request))
+
+    def perform_destroy(self, instance):
+        if instance.id_orden_compra.estado in ("APROBADA", "CERRADA", "ANULADA"):
+            raise ValidationError(
+                {
+                    "id_orden_compra": (
+                        f"No se pueden eliminar líneas de una orden de compra en estado {instance.id_orden_compra.estado}."
+                    )
+                }
+            )
+        instance.delete()
 
 
 class RecepcionMercanciaViewSet(_NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-2
