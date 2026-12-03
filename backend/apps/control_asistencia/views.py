@@ -1,13 +1,10 @@
-from apps.core.serializer_mixins import TenantFKScopeMixin
-
 from django.db.models import Sum
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.core.viewsets import get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
 from .models import AsignacionHorario, HorarioTrabajo, RegistroAsistencia, ResumenAsistenciaDiario
 from .serializers import (
@@ -22,10 +19,9 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class HorarioTrabajoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class HorarioTrabajoViewSet(BaseModelViewSet):
     queryset = HorarioTrabajo.objects.all()
     serializer_class = HorarioTrabajoSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "id_empresa"]
     search_fields = ["nombre_horario", "descripcion"]
     ordering_fields = ["nombre_horario", "total_horas_semanales"]
@@ -63,10 +59,9 @@ class HorarioTrabajoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class AsignacionHorarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class AsignacionHorarioViewSet(BaseModelViewSet):
     queryset = AsignacionHorario.objects.all()
     serializer_class = AsignacionHorarioSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "id_empleado", "id_horario"]
     ordering_fields = ["fecha_inicio", "fecha_fin"]
     ordering = ["-fecha_inicio"]
@@ -118,10 +113,9 @@ class AsignacionHorarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class RegistroAsistenciaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class RegistroAsistenciaViewSet(BaseModelViewSet):
     queryset = RegistroAsistencia.objects.all()
     serializer_class = RegistroAsistenciaSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["id_empleado", "tipo_marcado", "metodo_marcado"]
     search_fields = ["observaciones"]
     ordering_fields = ["fecha_hora_marcado"]
@@ -198,10 +192,9 @@ class RegistroAsistenciaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class ResumenAsistenciaDiarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ResumenAsistenciaDiarioViewSet(BaseModelViewSet):
     queryset = ResumenAsistenciaDiario.objects.all()
     serializer_class = ResumenAsistenciaDiarioSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["id_empleado", "fecha", "es_ausencia", "estado_revision"]
     ordering_fields = ["fecha", "horas_trabajadas_netas"]
     ordering = ["-fecha"]

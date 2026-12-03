@@ -319,7 +319,7 @@ def agentes_calificar_lead_connect(
     """
     from apps.agentes.connect_agents import ejecutar_connect_calificador  # noqa: PLC0415
     from apps.agentes.services import AgenteError  # noqa: PLC0415
-    from apps.core.models import CapabilityToken, Empresa  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Empresa, hash_capability_token  # noqa: PLC0415
 
     with _ctx(capability_token, f"{_SCOPE}:write", empresa_id=empresa_id) as ctx:
         try:
@@ -334,7 +334,7 @@ def agentes_calificar_lead_connect(
 
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         usuario = token_obj.creado_por if token_obj is not None else None
@@ -372,7 +372,7 @@ def agentes_proponer_seguimiento_connect(
     """
     from apps.agentes.connect_agents import ejecutar_connect_seguimiento  # noqa: PLC0415
     from apps.agentes.services import AgenteError  # noqa: PLC0415
-    from apps.core.models import CapabilityToken, Empresa  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Empresa, hash_capability_token  # noqa: PLC0415
 
     with _ctx(capability_token, f"{_SCOPE}:write", empresa_id=empresa_id) as ctx:
         try:
@@ -387,7 +387,7 @@ def agentes_proponer_seguimiento_connect(
 
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         usuario = token_obj.creado_por if token_obj is not None else None
@@ -433,7 +433,7 @@ def agentes_ejecutar_operativo(
     """Ejecuta un agente IA operativo para la empresa vía ``llm_gateway`` con fallback determinista. Scope: ``agentes:write``."""
     from apps.agentes.operativos import AGENTES_OPERATIVOS, ejecutar_agente_operativo  # noqa: PLC0415
     from apps.agentes.services import AgenteError  # noqa: PLC0415
-    from apps.core.models import CapabilityToken, Empresa  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Empresa, hash_capability_token  # noqa: PLC0415
 
     with _ctx(capability_token, f"{_SCOPE}:write", empresa_id=empresa_id) as ctx:
         codigo = str(agente or "").strip().upper()
@@ -445,7 +445,7 @@ def agentes_ejecutar_operativo(
             return {"error": "Empresa inactiva o no encontrada."}
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         usuario = token_obj.creado_por if token_obj is not None else None

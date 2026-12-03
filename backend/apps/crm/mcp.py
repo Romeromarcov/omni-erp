@@ -98,7 +98,7 @@ def _resolver_empresa(ctx: dict[str, Any]):
 
 
 def _resolver_propietario(capability_token: str, empresa, propietario_id: str | None):
-    from apps.core.models import CapabilityToken, Usuarios  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Usuarios, hash_capability_token  # noqa: PLC0415
 
     if propietario_id is not None and str(propietario_id).strip() != "":
         prop_uuid = _parse_uuid_mcp(str(propietario_id), "propietario_id")
@@ -109,7 +109,7 @@ def _resolver_propietario(capability_token: str, empresa, propietario_id: str | 
 
     token_obj = (
         CapabilityToken.objects.select_related("creado_por")
-        .filter(token=capability_token, empresa=empresa, activo=True)
+        .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
         .first()
     )
     if (
@@ -150,11 +150,11 @@ def _serializar_lead_mcp(lead) -> dict[str, Any]:
 
 
 def _resolver_actor_token(capability_token: str, empresa):
-    from apps.core.models import CapabilityToken  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, hash_capability_token  # noqa: PLC0415
 
     token_obj = (
         CapabilityToken.objects.select_related("creado_por")
-        .filter(token=capability_token, empresa=empresa, activo=True)
+        .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
         .first()
     )
     if (
@@ -443,7 +443,7 @@ def crm_registrar_actividad(
 
     Scope requerido: ``crm:write``
     """
-    from apps.core.models import CapabilityToken, Usuarios  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Usuarios, hash_capability_token  # noqa: PLC0415
     from apps.crm.models import Actividad, Lead  # noqa: PLC0415
     from apps.crm.services import CrmError, registrar_actividad_crm  # noqa: PLC0415
     from apps.tareas.models import Tarea  # noqa: PLC0415
@@ -479,7 +479,7 @@ def crm_registrar_actividad(
 
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         creado_por = (

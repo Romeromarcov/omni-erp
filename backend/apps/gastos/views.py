@@ -13,6 +13,7 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.storage import StorageService
 from apps.core.viewsets import (
     BaseModelViewSet,
     NulSafeFilterMixin,
@@ -231,7 +232,7 @@ class GastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: era viewset
         archivo = request.FILES.get("archivo")
         if not archivo:
             return Response({"detail": 'El campo "archivo" es requerido.'}, status=status.HTTP_400_BAD_REQUEST)
-        if archivo.size > _MAX_ADJUNTO_BYTES:
+        if (archivo.size or 0) > _MAX_ADJUNTO_BYTES:
             return Response(
                 {"detail": "El archivo supera el límite máximo permitido de 10 MB."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -246,10 +247,35 @@ class GastoViewSet(NulSafeFilterMixin, BaseModelViewSet):  # BUG-03: era viewset
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        content_bytes = archivo.read(_MAX_ADJUNTO_BYTES + 1)
+        if len(content_bytes) > _MAX_ADJUNTO_BYTES:
+            return Response(
+                {"detail": "El archivo supera el límite máximo permitido de 10 MB."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if hasattr(archivo, "seek"):
+            archivo.seek(0)
+
+        try:
+            StorageService()._validate_magic_bytes(
+                content_bytes,
+                nombre_limpio,
+                content_type=getattr(archivo, "content_type", None),
+            )
+        except ValueError as exc:
+            return domain_error_response(
+                exc,
+                status_code=status.HTTP_400_BAD_REQUEST,
+                key="detail",
+                default_message="El archivo adjunto no es válido.",
+            )
+
         if gasto.adjunto:
             gasto.adjunto.delete(save=False)
-        archivo.name = nombre_limpio[:120]
-        gasto.adjunto = archivo
+        safe_name = StorageService._sanitize_filename(nombre_limpio[:120])
+        storage_key = f"empresas/{gasto.id_empresa_id}/gastos/{uuid.uuid4().hex}_{safe_name}"
+        saved_name = gasto.adjunto.storage.save(storage_key, archivo)
+        gasto.adjunto.name = saved_name
         gasto.adjunto_nombre = nombre_limpio[:255]
         gasto.save(update_fields=["adjunto", "adjunto_nombre"])
         gasto.refresh_from_db()

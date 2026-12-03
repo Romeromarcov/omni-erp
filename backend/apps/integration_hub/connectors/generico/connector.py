@@ -44,6 +44,11 @@ from datetime import datetime
 
 import httpx
 
+from apps.core.net_security import (
+    SSRFValidationError,
+    validar_url_externa_segura,
+    verificar_ssl_permitido,
+)
 from apps.integration_hub.connectors.base import (
     BaseConnector,
     ConnectorConnectionError,
@@ -84,9 +89,13 @@ class GenericRestConnector(BaseConnector):
         url = f"{self._base_url()}/{(endpoint or '').lstrip('/')}"
         headers = self._config.get("headers") or {}
         timeout = self._config.get("timeout") or 30
-        verify = self._config.get("verify_ssl", True)
         try:
-            resp = httpx.get(url, headers=headers, timeout=timeout, verify=verify)
+            validar_url_externa_segura(url)
+            verify = verificar_ssl_permitido(bool(self._config.get("verify_ssl", True)))
+        except SSRFValidationError as exc:
+            raise ConnectorConnectionError(str(exc)) from exc
+        try:
+            resp = httpx.get(url, headers=headers, timeout=timeout, verify=verify, follow_redirects=False)
             resp.raise_for_status()
         except httpx.HTTPStatusError as exc:
             raise ConnectorConnectionError(
@@ -155,15 +164,18 @@ class GenericRestConnector(BaseConnector):
             if test_endpoint is not None:
                 self._request(test_endpoint)
             else:
+                validar_url_externa_segura(url)
+                verify = verificar_ssl_permitido(bool(self._config.get("verify_ssl", True)))
                 resp = httpx.get(
                     url,
                     headers=self._config.get("headers") or {},
                     timeout=self._config.get("timeout") or 30,
-                    verify=self._config.get("verify_ssl", True),
+                    verify=verify,
+                    follow_redirects=False,
                 )
                 resp.raise_for_status()
             return TestConnectionResult(success=True, message="Conexión REST exitosa.")
-        except ConnectorConnectionError as exc:
+        except (ConnectorConnectionError, SSRFValidationError) as exc:
             return TestConnectionResult(success=False, message=str(exc))
         except httpx.HTTPError as exc:
             return TestConnectionResult(success=False, message=f"Fallo de conexión: {type(exc).__name__}.")

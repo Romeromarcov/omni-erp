@@ -618,9 +618,12 @@ class TestOdooClientYConnectorPushLead:
         mock_common_write = MagicMock()
         mock_common_write.authenticate.return_value = 22
 
-        with patch(
-            "xmlrpc.client.ServerProxy",
-            side_effect=[mock_common_read, mock_models, mock_common_write],
+        with (
+            patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(
+                "xmlrpc.client.ServerProxy",
+                side_effect=[mock_common_read, mock_models, mock_common_write],
+            ),
         ):
             cli = OdooXMLRPCClient(
                 TEST_ODOO_HOST,
@@ -653,7 +656,10 @@ class TestOdooClientYConnectorPushLead:
         mock_common_exc = MagicMock()
         mock_common_exc.authenticate.side_effect = RuntimeError(f"err {DUMMY_WRITE_KEY}")
 
-        with patch("xmlrpc.client.ServerProxy", side_effect=[mock_common_read, mock_models, mock_common_bad]):
+        with (
+            patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch("xmlrpc.client.ServerProxy", side_effect=[mock_common_read, mock_models, mock_common_bad]),
+        ):
             cli2 = OdooXMLRPCClient(
                 TEST_ODOO_HOST,
                 "test_db",
@@ -665,7 +671,10 @@ class TestOdooClientYConnectorPushLead:
             with pytest.raises(OdooAuthError, match="escritura"):
                 cli2.crear_lead_crm({"name": "Auth Fail"})
 
-        with patch("xmlrpc.client.ServerProxy", side_effect=[mock_common_read, mock_models, mock_common_exc]):
+        with (
+            patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch("xmlrpc.client.ServerProxy", side_effect=[mock_common_read, mock_models, mock_common_exc]),
+        ):
             cli3 = OdooXMLRPCClient(
                 TEST_ODOO_HOST,
                 "test_db",

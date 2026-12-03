@@ -138,6 +138,8 @@ AXES_FAILURE_LIMIT = int(os.environ.get("AXES_FAILURE_LIMIT", "10"))
 AXES_COOLOFF_TIME = timedelta(minutes=int(os.environ.get("AXES_COOLOFF_MINUTES", "15")))
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True  # login exitoso limpia el contador de fallos
+AXES_IPWARE_PROXY_COUNT = int(os.environ.get("NUM_PROXIES", "0"))
+AXES_IPWARE_META_PRECEDENCE_ORDER = ["HTTP_X_FORWARDED_FOR", "REMOTE_ADDR"]
 # Respuesta JSON 429 genérica al lockout (el default de axes es HTML).
 AXES_LOCKOUT_CALLABLE = "apps.core.auth_views.axes_lockout_response"
 
@@ -401,6 +403,7 @@ REST_FRAMEWORK = {
         "connect_publico": os.environ.get("THROTTLE_RATE_CONNECT_PUBLICO", "60/min"),
         "connect_lead": os.environ.get("THROTTLE_RATE_CONNECT_LEAD", "20/min"),
     },
+    "NUM_PROXIES": int(os.environ["NUM_PROXIES"]) if os.environ.get("NUM_PROXIES") else None,
 }
 
 # Secreto opcional para HMAC de IPs en Omni Connect (fallback: SECRET_KEY).
@@ -519,6 +522,17 @@ AUTHENTICATION_BACKENDS = [
 # ─────────────────────────────────────────────────────────────────
 # Almacenamiento de archivos — S3-compatible (MinIO en dev, S3 en prod)
 # ─────────────────────────────────────────────────────────────────
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB
+
+S3_ADDRESSING_STYLE = os.environ.get("S3_ADDRESSING_STYLE", "path").strip().lower()
+if S3_ADDRESSING_STYLE not in ("path", "virtual", "auto"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured(
+        f"S3_ADDRESSING_STYLE inválido ({S3_ADDRESSING_STYLE!r}). Use 'path', 'virtual' o 'auto'."
+    )
+
 USE_S3 = os.environ.get("USE_S3", "False") == "True"
 
 if USE_S3:
@@ -558,8 +572,8 @@ if USE_S3:
     AWS_S3_FILE_OVERWRITE = False  # evitar sobreescritura silenciosa
     AWS_S3_SIGNATURE_VERSION = "s3v4"
 
-    # Usar path-style para MinIO (virtual-hosted no está disponible en dev)
-    AWS_S3_ADDRESSING_STYLE = "path"
+    # Addressing style configurable ('path' para MinIO dev, 'virtual' para Railway t3.storageapi.dev)
+    AWS_S3_ADDRESSING_STYLE = S3_ADDRESSING_STYLE
 
     # Prefijo raíz para todos los archivos subidos por Django
     # (los archivos de tenant usarán empresa_id como prefijo adicional)

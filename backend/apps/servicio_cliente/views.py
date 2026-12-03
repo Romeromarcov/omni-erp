@@ -1,14 +1,11 @@
 from datetime import timedelta
-from apps.core.serializer_mixins import TenantFKScopeMixin
-
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.core.viewsets import get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
 from .models import BaseConocimientoArticulo, CategoriaTicket, FeedbackCliente, InteraccionTicket, TicketSoporte
 from .serializers import (
@@ -24,10 +21,9 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class CategoriaTicketViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class CategoriaTicketViewSet(BaseModelViewSet):
     queryset = CategoriaTicket.objects.all()
     serializer_class = CategoriaTicketSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "id_empresa"]
     search_fields = ["nombre_categoria", "descripcion"]
     ordering_fields = ["nombre_categoria"]
@@ -65,10 +61,9 @@ class CategoriaTicketViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         )
 
 
-class TicketSoporteViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class TicketSoporteViewSet(BaseModelViewSet):
     queryset = TicketSoporte.objects.all()
     serializer_class = TicketSoporteSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = [
         "estado_ticket",
         "prioridad",
@@ -255,10 +250,9 @@ class TicketSoporteViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         )
 
 
-class InteraccionTicketViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class InteraccionTicketViewSet(BaseModelViewSet):
     queryset = InteraccionTicket.objects.all()
     serializer_class = InteraccionTicketSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["id_ticket", "tipo_interaccion", "id_usuario_interactor_temp"]
     search_fields = ["contenido"]
     ordering_fields = ["fecha_hora_interaccion"]
@@ -295,10 +289,9 @@ class InteraccionTicketViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
-class BaseConocimientoArticuloViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class BaseConocimientoArticuloViewSet(BaseModelViewSet):
     queryset = BaseConocimientoArticulo.objects.all()
     serializer_class = BaseConocimientoArticuloSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "visibilidad", "id_categoria_ticket", "id_empresa"]
     search_fields = ["titulo", "contenido", "palabras_clave"]
     ordering_fields = ["titulo", "fecha_publicacion", "fecha_ultima_revision"]
@@ -348,10 +341,9 @@ class BaseConocimientoArticuloViewSet(TenantFKScopeMixin, viewsets.ModelViewSet)
         return Response(serializer.data)
 
 
-class FeedbackClienteViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class FeedbackClienteViewSet(BaseModelViewSet):
     queryset = FeedbackCliente.objects.all()
     serializer_class = FeedbackClienteSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["tipo_feedback", "id_empresa", "id_cliente_temp", "id_ticket_origen", "calificacion"]
     search_fields = ["comentarios"]
     ordering_fields = ["fecha_feedback", "calificacion"]

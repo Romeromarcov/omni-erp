@@ -14,6 +14,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from .net_security import get_client_ip, ratelimit_ip_key
+
 logger = logging.getLogger(__name__)
 
 # P1-3: mensaje genérico de lockout — NO debe filtrar si el usuario existe.
@@ -118,7 +120,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
         limited = is_ratelimited(
             request=django_request,
             group="omni_erp.token_obtain",
-            key="ip",
+            key=ratelimit_ip_key,
             rate="5/m",
             method="POST",
             increment=True,
@@ -205,7 +207,7 @@ def _procesar_dispositivo_login(request, user) -> dict | None:
     if not device_fingerprint:
         return None
     device_user_agent = request.data.get("device_user_agent", request.META.get("HTTP_USER_AGENT", ""))
-    device_ip = request.data.get("device_ip", request.META.get("REMOTE_ADDR", ""))
+    device_ip = request.data.get("device_ip") or get_client_ip(request)
     try:
         empresa = user.empresas.first()
         sucursal = user.sucursales.first() or user.id_sucursal_predeterminada
@@ -315,7 +317,16 @@ def emitir_sesion_login_response(request, user) -> Response:
     return response
 
 
-@ratelimit(key="ip", rate="5/m", method="POST", block=False, group="omni_erp.login")
+def _delete_refresh_cookie(response: Response) -> Response:
+    from django.conf import settings as django_settings
+
+    raw_samesite = getattr(django_settings, "REFRESH_TOKEN_COOKIE_SAMESITE", "Lax")
+    cookie_samesite = raw_samesite if raw_samesite in ("Strict", "Lax", "None") else "Lax"
+    response.delete_cookie("refresh_token", path="/api/auth/", samesite=cookie_samesite)
+    return response
+
+
+@ratelimit(key=ratelimit_ip_key, rate="5/m", method="POST", block=False, group="omni_erp.login")
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login_view(request):
@@ -389,8 +400,7 @@ def logout_view(request):
 
         response = Response({"message": "Successfully logged out"}, status=status.HTTP_200_OK)
         # SEC-03: clear the httpOnly cookie on logout
-        response.delete_cookie("refresh_token", path="/api/auth/")
-        return response
+        return _delete_refresh_cookie(response)
     except Exception as e:
         logger.error("Logout error for %s: %s", _uref(request.user.username), str(e))
         return Response({"error": "Error during logout"}, status=status.HTTP_400_BAD_REQUEST)
@@ -475,18 +485,25 @@ def change_password_view(request):
     user.set_password(new_password)
     user.save(update_fields=["password"])
 
-    # Blacklist the current refresh token so existing sessions are invalidated
-    refresh_token = request.data.get("refresh")
-    if refresh_token:
-        try:
-            RefreshToken(refresh_token).blacklist()
-        except Exception as exc:  # noqa: BLE001 — token ya inválido/blacklisteado
-            # M-BUG-13: no silenciar; el cambio de contraseña sigue siendo válido,
-            # pero queremos rastro de por qué no se pudo invalidar la sesión previa.
-            logger.warning("change_password: no se pudo blacklistear el refresh token: %s", exc)
+    # Invalidar TODOS los OutstandingToken activos del usuario (cookie, body y otras sesiones)
+    try:
+        from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+        for out_token in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=out_token)
+    except Exception as exc:  # noqa: BLE001 — fallback si token_blacklist no estuviera migrado
+        logger.warning("change_password: no se pudieron blacklistear OutstandingTokens: %s", exc)
+
+    for candidate_token in {request.COOKIES.get("refresh_token"), request.data.get("refresh")}:
+        if candidate_token:
+            try:
+                RefreshToken(candidate_token).blacklist()
+            except Exception as exc:  # noqa: BLE001 — token ya inválido/blacklisteado
+                logger.warning("change_password: no se pudo blacklistear el refresh token: %s", exc)
 
     logger.info("%s changed password successfully", _uref(user.username))
-    return Response({"message": "Password changed successfully"}, status=status.HTTP_200_OK)
+    response = Response({"message": "Password changed successfully"}, status=status.HTTP_200_OK)
+    return _delete_refresh_cookie(response)
 
 
 @api_view(["POST"])
@@ -507,7 +524,7 @@ def refresh_token_view(request):
     if is_ratelimited(
         request=django_request,
         group="omni_erp.token_refresh",
-        key="ip",
+        key=ratelimit_ip_key,
         rate="20/m",
         method="POST",
         increment=True,
@@ -656,7 +673,7 @@ def dispositivo_accion_view(request):
             sesion = SesionCajaFisica.abrir_sesion(
                 caja_fisica=caja_fisica,
                 usuario=request.user,
-                ip_address=request.META.get("REMOTE_ADDR", ""),
+                ip_address=get_client_ip(request),
                 user_agent=request.META.get("HTTP_USER_AGENT", ""),
             )
 
@@ -708,7 +725,7 @@ def dispositivo_accion_view(request):
             sesion = SesionCajaFisica.abrir_sesion(
                 caja_fisica=dispositivo.caja_fisica,
                 usuario=request.user,
-                ip_address=request.META.get("REMOTE_ADDR", ""),
+                ip_address=get_client_ip(request),
                 user_agent=request.META.get("HTTP_USER_AGENT", ""),
             )
 

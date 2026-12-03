@@ -90,7 +90,7 @@ def notificaciones_enviar_whatsapp_documento(
     cuerpo: str = "",
 ) -> dict[str, Any]:
     """Despacha un mensaje WhatsApp Business ligado a un documento (modo SIMULADO si falta token Cloud). Scope: ``notificaciones:write``."""
-    from apps.core.models import CapabilityToken, Empresa  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Empresa, hash_capability_token  # noqa: PLC0415
     from apps.notificaciones.whatsapp import WhatsAppBusinessError, enviar_whatsapp_documento  # noqa: PLC0415
 
     with _ctx(capability_token, f"{_SCOPE}:write", empresa_id=empresa_id) as ctx:
@@ -106,7 +106,7 @@ def notificaciones_enviar_whatsapp_documento(
 
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         autor = token_obj.creado_por if token_obj is not None else None

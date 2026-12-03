@@ -20,7 +20,13 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def client_a(user_a):
+def client_a(user_a, empresa_a):
+    from apps.core.models import Roles, UsuarioRoles
+
+    rol_admin, _ = Roles.objects.get_or_create(
+        id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+    )
+    UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol_admin)
     c = APIClient()
     c.force_authenticate(user=user_a)
     return c

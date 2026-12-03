@@ -1,12 +1,11 @@
 import logging
 import uuid
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
 
 from django.db import models
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from rest_framework import serializers, status, viewsets
+from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -60,10 +59,9 @@ from .serializers import (
 )
 
 
-class SesionCajaFisicaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class SesionCajaFisicaViewSet(BaseModelViewSet):
     queryset = SesionCajaFisica.objects.all()
     serializer_class = SesionCajaFisicaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1: filtrar por empresas visibles del usuario autenticado
@@ -240,16 +238,13 @@ from rest_framework.decorators import action
 
 
 # ViewSet para MetodoPagoEmpresaActiva
-from rest_framework import permissions, viewsets
-
 from .models import MetodoPagoEmpresaActiva
 from .serializers import MetodoPagoEmpresaActivaSerializer
 
 
-class MetodoPagoEmpresaActivaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class MetodoPagoEmpresaActivaViewSet(BaseModelViewSet):
     queryset = MetodoPagoEmpresaActiva.objects.all()
     serializer_class = MetodoPagoEmpresaActivaSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         from apps.core.viewsets import get_empresas_visible
@@ -266,9 +261,6 @@ class MetodoPagoEmpresaActivaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         if metodo_pago:
             qs = qs.filter(metodo_pago=metodo_pago)
         return qs
-
-
-from rest_framework import permissions, viewsets
 
 
 from .models import (
@@ -911,7 +903,6 @@ class CuentaBancariaEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
 class MonedaEmpresaActivaViewSet(BaseModelViewSet):
     queryset = MonedaEmpresaActiva.objects.all()
     serializer_class = MonedaEmpresaActivaSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -942,10 +933,9 @@ class MonedaEmpresaActivaViewSet(BaseModelViewSet):
 
 
 # ViewSet para CajaUsuario
-class CajaUsuarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class CajaUsuarioViewSet(BaseModelViewSet):
     queryset = CajaUsuario.objects.all()
     serializer_class = CajaUsuarioSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         """
@@ -1005,10 +995,9 @@ class CajaUsuarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 
 
 # ViewSet para CajaVirtualUsuario
-class CajaVirtualUsuarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class CajaVirtualUsuarioViewSet(BaseModelViewSet):
     queryset = CajaVirtualUsuario.objects.all()
     serializer_class = CajaVirtualUsuarioSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         """
@@ -1020,10 +1009,9 @@ class CajaVirtualUsuarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 
 
 # ViewSet para CajaFisicaUsuario
-class CajaFisicaUsuarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class CajaFisicaUsuarioViewSet(BaseModelViewSet):
     queryset = CajaFisicaUsuario.objects.all()
     serializer_class = CajaFisicaUsuarioSerializer
-    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         """
@@ -1037,7 +1025,6 @@ class CajaFisicaUsuarioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 class PlantillaMaestroCajasVirtualesViewSet(BaseModelViewSet):
     queryset = PlantillaMaestroCajasVirtuales.objects.all()
     serializer_class = PlantillaMaestroCajasVirtualesSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         queryset = (
@@ -1068,7 +1055,6 @@ class PlantillaMaestroCajasVirtualesViewSet(BaseModelViewSet):
 class CajaVirtualAutoViewSet(BaseModelViewSet):
     queryset = CajaVirtualAuto.objects.all()
     serializer_class = CajaVirtualAutoSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         queryset = (
@@ -1092,7 +1078,6 @@ class CajaVirtualAutoViewSet(BaseModelViewSet):
 class CajaMetodoPagoOverrideViewSet(BaseModelViewSet):
     queryset = CajaMetodoPagoOverride.objects.all()
     serializer_class = CajaMetodoPagoOverrideSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         queryset = super().get_queryset().select_related("sucursal", "metodo_pago", "creado_por", "caja_fisica")

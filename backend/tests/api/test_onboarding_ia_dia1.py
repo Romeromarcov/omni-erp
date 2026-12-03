@@ -20,11 +20,20 @@ from apps.contabilidad.models import (
     PlanCuentas,
 )
 from apps.core import llm_gateway
-from apps.core.models import Empresa, Sucursal
+from apps.core.models import Empresa, Roles, Sucursal, UsuarioRoles
 from apps.finanzas.models import Caja, CajaFisica, MonedaEmpresaActiva
 from apps.fiscal.models import ConfiguracionFiscalEmpresa, PeriodoFiscal, TasaIVAEmpresa
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integration]
+
+
+@pytest.fixture(autouse=True)
+def _admin_onboarding(user_a, empresa_a, user_b, empresa_b):
+    for user, emp in ((user_a, empresa_a), (user_b, empresa_b)):
+        rol_admin, _ = Roles.objects.get_or_create(
+            id_empresa=emp, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=user, id_rol=rol_admin)
 
 
 EXPECTED_CHECKLIST_KEYS = {

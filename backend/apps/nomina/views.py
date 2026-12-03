@@ -1,14 +1,13 @@
 from django.db.models import Sum
 from django.http import HttpResponse
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
-from apps.core.viewsets import filtrar_ambito_queryset, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, filtrar_ambito_queryset, get_empresas_visible
 
 from .models import (
     ConceptoNomina,
@@ -34,7 +33,7 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class PeriodoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class PeriodoNominaViewSet(BaseModelViewSet):
     queryset = PeriodoNomina.objects.all()
     serializer_class = PeriodoNominaSerializer
     filterset_fields = ["estado", "tipo_periodo", "id_empresa", "activo"]
@@ -78,7 +77,7 @@ class PeriodoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class ConceptoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ConceptoNominaViewSet(BaseModelViewSet):
     queryset = ConceptoNomina.objects.all()
     serializer_class = ConceptoNominaSerializer
     filterset_fields = ["tipo_concepto", "categoria", "activo", "id_empresa", "es_fijo", "es_porcentaje"]
@@ -118,7 +117,7 @@ class ConceptoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ProcesoNominaViewSet(BaseModelViewSet):
     queryset = ProcesoNomina.objects.all()
     serializer_class = ProcesoNominaSerializer
     filterset_fields = ["estado", "ambito", "id_empresa", "id_periodo_nomina"]
@@ -218,7 +217,7 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         detail=False,
         methods=["post"],
         url_path="procesar-dual",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def procesar_dual(self, request):
         """Ejecuta atómicamente nómina dual (FISCAL Bs + GERENCIAL USD/USDT) y dispersión."""
@@ -299,7 +298,7 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return resp
 
 
-class NominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class NominaViewSet(BaseModelViewSet):
     queryset = Nomina.objects.all()
     serializer_class = NominaSerializer
     filterset_fields = ["estado", "id_proceso_nomina", "id_empleado"]
@@ -359,7 +358,7 @@ class NominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return resp
 
 
-class DetalleNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNominaViewSet(BaseModelViewSet):
     queryset = DetalleNomina.objects.all()
     serializer_class = DetalleNominaSerializer
     filterset_fields = ["id_nomina", "id_concepto_nomina"]
@@ -372,7 +371,7 @@ class DetalleNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return DetalleNomina.objects.filter(id_nomina__id_proceso_nomina__id_empresa__in=empresas)
 
 
-class ProcesoNominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ProcesoNominaExtrasalarialViewSet(BaseModelViewSet):
     queryset = ProcesoNominaExtrasalarial.objects.all()
     serializer_class = ProcesoNominaExtrasalarialSerializer
     filterset_fields = ["estado", "tipo_proceso", "id_empresa"]
@@ -430,7 +429,7 @@ class ProcesoNominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSe
         return Response(serializer.data)
 
 
-class NominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class NominaExtrasalarialViewSet(BaseModelViewSet):
     queryset = NominaExtrasalarial.objects.all()
     serializer_class = NominaExtrasalarialSerializer
     filterset_fields = ["estado", "id_proceso_extrasalarial", "id_empleado"]

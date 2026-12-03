@@ -16,6 +16,8 @@ from urllib.parse import quote
 
 import requests
 
+from apps.core.net_security import SSRFValidationError, validar_url_externa_segura
+
 logger = logging.getLogger(__name__)
 
 
@@ -184,9 +186,13 @@ class _BaseHttpDeliveryAdapter(ProveedorDeliveryExterno):
         if not self._base_url.startswith("https://"):
             raise DeliveryExternoError(f"La URL del proveedor '{self.codigo}' debe usar HTTPS.")
         url = f"{self._base_url}{endpoint}"
+        try:
+            validar_url_externa_segura(url, require_https=True)
+        except SSRFValidationError as exc:
+            raise DeliveryExternoError(f"La URL del proveedor '{self.codigo}' no es válida: {exc}") from exc
         headers = {"Authorization": f"Bearer {self._api_token}", "Content-Type": "application/json"}
         try:
-            resp = requests.request(method, url, json=payload, headers=headers, timeout=15)
+            resp = requests.request(method, url, json=payload, headers=headers, timeout=15, allow_redirects=False)
             resp.raise_for_status()
             return dict(resp.json())
         except Exception as exc:

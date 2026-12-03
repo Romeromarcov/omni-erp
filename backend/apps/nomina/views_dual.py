@@ -10,9 +10,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
-from apps.core.viewsets import ActiveFilterMixin, NulSafeFilterMixin, get_empresas_visible, validar_uuid_param
+from apps.core.viewsets import (
+    ActiveFilterMixin,
+    BaseModelViewSet,
+    NulSafeFilterMixin,
+    get_empresas_visible,
+    validar_uuid_param,
+)
 from apps.rrhh.models import Empleado
 
 from .models import DispersionPagoNomina, FichaSalarialDual, PrestamoEmpleado
@@ -47,12 +52,11 @@ def resolver_empresa_nomina(user, raw_empresa_id=None):
     return empresa
 
 
-class FichaSalarialDualViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterMixin, viewsets.ModelViewSet):
+class FichaSalarialDualViewSet(NulSafeFilterMixin, ActiveFilterMixin, BaseModelViewSet):
     """CRUD multi-tenant de Fichas Salariales Duales (LOTTT formal Bs + Paquete Gerencial USD)."""
 
     queryset = FichaSalarialDual.objects.all()
     serializer_class = FichaSalarialDualSerializer
-    permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["id_empleado__nombre", "id_empleado__apellido", "id_empleado__cedula", "canal_pago_gerencial"]
     ordering_fields = ["fecha_creacion", "paquete_objetivo_mensual", "salario_base_formal_ves"]
@@ -67,12 +71,11 @@ class FichaSalarialDualViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFil
         return qs
 
 
-class PrestamoEmpleadoViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterMixin, viewsets.ModelViewSet):
+class PrestamoEmpleadoViewSet(NulSafeFilterMixin, ActiveFilterMixin, BaseModelViewSet):
     """Gestión de préstamos/adelantos con amortización automática por ámbito."""
 
     queryset = PrestamoEmpleado.objects.all()
     serializer_class = PrestamoEmpleadoSerializer
-    permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["id_empleado__nombre", "id_empleado__apellido", "id_empleado__cedula", "estado"]
     ordering_fields = ["fecha_otorgamiento", "saldo_pendiente", "monto_principal"]

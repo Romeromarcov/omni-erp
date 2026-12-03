@@ -75,7 +75,7 @@ def _resolver_empresa_y_usuario(
     ctx: dict[str, Any],
     usuario_id: str | None,
 ):
-    from apps.core.models import CapabilityToken, Empresa, Usuarios  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, Empresa, Usuarios, hash_capability_token  # noqa: PLC0415
 
     empresa_uuid = uuid.UUID(str(ctx["empresa_id"]))
     empresa = Empresa.objects.filter(pk=empresa_uuid, activo=True).first()
@@ -91,7 +91,7 @@ def _resolver_empresa_y_usuario(
 
     token_obj = (
         CapabilityToken.objects.select_related("creado_por")
-        .filter(token=capability_token, empresa=empresa, activo=True)
+        .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
         .first()
     )
     if (
@@ -177,7 +177,7 @@ def connect_actualizar_perfil(
     from apps.connect.models import Perfil  # noqa: PLC0415
     from apps.connect.services import usuario_es_admin_empresa  # noqa: PLC0415
     from apps.connect.validators import normalizar_slug  # noqa: PLC0415
-    from apps.core.models import CapabilityToken  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, hash_capability_token  # noqa: PLC0415
 
     empresa_str: str | None = None
     if empresa_id is not None and str(empresa_id) != "":
@@ -202,7 +202,7 @@ def connect_actualizar_perfil(
 
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         actor_usuario = token_obj.creado_por if token_obj is not None else None
@@ -417,7 +417,7 @@ def connect_gestionar_tarjeta(
         marcar_tarjeta_perdida,
         usuario_es_admin_empresa,
     )
-    from apps.core.models import CapabilityToken  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, hash_capability_token  # noqa: PLC0415
 
     empresa_str: str | None = None
     if empresa_id is not None and str(empresa_id) != "":
@@ -437,7 +437,7 @@ def connect_gestionar_tarjeta(
 
         token_obj = (
             CapabilityToken.objects.select_related("creado_por")
-            .filter(token=capability_token, empresa=empresa, activo=True)
+            .filter(token_hash=hash_capability_token(capability_token), empresa=empresa, activo=True)
             .first()
         )
         actor_usuario = token_obj.creado_por if token_obj is not None else None

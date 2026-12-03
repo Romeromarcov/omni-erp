@@ -1090,9 +1090,12 @@ class TestEdgeCasesTMSYAdapters:
         # HTTP adapter mockeado + error de red (cubre lines 173-180 y YUMMY line 297)
         resp_ok = MagicMock()
         resp_ok.json.return_value = {"tarifa_usd": "3.5000", "eta_minutos": 10}
-        with patch("apps.despacho.delivery_externo.requests.request", return_value=resp_ok):
+        with (
+            patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch("apps.despacho.delivery_externo.requests.request", return_value=resp_ok),
+        ):
             adp_y = obtener_proveedor_delivery(
-                "YUMMY", config={"base_url": "https://api.yummy.local", "api_token": "tok"}
+                "YUMMY", config={"base_url": "https://api.yummy.example", "api_token": "tok"}
             )
             assert (
                 adp_y.cotizar(
@@ -1104,7 +1107,10 @@ class TestEdgeCasesTMSYAdapters:
                 )["tarifa_usd"]
                 == "3.5000"
             )
-        with patch("apps.despacho.delivery_externo.requests.request", side_effect=RuntimeError("timeout")):
+        with (
+            patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch("apps.despacho.delivery_externo.requests.request", side_effect=RuntimeError("timeout")),
+        ):
             with pytest.raises(DeliveryExternoError):
                 adp_y.consultar_tracking(referencia_externa="Y-1")
 

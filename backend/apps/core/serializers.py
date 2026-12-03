@@ -155,9 +155,30 @@ class DepartamentoSerializer(BaseModelSerializer):
 class UsuariosSerializer(BaseModelSerializer):
     empresas = EmpresaSerializer(many=True, read_only=True)
     sucursales = SucursalSerializer(many=True, read_only=True)
-    departamentos = serializers.PrimaryKeyRelatedField(queryset=Departamento.objects.all(), many=True, required=False)
+    departamentos = serializers.PrimaryKeyRelatedField(
+        queryset=Departamento.objects.all(), many=True, required=False, write_only=True
+    )
     roles = serializers.SerializerMethodField()
     es_superusuario_omni = serializers.BooleanField(required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        user = getattr(request, "user", None) if request is not None else None
+        if (
+            user is not None
+            and getattr(user, "is_authenticated", False)
+            and not getattr(user, "es_superusuario_omni", False)
+        ):
+            from .viewsets import get_empresas_visible
+
+            empresas = get_empresas_visible(user)
+            if "departamentos" in self.fields:
+                dep_field = self.fields["departamentos"]
+                target = getattr(dep_field, "child_relation", dep_field)
+                target.queryset = Departamento.objects.filter(id_empresa__in=empresas)
+            if "id_sucursal_predeterminada" in self.fields:
+                self.fields["id_sucursal_predeterminada"].queryset = Sucursal.objects.filter(id_empresa__in=empresas)
 
     def get_roles(self, obj):
         from .models import UsuarioRoles
@@ -167,21 +188,102 @@ class UsuariosSerializer(BaseModelSerializer):
             {"id": str(ur.id_rol.id_rol), "name": ur.id_rol.nombre_rol} for ur in roles_qs.select_related("id_rol")
         ]
 
+    def _empresas_visibles_request(self):
+        request = self.context.get("request")
+        user = getattr(request, "user", None) if request is not None else None
+        if (
+            user is not None
+            and getattr(user, "is_authenticated", False)
+            and not getattr(user, "es_superusuario_omni", False)
+        ):
+            from .viewsets import get_empresas_visible
+
+            return set(get_empresas_visible(user).values_list("id_empresa", flat=True))
+        return None
+
+    def validate_departamentos(self, value):
+        visibles = self._empresas_visibles_request()
+        if visibles is not None:
+            for dep in value:
+                if dep.id_empresa_id not in visibles:
+                    raise serializers.ValidationError("Uno o más departamentos no pertenecen a sus empresas visibles.")
+        return value
+
+    def validate_id_sucursal_predeterminada(self, value):
+        if value is None:
+            return value
+        visibles = self._empresas_visibles_request()
+        if visibles is not None and value.id_empresa_id not in visibles:
+            raise serializers.ValidationError("La sucursal predeterminada no pertenece a sus empresas visibles.")
+        return value
+
+    def _validar_password_segura(self, password: str, user_ref: Usuarios) -> None:
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        try:
+            validate_password(password, user=user_ref)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
+
+    def validate(self, data):
+        data = super().validate(data)
+        if "password" in data and data["password"] is not None:
+            if self.instance is not None:
+                user_ref = self.instance
+            else:
+                user_ref = Usuarios(
+                    username=data.get("username", ""),
+                    email=data.get("email", ""),
+                    first_name=data.get("first_name", ""),
+                    last_name=data.get("last_name", ""),
+                )
+            self._validar_password_segura(data["password"], user_ref)
+        return data
+
     def update(self, instance, validated_data):
         user = self.context["request"].user if "request" in self.context else None
-        # Solo superusuarios Innova pueden modificar este campo
+        # Solo superusuarios Omni pueden modificar este campo
         if "es_superusuario_omni" in validated_data:
             if not user or not getattr(user, "es_superusuario_omni", False):
                 validated_data.pop("es_superusuario_omni")
-        return super().update(instance, validated_data)
+        password = validated_data.pop("password", None)
+        departamentos = validated_data.pop("departamentos", None)
+        if password is not None:
+            self._validar_password_segura(password, instance)
+        instance = super().update(instance, validated_data)
+        if password is not None:
+            instance.set_password(password)
+            instance.save(update_fields=["password"])
+        if departamentos is not None and hasattr(instance, "departamentos"):
+            instance.departamentos.set(departamentos)
+        return instance
 
     def create(self, validated_data):
         user = self.context["request"].user if "request" in self.context else None
-        # Solo superusuarios Innova pueden asignar este campo
+        # Solo superusuarios Omni pueden asignar este campo
         if "es_superusuario_omni" in validated_data:
             if not user or not getattr(user, "es_superusuario_omni", False):
                 validated_data.pop("es_superusuario_omni")
-        return super().create(validated_data)
+        password = validated_data.pop("password", None)
+        departamentos = validated_data.pop("departamentos", None)
+        if password is not None:
+            user_ref = Usuarios(
+                username=validated_data.get("username", ""),
+                email=validated_data.get("email", ""),
+                first_name=validated_data.get("first_name", ""),
+                last_name=validated_data.get("last_name", ""),
+            )
+            self._validar_password_segura(password, user_ref)
+        instance = super().create(validated_data)
+        if password is not None:
+            instance.set_password(password)
+        else:
+            instance.set_unusable_password()
+        instance.save(update_fields=["password"])
+        if departamentos is not None and hasattr(instance, "departamentos"):
+            instance.departamentos.set(departamentos)
+        return instance
 
     class Meta:
         model = Usuarios

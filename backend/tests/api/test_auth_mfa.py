@@ -215,7 +215,7 @@ def test_flujo_completo_mfa_endpoints_y_login(usuario):
     assert "access" in r_verify.data
     assert "refresh_token" in r_verify.cookies
 
-    # Reutilizar exactamente el mismo paso TOTP -> rechazado (anti-replay)
+    # Reutilizar exactamente el mismo mfa_token ya consumido -> rechazado (single-use + anti-replay)
     r_replay = anon.post(
         "/api/auth/mfa/verificar/",
         {"mfa_token": mfa_token, "codigo": totp_sig},
@@ -223,20 +223,33 @@ def test_flujo_completo_mfa_endpoints_y_login(usuario):
     )
     assert r_replay.status_code == 401
 
-    # 6. Completar login con código de respaldo (un solo uso)
+    # 6. Completar login con código de respaldo usando un nuevo reto MFA (single-use)
+    r_login2 = anon.post(
+        "/api/auth/login/",
+        {"username": usuario.username, "password": TEST_CRED},
+        format="json",
+    )
+    assert r_login2.status_code == 200
+    mfa_token_backup = r_login2.data["mfa_token"]
     backup_0 = codigos_respaldo[0]
     r_backup_ok = anon.post(
         "/api/auth/mfa/verificar/",
-        {"mfa_token": mfa_token, "codigo": backup_0.replace("-", "").lower()},
+        {"mfa_token": mfa_token_backup, "codigo": backup_0.replace("-", "").lower()},
         format="json",
     )
     assert r_backup_ok.status_code == 200
     assert "access" in r_backup_ok.data
 
-    # Segundo intento con el mismo código de respaldo -> 401
+    # Segundo intento con el mismo código de respaldo (en nuevo reto) -> 401
+    r_login3 = anon.post(
+        "/api/auth/login/",
+        {"username": usuario.username, "password": TEST_CRED},
+        format="json",
+    )
+    assert r_login3.status_code == 200
     r_backup_reuse = anon.post(
         "/api/auth/mfa/verificar/",
-        {"mfa_token": mfa_token, "codigo": backup_0},
+        {"mfa_token": r_login3.data["mfa_token"], "codigo": backup_0},
         format="json",
     )
     assert r_backup_reuse.status_code == 401

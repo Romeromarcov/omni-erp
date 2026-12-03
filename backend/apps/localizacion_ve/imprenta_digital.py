@@ -7,10 +7,11 @@ import json
 from abc import ABC, abstractmethod
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from django.db import transaction
+
+from apps.core.net_security import SSRFValidationError, abrir_url_sin_redirects, validar_url_externa_segura
 
 
 class ImprentaDigitalError(ValueError):
@@ -84,16 +85,17 @@ class SimuladoImprentaAdapter(ProveedorImprentaDigital):
 def _default_https_transport(
     url: str, payload: dict[str, Any], headers: dict[str, str], timeout: int = 15
 ) -> dict[str, Any]:
-    parsed = urlparse(url)
-    if parsed.scheme != "https":
-        raise ImprentaDigitalError("El endpoint de Imprenta Digital debe usar HTTPS.")
+    try:
+        validar_url_externa_segura(url, require_https=True)
+    except SSRFValidationError as exc:
+        raise ImprentaDigitalError(f"El endpoint de Imprenta Digital no es válido o seguro: {exc}") from exc
     body = json.dumps(payload).encode("utf-8")
     req = Request(url, data=body, headers=headers, method="POST")
     try:
-        with urlopen(req, timeout=timeout) as resp:  # nosec B310 — scheme validado a https arriba
+        with abrir_url_sin_redirects(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else {}
-    except (HTTPError, URLError, ValueError) as exc:
+    except (SSRFValidationError, HTTPError, URLError, ValueError) as exc:
         raise ImprentaDigitalError(f"Error al comunicarse con Imprenta Digital: {exc}") from exc
 
 
@@ -122,7 +124,12 @@ class UnidigitalImprentaAdapter(ProveedorImprentaDigital):
             raise ImprentaDigitalError(
                 "No hay URL configurada para el proveedor Unidigital en ConfiguracionFiscalEmpresa."
             )
-        return f"{url}/{suffix.lstrip('/')}"
+        endpoint = f"{url}/{suffix.lstrip('/')}"
+        try:
+            validar_url_externa_segura(endpoint, require_https=True)
+        except SSRFValidationError as exc:
+            raise ImprentaDigitalError(f"El endpoint de Imprenta Digital no es válido o seguro: {exc}") from exc
+        return endpoint
 
     def emitir_documento(
         self,

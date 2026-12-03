@@ -1,10 +1,8 @@
-from rest_framework import status, viewsets
-from apps.core.serializer_mixins import TenantFKScopeMixin
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.core.viewsets import get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
 from .models import PersonalizacionConfig
 from .serializers import PersonalizacionConfigSerializer
@@ -14,10 +12,9 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class PersonalizacionConfigViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class PersonalizacionConfigViewSet(BaseModelViewSet):
     queryset = PersonalizacionConfig.objects.all()
     serializer_class = PersonalizacionConfigSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "id_empresa"]
     search_fields = ["descripcion"]
     ordering_fields = ["version", "fecha_creacion"]

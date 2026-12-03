@@ -1,20 +1,18 @@
 """ViewSet para AcuerdoPago."""
 
 import logging
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from datetime import date, timedelta
 
 from django.db import transaction
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
 from apps.core.idempotency import idempotent
-from apps.core.viewsets import get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 from apps.cxc.models import AcuerdoPago, CuotaAcuerdo
 from apps.cxc.api.serializers import (
     AcuerdoPagoSerializer,
@@ -24,8 +22,8 @@ from apps.cxc.api.serializers import (
 )
 
 
-class AcuerdoPagoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class AcuerdoPagoViewSet(BaseModelViewSet):
+    search_fields = []
 
     def get_serializer_class(self):
         if self.action == "create":
