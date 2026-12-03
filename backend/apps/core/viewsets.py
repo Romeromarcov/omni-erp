@@ -1,13 +1,17 @@
 import uuid
 from contextvars import ContextVar
 
+from django.db.models import Q
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from .models import Departamento, Dispositivo, Empresa, Permisos, Roles, Sucursal, Usuarios
+from .net_security import get_client_ip
+from .permissions import HasGranularAccess, tiene_permiso_admin_empresa
 from .serializer_mixins import TenantFKScopeMixin
 from .serializers import (
     DepartamentoSerializer,
@@ -74,9 +78,9 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     - SEC-M1: FKs writable acotadas a empresas visibles (TenantFKScopeMixin)
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess]
     pagination_class: type[PageNumberPagination] | None = PageNumberPagination
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["razon_social", "rif", "telefono", "nombre_comercial"]
     # DRF acepta lista de campos o el literal "__all__"; las subclases sobreescriben con listas.
     ordering_fields: list[str] | str = "__all__"
@@ -418,6 +422,35 @@ class EmpresaViewSet(BaseModelViewSet):
     def get_queryset(self):
         return get_empresas_visible(self.request.user)
 
+    def perform_create(self, serializer):
+        user = self.request.user
+        if not (
+            getattr(user, "es_superusuario_omni", False)
+            or getattr(user, "is_superuser", False)
+            or tiene_permiso_admin_empresa(user)
+        ):
+            raise PermissionDenied("Solo administradores pueden crear empresas.")
+        empresa_matriz = serializer.validated_data.get("empresa_matriz")
+        if empresa_matriz is not None and not (
+            getattr(user, "es_superusuario_omni", False) or getattr(user, "is_superuser", False)
+        ):
+            if not tiene_permiso_admin_empresa(user, empresa_matriz):
+                raise PermissionDenied("Debe ser administrador de la empresa matriz para crear una subsidiaria.")
+        empresa = serializer.save()
+        if not (getattr(user, "es_superusuario_omni", False) or getattr(user, "is_superuser", False)):
+            user.empresas.add(empresa)
+            invalidar_cache_empresas_visible(user.pk, invalidate_tree=True)
+
+    def perform_update(self, serializer):
+        if not tiene_permiso_admin_empresa(self.request.user, serializer.instance):
+            raise PermissionDenied("Solo administradores de la empresa pueden modificarla.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if not tiene_permiso_admin_empresa(self.request.user, instance):
+            raise PermissionDenied("Solo administradores de la empresa pueden eliminarla.")
+        instance.delete()
+
     @action(detail=True, methods=["get"], url_path="estado-onboarding")
     def estado_onboarding(self, request, pk=None):
         """GET /core/empresas/{id}/estado-onboarding/ — Estado de preparación Día 1 y micro-apps."""
@@ -434,6 +467,8 @@ class EmpresaViewSet(BaseModelViewSet):
         from .services_onboarding import OnboardingError, inicializar_empresa_operativa
 
         empresa = self.get_object()
+        if not tiene_permiso_admin_empresa(request.user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden inicializar la operación.")
         inp = InicializarOperacionInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
         try:
@@ -450,6 +485,8 @@ class EmpresaViewSet(BaseModelViewSet):
         from .services_onboarding import OnboardingError, asistente_onboarding_chat
 
         empresa = self.get_object()
+        if not tiene_permiso_admin_empresa(request.user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden configurar la empresa.")
         inp = OnboardingChatInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
         try:
@@ -549,13 +586,132 @@ class UsuariosViewSet(BaseModelViewSet):
     queryset = Usuarios.objects.all()
     serializer_class = UsuariosSerializer
 
-    # Solo superusuarios Innova pueden ver y editar todos los usuarios
     def get_queryset(self):
         user = self.request.user
-        if getattr(user, "es_superusuario_omni", False):
+        if getattr(user, "es_superusuario_omni", False) or getattr(user, "is_superuser", False):
             return Usuarios.objects.all()
-        # Por defecto, solo puede ver su propio usuario
+        if tiene_permiso_admin_empresa(user):
+            empresas = get_empresas_visible(user)
+            return Usuarios.objects.filter(
+                Q(empresas__in=empresas, es_superusuario_omni=False) | Q(id=user.id)
+            ).distinct()
         return Usuarios.objects.filter(id=user.id)
+
+    def _resolver_empresas_usuario_payload(self, *, obligatoria: bool) -> list[Empresa] | None:
+        user = self.request.user
+        data = self.request.data if isinstance(self.request.data, dict) else {}
+        visibles = get_empresas_visible(user)
+        raw_ids: list[str] = []
+
+        if "empresas_ids" in data:
+            raw_list = data.get("empresas_ids")
+            if not isinstance(raw_list, list) or not raw_list:
+                raise ValidationError({"empresas_ids": "Debe indicar una lista no vacía de empresas."})
+            raw_ids = [validar_uuid_param(str(eid), "empresas_ids") for eid in raw_list]
+        elif "empresas" in data and isinstance(data.get("empresas"), list):
+            raw_list = data.get("empresas")
+            if not raw_list:
+                raise ValidationError({"empresas": "Debe indicar al menos una empresa válida."})
+            raw_ids = [validar_uuid_param(str(eid), "empresas") for eid in raw_list]
+        elif data.get("id_empresa") or data.get("empresa_id"):
+            raw_single = data.get("id_empresa") or data.get("empresa_id")
+            raw_ids = [validar_uuid_param(str(raw_single), "id_empresa")]
+        elif self.request.headers.get("X-Empresa-ID"):
+            raw_ids = [validar_uuid_param(str(self.request.headers.get("X-Empresa-ID")), "X-Empresa-ID")]
+
+        if raw_ids:
+            resueltas: list[Empresa] = []
+            for uid in dict.fromkeys(raw_ids):
+                emp = visibles.filter(pk=uid).first()
+                if emp is None or not tiene_permiso_admin_empresa(user, emp):
+                    raise PermissionDenied("No tiene permisos de administrador sobre la empresa indicada.")
+                resueltas.append(emp)
+            return resueltas
+
+        if not obligatoria:
+            return None
+
+        primaria = get_empresa_primaria(user)
+        if primaria is None or not tiene_permiso_admin_empresa(user, primaria):
+            raise PermissionDenied("No tiene una empresa activa donde administrar usuarios.")
+        return [primaria]
+
+    def _assert_puede_gestionar_usuario(self, target_user: Usuarios, *, permitir_auto: bool = False) -> None:
+        actor = self.request.user
+        if getattr(target_user, "es_superusuario_omni", False) and not getattr(actor, "es_superusuario_omni", False):
+            raise PermissionDenied("Solo un superusuario Omni puede gestionar otro superusuario Omni.")
+        if target_user.pk == actor.pk and permitir_auto:
+            return
+        if getattr(actor, "es_superusuario_omni", False) or getattr(actor, "is_superuser", False):
+            return
+        empresas_target = list(target_user.empresas.all())
+        if not empresas_target:
+            if not tiene_permiso_admin_empresa(actor):
+                raise PermissionDenied("Solo administradores pueden gestionar usuarios.")
+            return
+        if not any(tiene_permiso_admin_empresa(actor, emp) for emp in empresas_target):
+            raise PermissionDenied("Solo administradores de la empresa del usuario pueden realizar esta operación.")
+
+    def perform_create(self, serializer):
+        if not tiene_permiso_admin_empresa(self.request.user):
+            raise PermissionDenied("Solo administradores de la empresa pueden crear usuarios.")
+        empresas_asignar = self._resolver_empresas_usuario_payload(obligatoria=True)
+        nuevo = serializer.save()
+        if empresas_asignar:
+            nuevo.empresas.add(*empresas_asignar)
+
+    def perform_update(self, serializer):
+        target = serializer.instance
+        actor = self.request.user
+        es_self = target.pk == actor.pk
+        es_admin = tiene_permiso_admin_empresa(actor)
+
+        if not es_self and not es_admin:
+            raise PermissionDenied("Solo administradores pueden modificar otros usuarios.")
+        if not es_self:
+            self._assert_puede_gestionar_usuario(target)
+        elif not es_admin:
+            # Usuario no-admin editando su propio perfil no puede activar/desactivar su cuenta ni cambiar empresas.
+            if "is_active" in serializer.validated_data:
+                serializer.validated_data.pop("is_active")
+
+        empresas_nuevas = self._resolver_empresas_usuario_payload(obligatoria=False)
+        if empresas_nuevas is not None and not es_admin:
+            raise PermissionDenied("Solo administradores pueden reasignar empresas de un usuario.")
+        actualizado = serializer.save()
+        if empresas_nuevas is not None:
+            actualizado.empresas.set(empresas_nuevas)
+
+    def perform_destroy(self, instance):
+        if instance.pk == self.request.user.pk:
+            raise ValidationError({"detail": "No puede desactivar su propio usuario."})
+        self._assert_puede_gestionar_usuario(instance)
+        instance.is_active = False
+        instance.save(update_fields=["is_active"])
+
+    @action(detail=True, methods=["post"], url_path="desactivar")
+    def desactivar(self, request, pk=None):
+        """Desactiva un usuario de la empresa (solo administradores del tenant)."""
+        instance = self.get_object()
+        if instance.pk == request.user.pk:
+            raise ValidationError({"detail": "No puede desactivar su propio usuario."})
+        self._assert_puede_gestionar_usuario(instance)
+        if not instance.is_active:
+            return Response({"error": "El usuario ya está inactivo."}, status=status.HTTP_400_BAD_REQUEST)
+        instance.is_active = False
+        instance.save(update_fields=["is_active"])
+        return Response(self.get_serializer(instance).data)
+
+    @action(detail=True, methods=["post"], url_path="activar")
+    def activar(self, request, pk=None):
+        """Reactiva un usuario de la empresa (solo administradores del tenant)."""
+        instance = self.get_object()
+        self._assert_puede_gestionar_usuario(instance)
+        if instance.is_active:
+            return Response({"error": "El usuario ya está activo."}, status=status.HTTP_400_BAD_REQUEST)
+        instance.is_active = True
+        instance.save(update_fields=["is_active"])
+        return Response(self.get_serializer(instance).data)
 
 
 class DispositivoViewSet(BaseModelViewSet):
@@ -608,6 +764,55 @@ class RolesViewSet(SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
         empresas = get_empresas_visible(self.request.user)
         return qs.filter(id_empresa__in=empresas)
 
+    def _assert_admin_rol(self, empresa=None):
+        user = self.request.user
+        if empresa is None:
+            if not (getattr(user, "es_superusuario_omni", False) or getattr(user, "is_superuser", False)):
+                raise PermissionDenied("Solo un superusuario Omni puede modificar roles globales.")
+            return
+        if not tiene_permiso_admin_empresa(user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden modificar roles.")
+
+    def perform_create(self, serializer):
+        empresa = serializer.validated_data.get("id_empresa")
+        if empresa is None:
+            user = self.request.user
+            if getattr(user, "es_superusuario_omni", False) or getattr(user, "is_superuser", False):
+                serializer.save()
+                return
+            empresa = get_empresa_primaria(user)
+            if empresa is None:
+                raise PermissionDenied("No tiene una empresa asignada.")
+            self._assert_admin_rol(empresa)
+            serializer.save(id_empresa=empresa)
+            return
+        self._assert_admin_rol(empresa)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        self._assert_admin_rol(serializer.instance.id_empresa)
+        nueva_empresa = serializer.validated_data.get("id_empresa", serializer.instance.id_empresa)
+        self._assert_admin_rol(nueva_empresa)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._assert_admin_rol(instance.id_empresa)
+        super().perform_destroy(instance)
+
+    @action(detail=True, methods=["post"], url_path="activar")
+    def activar(self, request, pk=None):
+        instance = self._get_object_any_state()
+        if request is not None:
+            self._assert_admin_rol(getattr(instance, "id_empresa", None))
+        return super().activar(request, pk=pk)
+
+    @action(detail=True, methods=["post"], url_path="desactivar")
+    def desactivar(self, request, pk=None):
+        instance = self.get_object()
+        if request is not None:
+            self._assert_admin_rol(getattr(instance, "id_empresa", None))
+        return super().desactivar(request, pk=pk)
+
     @action(detail=True, methods=["get", "put"], url_path="matriz-acceso")
     def matriz_acceso(self, request, pk=None):
         """Obtiene o reemplaza atómicamente la matriz RBAC/ABAC del rol."""
@@ -636,7 +841,7 @@ class RolesViewSet(SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
                 }
             )
 
-        _assert_admin_rbac(request.user)
+        _assert_admin_rbac(request.user, rol.id_empresa)
         inp = GuardarMatrizAccesoInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
         req_emp_id = inp.validated_data.get("id_empresa")
@@ -670,8 +875,8 @@ class RolesViewSet(SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
         from .serializers import AplicarPlantillaInputSerializer, PoliticaAccesoRolSerializer
         from .services_rbac import aplicar_plantilla_rol
 
-        _assert_admin_rbac(request.user)
         rol = self.get_object()
+        _assert_admin_rbac(request.user, rol.id_empresa)
         inp = AplicarPlantillaInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
         req_emp_id = inp.validated_data.get("id_empresa")
@@ -705,8 +910,8 @@ class RolesViewSet(SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
         from .models import RegistroAuditoria, RolPermisos
         from .serializers import AsignarPermisosRolInputSerializer
 
-        _assert_admin_rbac(request.user)
         rol = self.get_object()
+        _assert_admin_rbac(request.user, rol.id_empresa)
         inp = AsignarPermisosRolInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
         ids = list(dict.fromkeys(inp.validated_data["permisos_ids"]))
@@ -742,6 +947,7 @@ class PermisosViewSet(SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet)
     superusuarios Omni deben poder crearlos o eliminarlos.
     """
 
+    rbac_exempt = True
     queryset = Permisos.objects.all()
     serializer_class = PermisosSerializer
     search_fields = ["codigo_permiso", "nombre_permiso", "modulo"]
@@ -880,6 +1086,7 @@ class NotificacionViewSet(BaseModelViewSet):
     Incluye acciones: marcar_leida, marcar_todas_leidas, no_leidas.
     """
 
+    rbac_exempt = True
     queryset = Notificacion.objects.all()
     serializer_class = NotificacionSerializer
     filterset_fields = ["leida", "tipo", "id_empresa", "id_usuario"]
@@ -922,14 +1129,8 @@ class NotificacionViewSet(BaseModelViewSet):
 # ── Access Studio: RBAC / ABAC Granular (Plan 09 Fase 7.1) ─────────────────────
 
 
-def _assert_admin_rbac(user):
-    if not (
-        getattr(user, "is_staff", False)
-        or getattr(user, "is_superuser", False)
-        or getattr(user, "es_superusuario_omni", False)
-    ):
-        from rest_framework.exceptions import PermissionDenied
-
+def _assert_admin_rbac(user, empresa=None):
+    if not tiene_permiso_admin_empresa(user, empresa):
         raise PermissionDenied("Solo administradores pueden modificar políticas o permisos de acceso.")
 
 
@@ -948,10 +1149,7 @@ def _resolver_empresa_rbac(user, empresa_id=None):
 
 
 def _ip_cliente_rbac(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    return get_client_ip(request) or None
 
 
 from .models import PoliticaAccesoRol  # noqa: E402
@@ -961,6 +1159,7 @@ from .serializers import PoliticaAccesoRolSerializer  # noqa: E402
 class PoliticaAccesoRolViewSet(NulSafeFilterMixin, SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
     """CRUD y motor de evaluación de políticas granulares RBAC/ABAC por rol y empresa."""
 
+    rbac_exempt = True
     queryset = PoliticaAccesoRol.objects.all()
     serializer_class = PoliticaAccesoRolSerializer
     ordering_fields = ["modulo", "accion", "fecha_creacion"]
@@ -986,27 +1185,40 @@ class PoliticaAccesoRolViewSet(NulSafeFilterMixin, SoftDeleteModelMixin, ActiveF
         return qs
 
     def perform_create(self, serializer):
-        _assert_admin_rbac(self.request.user)
+        empresa = serializer.validated_data.get("id_empresa")
+        _assert_admin_rbac(self.request.user, empresa)
+        rol = serializer.validated_data.get("id_rol")
+        if rol is not None and getattr(rol, "id_empresa", None) is not None:
+            _assert_admin_rbac(self.request.user, rol.id_empresa)
         serializer.save()
 
     def perform_update(self, serializer):
-        _assert_admin_rbac(self.request.user)
+        empresa_actual = serializer.instance.id_empresa
+        _assert_admin_rbac(self.request.user, empresa_actual)
+        nueva_empresa = serializer.validated_data.get("id_empresa", empresa_actual)
+        if getattr(nueva_empresa, "pk", nueva_empresa) != getattr(empresa_actual, "pk", empresa_actual):
+            _assert_admin_rbac(self.request.user, nueva_empresa)
+        rol = serializer.validated_data.get("id_rol")
+        if rol is not None and getattr(rol, "id_empresa", None) is not None:
+            _assert_admin_rbac(self.request.user, rol.id_empresa)
         serializer.save()
 
     def perform_destroy(self, instance):
-        _assert_admin_rbac(self.request.user)
+        _assert_admin_rbac(self.request.user, instance.id_empresa)
         super().perform_destroy(instance)
 
     @action(detail=True, methods=["post"])
     def activar(self, request, pk=None):
         """Reactiva una política de acceso (solo administradores)."""
-        _assert_admin_rbac(request.user)
+        instance = self._get_object_any_state()
+        _assert_admin_rbac(request.user, instance.id_empresa)
         return super().activar(request, pk=pk)
 
     @action(detail=True, methods=["post"])
     def desactivar(self, request, pk=None):
         """Desactiva lógicamente una política de acceso (solo administradores)."""
-        _assert_admin_rbac(request.user)
+        instance = self.get_object()
+        _assert_admin_rbac(request.user, instance.id_empresa)
         return super().desactivar(request, pk=pk)
 
     @action(detail=False, methods=["get"])

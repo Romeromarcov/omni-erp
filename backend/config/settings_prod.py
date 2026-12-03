@@ -1,22 +1,25 @@
 from .settings_base import *  # noqa: F403
 
 DEBUG = False
+
+# Ola 1 (fail-closed): CRYPTOGRAPHY_KEY explícita obligatoria en producción.
+if not globals().get("CRYPTOGRAPHY_KEY"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured(
+        "CRYPTOGRAPHY_KEY debe configurarse explícitamente en producción "
+        "(no se permite derivar clave Fernet desde SECRET_KEY)."
+    )
+
+# RLS habilitado por defecto en producción.
+RLS_ENABLED = os.environ.get("RLS_ENABLED", "True").lower() in ("1", "true", "yes", "on")
+
 # M-SEC-14: ALLOWED_HOSTS no puede quedar vacío en producción. Fail-closed.
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
-# Railway: la plataforma SIEMPRE inyecta RAILWAY_ENVIRONMENT en el contenedor.
-# Cuando está presente, permitimos los dominios de Railway para que el deploy
-# funcione aunque la propagación de DJANGO_ALLOWED_HOSTS al contenedor falle
-# (ver docs/_archive/RAILWAY_TROUBLESHOOTING_2026-06-03.md). El comodín
-# ".up.railway.app" cubre el dominio público asignado por Railway.
 if os.environ.get("RAILWAY_ENVIRONMENT"):
-    # localhost/127.0.0.1: NECESARIOS para el HEALTHCHECK del contenedor
-    # (`curl http://localhost:$PORT/api/health/` → Host: localhost). Sin ellos el
-    # healthcheck da DisallowedHost, el contenedor queda "unhealthy" y Railway no
-    # promueve el deploy nuevo (sigue sirviendo uno viejo).
+    # Solo dominios explícitos inyectados por Railway (sin wildcards .up.railway.app/.railway.app)
+    # más localhost/127.0.0.1 para el HEALTHCHECK local del contenedor.
     for _rh in (
-        ".up.railway.app",
-        ".railway.app",
-        ".railway.internal",
         "localhost",
         "127.0.0.1",
         os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip(),
@@ -31,28 +34,26 @@ if not ALLOWED_HOSTS:
         "DJANGO_ALLOWED_HOSTS debe definir al menos un host en producción " "(ej: 'midominio.com,www.midominio.com')."
     )
 
-# CSRF — el admin de Django usa sesión + CSRF. Desde Django 4.0 todo POST por
-# HTTPS exige que el header Origin coincida con CSRF_TRUSTED_ORIGINS (CON esquema
-# https://). Sin esto, "Guardar" en el admin falla con 403 (Origin checking
-# failed) y el cambio no se persiste. Se permite definir orígenes extra por
-# entorno y, además, se derivan de ALLOWED_HOSTS añadiendo el esquema.
+# CSRF — solo orígenes explícitos por env o hosts concretos configurados (sin wildcards).
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 for _host in ALLOWED_HOSTS:
-    # localhost/127.0.0.1 (healthcheck) y .railway.internal (red privada) no son
-    # orígenes de navegador; no aportan al chequeo de CSRF del admin.
     if not _host or _host in ("localhost", "127.0.0.1") or _host.endswith(".railway.internal"):
         continue
-    # Un host comodín (".up.railway.app") se traduce a "https://*.up.railway.app".
-    _origin = f"https://*{_host}" if _host.startswith(".") else f"https://{_host}"
+    if _host.startswith("."):
+        continue
+    _origin = f"https://{_host}"
     if _origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(_origin)
+
+_railway_frontend = os.environ.get("RAILWAY_FRONTEND_DOMAIN", "").strip()
+if _railway_frontend:
+    _fe_origin = _railway_frontend if _railway_frontend.startswith("http") else f"https://{_railway_frontend}"
+    if _fe_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_fe_origin)
 
 # CORS — solo orígenes explícitos en producción
 CORS_ALLOW_ALL_ORIGINS = False
 
-# Guardia de seguridad SEC-06: si por cualquier motivo CORS_ALLOW_ALL_ORIGINS
-# termina siendo True (ej: settings_base cargado con DEBUG=True accidentalmente),
-# esta línea detiene el arranque del servidor en lugar de silenciosamente abrir CORS.
 if CORS_ALLOW_ALL_ORIGINS:
     raise ValueError(
         "CORS_ALLOW_ALL_ORIGINS=True no está permitido en producción. "
@@ -61,17 +62,14 @@ if CORS_ALLOW_ALL_ORIGINS:
 CORS_ALLOWED_ORIGINS = [
     origin.strip() for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()
 ]
+if _railway_frontend:
+    _fe_origin = _railway_frontend if _railway_frontend.startswith("http") else f"https://{_railway_frontend}"
+    if _fe_origin not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(_fe_origin)
 
-# Shells nativos (Plan B apps multiplataforma / ADR-008):
-#   - app://omni        → Electron escritorio (scheme propio; ver electron/main.cjs.
-#                         NUNCA permitir el origen "null" de file://: lo comparten
-#                         los iframes sandboxeados de cualquier web).
-#   - https://localhost → Capacitor Android (androidScheme https).
-#   - capacitor://localhost → Capacitor iOS (futuro; inocuo hoy).
-# Activable por entorno; default on porque son orígenes que solo existen dentro
-# de los empaquetados propios. CORS_NATIVE_SHELLS=False los apaga.
+# Shells nativos (sin 'https://localhost' abierto en producción).
 if os.environ.get("CORS_NATIVE_SHELLS", "True").lower() in ("1", "true", "yes", "on"):
-    for _native_origin in ("app://omni", "https://localhost", "capacitor://localhost"):
+    for _native_origin in ("app://omni", "capacitor://localhost"):
         if _native_origin not in CORS_ALLOWED_ORIGINS:
             CORS_ALLOWED_ORIGINS.append(_native_origin)
 
@@ -81,6 +79,13 @@ SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Ola 1: 1 reverse proxy confiable delante de Uvicorn en producción (Railway / Nginx)
+AXES_IPWARE_PROXY_COUNT = int(os.environ.get("NUM_PROXIES", "1"))
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,  # noqa: F405
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1")),
+}
 
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True

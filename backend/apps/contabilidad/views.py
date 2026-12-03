@@ -6,18 +6,16 @@ from typing import Any
 
 from django.db.models import Prefetch, QuerySet
 from drf_yasg.utils import no_body, swagger_auto_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
 from apps.core.models import Contacto
-from apps.core.serializer_mixins import TenantFKScopeMixin
-from apps.core.viewsets import SoftDeleteModelMixin, get_empresa_primaria, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, SoftDeleteModelMixin, get_empresa_primaria, get_empresas_visible
 
 from .models import (
     AsientoContable,
@@ -73,10 +71,9 @@ class _NulSafeFilterMixin:
         return super().filter_queryset(queryset)  # type: ignore[misc]
 
 
-class PlanCuentasViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.ModelViewSet):
+class PlanCuentasViewSet(_NulSafeFilterMixin, BaseModelViewSet):
     queryset = PlanCuentas.objects.all()
     serializer_class = PlanCuentasSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["tipo_cuenta", "naturaleza", "activo", "id_empresa"]
     search_fields = ["codigo_cuenta", "nombre_cuenta"]
     ordering_fields = ["codigo_cuenta", "nombre_cuenta", "fecha_creacion"]
@@ -109,12 +106,11 @@ class PlanCuentasViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.Model
         return Response(serializer.data)
 
 
-class DiarioContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, SoftDeleteModelMixin, viewsets.ModelViewSet):
+class DiarioContableViewSet(_NulSafeFilterMixin, SoftDeleteModelMixin, BaseModelViewSet):
     """CRUD de diarios contables (estilo ``account.journal``) aislado por tenant."""
 
     queryset = DiarioContable.objects.all()
     serializer_class = DiarioContableSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["tipo", "ambito", "activo", "id_empresa"]
     search_fields = ["codigo", "nombre", "prefijo_secuencia"]
     ordering_fields = ["codigo", "nombre", "tipo", "ambito", "fecha_creacion"]
@@ -127,12 +123,11 @@ class DiarioContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, SoftDeleteM
         )
 
 
-class CentroCostoViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, SoftDeleteModelMixin, viewsets.ModelViewSet):
+class CentroCostoViewSet(_NulSafeFilterMixin, SoftDeleteModelMixin, BaseModelViewSet):
     """CRUD de centros de costo analíticos aislado por tenant."""
 
     queryset = CentroCosto.objects.all()
     serializer_class = CentroCostoSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["tipo", "activo", "id_empresa", "id_padre"]
     search_fields = ["codigo", "nombre"]
     ordering_fields = ["codigo", "nombre", "tipo", "fecha_creacion"]
@@ -143,12 +138,11 @@ class CentroCostoViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, SoftDeleteMode
         return CentroCosto.objects.filter(id_empresa__in=_empresas(self.request)).select_related("id_padre")
 
 
-class PeriodoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.ModelViewSet):
+class PeriodoContableViewSet(_NulSafeFilterMixin, BaseModelViewSet):
     """Gestión de períodos contables mensuales y cierre de ejercicio."""
 
     queryset = PeriodoContable.objects.all()
     serializer_class = PeriodoContableSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["anio", "mes", "estado", "activo", "id_empresa"]
     search_fields = ["observaciones"]
     ordering_fields = ["anio", "mes", "estado", "fecha_cierre", "fecha_creacion"]
@@ -278,10 +272,9 @@ class PeriodoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.M
         return Response(CerrarEjercicioResponseSerializer(resultado).data, status=status.HTTP_200_OK)
 
 
-class AsientoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.ModelViewSet):
+class AsientoContableViewSet(_NulSafeFilterMixin, BaseModelViewSet):
     queryset = AsientoContable.objects.all()
     serializer_class = AsientoContableSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["estado_asiento", "ambito", "id_empresa", "fecha_asiento", "id_diario", "es_cierre"]
     search_fields = ["numero_asiento", "descripcion"]
     ordering_fields = ["fecha_asiento", "numero_asiento", "fecha_creacion"]
@@ -489,10 +482,9 @@ class AsientoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.M
         return Response(serializar_reporte_json(reporte))
 
 
-class DetalleAsientoViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleAsientoViewSet(_NulSafeFilterMixin, BaseModelViewSet):
     queryset = DetalleAsiento.objects.all()
     serializer_class = DetalleAsientoSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["id_asiento", "id_cuenta_contable", "id_contacto", "id_centro_costo"]
     search_fields = ["descripcion_detalle", "id_cuenta_contable__codigo_cuenta", "id_cuenta_contable__nombre_cuenta"]
     ordering_fields = ["fecha_creacion", "debe", "haber"]
@@ -505,7 +497,7 @@ class DetalleAsientoViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.Mo
         )
 
 
-class MapeoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.ModelViewSet):
+class MapeoContableViewSet(_NulSafeFilterMixin, BaseModelViewSet):
     """
     CRUD de mapeos contables (tipo de asiento automático → cuentas debe/haber).
     Expone también GET /tipos-asiento/ con el catálogo de tipos soportados.
@@ -513,7 +505,6 @@ class MapeoContableViewSet(_NulSafeFilterMixin, TenantFKScopeMixin, viewsets.Mod
 
     queryset = MapeoContable.objects.all()
     serializer_class = MapeoContableSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["tipo_asiento", "activo", "id_empresa", "id_diario"]
     search_fields = ["tipo_asiento", "descripcion_plantilla"]
     ordering_fields = ["tipo_asiento", "fecha_creacion"]

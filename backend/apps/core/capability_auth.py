@@ -19,13 +19,12 @@ Seguridad (defensa en profundidad):
 
 from __future__ import annotations
 
-import uuid
 from dataclasses import dataclass
 
 from rest_framework import authentication
 from rest_framework.exceptions import AuthenticationFailed
 
-from .models import CapabilityToken
+from .models import CapabilityToken, hash_capability_token
 
 
 def extract_capability_token(request) -> str | None:
@@ -63,7 +62,8 @@ class CapabilityPrincipal:
 
     @property
     def username(self) -> str:
-        return f"cap:{str(self.capability_token.token)[:8]}"
+        prefijo = self.capability_token.token_prefijo or str(self.capability_token.pk)[:8]
+        return f"cap:{prefijo}"
 
     @property
     def is_authenticated(self) -> bool:
@@ -114,13 +114,13 @@ def resolve_capability_principal(
     if raw is None:
         return None
     try:
-        parsed = uuid.UUID(raw)
+        token_digest = hash_capability_token(raw)
     except (ValueError, AttributeError, TypeError) as exc:
         raise AuthenticationFailed("Token de capacidad inválido.") from exc
 
     token_obj = (
         CapabilityToken.objects.select_related("empresa", "creado_por")
-        .filter(token=parsed, activo=True, empresa__activo=True)
+        .filter(token_hash=token_digest, activo=True, empresa__activo=True)
         .first()
     )
     if token_obj is None or token_obj.is_expired():

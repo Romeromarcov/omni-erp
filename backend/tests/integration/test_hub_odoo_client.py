@@ -66,8 +66,11 @@ class TestClienteConstruccion:
         assert client._object_url == "https://miodoo.odoo.com/xmlrpc/2/object"
 
     def test_host_con_esquema_http_se_respeta(self):
-        client, _ = _make_client(host="http://localhost:8069")
-        assert client._host == "http://localhost:8069"
+        from django.test import override_settings
+
+        with override_settings(DEBUG=True, ALLOW_PRIVATE_URLS_IN_DEV=True):
+            client, _ = _make_client(host="http://localhost:8069")
+            assert client._host == "http://localhost:8069"
 
     def test_version_fallida_no_impide_autenticar(self):
         with patch("xmlrpc.client.ServerProxy") as mock_proxy:

@@ -54,7 +54,7 @@ from django.db import models
 import django
 
 # Asegurar que Django esté inicializado cuando se importa este módulo
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings_dev")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 try:
     django.setup()
 except RuntimeError:
@@ -100,18 +100,18 @@ def _resolve_token(capability_token: str) -> Optional[Dict[str, Any]]:
         dict con {tenant_id, empresa_id, actor_id, scopes} o None si inválido.
     """
     from apps.core import rls  # noqa: PLC0415
-    from apps.core.models import CapabilityToken  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, hash_capability_token  # noqa: PLC0415
 
     try:
         # Validar que el string sea un UUID válido antes de consultar la BD
-        uuid.UUID(capability_token)
-    except (ValueError, AttributeError):
+        token_digest = hash_capability_token(capability_token)
+    except (ValueError, AttributeError, TypeError):
         return None
 
     try:
         with rls.rls_bypass():
             token_obj = CapabilityToken.objects.select_related("empresa").get(
-                token=capability_token,
+                token_hash=token_digest,
                 activo=True,
             )
     except CapabilityToken.DoesNotExist:
@@ -128,10 +128,11 @@ def _resolve_token(capability_token: str) -> Optional[Dict[str, Any]]:
     if "*" in scopes and not token_obj.comodin_autorizado:
         scopes = [s for s in scopes if s != "*"]
 
+    prefijo = token_obj.token_prefijo or str(capability_token).strip()[:8]
     return {
         "tenant_id": str(token_obj.empresa.id_empresa),
         "empresa_id": str(token_obj.empresa.id_empresa),
-        "actor_id": f"mcp-token:{str(token_obj.token)[:8]}",
+        "actor_id": f"mcp-token:{prefijo}",
         "scopes": scopes,
     }
 

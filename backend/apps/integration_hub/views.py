@@ -99,9 +99,9 @@ class ConectorProveedorViewSet(NulSafeFilterMixin, SuperuserWriteMixin, BaseMode
       lógico (``activo=False``) porque las instancias lo referencian (FK PROTECT).
     """
 
+    rbac_exempt = True
     queryset = ConectorProveedor.objects.all().order_by("orden", "nombre")
     serializer_class = ConectorProveedorSerializer
-    permission_classes = [IsAuthenticated]
     pagination_class = None  # Lista pequeña; contrato de array plano (modal Nuevo conector)
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     search_fields = ["nombre", "codigo"]
@@ -143,7 +143,6 @@ class ConectorInstanciaViewSet(NulSafeFilterMixin, BaseModelViewSet):
     Acciones adicionales: test, sync, push-cobranza, jobs, entidades.
     """
 
-    permission_classes = [IsAuthenticated]
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     search_fields = ["nombre", "estado", "version_detectada", "id_proveedor__nombre", "id_proveedor__codigo"]
     ordering_fields = [

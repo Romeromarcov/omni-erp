@@ -61,4 +61,4 @@ ENTRYPOINT ["/app/entrypoint.sh"]
 # Forma shell para que ${PORT} se expanda: Railway enruta a su $PORT dinámico;
 # en local (sin PORT) cae a 8000. Sin esto, el contenedor escucha en 8000 fijo y
 # el healthcheck/routing de Railway falla.
-CMD python -m uvicorn config.asgi:application --host 0.0.0.0 --port ${PORT:-8000}
+CMD python -m uvicorn config.asgi:application --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips="*"

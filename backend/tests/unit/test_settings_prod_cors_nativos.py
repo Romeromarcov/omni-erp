@@ -23,12 +23,13 @@ import pytest
 _PROD_ENV = {
     "DJANGO_ENV": "prod",
     "SECRET_KEY": "test-secret",
+    "CRYPTOGRAPHY_KEY": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "DJANGO_ALLOWED_HOSTS": "api.test.com",
     "DATABASE_URL": "postgres://u:p@h:5432/db",
     "CORS_ALLOWED_ORIGINS": "https://app.test.com",
 }
 
-NATIVE_ORIGINS = ("app://omni", "https://localhost", "capacitor://localhost")
+NATIVE_ORIGINS = ("app://omni", "capacitor://localhost")
 
 
 def _cargar_settings_prod(monkeypatch, **extra_env):
@@ -50,6 +51,7 @@ def test_origenes_nativos_presentes_por_defecto(monkeypatch):
     sp = _cargar_settings_prod(monkeypatch)
     for origen in NATIVE_ORIGINS:
         assert origen in sp.CORS_ALLOWED_ORIGINS, origen
+    assert "https://localhost" not in sp.CORS_ALLOWED_ORIGINS
     # Los configurados por entorno siguen presentes y no hay allow-all.
     assert "https://app.test.com" in sp.CORS_ALLOWED_ORIGINS
     assert sp.CORS_ALLOW_ALL_ORIGINS is False

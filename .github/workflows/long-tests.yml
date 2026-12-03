@@ -58,24 +58,44 @@ jobs:
       - name: Ejecutar suite larga
         id: run
         working-directory: backend
+        env:
+          PYTEST_EXTRA_ARGS: ${{ inputs.pytest_args }}
         run: |
           mkdir -p ../artifacts
           set +e
-          .venv/bin/python -m pytest tests/ \
-            -v --tb=short \
-            --junitxml=../artifacts/junit.xml \
-            ${{ inputs.pytest_args }} | tee ../artifacts/pytest.log
+          .venv/bin/python - <<'PY' | tee ../artifacts/pytest.log
+          import os
+          import shlex
+          import subprocess
+          import sys
+
+          extra = shlex.split(os.environ.get("PYTEST_EXTRA_ARGS", ""))
+          cmd = [
+              ".venv/bin/python",
+              "-m",
+              "pytest",
+              "tests/",
+              "-v",
+              "--tb=short",
+              "--junitxml=../artifacts/junit.xml",
+              *extra,
+          ]
+          res = subprocess.run(cmd)
+          sys.exit(res.returncode)
+          PY
           echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Resumen del run
         if: always()
+        env:
+          PYTEST_EXTRA_ARGS: ${{ inputs.pytest_args }}
         run: |
           {
             echo "## Long tests — resultado"
             echo ""
             echo "- Fecha: $(date -u +'%Y-%m-%d %H:%M:%SZ')"
             echo "- pytest exit code: ${{ steps.run.outputs.exit_code }}"
-            echo "- Args: \`${{ inputs.pytest_args }}\`"
+            printf -- '- Args: `%s`\n' "$PYTEST_EXTRA_ARGS"
             echo ""
             echo "Últimas líneas:"
             echo '```'

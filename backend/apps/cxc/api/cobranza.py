@@ -1,18 +1,15 @@
 """ViewSet para GestionCobranza y PlantillaCobranza."""
 
 import logging
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from datetime import date, timedelta
 from decimal import Decimal
 
-from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
-from apps.core.viewsets import get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 from apps.cxc.models import GestionCobranza, PlantillaCobranza
 from apps.cxc.api.serializers import (
     GestionCobranzaSerializer,
@@ -27,9 +24,9 @@ def _empresa_actual(user):
     return get_empresas_visible(user).first()
 
 
-class PlantillaCobranzaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class PlantillaCobranzaViewSet(BaseModelViewSet):
     serializer_class = PlantillaCobranzaSerializer
+    search_fields = []
 
     def get_queryset(self):
         return PlantillaCobranza.objects.filter(
@@ -44,9 +41,9 @@ class PlantillaCobranzaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         instance.soft_delete()
 
 
-class GestionCobranzaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class GestionCobranzaViewSet(BaseModelViewSet):
     serializer_class = GestionCobranzaSerializer
+    search_fields = []
 
     def get_queryset(self):
         return GestionCobranza.objects.filter(

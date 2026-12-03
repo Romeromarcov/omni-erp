@@ -1,15 +1,12 @@
 """ViewSets para Fraccionamiento (feature-flagged)."""
 
 from django.db import transaction
-from apps.core.serializer_mixins import TenantFKScopeMixin
-from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.cxc.models import LoteFraccionado, VentaFraccionada
 from apps.cxc.api.serializers import LoteFraccionadoSerializer, VentaFraccionadaSerializer
-from apps.core.viewsets import get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
 
 def _fraccionamiento_enabled(empresa) -> bool:
@@ -22,9 +19,9 @@ def _fraccionamiento_enabled(empresa) -> bool:
     return (valor or "").lower() in ("true", "1", "yes")
 
 
-class LoteFraccionadoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class LoteFraccionadoViewSet(BaseModelViewSet):
     serializer_class = LoteFraccionadoSerializer
+    search_fields = []
 
     def get_queryset(self):
         return LoteFraccionado.objects.filter(
@@ -53,9 +50,9 @@ class LoteFraccionadoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         instance.soft_delete()
 
 
-class VentaFraccionadaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+class VentaFraccionadaViewSet(BaseModelViewSet):
     serializer_class = VentaFraccionadaSerializer
+    search_fields = []
 
     def get_queryset(self):
         return (

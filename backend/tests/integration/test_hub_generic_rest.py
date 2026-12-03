@@ -5,6 +5,8 @@ conectado vía el registry dinámico (ConectorProveedor.clase_conector).
 El HTTP (httpx.get) se mockea: no hay red en los tests.
 """
 
+import socket
+
 import httpx
 import pytest
 
@@ -17,6 +19,16 @@ from apps.integration_hub.connectors.registry import registry
 from apps.integration_hub.models import ConectorInstancia, ConectorProveedor
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _mock_dns_publico(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, *args, **kwargs: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+    )
+
 
 _CLASE = "apps.integration_hub.connectors.generico.connector.GenericRestConnector"
 

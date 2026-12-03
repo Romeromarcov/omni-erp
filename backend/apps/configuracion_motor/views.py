@@ -11,6 +11,7 @@ def _empresas(request):
 class TipoDocumentoViewSet(SuperuserWriteMixin, BaseModelViewSet):
     """Catálogo global de tipos de documento. Lectura: cualquiera; escritura: superusuario (H-SEC-6)."""
 
+    rbac_exempt = True
     queryset = TipoDocumento.objects.all()
     serializer_class = TipoDocumentoSerializer
 
@@ -45,6 +46,7 @@ class ParametroSistemaViewSet(SuperuserWriteMixin, BaseModelViewSet):
 class CatalogoValorViewSet(SuperuserWriteMixin, BaseModelViewSet):
     """Catálogo global de valores. Lectura: cualquiera; escritura: superusuario (H-SEC-6)."""
 
+    rbac_exempt = True
     queryset = CatalogoValor.objects.all()
     serializer_class = CatalogoValorSerializer
 

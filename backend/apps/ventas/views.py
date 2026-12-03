@@ -13,8 +13,8 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import DomainError, domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.viewsets import (
+    BaseModelViewSet,
     EmpresaInjectMixin,
     NulSafeFilterMixin,
     filtrar_ambito_queryset,
@@ -98,10 +98,9 @@ def _responder_pdf(pdf_callable, obj, filename: str):
     return resp
 
 
-class PedidoViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class PedidoViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = Pedido.objects.all()
     serializer_class = PedidoSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar pedidos por empresas visibles del usuario"""
@@ -261,22 +260,18 @@ class PedidoViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSe
         return _responder_pdf(generar_pdf_pedido, pedido, f"pedido_{pedido.numero_pedido}.pdf")
 
 
-class DetallePedidoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetallePedidoViewSet(BaseModelViewSet):
     queryset = DetallePedido.objects.all()
     serializer_class = DetallePedidoSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetallePedido.objects.filter(id_pedido__id_empresa__in=_empresas(self.request))
 
 
-class NotaVentaViewSet(
-    NulSafeFilterMixin, IdempotentCreateMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet
-):  # H-API-1
+class NotaVentaViewSet(NulSafeFilterMixin, IdempotentCreateMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = NotaVenta.objects.all()
     serializer_class = NotaVentaSerializer
-    permission_classes = [IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["numero_nota", "id_cliente__razon_social"]
     # POS/web: un reintento de creación con la misma Idempotency-Key no
@@ -579,22 +574,18 @@ class NotaVentaViewSet(
         )
 
 
-class DetalleNotaVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNotaVentaViewSet(BaseModelViewSet):
     queryset = DetalleNotaVenta.objects.all()
     serializer_class = DetalleNotaVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleNotaVenta.objects.filter(id_nota_venta__id_empresa__in=_empresas(self.request))
 
 
-class FacturaFiscalViewSet(
-    NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet
-):  # H-API-1
+class FacturaFiscalViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = FacturaFiscal.objects.all()
     serializer_class = FacturaFiscalSerializer
-    permission_classes = [IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["numero_factura", "numero_control", "id_cliente__razon_social"]
 
@@ -632,20 +623,18 @@ class FacturaFiscalViewSet(
         return response
 
 
-class DetalleFacturaFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleFacturaFiscalViewSet(BaseModelViewSet):
     queryset = DetalleFacturaFiscal.objects.all()
     serializer_class = DetalleFacturaFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleFacturaFiscal.objects.filter(id_factura__id_empresa__in=_empresas(self.request))
 
 
-class NotaCreditoVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class NotaCreditoVentaViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = NotaCreditoVenta.objects.all()
     serializer_class = NotaCreditoVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar notas de crédito por empresas visibles del usuario"""
@@ -674,20 +663,18 @@ class NotaCreditoVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.M
         return Response(NotaCreditoVentaSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
 
 
-class DetalleNotaCreditoVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNotaCreditoVentaViewSet(BaseModelViewSet):
     queryset = DetalleNotaCreditoVenta.objects.all()
     serializer_class = DetalleNotaCreditoVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleNotaCreditoVenta.objects.filter(id_nota_credito__id_empresa__in=_empresas(self.request))
 
 
-class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class DevolucionVentaViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = DevolucionVenta.objects.all()
     serializer_class = DevolucionVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar devoluciones por empresas visibles del usuario"""
@@ -742,20 +729,18 @@ class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
         return Response(NotaCreditoVentaSerializer(nc).data, status=status.HTTP_201_CREATED)
 
 
-class DetalleDevolucionVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleDevolucionVentaViewSet(BaseModelViewSet):
     queryset = DetalleDevolucionVenta.objects.all()
     serializer_class = DetalleDevolucionVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleDevolucionVenta.objects.filter(id_devolucion__id_empresa__in=_empresas(self.request))
 
 
-class CotizacionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class CotizacionViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = Cotizacion.objects.all()
     serializer_class = CotizacionSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar cotizaciones por empresas visibles del usuario"""
@@ -819,20 +804,18 @@ class CotizacionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelVi
         return response
 
 
-class DetalleCotizacionViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleCotizacionViewSet(BaseModelViewSet):
     queryset = DetalleCotizacion.objects.all()
     serializer_class = DetalleCotizacionSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleCotizacion.objects.filter(id_cotizacion__id_empresa__in=_empresas(self.request))
 
 
-class NotaCreditoFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class NotaCreditoFiscalViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = NotaCreditoFiscal.objects.all()
     serializer_class = NotaCreditoFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar notas de crédito fiscal por empresas visibles del usuario"""
@@ -861,20 +844,18 @@ class NotaCreditoFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.
         return Response(NotaCreditoFiscalSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
 
 
-class DetalleNotaCreditoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNotaCreditoFiscalViewSet(BaseModelViewSet):
     queryset = DetalleNotaCreditoFiscal.objects.all()
     serializer_class = DetalleNotaCreditoFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleNotaCreditoFiscal.objects.filter(id_nota_credito_fiscal__id_empresa__in=_empresas(self.request))
 
 
-class NotaDebitoFiscalViewSet(NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):
+class NotaDebitoFiscalViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     queryset = NotaDebitoFiscal.objects.all()
     serializer_class = NotaDebitoFiscalSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["estado", "motivo", "ambito", "id_cliente", "id_factura_origen"]
     search_fields = ["numero_nota_debito", "numero_control", "observaciones"]
     ordering_fields = ["fecha_emision", "monto_total", "fecha_creacion"]
@@ -938,10 +919,9 @@ class NotaDebitoFiscalViewSet(NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInj
         )
 
 
-class DetalleNotaDebitoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNotaDebitoFiscalViewSet(BaseModelViewSet):
     queryset = DetalleNotaDebitoFiscal.objects.all()
     serializer_class = DetalleNotaDebitoFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
@@ -966,10 +946,9 @@ class DetalleNotaDebitoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 
-class ListaPrecioViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class ListaPrecioViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = ListaPrecio.objects.all()
     serializer_class = ListaPrecioSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "es_referencia", "id_empresa"]
     search_fields = ["nombre", "codigo"]
     ordering_fields = ["nombre", "codigo", "fecha_creacion"]
@@ -1089,10 +1068,9 @@ class ListaPrecioViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelV
         )
 
 
-class DetallePrecioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetallePrecioViewSet(BaseModelViewSet):
     queryset = DetallePrecio.objects.all()
     serializer_class = DetallePrecioSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "id_lista", "id_producto"]
     ordering_fields = ["id_lista", "id_producto"]
     ordering = ["id_lista"]
@@ -1102,12 +1080,11 @@ class DetallePrecioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return DetallePrecio.objects.filter(id_lista__id_empresa__in=_empresas(self.request))
 
 
-class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):
+class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     """Reglas componibles de precios dinámicos por brecha cambiaria, moneda de pago, zona, segmento y volumen."""
 
     queryset = ReglaPrecioDinamico.objects.all()
     serializer_class = ReglaPrecioDinamicoSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "tipo_factor", "modo_calculo"]
     search_fields = ["codigo", "nombre", "clave_condicion"]
     ordering_fields = ["prioridad", "codigo", "fecha_creacion"]
@@ -1202,7 +1179,7 @@ class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, TenantFKScopeMixin, Empresa
 # ── Comisiones de vendedores (1.G) ────────────────────────────────────────────
 
 
-class EsquemaComisionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):
+class EsquemaComisionViewSet(EmpresaInjectMixin, BaseModelViewSet):
     """
     CRUD de esquemas de comisión por vendedor.
 
@@ -1213,7 +1190,6 @@ class EsquemaComisionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
 
     queryset = EsquemaComision.objects.all()
     serializer_class = EsquemaComisionSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1
@@ -1225,12 +1201,11 @@ class EsquemaComisionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
         )
 
 
-class EsquemaComisionCategoriaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class EsquemaComisionCategoriaViewSet(BaseModelViewSet):
     """Overrides de % por categoría de producto de un esquema de comisión."""
 
     queryset = EsquemaComisionCategoria.objects.all()
     serializer_class = EsquemaComisionCategoriaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via EsquemaComision → id_empresa

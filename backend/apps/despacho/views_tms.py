@@ -18,6 +18,7 @@ from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     ActiveFilterMixin,
+    BaseModelViewSet,
     EmpresaInjectMixin,
     NulSafeFilterMixin,
     get_empresa_primaria,
@@ -87,12 +88,11 @@ class _SoftDeleteTMSMixin:
 
 
 class ZonaLogisticaViewSet(
-    TenantFKScopeMixin,
     NulSafeFilterMixin,
     ActiveFilterMixin,
     EmpresaInjectMixin,
     _SoftDeleteTMSMixin,
-    viewsets.ModelViewSet,
+    BaseModelViewSet,
 ):
     queryset = ZonaLogistica.objects.all()
     serializer_class = ZonaLogisticaSerializer
@@ -106,12 +106,11 @@ class ZonaLogisticaViewSet(
 
 
 class TarifaFleteViewSet(
-    TenantFKScopeMixin,
     NulSafeFilterMixin,
     ActiveFilterMixin,
     EmpresaInjectMixin,
     _SoftDeleteTMSMixin,
-    viewsets.ModelViewSet,
+    BaseModelViewSet,
 ):
     queryset = TarifaFlete.objects.all()
     serializer_class = TarifaFleteSerializer
@@ -134,12 +133,11 @@ class TarifaFleteViewSet(
 
 
 class VehiculoViewSet(
-    TenantFKScopeMixin,
     NulSafeFilterMixin,
     ActiveFilterMixin,
     EmpresaInjectMixin,
     _SoftDeleteTMSMixin,
-    viewsets.ModelViewSet,
+    BaseModelViewSet,
 ):
     queryset = Vehiculo.objects.all()
     serializer_class = VehiculoSerializer
@@ -161,7 +159,7 @@ class VehiculoViewSet(
         detail=True,
         methods=["post"],
         url_path="actualizar-gps",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def actualizar_gps(self, request, pk=None):
         """Actualiza las coordenadas GPS actuales del vehículo."""
@@ -177,12 +175,11 @@ class VehiculoViewSet(
 
 
 class ConductorViewSet(
-    TenantFKScopeMixin,
     NulSafeFilterMixin,
     ActiveFilterMixin,
     EmpresaInjectMixin,
     _SoftDeleteTMSMixin,
-    viewsets.ModelViewSet,
+    BaseModelViewSet,
 ):
     queryset = Conductor.objects.all()
     serializer_class = ConductorSerializer
@@ -200,9 +197,7 @@ class ConductorViewSet(
         )
 
 
-class RutaDespachoViewSet(
-    TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMixin, viewsets.ModelViewSet
-):
+class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     queryset = RutaDespacho.objects.all()
     serializer_class = RutaDespachoSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -240,7 +235,7 @@ class RutaDespachoViewSet(
         detail=False,
         methods=["post"],
         url_path="optimizar-vrp",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def optimizar_vrp(self, request):
         """Optimiza rutas multi-vehículo por capacidad y distancia geodésica (NN + 2-opt)."""
@@ -302,7 +297,7 @@ class RutaDespachoViewSet(
         detail=True,
         methods=["post"],
         url_path="iniciar",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def iniciar(self, request, pk=None):
         """Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA."""
@@ -319,7 +314,7 @@ class RutaDespachoViewSet(
         detail=True,
         methods=["post"],
         url_path="cancelar",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def cancelar(self, request, pk=None):
         """Cancela una ruta en estado PLANIFICADA."""
@@ -335,7 +330,7 @@ class RutaDespachoViewSet(
         detail=False,
         methods=["post"],
         url_path="cotizar-delivery",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def cotizar_delivery(self, request):
         """Cotiza tarifa y ETA con proveedor externo (Uber Direct / Ridery / Yummy / Simulado)."""
@@ -361,7 +356,7 @@ class RutaDespachoViewSet(
         detail=True,
         methods=["post"],
         url_path="solicitar-delivery",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def solicitar_delivery(self, request, pk=None):
         """Asigna un envío en vivo con proveedor de delivery externo a la ruta."""
@@ -397,7 +392,7 @@ class RutaDespachoViewSet(
         detail=True,
         methods=["post"],
         url_path="emitir-guia-seniat",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def emitir_guia_seniat(self, request, pk=None):
         """Emite Guía de Despacho Digital SENIAT desde la ruta vía Imprenta Digital."""
@@ -513,6 +508,7 @@ class TrackingPublicoParadaView(APIView):
             if parada is None:
                 return Response({"detail": "Tracking no encontrado."}, status=status.HTTP_404_NOT_FOUND)
             veh = parada.id_ruta.id_vehiculo
+            estado_final = parada.estado in ("ENTREGADO", "ENTREGADA", "RECHAZADA", "FALLIDO", "CANCELADO")
             payload = {
                 "numero_despacho": parada.id_despacho.numero_despacho,
                 "ruta_codigo": parada.id_ruta.codigo,
@@ -521,8 +517,12 @@ class TrackingPublicoParadaView(APIView):
                 "estado_display": parada.get_estado_display(),
                 "eta_estimada": parada.eta_estimada.isoformat() if parada.eta_estimada else None,
                 "fecha_llegada_real": parada.fecha_llegada_real.isoformat() if parada.fecha_llegada_real else None,
-                "vehiculo_lat": str(veh.latitud_actual) if veh and veh.latitud_actual is not None else None,
-                "vehiculo_lng": str(veh.longitud_actual) if veh and veh.longitud_actual is not None else None,
+                "vehiculo_lat": (
+                    str(veh.latitud_actual) if not estado_final and veh and veh.latitud_actual is not None else None
+                ),
+                "vehiculo_lng": (
+                    str(veh.longitud_actual) if not estado_final and veh and veh.longitud_actual is not None else None
+                ),
                 "proveedor_delivery_externo": parada.id_ruta.proveedor_delivery_externo,
                 "tracking_url_externo": parada.id_ruta.tracking_url_externo,
             }

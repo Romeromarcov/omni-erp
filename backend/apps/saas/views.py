@@ -55,6 +55,7 @@ class PlanViewSet(BaseModelViewSet):
     Solo se muestran planes activos por defecto.
     """
 
+    rbac_exempt = True
     queryset = Plan.objects.filter(activo=True)
     serializer_class = PlanSerializer
     search_fields = ["nombre", "nivel"]

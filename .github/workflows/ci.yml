@@ -2,13 +2,13 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 # Cancela runs anteriores del mismo branch/PR si llega uno nuevo
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -394,11 +394,13 @@ jobs:
           fi
 
       - name: Trivy — CVEs de dependencias e imágenes (fs scan)
-        # Instalación vía script oficial (evita depender de tags de la action).
+        # Instalación con versión explícita pinneada (evita @main móvil).
         # Fase 5: BLOQUEANTE en CRITICAL (--exit-code 1); HIGH se reporta y se
         # escalará al cerrar los CVEs major pendientes (ratchet).
+        env:
+          TRIVY_VERSION: "v0.77.0"
         run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          curl -sfL "https://raw.githubusercontent.com/aquasecurity/trivy/${TRIVY_VERSION}/contrib/install.sh" | sh -s -- -b /usr/local/bin "${TRIVY_VERSION}"
           trivy fs --scanners vuln --severity HIGH --ignore-unfixed --no-progress . || true
           trivy fs --scanners vuln --severity CRITICAL --ignore-unfixed --no-progress --exit-code 1 .
 
