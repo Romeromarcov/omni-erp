@@ -667,6 +667,10 @@ export const contabilidadKeys = {
     ] as const,
   contactosSelector: (empresaId?: string | null) =>
     ['contabilidad', 'reportes', 'contactos', empresaId ?? null] as const,
+  activosFijosAll: () => ['contabilidad', 'activos-fijos'] as const,
+  activosFijos: (empresaId?: string | null, estado?: string) =>
+    ['contabilidad', 'activos-fijos', 'list', empresaId ?? null, estado ?? ''] as const,
+  depreciacionesAll: () => ['contabilidad', 'depreciaciones-activos'] as const,
 };
 
 // ── Tesorería (workstream F) ──────────────────────────────────────────────────

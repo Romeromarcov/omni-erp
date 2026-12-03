@@ -71,6 +71,13 @@ export default function ExtractosPreconciliacionPage() {
   const [pagoNombre, setPagoNombre] = useState('');
   const [comentarioDecision, setComentarioDecision] = useState('');
 
+  // Diálogo Motivo para Rechazar / Reabrir
+  const [motivoTarget, setMotivoTarget] = useState<{
+    propuesta: PropuestaConciliacionBancaria;
+    accion: 'RECHAZAR' | 'REABRIR';
+  } | null>(null);
+  const [motivoTexto, setMotivoTexto] = useState('');
+
   const { data: cuentas = [] } = useQuery({
     queryKey: tesoreriaKeys.cuentasBancarias(empresaId),
     queryFn: () => tesoreriaService.getCuentasBancarias(empresaId),
@@ -193,6 +200,8 @@ export default function ExtractosPreconciliacionPage() {
       }),
     onSuccess: (upd) => {
       setCorregirTarget(null);
+      setMotivoTarget(null);
+      setMotivoTexto('');
       setBannerErr('');
       void queryClient.invalidateQueries({ queryKey: tesoreriaKeys.propuestasAll() });
       feedback?.snackbar.success(`Propuesta marcada como ${upd.estado}.`);
@@ -263,7 +272,10 @@ export default function ExtractosPreconciliacionPage() {
                 size="small"
                 variant="outlined"
                 color="error"
-                onClick={() => decidirMutation.mutate({ id: p.id, accion: 'RECHAZAR' })}
+                onClick={() => {
+                  setMotivoTexto('');
+                  setMotivoTarget({ propuesta: p, accion: 'RECHAZAR' });
+                }}
               >
                 Rechazar
               </Button>
@@ -272,7 +284,10 @@ export default function ExtractosPreconciliacionPage() {
             <Button
               size="small"
               variant="outlined"
-              onClick={() => decidirMutation.mutate({ id: p.id, accion: 'REABRIR' })}
+              onClick={() => {
+                setMotivoTexto('');
+                setMotivoTarget({ propuesta: p, accion: 'REABRIR' });
+              }}
             >
               Reabrir
             </Button>
@@ -528,6 +543,54 @@ export default function ExtractosPreconciliacionPage() {
             }
           >
             Guardar Corrección
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Diálogo Motivo Rechazar / Reabrir Propuesta */}
+      <Dialog open={Boolean(motivoTarget)} onClose={() => setMotivoTarget(null)} fullWidth maxWidth="sm">
+        <DialogTitle>
+          {motivoTarget?.accion === 'RECHAZAR' ? 'Rechazar Propuesta de Conciliación' : 'Reabrir Propuesta de Conciliación'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Chip
+              label={`${motivoTarget?.propuesta.movimiento_referencia ?? ''} · ${formatoDecimal(motivoTarget?.propuesta.movimiento_monto ?? '0')}`}
+              variant="outlined"
+            />
+            <TextField
+              required
+              autoFocus
+              multiline
+              minRows={2}
+              label="Motivo / Comentario"
+              placeholder={
+                motivoTarget?.accion === 'RECHAZAR'
+                  ? 'Indique el motivo del rechazo (obligatorio)'
+                  : 'Indique el motivo para reabrir la partida (obligatorio)'
+              }
+              value={motivoTexto}
+              onChange={(e) => setMotivoTexto(e.target.value)}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setMotivoTarget(null)}>Cancelar</Button>
+          <Button
+            variant="contained"
+            color={motivoTarget?.accion === 'RECHAZAR' ? 'error' : 'primary'}
+            disabled={!motivoTexto.trim() || decidirMutation.isPending}
+            onClick={() =>
+              motivoTarget &&
+              motivoTexto.trim() &&
+              decidirMutation.mutate({
+                id: motivoTarget.propuesta.id,
+                accion: motivoTarget.accion,
+                comentario: motivoTexto.trim(),
+              })
+            }
+          >
+            Confirmar {motivoTarget?.accion === 'RECHAZAR' ? 'Rechazo' : 'Reapertura'}
           </Button>
         </DialogActions>
       </Dialog>

@@ -26,6 +26,8 @@ _TIPOS_VALIDOS = frozenset(
         "estado-resultados",
         "balance-general",
         "libro-mayor-auxiliar",
+        "libro-diario",
+        "flujo-efectivo",
     }
 )
 
@@ -325,6 +327,74 @@ def _construir_filas_libro_mayor(data: dict[str, Any]) -> tuple[list[str], list[
     return headers, rows
 
 
+def _construir_filas_libro_diario(data: dict[str, Any]) -> tuple[list[str], list[list[str]]]:
+    headers = ["Folio", "Fecha", "Asiento", "Diario", "Código", "Cuenta", "Detalle", "Debe", "Haber"]
+    rows: list[list[str]] = []
+    for a in data.get("asientos", []):
+        for l in a.get("lineas", []):
+            rows.append(
+                [
+                    str(a.get("folio", "")),
+                    _celda_texto(a.get("fecha_asiento")),
+                    _celda_texto(a.get("numero_asiento")),
+                    _celda_texto(a.get("diario_codigo") or a.get("diario_nombre")),
+                    _celda_texto(l.get("codigo_cuenta")),
+                    _celda_texto(l.get("nombre_cuenta")),
+                    _celda_texto(l.get("descripcion_detalle") or a.get("descripcion")),
+                    _celda_monto(l.get("debe")),
+                    _celda_monto(l.get("haber")),
+                ]
+            )
+    rows.append(
+        [
+            "",
+            "TOTALES",
+            "",
+            "",
+            "",
+            "",
+            "",
+            _celda_monto(data.get("total_debe")),
+            _celda_monto(data.get("total_haber")),
+        ]
+    )
+    return headers, rows
+
+
+def _construir_filas_flujo_efectivo(data: dict[str, Any]) -> tuple[list[str], list[list[str]]]:
+    headers = ["Sección", "Código", "Concepto", "Monto"]
+    rows: list[list[str]] = [
+        ["RESUMEN", "", "Efectivo Inicial", _celda_monto(data.get("efectivo_inicial"))],
+        ["OPERACION", "", "Utilidad Neta", _celda_monto(data.get("utilidad_neta"))],
+        ["OPERACION", "", "Ajustes Partidas No Monetarias", _celda_monto(data.get("ajustes_no_monetarios"))],
+        ["OPERACION", "", "Variación Capital de Trabajo", _celda_monto(data.get("variacion_capital_trabajo"))],
+    ]
+    for sec, key in (
+        ("OPERACION", "detalle_operacion"),
+        ("INVERSION", "detalle_inversion"),
+        ("FINANCIAMIENTO", "detalle_financiamiento"),
+    ):
+        for item in data.get(key, []):
+            rows.append(
+                [
+                    sec,
+                    _celda_texto(item.get("codigo_cuenta")),
+                    _celda_texto(item.get("nombre_cuenta")),
+                    _celda_monto(item.get("monto")),
+                ]
+            )
+    rows.extend(
+        [
+            ["SUBTOTAL", "", "Flujo Neto Operación", _celda_monto(data.get("flujo_operacion"))],
+            ["SUBTOTAL", "", "Flujo Neto Inversión", _celda_monto(data.get("flujo_inversion"))],
+            ["SUBTOTAL", "", "Flujo Neto Financiamiento", _celda_monto(data.get("flujo_financiamiento"))],
+            ["TOTAL", "", "Flujo Neto del Período", _celda_monto(data.get("flujo_neto_efectivo"))],
+            ["TOTAL", "", "Efectivo Final", _celda_monto(data.get("efectivo_final"))],
+        ]
+    )
+    return headers, rows
+
+
 def _construir_tabla_plana(tipo_reporte: str, data: dict[str, Any]) -> tuple[str, list[str], list[list[str]]]:
     tipo = _normalizar_tipo_reporte(tipo_reporte)
     if tipo == "balance-comprobacion":
@@ -333,6 +403,10 @@ def _construir_tabla_plana(tipo_reporte: str, data: dict[str, Any]) -> tuple[str
         headers, rows = _construir_filas_estado_resultados(data)
     elif tipo == "balance-general":
         headers, rows = _construir_filas_balance_general(data)
+    elif tipo == "libro-diario":
+        headers, rows = _construir_filas_libro_diario(data)
+    elif tipo == "flujo-efectivo":
+        headers, rows = _construir_filas_flujo_efectivo(data)
     else:
         headers, rows = _construir_filas_libro_mayor(data)
     return tipo, headers, rows
@@ -506,10 +580,12 @@ def exportar_reporte_pdf(
         "estado-resultados": "ESTADO DE RESULTADOS (P&L)",
         "balance-general": "BALANCE GENERAL",
         "libro-mayor-auxiliar": "LIBRO MAYOR AUXILIAR",
+        "libro-diario": "LIBRO DIARIO LEGAL",
+        "flujo-efectivo": "ESTADO DE FLUJO DE EFECTIVO",
     }
 
     con_usd = bool(data.get("usd_disponible"))
-    es_apaisado = tipo in ("balance-comprobacion", "libro-mayor-auxiliar") or con_usd
+    es_apaisado = tipo in ("balance-comprobacion", "libro-mayor-auxiliar", "libro-diario") or con_usd
     pagesize = landscape(A4) if es_apaisado else A4
 
     buffer = io.BytesIO()
@@ -696,6 +772,46 @@ def exportar_reporte_pdf(
             if con_usd
             else [4.0 * cm, 2.5 * cm, 8.1 * cm, 3.6 * cm]
         )
+        num_start_col = 3
+    elif tipo == "libro-diario":
+        headers = ["Folio", "Fecha", "Asiento", "Código", "Cuenta", "Detalle", "Debe", "Haber"]
+        tabla_data = [headers]
+        for a in data.get("asientos", []):
+            for l in a.get("lineas", []):
+                tabla_data.append(
+                    [
+                        str(a.get("folio", "")),
+                        str(a.get("fecha_asiento", "")),
+                        Paragraph(html.escape(str(a.get("numero_asiento", "")), quote=False), cell_style),
+                        str(l.get("codigo_cuenta", "")),
+                        Paragraph(html.escape(str(l.get("nombre_cuenta", "")), quote=False), cell_style),
+                        Paragraph(
+                            html.escape(str(l.get("descripcion_detalle") or a.get("descripcion") or ""), quote=False),
+                            cell_style,
+                        ),
+                        _fmt_num(l.get("debe")),
+                        _fmt_num(l.get("haber")),
+                    ]
+                )
+        tabla_data.append(
+            ["", "TOTALES", "", "", "", "", _fmt_num(data.get("total_debe")), _fmt_num(data.get("total_haber"))]
+        )
+        col_widths = [1.4 * cm, 2.1 * cm, 2.8 * cm, 2.2 * cm, 5.2 * cm, 7.5 * cm, 2.6 * cm, 2.6 * cm]
+        num_start_col = 6
+    elif tipo == "flujo-efectivo":
+        headers = ["Sección", "Código", "Concepto", "Monto"]
+        tabla_data = [headers]
+        _, rows_fe = _construir_filas_flujo_efectivo(data)
+        for r in rows_fe:
+            tabla_data.append(
+                [
+                    r[0],
+                    r[1],
+                    Paragraph(html.escape(r[2], quote=False), cell_style),
+                    _fmt_num(r[3]) if r[3] else "",
+                ]
+            )
+        col_widths = [3.5 * cm, 2.5 * cm, 8.6 * cm, 3.6 * cm]
         num_start_col = 3
     else:
         headers = ["Fecha", "Asiento", "Diario", "Cuenta", "Contacto", "Detalle", "Debe", "Haber", "Saldo"]

@@ -44,8 +44,10 @@
 | connect | Perfil | ✅ | ✅ | — |
 | connect | Tarjeta | ✅ | ✅ | — |
 | connect | Toque | ✅ | ✅ | — |
+| contabilidad | ActivoFijo | ✅ | ✅ | id_empresa+codigo |
 | contabilidad | AsientoContable | ✅ | ✅ | id_empresa+numero_asiento |
 | contabilidad | CentroCosto | ✅ | ✅ | id_empresa+codigo |
+| contabilidad | DepreciacionActivo | ✅ | ✅ | id_activo+anio+mes |
 | contabilidad | DetalleAsiento | — | ✅ | — |
 | contabilidad | DiarioContable | ✅ | ✅ | id_empresa+codigo |
 | contabilidad | MapeoContable | ✅ | ✅ | id_empresa+tipo_asiento |
@@ -149,6 +151,7 @@
 | fiscal | ConfiguracionRetencion | ✅ | — | — |
 | fiscal | ContribucionEmpresaActiva | ✅ | — | empresa+contribucion |
 | fiscal | ContribucionParafiscal | ✅ | — | — |
+| fiscal | DeclaracionIVA | ✅ | ✅ | id_empresa+anio+mes |
 | fiscal | DocumentoImprentaDigital | ✅ | ✅ | — |
 | fiscal | EmpresaContribucionParafiscal | ✅ | — | — |
 | fiscal | Impuesto | ✅ | — | — |
@@ -272,6 +275,7 @@
 | tesoreria | ConciliacionBancaria | ✅ | ✅ | — |
 | tesoreria | ConfiguracionConciliacionCuenta | ✅ | ✅ | — |
 | tesoreria | DecisionPreconciliacionBancaria | ✅ | ✅ | — |
+| tesoreria | DetalleConciliacionBancaria | ✅ | ✅ | — |
 | tesoreria | ExtractoBancarioArchivo | ✅ | ✅ | — |
 | tesoreria | MovimientoBancario | ✅ | ✅ | — |
 | tesoreria | MovimientoInternoFondo | — | — | — |
@@ -302,4 +306,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 299_
+_Total modelos: 303_

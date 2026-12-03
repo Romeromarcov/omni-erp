@@ -75,6 +75,7 @@ export interface CuentaContable {
   naturaleza: Naturaleza | string;
   id_cuenta_padre: string | null;
   nivel: number;
+  es_imputable?: boolean;
   activo: boolean;
   fecha_creacion: string;
 }
@@ -731,4 +732,135 @@ export const contabilidadService = {
   deleteCentroCosto: async (id: string): Promise<void> => {
     await del<void>(`${BASE}/centros-costo/${id}/`);
   },
+
+  // ── Activos Fijos y Depreciación (Ola 2B) ───────────────────────────────
+
+  listActivosFijos: async (estado?: string): Promise<ActivoFijo[]> => {
+    const params = new URLSearchParams({ page_size: '200' });
+    if (estado) params.set('estado', estado);
+    const response = await get<ActivoFijo[] | PaginatedResponse<ActivoFijo>>(
+      `${BASE}/activos-fijos/?${params.toString()}`,
+    );
+    return toList<ActivoFijo>(response);
+  },
+
+  createActivoFijo: async (payload: ActivoFijoPayload): Promise<ActivoFijo> => {
+    return post<ActivoFijo>(`${BASE}/activos-fijos/`, payload as unknown as Record<string, unknown>);
+  },
+
+  ejecutarDepreciacionMensual: async (
+    payload: EjecutarDepreciacionPayload,
+  ): Promise<EjecutarDepreciacionResponse> => {
+    return post<EjecutarDepreciacionResponse>(
+      `${BASE}/activos-fijos/depreciar-mensual/`,
+      payload as unknown as Record<string, unknown>,
+    );
+  },
+
+  darDeBajaActivoFijo: async (id: string, motivo = ''): Promise<ActivoFijo> => {
+    return post<ActivoFijo>(`${BASE}/activos-fijos/${id}/dar-de-baja/`, { motivo });
+  },
+
+  listDepreciacionesActivo: async (idActivo?: string): Promise<DepreciacionActivo[]> => {
+    const params = new URLSearchParams({ page_size: '200' });
+    if (idActivo) params.set('id_activo', idActivo);
+    const response = await get<DepreciacionActivo[] | PaginatedResponse<DepreciacionActivo>>(
+      `${BASE}/depreciaciones-activos/?${params.toString()}`,
+    );
+    return toList<DepreciacionActivo>(response);
+  },
+
+  ejecutarRevaluacionNic21: async (payload: {
+    id_empresa: string;
+    anio: number;
+    mes: number;
+    tasa_cierre?: string;
+    ambito?: string;
+  }): Promise<Record<string, unknown>> => {
+    return post<Record<string, unknown>>(
+      `${BASE}/revaluacion-nic21/`,
+      payload as unknown as Record<string, unknown>,
+    );
+  },
 };
+
+export type EstadoActivoFijo = 'ACTIVO' | 'DEPRECIADO' | 'BAJA';
+
+export interface ActivoFijo {
+  id_activo: string;
+  id_empresa: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  fecha_adquisicion: string;
+  fecha_inicio_depreciacion: string;
+  costo_adquisicion: string;
+  valor_residual: string;
+  vida_util_meses: number;
+  depreciacion_acumulada: string;
+  valor_en_libros: string;
+  metodo_depreciacion: string;
+  estado: EstadoActivoFijo | string;
+  estado_display?: string;
+  cuenta_activo: string;
+  cuenta_activo_nombre?: string;
+  cuenta_depreciacion_acumulada: string;
+  cuenta_dep_acum_nombre?: string;
+  cuenta_gasto_depreciacion: string;
+  cuenta_gasto_dep_nombre?: string;
+  id_centro_costo?: string | null;
+  ambito: AmbitoContable | string;
+  activo: boolean;
+  fecha_creacion: string;
+  fecha_actualizacion?: string;
+}
+
+export interface ActivoFijoPayload {
+  id_empresa: string;
+  codigo: string;
+  nombre: string;
+  descripcion?: string;
+  fecha_adquisicion: string;
+  fecha_inicio_depreciacion: string;
+  costo_adquisicion: string;
+  valor_residual: string;
+  vida_util_meses: number;
+  metodo_depreciacion?: string;
+  cuenta_activo: string;
+  cuenta_depreciacion_acumulada: string;
+  cuenta_gasto_depreciacion: string;
+  id_centro_costo?: string | null;
+  ambito?: AmbitoContable | string;
+}
+
+export interface DepreciacionActivo {
+  id_depreciacion: string;
+  id_empresa: string;
+  id_activo: string;
+  activo_codigo?: string;
+  activo_nombre?: string;
+  anio: number;
+  mes: number;
+  fecha_depreciacion: string;
+  monto_depreciado: string;
+  depreciacion_acumulada_posterior: string;
+  valor_libros_posterior: string;
+  asiento_contable: string | null;
+  asiento_numero?: string | null;
+  fecha_creacion: string;
+}
+
+export interface EjecutarDepreciacionPayload {
+  id_empresa: string;
+  anio: number;
+  mes: number;
+}
+
+export interface EjecutarDepreciacionResponse {
+  anio: number;
+  mes: number;
+  fecha_depreciacion: string;
+  activos_depreciados: number;
+  monto_total: string;
+  asientos: string[];
+}

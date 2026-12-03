@@ -8,6 +8,7 @@ const AsientoContableDetailPage = lazy(() => import('../pages/Contabilidad/Asien
 const MapeosContablesPage = lazy(() => import('../pages/Contabilidad/MapeosContablesPage'));
 const ReportesContablesPage = lazy(() => import('../pages/Contabilidad/ReportesContablesPage'));
 const CentrosCostoPage = lazy(() => import('../pages/Contabilidad/CentrosCostoPage'));
+const ActivosFijosPage = lazy(() => import('../pages/Contabilidad/ActivosFijosPage'));
 
 export function contabilidadRoutes() {
   return (
@@ -18,6 +19,7 @@ export function contabilidadRoutes() {
       <Route path="/contabilidad/asientos" element={<AsientosContablesListPage />} />
       <Route path="/contabilidad/asientos/:id" element={<AsientoContableDetailPage />} />
       <Route path="/contabilidad/centros-costo" element={<CentrosCostoPage />} />
+      <Route path="/contabilidad/activos-fijos" element={<ActivosFijosPage />} />
       <Route path="/contabilidad/mapeos" element={<MapeosContablesPage />} />
       <Route path="/contabilidad/reportes" element={<ReportesContablesPage />} />
       <Route

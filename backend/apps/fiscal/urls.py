@@ -16,6 +16,7 @@ from .views_seniat import (
     ComprobanteRetencionISLRViewSet,
     ComprobanteRetencionIVAViewSet,
     ConceptoRetencionISLRViewSet,
+    DeclaracionIVAViewSet,
     DocumentoImprentaDigitalViewSet,
     LibroInventarioArt177View,
 )
@@ -27,6 +28,7 @@ router.register(r"pagos-parafiscales", PagoContribucionParafiscalViewSet)
 router.register(r"conceptos-islr", ConceptoRetencionISLRViewSet)
 router.register(r"retenciones-iva", ComprobanteRetencionIVAViewSet)
 router.register(r"retenciones-islr", ComprobanteRetencionISLRViewSet)
+router.register(r"declaraciones-iva", DeclaracionIVAViewSet, basename="declaracion-iva")
 router.register(r"imprenta-digital", DocumentoImprentaDigitalViewSet)
 
 urlpatterns = [

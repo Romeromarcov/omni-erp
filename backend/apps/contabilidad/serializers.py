@@ -8,8 +8,10 @@ from drf_yasg.utils import swagger_serializer_method
 from rest_framework import serializers
 
 from .models import (
+    ActivoFijo,
     AsientoContable,
     CentroCosto,
+    DepreciacionActivo,
     DetalleAsiento,
     DiarioContable,
     MapeoContable,
@@ -29,6 +31,8 @@ class PlanCuentasSerializer(serializers.ModelSerializer):
             "tipo_cuenta",
             "naturaleza",
             "nivel",
+            "es_imputable",
+            "id_moneda",
             "activo",
             "fecha_creacion",
             "id_empresa",
@@ -204,6 +208,13 @@ class DetalleAsientoSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if isinstance(self.instance, DetalleAsiento) and self.instance.id_asiento.estado_asiento in (
+            "APROBADO",
+            "ANULADO",
+        ):
+            raise serializers.ValidationError(
+                {"id_asiento": "No se pueden modificar líneas de un asiento APROBADO o ANULADO."}
+            )
         asiento = attrs.get("id_asiento") or getattr(self.instance, "id_asiento", None)
         contacto = attrs.get("id_contacto") if "id_contacto" in attrs else getattr(self.instance, "id_contacto", None)
         centro = (
@@ -217,9 +228,17 @@ class DetalleAsientoSerializer(serializers.ModelSerializer):
             else getattr(self.instance, "id_cuenta_contable", None)
         )
         if asiento is not None:
+            if asiento.estado_asiento in ("APROBADO", "ANULADO"):
+                raise serializers.ValidationError(
+                    {"id_asiento": "No se pueden agregar o editar líneas en un asiento APROBADO o ANULADO."}
+                )
             if cuenta is not None and cuenta.id_empresa_id != asiento.id_empresa_id:
                 raise serializers.ValidationError(
                     {"id_cuenta_contable": "La cuenta contable no pertenece a la empresa del asiento."}
+                )
+            if cuenta is not None and not getattr(cuenta, "es_imputable", True):
+                raise serializers.ValidationError(
+                    {"id_cuenta_contable": "La cuenta contable seleccionada no es imputable (cuenta agrupadora)."}
                 )
             if contacto is not None and contacto.id_empresa_id != asiento.id_empresa_id:
                 raise serializers.ValidationError(
@@ -279,7 +298,16 @@ class AsientoContableSerializer(serializers.ModelSerializer):
         return str(contra.pk) if contra is not None else None
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        """Valida pertenencia del diario a la empresa del asiento."""
+        """Valida inmutabilidad de asientos cerrados/anulados y pertenencia del diario."""
+        if isinstance(self.instance, AsientoContable) and self.instance.estado_asiento in ("APROBADO", "ANULADO"):
+            raise serializers.ValidationError(
+                {
+                    "estado_asiento": (
+                        "Un asiento APROBADO o ANULADO es inmutable y no puede editarse; "
+                        "los asientos aprobados se revierten mediante contra-asiento."
+                    )
+                }
+            )
         empresa = attrs.get("id_empresa") or getattr(self.instance, "id_empresa", None)
         diario = attrs.get("id_diario") if "id_diario" in attrs else getattr(self.instance, "id_diario", None)
         if empresa is not None and diario is not None and diario.id_empresa_id != empresa.pk:
@@ -468,3 +496,179 @@ class AsientoManualCreateSerializer(serializers.Serializer):
     numero_asiento = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     aprobar = serializers.BooleanField(required=False, default=False)
     lineas = DetalleAsientoManualInputSerializer(many=True)
+
+
+class ActivoFijoSerializer(serializers.ModelSerializer):
+    """Serializer de activos fijos con cálculo de valor en libros y validación multi-tenant."""
+
+    estado_display = serializers.CharField(source="get_estado_display", read_only=True)
+    valor_en_libros = serializers.SerializerMethodField()
+    cuenta_activo_nombre = serializers.CharField(source="cuenta_activo.nombre_cuenta", read_only=True)
+    cuenta_dep_acum_nombre = serializers.CharField(
+        source="cuenta_depreciacion_acumulada.nombre_cuenta", read_only=True
+    )
+    cuenta_gasto_dep_nombre = serializers.CharField(source="cuenta_gasto_depreciacion.nombre_cuenta", read_only=True)
+
+    class Meta:
+        model = ActivoFijo
+        fields = [
+            "id_activo",
+            "id_empresa",
+            "codigo",
+            "nombre",
+            "descripcion",
+            "fecha_adquisicion",
+            "fecha_inicio_depreciacion",
+            "costo_adquisicion",
+            "valor_residual",
+            "vida_util_meses",
+            "depreciacion_acumulada",
+            "valor_en_libros",
+            "metodo_depreciacion",
+            "estado",
+            "estado_display",
+            "cuenta_activo",
+            "cuenta_activo_nombre",
+            "cuenta_depreciacion_acumulada",
+            "cuenta_dep_acum_nombre",
+            "cuenta_gasto_depreciacion",
+            "cuenta_gasto_dep_nombre",
+            "id_centro_costo",
+            "ambito",
+            "activo",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = [
+            "id_activo",
+            "depreciacion_acumulada",
+            "estado",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+
+    @swagger_serializer_method(serializer_or_field=serializers.DecimalField(max_digits=18, decimal_places=2))
+    def get_valor_en_libros(self, obj: ActivoFijo) -> Decimal:
+        return Decimal(str(obj.costo_adquisicion)) - Decimal(str(obj.depreciacion_acumulada))
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        empresa = attrs.get("id_empresa") or getattr(self.instance, "id_empresa", None)
+        costo = attrs.get("costo_adquisicion", getattr(self.instance, "costo_adquisicion", None))
+        residual = attrs.get("valor_residual", getattr(self.instance, "valor_residual", Decimal("0.00")))
+        vida = attrs.get("vida_util_meses", getattr(self.instance, "vida_util_meses", None))
+
+        if costo is not None and Decimal(str(costo)) <= Decimal("0.00"):
+            raise serializers.ValidationError({"costo_adquisicion": "El costo de adquisición debe ser mayor a cero."})
+        if residual is not None and Decimal(str(residual)) < Decimal("0.00"):
+            raise serializers.ValidationError({"valor_residual": "El valor residual no puede ser negativo."})
+        if costo is not None and residual is not None and Decimal(str(residual)) >= Decimal(str(costo)):
+            raise serializers.ValidationError(
+                {"valor_residual": "El valor residual debe ser menor al costo de adquisición."}
+            )
+        if vida is not None and int(vida) < 1:
+            raise serializers.ValidationError({"vida_util_meses": "La vida útil debe ser al menos 1 mes."})
+
+        if empresa is not None:
+            for campo in ("cuenta_activo", "cuenta_depreciacion_acumulada", "cuenta_gasto_depreciacion"):
+                cta = attrs.get(campo, getattr(self.instance, campo, None))
+                if cta is not None:
+                    if cta.id_empresa_id != empresa.pk or not cta.activo:
+                        raise serializers.ValidationError(
+                            {campo: "La cuenta contable no pertenece a la empresa o está inactiva."}
+                        )
+                    if not getattr(cta, "es_imputable", True):
+                        raise serializers.ValidationError({campo: "La cuenta contable debe ser imputable."})
+            cc = attrs.get("id_centro_costo", getattr(self.instance, "id_centro_costo", None))
+            if cc is not None and cc.id_empresa_id != empresa.pk:
+                raise serializers.ValidationError({"id_centro_costo": "El centro de costo no pertenece a la empresa."})
+        return attrs
+
+
+class DepreciacionActivoSerializer(serializers.ModelSerializer):
+    activo_codigo = serializers.CharField(source="id_activo.codigo", read_only=True)
+    activo_nombre = serializers.CharField(source="id_activo.nombre", read_only=True)
+    asiento_numero = serializers.CharField(
+        source="asiento_contable.numero_asiento",
+        read_only=True,
+        allow_null=True,
+        allow_blank=True,
+        default="",
+    )
+
+    class Meta:
+        model = DepreciacionActivo
+        fields = [
+            "id_depreciacion",
+            "id_empresa",
+            "id_activo",
+            "activo_codigo",
+            "activo_nombre",
+            "anio",
+            "mes",
+            "fecha_depreciacion",
+            "monto_depreciado",
+            "depreciacion_acumulada_posterior",
+            "valor_libros_posterior",
+            "asiento_contable",
+            "asiento_numero",
+            "usuario",
+            "activo",
+            "fecha_creacion",
+        ]
+        read_only_fields = fields
+
+
+class EjecutarDepreciacionInputSerializer(serializers.Serializer):
+    id_empresa = serializers.UUIDField(required=False, allow_null=True)
+    anio = serializers.IntegerField(min_value=1900, max_value=2100)
+    mes = serializers.IntegerField(min_value=1, max_value=12)
+
+
+class EjecutarDepreciacionResponseSerializer(serializers.Serializer):
+    anio = serializers.IntegerField(read_only=True)
+    mes = serializers.IntegerField(read_only=True)
+    fecha_depreciacion = serializers.DateField(read_only=True)
+    activos_depreciados = serializers.IntegerField(read_only=True)
+    monto_total = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    asientos = serializers.ListField(child=serializers.UUIDField(), read_only=True)
+    depreciaciones = DepreciacionActivoSerializer(many=True, read_only=True)
+
+
+class DarDeBajaActivoInputSerializer(serializers.Serializer):
+    motivo = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
+class RevaluacionNIC21InputSerializer(serializers.Serializer):
+    id_empresa = serializers.UUIDField(required=False, allow_null=True)
+    anio = serializers.IntegerField(min_value=1900, max_value=2100)
+    mes = serializers.IntegerField(min_value=1, max_value=12)
+    ambito = serializers.ChoiceField(choices=["FISCAL", "GERENCIAL"], required=False, default="FISCAL")
+    tasa_cierre = serializers.DecimalField(
+        max_digits=18, decimal_places=8, required=False, allow_null=True, min_value=Decimal("0.00000001")
+    )
+    cuentas_ids = serializers.ListField(child=serializers.UUIDField(), required=False)
+
+
+class RevaluacionNIC21DetalleSerializer(serializers.Serializer):
+    id_cuenta_contable = serializers.UUIDField(read_only=True)
+    codigo_cuenta = serializers.CharField(read_only=True)
+    nombre_cuenta = serializers.CharField(read_only=True)
+    moneda_iso = serializers.CharField(read_only=True)
+    saldo_me = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    saldo_libros = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    saldo_cierre = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    ajuste = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    tasa_cierre = serializers.DecimalField(max_digits=18, decimal_places=8, read_only=True)
+
+
+class RevaluacionNIC21ResponseSerializer(serializers.Serializer):
+    anio = serializers.IntegerField(read_only=True)
+    mes = serializers.IntegerField(read_only=True)
+    fecha_corte = serializers.DateField(read_only=True)
+    ambito = serializers.CharField(read_only=True)
+    ya_existia = serializers.BooleanField(read_only=True)
+    asiento_id = serializers.UUIDField(allow_null=True, read_only=True)
+    numero_asiento = serializers.CharField(allow_null=True, read_only=True)
+    cuentas_revaluadas = serializers.IntegerField(read_only=True)
+    diferencia_neta = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    detalles = RevaluacionNIC21DetalleSerializer(many=True, read_only=True)

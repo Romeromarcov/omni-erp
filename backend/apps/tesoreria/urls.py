@@ -5,6 +5,7 @@ from .views import (
     CajaViewSet,
     ConciliacionBancariaViewSet,
     ConfiguracionConciliacionCuentaViewSet,
+    DetalleConciliacionBancariaViewSet,
     ExtractoBancarioArchivoViewSet,
     MovimientoBancarioViewSet,
     MovimientoInternoFondoViewSet,
@@ -19,6 +20,11 @@ router.register(r"operaciones-cambio-divisa", OperacionCambioDivisaViewSet)
 router.register(r"extractos-bancarios", ExtractoBancarioArchivoViewSet, basename="extracto-bancario")
 router.register(r"movimientos-bancarios", MovimientoBancarioViewSet)
 router.register(r"conciliaciones-bancarias", ConciliacionBancariaViewSet)
+router.register(
+    r"detalles-conciliacion",
+    DetalleConciliacionBancariaViewSet,
+    basename="detalle-conciliacion",
+)
 router.register(
     r"configuraciones-conciliacion",
     ConfiguracionConciliacionCuentaViewSet,

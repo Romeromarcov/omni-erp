@@ -25,6 +25,18 @@
 | `^actividades/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | ActividadViewSet | Actividad | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^actividades/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ActividadViewSet | Actividad | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^actividades\.(?P<format>[a-z0-9]+)/?$` | ActividadViewSet | Actividad | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/activar/$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/activar\.(?P<format>[a-z0-9]+)/?$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/dar-de-baja/$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/dar-de-baja\.(?P<format>[a-z0-9]+)/?$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/desactivar/$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/depreciar-mensual/$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos/depreciar-mensual\.(?P<format>[a-z0-9]+)/?$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^activos-fijos\.(?P<format>[a-z0-9]+)/?$` | ActivoFijoViewSet | ActivoFijo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^acuerdos/$` | AcuerdoPagoViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^acuerdos/(?P<pk>[^/.]+)/$` | AcuerdoPagoViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^acuerdos/(?P<pk>[^/.]+)/registrar-pago/$` | AcuerdoPagoViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess |
@@ -255,6 +267,8 @@
 | `^conciliaciones-bancarias/(?P<pk>[^/.]+)/$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^conciliaciones-bancarias/(?P<pk>[^/.]+)/cerrar/$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^conciliaciones-bancarias/(?P<pk>[^/.]+)/cerrar\.(?P<format>[a-z0-9]+)/?$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^conciliaciones-bancarias/(?P<pk>[^/.]+)/conciliar/$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^conciliaciones-bancarias/(?P<pk>[^/.]+)/conciliar\.(?P<format>[a-z0-9]+)/?$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^conciliaciones-bancarias/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^conciliaciones-bancarias\.(?P<format>[a-z0-9]+)/?$` | ConciliacionBancariaViewSet | ConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^conciliaciones/$` | ConciliacionLubrikcaViewSet | ConciliacionLubrikca | ✅ | ✅ | IsAuthenticated |
@@ -421,6 +435,14 @@
 | `^datafonos/(?P<pk>[^/.]+)/registrar-pago\.(?P<format>[a-z0-9]+)/?$` | DatafonoViewSet | Datafono | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^datafonos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DatafonoViewSet | Datafono | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^datafonos\.(?P<format>[a-z0-9]+)/?$` | DatafonoViewSet | Datafono | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/(?P<pk>[^/.]+)/$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/(?P<pk>[^/.]+)/contabilizar/$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/(?P<pk>[^/.]+)/contabilizar\.(?P<format>[a-z0-9]+)/?$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/calcular/$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva/calcular\.(?P<format>[a-z0-9]+)/?$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^declaraciones-iva\.(?P<format>[a-z0-9]+)/?$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^departamentos/$` | DepartamentoViewSet | Departamento | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^departamentos/(?P<pk>[^/.]+)/$` | DepartamentoViewSet | Departamento | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^departamentos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DepartamentoViewSet | Departamento | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -433,6 +455,10 @@
 | `^depositos-datafono/pendientes/$` | DepositoDatafonoViewSet | DepositoDatafono | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^depositos-datafono/pendientes\.(?P<format>[a-z0-9]+)/?$` | DepositoDatafonoViewSet | DepositoDatafono | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^depositos-datafono\.(?P<format>[a-z0-9]+)/?$` | DepositoDatafonoViewSet | DepositoDatafono | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^depreciaciones-activos/$` | DepreciacionActivoViewSet | DepreciacionActivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^depreciaciones-activos/(?P<pk>[^/.]+)/$` | DepreciacionActivoViewSet | DepreciacionActivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^depreciaciones-activos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DepreciacionActivoViewSet | DepreciacionActivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^depreciaciones-activos\.(?P<format>[a-z0-9]+)/?$` | DepreciacionActivoViewSet | DepreciacionActivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^descuentos-bcv-completo/$` | DescuentoBCVCompletoViewSet | DescuentoBCVCompleto | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^descuentos-bcv-completo/(?P<pk>[^/.]+)/$` | DescuentoBCVCompletoViewSet | DescuentoBCVCompleto | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^descuentos-bcv-completo/(?P<pk>[^/.]+)/activar/$` | DescuentoBCVCompletoViewSet | DescuentoBCVCompleto | ✅ | — | IsAuthenticated, HasGranularAccess |
@@ -469,6 +495,10 @@
 | `^detalles-asiento/(?P<pk>[^/.]+)/$` | DetalleAsientoViewSet | DetalleAsiento | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-asiento/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleAsientoViewSet | DetalleAsiento | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-asiento\.(?P<format>[a-z0-9]+)/?$` | DetalleAsientoViewSet | DetalleAsiento | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-conciliacion/$` | DetalleConciliacionBancariaViewSet | DetalleConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-conciliacion/(?P<pk>[^/.]+)/$` | DetalleConciliacionBancariaViewSet | DetalleConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-conciliacion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleConciliacionBancariaViewSet | DetalleConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-conciliacion\.(?P<format>[a-z0-9]+)/?$` | DetalleConciliacionBancariaViewSet | DetalleConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-cotizacion/$` | DetalleCotizacionViewSet | DetalleCotizacion | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-cotizacion/(?P<pk>[^/.]+)/$` | DetalleCotizacionViewSet | DetalleCotizacion | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-cotizacion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleCotizacionViewSet | DetalleCotizacion | — | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1857,8 +1887,11 @@
 | `reportes/balance-comprobacion/` | ReporteBalanceComprobacionView | — | — | — | IsAuthenticated |
 | `reportes/balance-general/` | ReporteBalanceGeneralView | — | — | — | IsAuthenticated |
 | `reportes/estado-resultados/` | ReporteEstadoResultadosView | — | — | — | IsAuthenticated |
+| `reportes/flujo-efectivo/` | ReporteFlujoEfectivoView | — | — | — | IsAuthenticated |
+| `reportes/libro-diario/` | ReporteLibroDiarioView | — | — | — | IsAuthenticated |
 | `reportes/libro-mayor-auxiliar/` | ReporteLibroMayorAuxiliarView | — | — | — | IsAuthenticated |
 | `resumen/` | ResumenEjecutivoTareasView | — | — | — | PermisoTareas |
+| `revaluacion-nic21/` | RevaluacionNIC21View | — | — | — | IsAuthenticated, HasGranularAccess |
 | `seguimiento/ejecutar/` | EjecutarSeguimientoView | — | — | — | PermisoTareas |
 | `signup/` | SignupView | — | — | — | AllowAny |
 | `simulador-liquidacion/` | SimuladorLiquidacionLOTTTView | — | — | — | IsAuthenticated |
@@ -1871,4 +1904,4 @@
 | `validar-cuenta-ve/` | ValidarCuentaVeView | — | — | — | IsAuthenticated |
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated |
 
-_Total ViewSets: 321_
+_Total ViewSets: 328_

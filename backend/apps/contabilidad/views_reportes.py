@@ -38,6 +38,8 @@ from .serializers_reportes import (
     BalanceComprobacionResponseSerializer,
     BalanceGeneralResponseSerializer,
     EstadoResultadosResponseSerializer,
+    FlujoEfectivoResponseSerializer,
+    LibroDiarioLegalResponseSerializer,
     LibroMayorAuxiliarResponseSerializer,
 )
 from .services_reportes import (
@@ -45,7 +47,9 @@ from .services_reportes import (
     ReporteTenantError,
     generar_balance_comprobacion,
     generar_balance_general,
+    generar_estado_flujo_efectivo,
     generar_estado_resultados,
+    generar_libro_diario_legal,
     generar_libro_mayor_auxiliar,
 )
 
@@ -219,10 +223,17 @@ _PARAM_USD = openapi.Parameter(
 _PARAM_AMBITO = openapi.Parameter(
     "ambito",
     openapi.IN_QUERY,
-    description="Libro contable: CONSOLIDADO (default), FISCAL o GERENCIAL.",
+    description="Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO.",
     type=openapi.TYPE_STRING,
-    enum=["CONSOLIDADO", "FISCAL", "GERENCIAL"],
-    default="CONSOLIDADO",
+    enum=["FISCAL", "GERENCIAL", "CONSOLIDADO"],
+    default="FISCAL",
+)
+_PARAM_INCLUIR_CIERRE = openapi.Parameter(
+    "incluir_cierre",
+    openapi.IN_QUERY,
+    description="Si true, incluye asientos de cierre anual (es_cierre=True). Default false.",
+    type=openapi.TYPE_BOOLEAN,
+    default=False,
 )
 _PARAM_MONEDA = openapi.Parameter(
     "moneda",
@@ -242,7 +253,7 @@ _PARAM_CENTRO_COSTO = openapi.Parameter(
 
 
 def _resolver_filtros_dual(request: Request) -> tuple[str, str, uuid.UUID | None]:
-    ambito = (request.query_params.get("ambito") or "CONSOLIDADO").strip().upper()
+    ambito = (request.query_params.get("ambito") or "FISCAL").strip().upper()
     moneda = (request.query_params.get("moneda") or "BASE").strip().upper()
     id_centro_costo = _parse_uuid_param(request.query_params.get("id_centro_costo"), "id_centro_costo")
     return ambito, moneda, id_centro_costo
@@ -276,6 +287,7 @@ class ReporteBalanceComprobacionView(ReporteContableBaseView):
             _PARAM_AMBITO,
             _PARAM_MONEDA,
             _PARAM_CENTRO_COSTO,
+            _PARAM_INCLUIR_CIERRE,
             _PARAM_USD,
             _PARAM_FORMATO,
         ],
@@ -291,6 +303,7 @@ class ReporteBalanceComprobacionView(ReporteContableBaseView):
         fecha_hasta = _parse_fecha_param(request.query_params.get("fecha_hasta"), "fecha_hasta")
         id_diario = _parse_uuid_param(request.query_params.get("id_diario"), "id_diario")
         ambito, moneda, id_centro_costo = _resolver_filtros_dual(request)
+        incluir_cierre = _parse_bool_param(request.query_params.get("incluir_cierre"), "incluir_cierre")
         incluir_usd = _parse_bool_param(
             request.query_params.get("incluir_equivalentes_usd"), "incluir_equivalentes_usd"
         )
@@ -306,6 +319,7 @@ class ReporteBalanceComprobacionView(ReporteContableBaseView):
                 ambito=ambito,
                 moneda=moneda,
                 id_centro_costo=id_centro_costo,
+                incluir_cierre=incluir_cierre,
             )
         except ReporteTenantError as exc:
             return domain_error_response(exc, status_code=status.HTTP_404_NOT_FOUND)
@@ -327,6 +341,7 @@ class ReporteEstadoResultadosView(ReporteContableBaseView):
             _PARAM_AMBITO,
             _PARAM_MONEDA,
             _PARAM_CENTRO_COSTO,
+            _PARAM_INCLUIR_CIERRE,
             _PARAM_USD,
             _PARAM_FORMATO,
         ],
@@ -344,6 +359,7 @@ class ReporteEstadoResultadosView(ReporteContableBaseView):
             request.query_params.get("fecha_desde"), "fecha_desde"
         ) or fecha_hasta.replace(month=1, day=1)
         ambito, moneda, id_centro_costo = _resolver_filtros_dual(request)
+        incluir_cierre = _parse_bool_param(request.query_params.get("incluir_cierre"), "incluir_cierre")
         incluir_usd = _parse_bool_param(
             request.query_params.get("incluir_equivalentes_usd"), "incluir_equivalentes_usd"
         )
@@ -358,6 +374,7 @@ class ReporteEstadoResultadosView(ReporteContableBaseView):
                 ambito=ambito,
                 moneda=moneda,
                 id_centro_costo=id_centro_costo,
+                incluir_cierre=incluir_cierre,
             )
         except ReporteTenantError as exc:
             return domain_error_response(exc, status_code=status.HTTP_404_NOT_FOUND)
@@ -476,3 +493,119 @@ class ReporteLibroMayorAuxiliarView(ReporteContableBaseView):
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
 
         return _responder_reporte("libro-mayor-auxiliar", empresa, data, formato)
+
+
+class ReporteLibroDiarioView(ReporteContableBaseView):
+    """GET /api/contabilidad/reportes/libro-diario/"""
+
+    @swagger_auto_schema(
+        operation_summary="Libro Diario Legal cronológico y foliado",
+        manual_parameters=[
+            _PARAM_EMPRESA,
+            openapi.Parameter("fecha_desde", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATE),
+            openapi.Parameter("fecha_hasta", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATE),
+            openapi.Parameter("id_diario", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_UUID),
+            openapi.Parameter("folio_inicial", openapi.IN_QUERY, type=openapi.TYPE_INTEGER, default=1),
+            _PARAM_AMBITO,
+            _PARAM_MONEDA,
+            _PARAM_CENTRO_COSTO,
+            _PARAM_INCLUIR_CIERRE,
+            _PARAM_USD,
+            _PARAM_FORMATO,
+        ],
+        responses={200: LibroDiarioLegalResponseSerializer},
+    )
+    def get(self, request: Request) -> HttpResponse:
+        _validar_sin_nul(request)
+        empresa, err = _resolver_empresa_reporte(request)
+        if err is not None or empresa is None:
+            return err or Response({"error": "Empresa no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        fecha_desde = _parse_fecha_param(request.query_params.get("fecha_desde"), "fecha_desde")
+        fecha_hasta = _parse_fecha_param(request.query_params.get("fecha_hasta"), "fecha_hasta")
+        id_diario = _parse_uuid_param(request.query_params.get("id_diario"), "id_diario")
+        raw_folio = request.query_params.get("folio_inicial")
+        folio_inicial = 1
+        if raw_folio is not None and raw_folio.strip():
+            try:
+                folio_inicial = int(raw_folio.strip())
+            except ValueError as exc:
+                raise ValidationError({"folio_inicial": "Debe ser un número entero."}) from exc
+        ambito, moneda, id_centro_costo = _resolver_filtros_dual(request)
+        incluir_cierre = _parse_bool_param(request.query_params.get("incluir_cierre"), "incluir_cierre")
+        incluir_usd = _parse_bool_param(
+            request.query_params.get("incluir_equivalentes_usd"), "incluir_equivalentes_usd"
+        )
+        formato = _parse_formato_param(request.query_params.get("formato"))
+
+        try:
+            data = generar_libro_diario_legal(
+                empresa,
+                fecha_desde=fecha_desde,
+                fecha_hasta=fecha_hasta,
+                id_diario=id_diario,
+                incluir_equivalentes_usd=incluir_usd,
+                ambito=ambito,
+                moneda=moneda,
+                id_centro_costo=id_centro_costo,
+                incluir_cierre=incluir_cierre,
+                folio_inicial=folio_inicial,
+            )
+        except ReporteTenantError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_404_NOT_FOUND)
+        except ReporteContableError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+
+        return _responder_reporte("libro-diario", empresa, data, formato)
+
+
+class ReporteFlujoEfectivoView(ReporteContableBaseView):
+    """GET /api/contabilidad/reportes/flujo-efectivo/"""
+
+    @swagger_auto_schema(
+        operation_summary="Estado de Flujo de Efectivo (método indirecto NIC 7)",
+        manual_parameters=[
+            _PARAM_EMPRESA,
+            openapi.Parameter("fecha_desde", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATE),
+            openapi.Parameter("fecha_hasta", openapi.IN_QUERY, type=openapi.TYPE_STRING, format=openapi.FORMAT_DATE),
+            _PARAM_AMBITO,
+            _PARAM_MONEDA,
+            _PARAM_CENTRO_COSTO,
+            _PARAM_USD,
+            _PARAM_FORMATO,
+        ],
+        responses={200: FlujoEfectivoResponseSerializer},
+    )
+    def get(self, request: Request) -> HttpResponse:
+        _validar_sin_nul(request)
+        empresa, err = _resolver_empresa_reporte(request)
+        if err is not None or empresa is None:
+            return err or Response({"error": "Empresa no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        hoy = timezone.localdate()
+        fecha_hasta = _parse_fecha_param(request.query_params.get("fecha_hasta"), "fecha_hasta") or hoy
+        fecha_desde = _parse_fecha_param(
+            request.query_params.get("fecha_desde"), "fecha_desde"
+        ) or fecha_hasta.replace(month=1, day=1)
+        ambito, moneda, id_centro_costo = _resolver_filtros_dual(request)
+        incluir_usd = _parse_bool_param(
+            request.query_params.get("incluir_equivalentes_usd"), "incluir_equivalentes_usd"
+        )
+        formato = _parse_formato_param(request.query_params.get("formato"))
+
+        try:
+            data = generar_estado_flujo_efectivo(
+                empresa,
+                fecha_desde=fecha_desde,
+                fecha_hasta=fecha_hasta,
+                incluir_equivalentes_usd=incluir_usd,
+                ambito=ambito,
+                moneda=moneda,
+                id_centro_costo=id_centro_costo,
+            )
+        except ReporteTenantError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_404_NOT_FOUND)
+        except ReporteContableError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+
+        return _responder_reporte("flujo-efectivo", empresa, data, formato)

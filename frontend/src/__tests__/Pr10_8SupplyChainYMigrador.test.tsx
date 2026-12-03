@@ -599,6 +599,18 @@ describe('PR-10.8 — Supply Chain VE, Extractos Bancos VE + Pre-conciliación y
 
     await user.click(screen.getByRole('button', { name: /^aprobar$/i }));
     await user.click(screen.getByRole('button', { name: /^rechazar$/i }));
+    const rechDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(rechDialog).getByLabelText(/motivo \/ comentario/i), {
+      target: { value: 'Movimiento en revisión' },
+    });
+    await user.click(within(rechDialog).getByRole('button', { name: /confirmar rechazo/i }));
+    await waitFor(() =>
+      expect(bancosExtractosService.decidirPropuesta).toHaveBeenCalledWith(
+        'prop-1',
+        expect.objectContaining({ accion: 'RECHAZAR', comentario: 'Movimiento en revisión' }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: /^corregir$/i }));
     const corrDialog = await screen.findByRole('dialog');

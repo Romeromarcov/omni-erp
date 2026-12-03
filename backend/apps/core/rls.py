@@ -290,8 +290,10 @@ RLS_TABLES = {
     # configuracion_motor
     "configuracion_motor_parametro_sistema": "id_empresa_id",
     # contabilidad
+    "contabilidad_activo_fijo": "id_empresa_id",
     "contabilidad_asiento_contable": "id_empresa_id",
     "contabilidad_centro_costo": "id_empresa_id",
+    "contabilidad_depreciacion_activo": "id_empresa_id",
     "contabilidad_diario": "id_empresa_id",
     "contabilidad_mapeo_contable": "id_empresa_id",
     "contabilidad_periodo_contable": "id_empresa_id",
@@ -388,6 +390,7 @@ RLS_TABLES = {
     "fiscal_configuracionretencion": "empresa_id",
     "fiscal_contribucionempresaactiva": "empresa_id",
     "fiscal_contribucionparafiscal": "empresa_id",
+    "fiscal_declaracion_iva": "id_empresa_id",
     "fiscal_documento_imprenta_digital": "id_empresa_id",
     "fiscal_empresacontribucionparafiscal": "empresa_id",
     "fiscal_pago_contribucion_parafiscal": "id_empresa_id",
@@ -478,6 +481,7 @@ RLS_TABLES = {
     "tesoreria_conciliacion_bancaria": "id_empresa_id",
     "tesoreria_configuracion_conciliacion_cuenta": "id_empresa_id",
     "tesoreria_decision_preconciliacion_bancaria": "id_empresa_id",
+    "tesoreria_detalle_conciliacion_bancaria": "id_empresa_id",
     "tesoreria_extracto_bancario_archivo": "id_empresa_id",
     "tesoreria_movimiento_bancario": "id_empresa_id",
     "tesoreria_operacion_cambio_divisa": "empresa_id",

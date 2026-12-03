@@ -9,6 +9,7 @@ from .models import (
     ConciliacionBancaria,
     ConfiguracionConciliacionCuenta,
     DecisionPreconciliacionBancaria,
+    DetalleConciliacionBancaria,
     ExtractoBancarioArchivo,
     MovimientoBancario,
     MovimientoInternoFondo,
@@ -44,6 +45,8 @@ class CajaSerializer(serializers.ModelSerializer):
 
 
 class MovimientoInternoFondoSerializer(serializers.ModelSerializer):
+    validar_fondos = serializers.BooleanField(write_only=True, required=False, default=False)
+
     class Meta:
         model = MovimientoInternoFondo
         # CTF-005 (fase 3): whitelist explícita (defensa en profundidad CWE-915).
@@ -52,6 +55,8 @@ class MovimientoInternoFondoSerializer(serializers.ModelSerializer):
             "referencia_externa",
             "documento_json",
             "monto",
+            "comision",
+            "asiento_contable",
             "fecha",
             "descripcion",
             "caja_origen",
@@ -60,48 +65,271 @@ class MovimientoInternoFondoSerializer(serializers.ModelSerializer):
             "id_banco_origen",
             "id_banco_destino",
             "usuario",
+            "validar_fondos",
         ]
+        read_only_fields = ["id", "fecha", "asiento_contable"]
+
+    def validate(self, attrs):
+        caja_origen = attrs["caja_origen"] if "caja_origen" in attrs else getattr(self.instance, "caja_origen", None)
+        caja_destino = (
+            attrs["caja_destino"] if "caja_destino" in attrs else getattr(self.instance, "caja_destino", None)
+        )
+        banco_origen = (
+            attrs["id_banco_origen"] if "id_banco_origen" in attrs else getattr(self.instance, "id_banco_origen", None)
+        )
+        banco_destino = (
+            attrs["id_banco_destino"]
+            if "id_banco_destino" in attrs
+            else getattr(self.instance, "id_banco_destino", None)
+        )
+        id_moneda = attrs["id_moneda"] if "id_moneda" in attrs else getattr(self.instance, "id_moneda", None)
+        monto_raw = attrs["monto"] if "monto" in attrs else getattr(self.instance, "monto", 0)
+        comision_raw = attrs["comision"] if "comision" in attrs else getattr(self.instance, "comision", 0)
+        monto = Decimal(str(monto_raw or 0))
+        comision = Decimal(str(comision_raw or 0))
+
+        if monto <= Decimal("0.00"):
+            raise serializers.ValidationError({"monto": "El monto de la transferencia debe ser mayor a cero."})
+        if comision < Decimal("0.00"):
+            raise serializers.ValidationError({"comision": "La comisión no puede ser negativa."})
+        if caja_origen and caja_destino:
+            if caja_origen.empresa_id != caja_destino.empresa_id:
+                raise serializers.ValidationError({"caja_destino": "Las cuentas deben pertenecer a la misma empresa."})
+            if caja_origen.pk == caja_destino.pk and (banco_origen is None and banco_destino is None):
+                raise serializers.ValidationError({"caja_destino": "El origen y destino no pueden ser la misma caja."})
+            if banco_origen and banco_destino and banco_origen.pk == banco_destino.pk:
+                raise serializers.ValidationError(
+                    {"id_banco_destino": "El banco de origen y destino no pueden ser iguales."}
+                )
+        if banco_origen and caja_origen and banco_origen.id_empresa_id != caja_origen.empresa_id:
+            raise serializers.ValidationError({"id_banco_origen": "El banco de origen no pertenece a la empresa."})
+        if banco_destino and caja_destino and banco_destino.id_empresa_id != caja_destino.empresa_id:
+            raise serializers.ValidationError({"id_banco_destino": "El banco de destino no pertenece a la empresa."})
+
+        moneda_orig = getattr(banco_origen, "id_moneda", None) or getattr(caja_origen, "moneda", None)
+        moneda_dest = getattr(banco_destino, "id_moneda", None) or getattr(caja_destino, "moneda", None)
+        if moneda_orig is not None and moneda_dest is not None and moneda_orig.pk != moneda_dest.pk:
+            raise serializers.ValidationError(
+                {"caja_destino": "La cuenta origen y destino deben manejar la misma moneda."}
+            )
+        if id_moneda is not None:
+            if moneda_orig is not None and id_moneda.pk != moneda_orig.pk:
+                raise serializers.ValidationError(
+                    {"id_moneda": "La moneda de la transferencia debe coincidir con la cuenta de origen."}
+                )
+            if moneda_dest is not None and id_moneda.pk != moneda_dest.pk:
+                raise serializers.ValidationError(
+                    {"id_moneda": "La moneda de la transferencia debe coincidir con la cuenta de destino."}
+                )
+        return attrs
 
     def create(self, validated_data):
-        from apps.finanzas.models import MovimientoCajaBanco
+        from apps.contabilidad.models import MapeoContable, PlanCuentas
+        from apps.contabilidad.services import AsientoError, crear_asiento_compuesto
+        from apps.finanzas.models import CuentaBancariaEmpresa, MovimientoCajaBanco
 
-        # Crear el movimiento interno
-        movimiento = super().create(validated_data)
+        validar_fondos = bool(validated_data.pop("validar_fondos", False))
 
-        # Crear transferencia salida en caja/banco origen
-        MovimientoCajaBanco.objects.create(
-            id_empresa=movimiento.caja_origen.empresa,
-            fecha_movimiento=movimiento.fecha.date(),
-            hora_movimiento=movimiento.fecha.time(),
-            tipo_movimiento="TRANSFERENCIA_SALIDA",
-            monto=movimiento.monto,
-            id_moneda=movimiento.id_moneda,
-            concepto=movimiento.descripcion or "",
-            referencia=movimiento.referencia_externa or "",
-            id_caja=movimiento.caja_origen,
-            id_cuenta_bancaria=movimiento.id_banco_origen,
-            id_transaccion_financiera=None,
-            saldo_anterior=0,
-            saldo_nuevo=0,
-            id_usuario_registro=movimiento.usuario,
-        )
-        # Crear transferencia entrada en caja/banco destino
-        MovimientoCajaBanco.objects.create(
-            id_empresa=movimiento.caja_destino.empresa,
-            fecha_movimiento=movimiento.fecha.date(),
-            hora_movimiento=movimiento.fecha.time(),
-            tipo_movimiento="TRANSFERENCIA_ENTRADA",
-            monto=movimiento.monto,
-            id_moneda=movimiento.id_moneda,
-            concepto=movimiento.descripcion or "",
-            referencia=movimiento.referencia_externa or "",
-            id_caja=movimiento.caja_destino,
-            id_cuenta_bancaria=movimiento.id_banco_destino,
-            id_transaccion_financiera=None,
-            saldo_anterior=0,
-            saldo_nuevo=0,
-            id_usuario_registro=movimiento.usuario,
-        )
+        with transaction.atomic():
+            caja_ids = sorted({str(validated_data["caja_origen"].pk), str(validated_data["caja_destino"].pk)})
+            cajas_locked = {
+                str(c.pk): c for c in Caja.objects.select_for_update().filter(pk__in=caja_ids).order_by("pk")
+            }
+            caja_orig = cajas_locked[str(validated_data["caja_origen"].pk)]
+            caja_dest = cajas_locked[str(validated_data["caja_destino"].pk)]
+
+            bancos_ids = sorted(
+                {
+                    str(b.pk)
+                    for b in (validated_data.get("id_banco_origen"), validated_data.get("id_banco_destino"))
+                    if b is not None
+                }
+            )
+            bancos_locked = (
+                {
+                    str(b.pk): b
+                    for b in CuentaBancariaEmpresa.objects.select_for_update().filter(pk__in=bancos_ids).order_by("pk")
+                }
+                if bancos_ids
+                else {}
+            )
+            banco_orig = (
+                bancos_locked[str(validated_data["id_banco_origen"].pk)]
+                if validated_data.get("id_banco_origen")
+                else None
+            )
+            banco_dest = (
+                bancos_locked[str(validated_data["id_banco_destino"].pk)]
+                if validated_data.get("id_banco_destino")
+                else None
+            )
+
+            monto = Decimal(str(validated_data["monto"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            comision = Decimal(str(validated_data.get("comision") or "0.00")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            total_salida = monto + comision
+
+            fuente_orig = banco_orig if banco_orig is not None else caja_orig
+            fuente_dest = banco_dest if banco_dest is not None else caja_dest
+            saldo_orig_ant = Decimal(str(fuente_orig.saldo_actual or 0))
+            saldo_dest_ant = Decimal(str(fuente_dest.saldo_actual or 0))
+
+            if validar_fondos or banco_orig is not None or saldo_orig_ant > Decimal("0.00"):
+                if saldo_orig_ant < total_salida:
+                    raise serializers.ValidationError(
+                        {
+                            "monto": (
+                                f"Fondos insuficientes en origen (disponible: {saldo_orig_ant}, requerido: {total_salida})."
+                            )
+                        }
+                    )
+
+            movimiento = super().create(validated_data)
+            empresa = movimiento.caja_origen.empresa
+            moneda_mov = (
+                movimiento.id_moneda or getattr(fuente_orig, "id_moneda", None) or getattr(fuente_orig, "moneda", None)
+            )
+            request = self.context.get("request")
+            usuario_mov = movimiento.usuario or (
+                request.user if request is not None and getattr(request.user, "is_authenticated", False) else None
+            )
+
+            saldo_orig_desp = saldo_orig_ant - monto
+            fuente_orig.saldo_actual = saldo_orig_desp - comision
+            fuente_orig.save(update_fields=["saldo_actual"])
+
+            saldo_dest_nuevo = saldo_dest_ant + monto
+            fuente_dest.saldo_actual = saldo_dest_nuevo
+            fuente_dest.save(update_fields=["saldo_actual"])
+
+            # Crear transferencia salida en caja/banco origen
+            if usuario_mov is not None:
+                MovimientoCajaBanco.objects.create(
+                    id_empresa=empresa,
+                    fecha_movimiento=movimiento.fecha.date(),
+                    hora_movimiento=movimiento.fecha.time(),
+                    tipo_movimiento="TRANSFERENCIA_SALIDA",
+                    monto=monto,
+                    id_moneda=moneda_mov,
+                    concepto=(movimiento.descripcion or "Transferencia interna salida")[:255],
+                    referencia=(movimiento.referencia_externa or "")[:100],
+                    id_caja=movimiento.caja_origen,
+                    id_cuenta_bancaria=movimiento.id_banco_origen,
+                    id_transaccion_financiera=None,
+                    saldo_anterior=saldo_orig_ant,
+                    saldo_nuevo=saldo_orig_desp,
+                    id_usuario_registro=usuario_mov,
+                )
+                if comision > Decimal("0.00"):
+                    MovimientoCajaBanco.objects.create(
+                        id_empresa=empresa,
+                        fecha_movimiento=movimiento.fecha.date(),
+                        hora_movimiento=movimiento.fecha.time(),
+                        tipo_movimiento="EGRESO",
+                        monto=comision,
+                        id_moneda=moneda_mov,
+                        concepto=f"Comisión transferencia interna: {movimiento.descripcion or ''}"[:255],
+                        referencia=(movimiento.referencia_externa or "")[:100],
+                        id_caja=movimiento.caja_origen,
+                        id_cuenta_bancaria=movimiento.id_banco_origen,
+                        id_transaccion_financiera=None,
+                        saldo_anterior=saldo_orig_desp,
+                        saldo_nuevo=fuente_orig.saldo_actual,
+                        id_usuario_registro=usuario_mov,
+                    )
+                # Crear transferencia entrada en caja/banco destino
+                MovimientoCajaBanco.objects.create(
+                    id_empresa=empresa,
+                    fecha_movimiento=movimiento.fecha.date(),
+                    hora_movimiento=movimiento.fecha.time(),
+                    tipo_movimiento="TRANSFERENCIA_ENTRADA",
+                    monto=monto,
+                    id_moneda=moneda_mov,
+                    concepto=(movimiento.descripcion or "Transferencia interna entrada")[:255],
+                    referencia=(movimiento.referencia_externa or "")[:100],
+                    id_caja=movimiento.caja_destino,
+                    id_cuenta_bancaria=movimiento.id_banco_destino,
+                    id_transaccion_financiera=None,
+                    saldo_anterior=saldo_dest_ant,
+                    saldo_nuevo=saldo_dest_nuevo,
+                    id_usuario_registro=usuario_mov,
+                )
+
+            # Contabilizar transferencia interna si hay mapeo/plan de cuentas
+            mapeo_cambio = (
+                MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="CAMBIO_DIVISA", activo=True)
+                .select_related("cuenta_debe", "cuenta_haber")
+                .first()
+            )
+            cta_banco = PlanCuentas.objects.filter(
+                id_empresa=empresa, codigo_cuenta__in=["1.1.02", "1.1.1.02"], activo=True, es_imputable=True
+            ).first() or (mapeo_cambio.cuenta_debe if mapeo_cambio else None)
+            cta_caja = PlanCuentas.objects.filter(
+                id_empresa=empresa, codigo_cuenta__in=["1.1.01", "1.1.1.01"], activo=True, es_imputable=True
+            ).first() or (mapeo_cambio.cuenta_haber if mapeo_cambio else None)
+            cta_orig_cont = cta_banco if banco_orig is not None else (cta_caja or cta_banco)
+            cta_dest_cont = cta_banco if banco_dest is not None else (cta_caja or cta_banco)
+            cta_comision = None
+            if comision > Decimal("0.00"):
+                mapeo_gasto = (
+                    MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="GASTO", activo=True)
+                    .select_related("cuenta_debe")
+                    .first()
+                )
+                cta_comision = (mapeo_gasto.cuenta_debe if mapeo_gasto else None) or PlanCuentas.objects.filter(
+                    id_empresa=empresa,
+                    codigo_cuenta__in=["6.2.01", "6.1.01"],
+                    activo=True,
+                    es_imputable=True,
+                ).first()
+
+            if cta_orig_cont is not None and cta_dest_cont is not None and (comision == 0 or cta_comision is not None):
+                lineas = [
+                    {
+                        "cuenta": cta_dest_cont,
+                        "debe": monto,
+                        "haber": Decimal("0.00"),
+                        "descripcion_detalle": f"Entrada transferencia interna {fuente_dest}",
+                    },
+                    {
+                        "cuenta": cta_orig_cont,
+                        "debe": Decimal("0.00"),
+                        "haber": total_salida,
+                        "descripcion_detalle": f"Salida transferencia interna {fuente_orig}",
+                    },
+                ]
+                if comision > Decimal("0.00") and cta_comision is not None:
+                    lineas.append(
+                        {
+                            "cuenta": cta_comision,
+                            "debe": comision,
+                            "haber": Decimal("0.00"),
+                            "descripcion_detalle": "Comisión transferencia interna",
+                        }
+                    )
+                try:
+                    asiento = crear_asiento_compuesto(
+                        empresa=empresa,
+                        descripcion=(movimiento.descripcion or "Transferencia interna de fondos")[:255],
+                        lineas=lineas,
+                        fecha_asiento=movimiento.fecha.date(),
+                        documento=movimiento,
+                        tipo="BANCO",
+                        usuario=usuario_mov,
+                        ambito="FISCAL",
+                        aprobar=True,
+                    )
+                    movimiento.asiento_contable = asiento
+                    movimiento.save(update_fields=["asiento_contable"])
+                except AsientoError:
+                    if getattr(empresa, "contabilidad_activa", False):
+                        raise
+            elif getattr(empresa, "contabilidad_activa", False):
+                raise AsientoError(
+                    "Contabilidad activa requiere cuentas contables (1.1.01/1.1.02) configuradas para transferencias internas."
+                )
+
         return movimiento
 
 
@@ -165,6 +393,39 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"metodo_pago_destino": "Requerido: el ingreso genera una TransaccionFinanciera."}
             )
+
+        empresa = attrs.get("empresa")
+        mon_orig = attrs.get("moneda_origen")
+        mon_dest = attrs.get("moneda_destino")
+        if mon_orig is not None and mon_dest is not None and mon_orig.pk == mon_dest.pk:
+            raise serializers.ValidationError(
+                {"moneda_destino": "La moneda de destino debe ser distinta a la moneda de origen."}
+            )
+        if Decimal(str(attrs.get("monto_origen") or 0)) <= Decimal("0.00"):
+            raise serializers.ValidationError({"monto_origen": "El monto de origen debe ser mayor a cero."})
+        if Decimal(str(attrs.get("monto_destino") or 0)) <= Decimal("0.00"):
+            raise serializers.ValidationError({"monto_destino": "El monto de destino debe ser mayor a cero."})
+        if Decimal(str(attrs.get("tasa_cambio") or 0)) <= Decimal("0.00"):
+            raise serializers.ValidationError({"tasa_cambio": "La tasa de cambio debe ser mayor a cero."})
+        if Decimal(str(attrs.get("comision") or 0)) < Decimal("0.00"):
+            raise serializers.ValidationError({"comision": "La comisión no puede ser negativa."})
+
+        if empresa is not None:
+            for campo in ("caja_origen", "caja_destino"):
+                caja = attrs.get(campo)
+                if caja is not None and caja.empresa_id != empresa.pk:
+                    raise serializers.ValidationError({campo: "La caja no pertenece a la empresa indicada."})
+            for campo in ("banco_origen", "banco_destino"):
+                banco = attrs.get(campo)
+                if banco is not None and banco.id_empresa_id != empresa.pk:
+                    raise serializers.ValidationError(
+                        {campo: "La cuenta bancaria no pertenece a la empresa indicada."}
+                    )
+            casa = attrs.get("casa_de_cambio")
+            if casa is not None and casa.id_empresa_id != empresa.pk:
+                raise serializers.ValidationError(
+                    {"casa_de_cambio": "La casa de cambio no pertenece a la empresa indicada."}
+                )
         return attrs
 
     def update(self, instance, validated_data):
@@ -172,8 +433,26 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
             {"detail": "Las operaciones de cambio de divisa ejecutadas son inmutables y no pueden modificarse."}
         )
 
-    def _monto_base_empresa(self, operacion, monto, moneda):
+    def _monto_en_moneda_destino(self, operacion, monto, moneda_origen_val, moneda_destino_val):
+        """Convierte `monto` desde `moneda_origen_val` hacia `moneda_destino_val` sin mezclar divisas."""
+        if moneda_destino_val is None or moneda_origen_val is None or moneda_origen_val == moneda_destino_val:
+            return Decimal(str(monto)).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+
+        val_base = self._monto_base_empresa(operacion, monto, moneda_origen_val)
+        base = operacion.empresa.id_moneda_base
+        if base is None or moneda_destino_val == base:
+            return val_base
+
+        # Convertir desde base hacia moneda_destino_val
+        factor_unit = self._monto_base_empresa(operacion, Decimal("1.0000"), moneda_destino_val)
+        if factor_unit and factor_unit > Decimal("0.00"):
+            return (val_base / factor_unit).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+        return val_base
+
+    def _monto_base_empresa(self, operacion, monto, moneda, *, preferir_tasa_mercado: bool = False):
         """Convierte `monto` (Decimal, en `moneda`) a la moneda base de la empresa."""
+        from django.db.models import Case, IntegerField, Q, Value, When
+
         from apps.finanzas.models import TasaCambio
 
         monto = Decimal(str(monto))
@@ -181,28 +460,53 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
         if base is None or moneda == base:
             return monto.quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
 
-        # La propia operación define la tasa origen→destino: úsala si conecta con la base.
-        tasa_op = Decimal(str(operacion.tasa_cambio))
-        if moneda == operacion.moneda_origen and operacion.moneda_destino == base:
-            return (monto * tasa_op).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
-        if moneda == operacion.moneda_destino and operacion.moneda_origen == base and tasa_op:
-            return (monto / tasa_op).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
-
         fecha = operacion.fecha_operacion.date()
+        tasa_op = Decimal(str(operacion.tasa_cambio))
+
+        if not preferir_tasa_mercado:
+            if moneda == operacion.moneda_origen and operacion.moneda_destino == base:
+                return (monto * tasa_op).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+            if moneda == operacion.moneda_destino and operacion.moneda_origen == base and tasa_op:
+                return (monto / tasa_op).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+
+        filtro_emp = Q(id_empresa=operacion.empresa) | Q(id_empresa__isnull=True)
+        prio_emp = Case(
+            When(id_empresa=operacion.empresa, then=Value(0)),
+            default=Value(1),
+            output_field=IntegerField(),
+        )
         tasa = (
-            TasaCambio.objects.filter(id_moneda_origen=moneda, id_moneda_destino=base, fecha_tasa__lte=fecha)
-            .order_by("-fecha_tasa", "-hora_tasa")
+            TasaCambio.objects.filter(
+                filtro_emp,
+                id_moneda_origen=moneda,
+                id_moneda_destino=base,
+                fecha_tasa__lte=fecha,
+            )
+            .annotate(_emp_prio=prio_emp)
+            .order_by("_emp_prio", "-fecha_tasa", "-hora_tasa")
             .first()
         )
         if tasa:
             return (monto * Decimal(str(tasa.valor_tasa))).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
         inversa = (
-            TasaCambio.objects.filter(id_moneda_origen=base, id_moneda_destino=moneda, fecha_tasa__lte=fecha)
-            .order_by("-fecha_tasa", "-hora_tasa")
+            TasaCambio.objects.filter(
+                filtro_emp,
+                id_moneda_origen=base,
+                id_moneda_destino=moneda,
+                fecha_tasa__lte=fecha,
+            )
+            .annotate(_emp_prio=prio_emp)
+            .order_by("_emp_prio", "-fecha_tasa", "-hora_tasa")
             .first()
         )
         if inversa and Decimal(str(inversa.valor_tasa)):
             return (monto / Decimal(str(inversa.valor_tasa))).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+
+        if moneda == operacion.moneda_origen and operacion.moneda_destino == base:
+            return (monto * tasa_op).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+        if moneda == operacion.moneda_destino and operacion.moneda_origen == base and tasa_op:
+            return (monto / tasa_op).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+
         raise serializers.ValidationError(
             {
                 "tasa_cambio": (
@@ -212,13 +516,27 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
             }
         )
 
-    def _crear_transaccion_y_movimiento(
-        self, *, operacion, usuario, tipo, monto, moneda, concepto, caja, banco, referencia, metodo
+    def _actualizar_saldo_y_crear_movimiento(
+        self,
+        *,
+        operacion,
+        usuario,
+        tipo,
+        monto,
+        moneda,
+        concepto,
+        caja,
+        banco,
+        referencia,
+        metodo,
+        caja_locked=None,
+        banco_locked=None,
     ):
         from apps.finanzas.models import MovimientoCajaBanco, TransaccionFinanciera
 
         empresa = operacion.empresa
         fecha = operacion.fecha_operacion
+        monto_base = self._monto_base_empresa(operacion, monto, moneda, preferir_tasa_mercado=True)
         transaccion = TransaccionFinanciera.objects.create(
             id_empresa=empresa,
             fecha_hora_transaccion=fecha,
@@ -226,7 +544,7 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
             monto_transaccion=monto,
             id_moneda_transaccion=moneda,
             id_moneda_base=empresa.id_moneda_base,
-            monto_base_empresa=self._monto_base_empresa(operacion, monto, moneda),
+            monto_base_empresa=monto_base,
             descripcion=concepto,
             id_caja=caja,
             id_cuenta_bancaria=banco,
@@ -234,6 +552,20 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
             id_metodo_pago=metodo,
             id_usuario_registro=usuario,
         )
+
+        destino_saldo = banco_locked if banco_locked is not None else caja_locked
+        saldo_ant = Decimal("0.00")
+        saldo_nuevo = Decimal("0.00")
+        monto_cta = Decimal(str(monto)).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+        if destino_saldo is not None:
+            moneda_cta = getattr(destino_saldo, "id_moneda", None) or getattr(destino_saldo, "moneda", None)
+            if moneda_cta is not None and moneda_cta != moneda:
+                monto_cta = self._monto_en_moneda_destino(operacion, monto, moneda, moneda_cta)
+            saldo_ant = Decimal(str(destino_saldo.saldo_actual or 0))
+            saldo_nuevo = saldo_ant - monto_cta if tipo == "EGRESO" else saldo_ant + monto_cta
+            destino_saldo.saldo_actual = saldo_nuevo
+            destino_saldo.save(update_fields=["saldo_actual"])
+
         MovimientoCajaBanco.objects.create(
             id_empresa=empresa,
             fecha_movimiento=fecha.date(),
@@ -246,11 +578,27 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
             id_caja=caja,
             id_cuenta_bancaria=banco,
             id_transaccion_financiera=transaccion,
-            saldo_anterior=0,
-            saldo_nuevo=0,
+            saldo_anterior=saldo_ant,
+            saldo_nuevo=saldo_nuevo,
             id_usuario_registro=usuario,
         )
         return transaccion
+
+    def _crear_transaccion_y_movimiento(
+        self, *, operacion, usuario, tipo, monto, moneda, concepto, caja, banco, referencia, metodo
+    ):
+        return self._actualizar_saldo_y_crear_movimiento(
+            operacion=operacion,
+            usuario=usuario,
+            tipo=tipo,
+            monto=monto,
+            moneda=moneda,
+            concepto=concepto,
+            caja=caja,
+            banco=banco,
+            referencia=referencia,
+            metodo=metodo,
+        )
 
     def create(self, validated_data):
         import uuid
@@ -320,12 +668,37 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
 
         # R-CODE-11: doble registro + gasto + asiento — todo o nada.
         with transaction.atomic():
+            from apps.contabilidad.models import MapeoContable, PlanCuentas
+            from apps.contabilidad.services import crear_asiento_compuesto
+            from apps.finanzas.models import CuentaBancariaEmpresa
+
             operacion = super().create(validated_data)
             empresa = operacion.empresa
             descripcion = operacion.observaciones or ""
 
+            caja_ids = sorted({str(c.pk) for c in (operacion.caja_origen, operacion.caja_destino) if c is not None})
+            cajas_locked = (
+                {str(c.pk): c for c in Caja.objects.select_for_update().filter(pk__in=caja_ids).order_by("pk")}
+                if caja_ids
+                else {}
+            )
+            banco_ids = sorted({str(b.pk) for b in (operacion.banco_origen, operacion.banco_destino) if b is not None})
+            bancos_locked = (
+                {
+                    str(b.pk): b
+                    for b in CuentaBancariaEmpresa.objects.select_for_update().filter(pk__in=banco_ids).order_by("pk")
+                }
+                if banco_ids
+                else {}
+            )
+
+            caja_orig_l = cajas_locked.get(str(operacion.caja_origen_id)) if operacion.caja_origen_id else None
+            caja_dest_l = cajas_locked.get(str(operacion.caja_destino_id)) if operacion.caja_destino_id else None
+            banco_orig_l = bancos_locked.get(str(operacion.banco_origen_id)) if operacion.banco_origen_id else None
+            banco_dest_l = bancos_locked.get(str(operacion.banco_destino_id)) if operacion.banco_destino_id else None
+
             # Egreso por monto_origen
-            self._crear_transaccion_y_movimiento(
+            self._actualizar_saldo_y_crear_movimiento(
                 operacion=operacion,
                 usuario=usuario,
                 tipo="EGRESO",
@@ -336,11 +709,13 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
                 banco=operacion.banco_origen,
                 referencia=operacion.referencia_transaccion_origen,
                 metodo=operacion.metodo_pago_origen,
+                caja_locked=caja_orig_l,
+                banco_locked=banco_orig_l,
             )
 
             # Egreso por comisión (si aplica) + Gasto asociado
             if operacion.comision and operacion.comision > 0:
-                self._crear_transaccion_y_movimiento(
+                self._actualizar_saldo_y_crear_movimiento(
                     operacion=operacion,
                     usuario=usuario,
                     tipo="EGRESO",
@@ -351,6 +726,8 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
                     banco=operacion.banco_origen,
                     referencia=operacion.referencia_transaccion_origen,
                     metodo=operacion.metodo_pago_origen,
+                    caja_locked=caja_orig_l,
+                    banco_locked=banco_orig_l,
                 )
                 # CTF-013: el código anterior importaba `apps.gastos.models.DocumentoGasto`,
                 # que NO existe (ImportError seguro). El modelo real es `Gasto`.
@@ -370,7 +747,7 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
                 )
 
             # Ingreso por monto_destino
-            self._crear_transaccion_y_movimiento(
+            self._actualizar_saldo_y_crear_movimiento(
                 operacion=operacion,
                 usuario=usuario,
                 tipo="INGRESO",
@@ -381,14 +758,121 @@ class OperacionCambioDivisaSerializer(serializers.ModelSerializer):
                 banco=operacion.banco_destino,
                 referencia=operacion.referencia_transaccion_destino,
                 metodo=operacion.metodo_pago_destino,
+                caja_locked=caja_dest_l,
+                banco_locked=banco_dest_l,
             )
 
-            # R-CODE-11 centralizado: contabilidad activa sin mapeo → AsientoError
-            # (la vista lo traduce a 422) y TODO lo anterior se revierte; empresa
-            # informal → warning y la operación procede sin asiento.
-            generar_asiento_o_fallar(
-                "CAMBIO_DIVISA", operacion, empresa, monto=operacion.monto_origen, usuario=usuario
+            # Conversión real multimoneda hacia moneda base/funcional + diferencial cambiario + comisión
+            val_orig_base = self._monto_base_empresa(
+                operacion, operacion.monto_origen, operacion.moneda_origen, preferir_tasa_mercado=True
             )
+            val_dest_base = self._monto_base_empresa(
+                operacion, operacion.monto_destino, operacion.moneda_destino, preferir_tasa_mercado=True
+            )
+            dif_cambiario = (val_dest_base - val_orig_base).quantize(self._DOS_DECIMALES, rounding=ROUND_HALF_UP)
+            comision_base = (
+                self._monto_base_empresa(
+                    operacion, operacion.comision, operacion.moneda_origen, preferir_tasa_mercado=True
+                )
+                if (operacion.comision and operacion.comision > 0)
+                else Decimal("0.00")
+            )
+
+            mapeo_cambio = (
+                MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="CAMBIO_DIVISA", activo=True)
+                .select_related("cuenta_debe", "cuenta_haber")
+                .first()
+            )
+            mapeo_gasto = (
+                MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="GASTO", activo=True)
+                .select_related("cuenta_debe")
+                .first()
+            )
+            if dif_cambiario == Decimal("0.00") and (comision_base == Decimal("0.00") or mapeo_gasto is None):
+                # Camino compatible cuando tasa op == mercado y no hay cuenta de gasto configurada para comisión
+                generar_asiento_o_fallar("CAMBIO_DIVISA", operacion, empresa, monto=val_orig_base, usuario=usuario)
+            elif mapeo_cambio is not None:
+                lineas_fx = [
+                    {
+                        "cuenta": mapeo_cambio.cuenta_debe,
+                        "debe": val_dest_base,
+                        "haber": Decimal("0.00"),
+                        "descripcion_detalle": f"Ingreso cambio divisas {operacion.numero_operacion}",
+                    },
+                    {
+                        "cuenta": mapeo_cambio.cuenta_haber,
+                        "debe": Decimal("0.00"),
+                        "haber": val_orig_base + (comision_base if mapeo_gasto is not None else Decimal("0.00")),
+                        "descripcion_detalle": f"Salida cambio divisas {operacion.numero_operacion}",
+                    },
+                ]
+                if comision_base > Decimal("0.00") and mapeo_gasto is not None:
+                    lineas_fx.append(
+                        {
+                            "cuenta": mapeo_gasto.cuenta_debe,
+                            "debe": comision_base,
+                            "haber": Decimal("0.00"),
+                            "descripcion_detalle": f"Comisión cambio divisas {operacion.numero_operacion}",
+                        }
+                    )
+                if dif_cambiario > Decimal("0.00"):
+                    mapeo_gan = (
+                        MapeoContable.objects.filter(
+                            id_empresa=empresa, tipo_asiento="GANANCIA_CAMBIARIA", activo=True
+                        )
+                        .select_related("cuenta_haber")
+                        .first()
+                    )
+                    cta_gan = (
+                        (mapeo_gan.cuenta_haber if mapeo_gan else None)
+                        or PlanCuentas.objects.filter(
+                            id_empresa=empresa, codigo_cuenta="4.2.01", activo=True, es_imputable=True
+                        ).first()
+                        or mapeo_cambio.cuenta_haber
+                    )
+                    lineas_fx.append(
+                        {
+                            "cuenta": cta_gan,
+                            "debe": Decimal("0.00"),
+                            "haber": dif_cambiario,
+                            "descripcion_detalle": f"Diferencial cambiario positivo {operacion.numero_operacion}",
+                        }
+                    )
+                elif dif_cambiario < Decimal("0.00"):
+                    mapeo_per = (
+                        MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="PERDIDA_CAMBIARIA", activo=True)
+                        .select_related("cuenta_debe")
+                        .first()
+                    )
+                    cta_per = (
+                        (mapeo_per.cuenta_debe if mapeo_per else None)
+                        or PlanCuentas.objects.filter(
+                            id_empresa=empresa, codigo_cuenta="6.2.01", activo=True, es_imputable=True
+                        ).first()
+                        or mapeo_cambio.cuenta_debe
+                    )
+                    lineas_fx.append(
+                        {
+                            "cuenta": cta_per,
+                            "debe": abs(dif_cambiario),
+                            "haber": Decimal("0.00"),
+                            "descripcion_detalle": f"Diferencial cambiario negativo {operacion.numero_operacion}",
+                        }
+                    )
+                crear_asiento_compuesto(
+                    empresa=empresa,
+                    descripcion=f"Cambio de divisa {operacion.numero_operacion}",
+                    lineas=lineas_fx,
+                    fecha_asiento=operacion.fecha_operacion.date(),
+                    documento=operacion,
+                    tipo="CAMBIO_DIVISA",
+                    usuario=usuario,
+                    ambito="FISCAL",
+                    aprobar=True,
+                )
+            else:
+                # Delega para respetar la política contabilidad_activa -> AsientoError (422) vs warning best-effort
+                generar_asiento_o_fallar("CAMBIO_DIVISA", operacion, empresa, monto=val_orig_base, usuario=usuario)
 
         return operacion
 
@@ -624,6 +1108,127 @@ class ConciliacionBancariaSerializer(serializers.ModelSerializer):
             "fecha_creacion",
             "fecha_cierre",
         ]
+
+    def validate(self, attrs):
+        if isinstance(self.instance, ConciliacionBancaria) and self.instance.estado == "CERRADA":
+            raise serializers.ValidationError(
+                {"estado": "Una conciliación bancaria CERRADA es inmutable y no puede modificarse."}
+            )
+        return attrs
+
+
+class DetalleConciliacionBancariaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DetalleConciliacionBancaria
+        fields = [
+            "id",
+            "id_empresa",
+            "id_conciliacion",
+            "movimientos_bancarios",
+            "pagos",
+            "movimientos_caja_banco",
+            "tipo_relacion",
+            "monto_extracto",
+            "monto_contable",
+            "diferencia",
+            "observaciones",
+            "realizado_por",
+            "fecha_creacion",
+        ]
+        read_only_fields = ["id", "diferencia", "realizado_por", "fecha_creacion"]
+
+    def validate(self, attrs):
+        conc_actual = getattr(self.instance, "id_conciliacion", None)
+        conc_nueva = attrs.get("id_conciliacion")
+        if conc_actual is not None and conc_actual.estado == "CERRADA":
+            raise serializers.ValidationError(
+                {"id_conciliacion": "No se pueden modificar detalles de una conciliación bancaria CERRADA."}
+            )
+        if conc_nueva is not None and conc_nueva.estado == "CERRADA":
+            raise serializers.ValidationError(
+                {"id_conciliacion": "No se pueden asociar detalles a una conciliación bancaria CERRADA."}
+            )
+
+        conc = conc_nueva or conc_actual
+        empresa = attrs["id_empresa"] if "id_empresa" in attrs else getattr(self.instance, "id_empresa", None)
+        if conc is not None and empresa is not None and conc.id_empresa_id != empresa.pk:
+            raise serializers.ValidationError(
+                {"id_conciliacion": "La conciliación bancaria no pertenece a la empresa indicada."}
+            )
+        empresa_id_eff = empresa.pk if empresa is not None else (conc.id_empresa_id if conc is not None else None)
+
+        movs = attrs.get("movimientos_bancarios")
+        if movs is not None:
+            existentes_ids = (
+                set(self.instance.movimientos_bancarios.values_list("pk", flat=True))
+                if self.instance is not None
+                else set()
+            )
+            for mov in movs:
+                if empresa_id_eff is not None and mov.id_empresa_id != empresa_id_eff:
+                    raise serializers.ValidationError(
+                        {
+                            "movimientos_bancarios": "Todos los movimientos bancarios deben pertenecer a la misma empresa."
+                        }
+                    )
+                if conc is not None and mov.id_cuenta_bancaria_id != conc.id_cuenta_bancaria_id:
+                    raise serializers.ValidationError(
+                        {
+                            "movimientos_bancarios": (
+                                "El movimiento bancario no corresponde a la cuenta de la conciliación."
+                            )
+                        }
+                    )
+                if mov.pk not in existentes_ids and mov.estado == "CONCILIADO":
+                    raise serializers.ValidationError(
+                        {"movimientos_bancarios": "El movimiento bancario ya se encuentra conciliado."}
+                    )
+                en_cerrada = mov.detalles_conciliacion.filter(id_conciliacion__estado="CERRADA")
+                if self.instance is not None:
+                    en_cerrada = en_cerrada.exclude(pk=self.instance.pk)
+                if en_cerrada.exists():
+                    raise serializers.ValidationError(
+                        {"movimientos_bancarios": "El movimiento bancario pertenece a una conciliación CERRADA."}
+                    )
+
+        pagos = attrs.get("pagos")
+        if pagos is not None and empresa_id_eff is not None:
+            for pago in pagos:
+                if pago.id_empresa_id != empresa_id_eff:
+                    raise serializers.ValidationError(
+                        {"pagos": "Todos los pagos deben pertenecer a la misma empresa."}
+                    )
+
+        mcbs = attrs.get("movimientos_caja_banco")
+        if mcbs is not None:
+            for mcb in mcbs:
+                if empresa_id_eff is not None and mcb.id_empresa_id != empresa_id_eff:
+                    raise serializers.ValidationError(
+                        {
+                            "movimientos_caja_banco": (
+                                "Todos los movimientos contables deben pertenecer a la misma empresa."
+                            )
+                        }
+                    )
+                if (
+                    conc is not None
+                    and mcb.id_cuenta_bancaria_id
+                    and mcb.id_cuenta_bancaria_id != conc.id_cuenta_bancaria_id
+                ):
+                    raise serializers.ValidationError(
+                        {
+                            "movimientos_caja_banco": "El movimiento de banco no corresponde a la cuenta de la conciliación."
+                        }
+                    )
+        return attrs
+
+
+class ConciliarMovimientosRequestSerializer(serializers.Serializer):
+    movimiento_bancario_ids = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
+    pago_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
+    movimiento_caja_banco_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
+    tolerancia = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, default=Decimal("0.01"))
+    observaciones = serializers.CharField(required=False, allow_blank=True, default="", max_length=1000)
 
 
 class ConfiguracionConciliacionCuentaSerializer(serializers.ModelSerializer):

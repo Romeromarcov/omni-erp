@@ -78,6 +78,9 @@ PLAN_CUENTAS_VE_ESTANDAR: tuple[tuple[str, str, str, str, int, str | None], ...]
     ("1.1.05", "IVA Crédito Fiscal", "ACTIVO", "DEUDORA", 3, "1.1"),
     ("1.1.06", "Anticipo Retención IVA / ISLR Clientes", "ACTIVO", "DEUDORA", 3, "1.1"),
     ("1.1.07", "Inventario en Tránsito / Costos por Liquidar", "ACTIVO", "DEUDORA", 3, "1.1"),
+    ("1.2", "Activo No Corriente", "ACTIVO", "DEUDORA", 2, "1"),
+    ("1.2.01", "Propiedad, Planta y Equipo", "ACTIVO", "DEUDORA", 3, "1.2"),
+    ("1.2.02", "Depreciación Acumulada de Activos Fijos", "ACTIVO", "ACREEDORA", 3, "1.2"),
     ("2", "PASIVO", "PASIVO", "ACREEDORA", 1, None),
     ("2.1", "Pasivo Corriente", "PASIVO", "ACREEDORA", 2, "2"),
     ("2.1.01", "Cuentas por Pagar Proveedores", "PASIVO", "ACREEDORA", 3, "2.1"),
@@ -105,6 +108,7 @@ PLAN_CUENTAS_VE_ESTANDAR: tuple[tuple[str, str, str, str, int, str | None], ...]
     ("6.1.02", "Consumo Interno y Suministros", "GASTO", "DEUDORA", 3, "6"),
     ("6.1.03", "Sueldos, Salarios y Cargas Sociales LOTTT", "GASTO", "DEUDORA", 3, "6"),
     ("6.1.04", "Bonificaciones y Paquete Gerencial", "GASTO", "DEUDORA", 3, "6"),
+    ("6.1.05", "Depreciación de Activos Fijos", "GASTO", "DEUDORA", 3, "6"),
     ("6.2.01", "Pérdida en Diferencial Cambiario", "GASTO", "DEUDORA", 3, "6"),
 )
 
@@ -148,6 +152,8 @@ MAPEOS_CONTABLES_ESTANDAR: dict[str, tuple[str, str, str]] = {
     "RETENCION_IVA_COMPRA": ("2.1.01", "2.1.03", "CMP-F"),
     "RETENCION_IVA_VENTA": ("1.1.06", "1.1.03", "VTA-F"),
     "RETENCION_ISLR": ("2.1.01", "2.1.04", "CMP-F"),
+    "RETENCION_ISLR_VENTA": ("1.1.06", "1.1.03", "VTA-F"),
+    "DEPRECIACION_ACTIVO": ("6.1.05", "1.2.02", "VAR-F"),
     "COSTO_DESTINO": ("1.1.04", "1.1.07", "CMP-F"),
     "AJUSTE_CONTEO": ("1.1.04", "5.1.02", "VAR-F"),
 }
@@ -400,6 +406,7 @@ def inicializar_empresa_operativa(
         )
 
     if crear_plan_cuentas:
+        codigos_padre = {cod_padre for *_, cod_padre in PLAN_CUENTAS_VE_ESTANDAR if cod_padre}
         cuentas_por_codigo: dict[str, PlanCuentas] = {
             c.codigo_cuenta: c for c in PlanCuentas.objects.filter(id_empresa=empresa)
         }
@@ -415,6 +422,7 @@ def inicializar_empresa_operativa(
                 naturaleza=nat,
                 nivel=nivel,
                 id_cuenta_padre=padre,
+                es_imputable=(codigo not in codigos_padre),
                 activo=True,
             )
             cuentas_por_codigo[codigo] = cuenta
