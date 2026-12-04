@@ -777,6 +777,9 @@ class DetalleFacturaCompraViewSet(_NulSafeFilterMixin, BaseModelViewSet):
 
     def perform_update(self, serializer):
         self._validar_factura_editable(serializer.instance.id_factura_compra)
+        nueva_factura = serializer.validated_data.get("id_factura_compra")
+        if nueva_factura is not None:
+            self._validar_factura_editable(nueva_factura)
         serializer.save()
 
     def perform_destroy(self, instance):

@@ -104,7 +104,7 @@ def _actualizar_stock(
         libre = stock.cantidad_disponible - stock.cantidad_comprometida
         if libre + delta < 0:
             raise StockInsuficienteError(
-                f"Stock libre insuficiente en '{almacen}'. "
+                f"Stock insuficiente (Stock libre insuficiente) en '{almacen}'. "
                 f"Disponible: {stock.cantidad_disponible}, Comprometido: {stock.cantidad_comprometida}, "
                 f"Libre: {libre}, solicitado: {abs(delta)}"
             )

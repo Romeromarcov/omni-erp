@@ -8,10 +8,9 @@ from apps.core.rls import build_disable_rls_sql, build_enable_rls_sql
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("almacenes", "0010_detalletransferenciatransito_id_lote_and_more"),
-        ("compras", "0018_alter_facturacompra_unique_together_and_more"),
+        ("compras", "0012_trazabilidad_procurement"),
         ("core", "0034_capability_token_hash"),
         ("inventario", "0023_operacion_linea_lote_seriales"),
         ("ventas", "0025_cotizacion_descuento_global_monto_and_more"),
