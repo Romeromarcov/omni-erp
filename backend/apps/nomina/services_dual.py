@@ -768,10 +768,10 @@ def procesar_nomina_dual(
         DispersionPagoNomina.objects.bulk_create(dispersiones)
 
     asiento_f, _ = contabilizar_proceso_nomina_compuesto(
-        proc_fiscal, usuario=usuario, aprobar=False, tasa_bcv_override=tasa
+        proc_fiscal, usuario=usuario, aprobar=True, tasa_bcv_override=tasa
     )
     asiento_g, _ = contabilizar_proceso_nomina_compuesto(
-        proc_gerencial, usuario=usuario, aprobar=False, tasa_bcv_override=tasa
+        proc_gerencial, usuario=usuario, aprobar=True, tasa_bcv_override=tasa
     )
 
     return {

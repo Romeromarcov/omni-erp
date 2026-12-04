@@ -193,4 +193,31 @@ describe('nominaService', () => {
     });
     clickSpy.mockRestore();
   });
+
+  it('anularProceso y pagarProceso invocan las acciones del proceso', async () => {
+    vi.mocked(post).mockResolvedValueOnce({ ...proceso, estado: 'CANCELADO' });
+    const anulado = await nominaService.anularProceso('proc-1');
+    expect(post).toHaveBeenCalledWith('/nomina/procesos-nomina/proc-1/anular/', {});
+    expect(anulado.estado).toBe('CANCELADO');
+
+    vi.mocked(post).mockResolvedValueOnce({
+      ...proceso,
+      estado: 'PAGADA',
+      movimiento_id: 'mov-1',
+      asiento_pago_id: 'as-p1',
+    });
+    const pagado = await nominaService.pagarProceso('proc-1', {
+      id_cuenta_bancaria: 'cta-1',
+      fecha_pago: '2026-06-30',
+      referencia: 'TRF-001',
+      tasa_bcv: '45.00',
+    });
+    expect(post).toHaveBeenCalledWith('/nomina/procesos-nomina/proc-1/pagar/', {
+      id_cuenta_bancaria: 'cta-1',
+      fecha_pago: '2026-06-30',
+      referencia: 'TRF-001',
+      tasa_bcv: '45.00',
+    });
+    expect(pagado.movimiento_id).toBe('mov-1');
+  });
 });

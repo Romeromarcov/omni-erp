@@ -22,6 +22,8 @@ import {
   fichasSalarialesDualService,
   prestamosEmpleadosService,
   nominaDualService,
+  vacacionesIndividualesService,
+  liquidacionesEmpleadosService,
 } from '../services/nominaDualService';
 
 describe('nominaDualService (PR-10.9)', () => {
@@ -154,5 +156,54 @@ describe('nominaDualService (PR-10.9)', () => {
       '/nomina/nominas/nom-12345678/recibo-pdf/?modo=CONSOLIDADO',
       'recibo_nomina_consolidado_nom-1234.pdf',
     );
+  });
+
+  it('cubre vacacionesIndividualesService y liquidacionesEmpleadosService completos', async () => {
+    vi.mocked(get).mockResolvedValueOnce([{ id_vacacion: 'vac-1' }]);
+    const vacs = await vacacionesIndividualesService.list({ estado: 'BORRADOR' });
+    expect(vacs).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/nomina/vacaciones-individuales/?estado=BORRADOR');
+
+    vi.mocked(post).mockResolvedValue({ id_vacacion: 'vac-2' });
+    await vacacionesIndividualesService.create({
+      id_empresa: 'e1',
+      id_empleado: 1,
+      fecha_inicio: '2026-07-01',
+      fecha_fin: '2026-07-15',
+      dias_disfrute: '15',
+    });
+    expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/', expect.any(Object));
+    await vacacionesIndividualesService.aprobar('vac-2');
+    expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/vac-2/aprobar/', {});
+    await vacacionesIndividualesService.pagar('vac-2', { id_cuenta_bancaria: 'cta-1', referencia: 'PAG-1' });
+    expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/vac-2/pagar/', {
+      id_cuenta_bancaria: 'cta-1',
+      referencia: 'PAG-1',
+    });
+    await vacacionesIndividualesService.anular('vac-2');
+    expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/vac-2/anular/', {});
+
+    vi.mocked(get).mockResolvedValueOnce({ results: [{ id_liquidacion: 'liq-1' }] });
+    const liqs = await liquidacionesEmpleadosService.list({ estado: 'APROBADA' });
+    expect(liqs).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/?estado=APROBADA');
+
+    vi.mocked(post).mockResolvedValue({ id_liquidacion: 'liq-2' });
+    await liquidacionesEmpleadosService.create({
+      id_empresa: 'e1',
+      id_empleado: 1,
+      fecha_egreso: '2026-07-31',
+      motivo_egreso: 'RENUNCIA',
+    });
+    expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/', expect.any(Object));
+    await liquidacionesEmpleadosService.aprobar('liq-2');
+    expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/liq-2/aprobar/', {});
+    await liquidacionesEmpleadosService.pagar('liq-2', { id_cuenta_bancaria: 'cta-1', fecha_pago: '2026-08-01' });
+    expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/liq-2/pagar/', {
+      id_cuenta_bancaria: 'cta-1',
+      fecha_pago: '2026-08-01',
+    });
+    await liquidacionesEmpleadosService.anular('liq-2');
+    expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/liq-2/anular/', {});
   });
 });
