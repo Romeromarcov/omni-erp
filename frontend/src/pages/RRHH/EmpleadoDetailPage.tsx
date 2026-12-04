@@ -111,6 +111,15 @@ export default function EmpleadoDetailPage() {
                 />
               }
             />
+            {empleado.estado_laboral && (
+              <Campo label="Estado laboral" value={empleado.estado_laboral} />
+            )}
+            {empleado.dias_vacaciones_disponibles !== undefined && (
+              <Campo label="Vacaciones disponibles (días)" value={empleado.dias_vacaciones_disponibles} />
+            )}
+            {empleado.fecha_egreso && (
+              <Campo label="Fecha de egreso" value={`${empleado.fecha_egreso}${empleado.motivo_egreso ? ` (${empleado.motivo_egreso})` : ''}`} />
+            )}
             <Campo label="Banco" value={empleado.banco || 'No registrado'} />
             <Campo label="N° de cuenta" value={empleado.numero_cuenta || 'No registrado'} />
             <Campo label="Tipo de cuenta" value={empleado.tipo_cuenta || 'No registrado'} />

@@ -32,6 +32,11 @@ export interface HorarioTrabajo {
   descripcion?: string | null;
   dias_semana_json?: unknown;
   total_horas_semanales: string;
+  hora_entrada_default?: string | null;
+  hora_salida_default?: string | null;
+  minutos_descanso_default?: number;
+  tolerancia_tardanza_minutos?: number;
+  dias_descanso_json?: number[];
   activo: boolean;
 }
 
@@ -46,6 +51,27 @@ export interface HorarioTrabajoPayload {
   descripcion: string | null;
   dias_semana_json: unknown;
   total_horas_semanales: string;
+  hora_entrada_default?: string | null;
+  hora_salida_default?: string | null;
+  minutos_descanso_default?: number;
+  tolerancia_tardanza_minutos?: number;
+}
+
+export interface FeriadoLaboral {
+  id_feriado: string;
+  id_empresa: string;
+  fecha: string;
+  nombre: string;
+  es_recurrente_anual: boolean;
+  activo: boolean;
+  fecha_creacion?: string;
+}
+
+export interface FeriadoLaboralPayload {
+  id_empresa: string;
+  fecha: string;
+  nombre: string;
+  es_recurrente_anual?: boolean;
 }
 
 /** Asignación de un horario a un empleado (con vigencia). */
@@ -106,11 +132,16 @@ export interface ResumenAsistenciaDiario {
   fecha: string;
   hora_entrada_real?: string | null;
   hora_salida_real?: string | null;
+  horas_ordinarias?: string;
   horas_trabajadas_netas: string;
   horas_extras_normal: string;
+  horas_extras_nocturnas?: string;
   horas_extras_feriado: string;
+  horas_nocturnas?: string;
   minutos_tardanza: number;
   es_ausencia: boolean;
+  ausencia_justificada?: boolean;
+  tipo_dia?: string;
   id_licencia_asociada?: string | null;
   estado_revision: EstadoRevision;
   observaciones_supervisor?: string | null;
@@ -382,5 +413,20 @@ export const resumenesAsistenciaService = {
       PaginatedResponse<ResumenAsistenciaDiario> | ResumenAsistenciaDiario[]
     >(`${BASE}/resumenes-asistencia-diario/pendientes_revision/${query ? '?' + query : ''}`);
     return toList<ResumenAsistenciaDiario>(response);
+  },
+};
+
+export const feriadosLaboralesService = {
+  getAll: async (empresaId?: string): Promise<FeriadoLaboral[]> => {
+    const qs = empresaId ? `?id_empresa=${encodeURIComponent(empresaId)}` : '';
+    const r = await get<PaginatedResponse<FeriadoLaboral> | FeriadoLaboral[]>(
+      `${BASE}/feriados/${qs}`,
+    );
+    return toList<FeriadoLaboral>(r);
+  },
+  create: async (payload: FeriadoLaboralPayload): Promise<FeriadoLaboral> =>
+    post<FeriadoLaboral>(`${BASE}/feriados/`, payload as unknown as Record<string, unknown>),
+  remove: async (id: string): Promise<void> => {
+    await del<void>(`${BASE}/feriados/${id}/`);
   },
 };

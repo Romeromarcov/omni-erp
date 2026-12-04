@@ -29,8 +29,10 @@ export type CanalPagoNomina =
 
 export type TipoCuentaFormal = 'CORRIENTE' | 'AHORRO';
 export type AmbitoNomina = 'FISCAL' | 'GERENCIAL';
+export type TipoCreditoPrestamo = 'PRESTAMO' | 'ANTICIPO_PRESTACIONES';
 export type EstadoPrestamo = 'ACTIVO' | 'PAGADO' | 'ANULADO';
 export type EstadoDispersion = 'PENDIENTE' | 'PAGADO' | 'ANULADO';
+export type EstadoDocumentoLaboral = 'BORRADOR' | 'APROBADA' | 'PAGADA' | 'ANULADA';
 export type FormatoBancoNomina = 'BANESCO_TXT' | 'MERCANTIL_TXT' | 'BDV_TXT';
 export type EnteParafiscal = 'FAOV' | 'IVSS_TIUNA' | 'INCES' | 'ISLR_ARC';
 export type ModoReciboPdf = 'SEPARADO' | 'CONSOLIDADO';
@@ -81,6 +83,7 @@ export interface PrestamoEmpleado {
   id_empresa: string;
   id_empleado: number;
   empleado_nombre: string;
+  tipo_credito?: TipoCreditoPrestamo | string;
   ambito_descuento: AmbitoNomina | string;
   moneda: string | null;
   monto_principal: string;
@@ -99,6 +102,7 @@ export interface PrestamoEmpleado {
 export interface PrestamoEmpleadoPayload {
   id_empresa: string;
   id_empleado: number;
+  tipo_credito?: TipoCreditoPrestamo;
   ambito_descuento: AmbitoNomina;
   moneda?: string | null;
   monto_principal: string;
@@ -108,6 +112,84 @@ export interface PrestamoEmpleadoPayload {
   fecha_otorgamiento: string;
   observaciones?: string;
   activo?: boolean;
+}
+
+export interface VacacionIndividual {
+  id_vacacion: string;
+  id_empresa: string;
+  id_empleado: number;
+  empleado_nombre: string;
+  empleado_cedula: string;
+  periodo_correspondiente_anio: number;
+  fecha_inicio: string;
+  fecha_fin: string;
+  dias_base: number;
+  dias_adicionales: number;
+  dias_disfrute: string;
+  dias_bono_vacacional: string;
+  salario_normal_mensual: string;
+  salario_normal_diario: string;
+  monto_vacaciones: string;
+  monto_bono_vacacional: string;
+  deducciones: string;
+  monto_total: string;
+  estado: EstadoDocumentoLaboral | string;
+  id_asiento_contable: string | null;
+  id_cuenta_bancaria: string | null;
+  fecha_pago: string | null;
+  observaciones: string;
+}
+
+export interface VacacionIndividualPayload {
+  id_empresa?: string;
+  id_empleado: number;
+  fecha_inicio: string;
+  fecha_fin: string;
+  dias_disfrute?: string | null;
+  dias_bono_vacacional?: string | null;
+  salario_normal_mensual?: string | null;
+  deducciones?: string;
+  observaciones?: string;
+}
+
+export interface LiquidacionEmpleado {
+  id_liquidacion: string;
+  id_empresa: string;
+  id_empleado: number;
+  empleado_nombre: string;
+  empleado_cedula: string;
+  fecha_ingreso: string;
+  fecha_egreso: string;
+  motivo_egreso: string;
+  despido_injustificado: boolean;
+  salario_normal_mensual: string;
+  salario_integral_mensual: string;
+  regimen_aplicado: string;
+  prestaciones_aplicadas: string;
+  vacaciones_fraccionadas: string;
+  bono_vacacional_fraccionado: string;
+  utilidades_fraccionadas: string;
+  indemnizacion_art92: string;
+  deduccion_anticipos_art144: string;
+  deduccion_prestamos: string;
+  total_bruto: string;
+  total_deducciones: string;
+  neto_pagar: string;
+  estado: EstadoDocumentoLaboral | string;
+  id_asiento_contable: string | null;
+  fecha_pago: string | null;
+}
+
+export interface LiquidacionEmpleadoPayload {
+  id_empresa?: string;
+  id_empleado: number;
+  fecha_egreso: string;
+  motivo_egreso?: string;
+  salario_normal_mensual?: string | null;
+  salario_integral_mensual?: string | null;
+  dias_vacaciones_pendientes?: string | null;
+  despido_injustificado?: boolean | null;
+  observaciones?: string;
 }
 
 export interface DispersionPagoNomina {
@@ -312,4 +394,58 @@ export const nominaDualService = {
       `${BASE}/nominas/${nominaId}/recibo-pdf/?modo=${encodeURIComponent(modo)}`,
       `recibo_nomina_${modo.toLowerCase()}_${nominaId.slice(0, 8)}.pdf`,
     ),
+};
+
+export const vacacionesIndividualesService = {
+  list: async (params?: { estado?: string }): Promise<VacacionIndividual[]> => {
+    const qs = buildQuery({ estado: params?.estado });
+    const r = await get<PaginatedResponse<VacacionIndividual> | VacacionIndividual[]>(
+      `${BASE}/vacaciones-individuales/${qs}`,
+    );
+    return toList<VacacionIndividual>(r);
+  },
+  create: async (payload: VacacionIndividualPayload): Promise<VacacionIndividual> =>
+    post<VacacionIndividual>(
+      `${BASE}/vacaciones-individuales/`,
+      payload as unknown as Record<string, unknown>,
+    ),
+  aprobar: async (id: string): Promise<VacacionIndividual> =>
+    post<VacacionIndividual>(`${BASE}/vacaciones-individuales/${id}/aprobar/`, {}),
+  pagar: async (
+    id: string,
+    payload: { id_cuenta_bancaria?: string; fecha_pago?: string; referencia?: string },
+  ): Promise<VacacionIndividual> =>
+    post<VacacionIndividual>(
+      `${BASE}/vacaciones-individuales/${id}/pagar/`,
+      payload as unknown as Record<string, unknown>,
+    ),
+  anular: async (id: string): Promise<VacacionIndividual> =>
+    post<VacacionIndividual>(`${BASE}/vacaciones-individuales/${id}/anular/`, {}),
+};
+
+export const liquidacionesEmpleadosService = {
+  list: async (params?: { estado?: string }): Promise<LiquidacionEmpleado[]> => {
+    const qs = buildQuery({ estado: params?.estado });
+    const r = await get<PaginatedResponse<LiquidacionEmpleado> | LiquidacionEmpleado[]>(
+      `${BASE}/liquidaciones-empleados/${qs}`,
+    );
+    return toList<LiquidacionEmpleado>(r);
+  },
+  create: async (payload: LiquidacionEmpleadoPayload): Promise<LiquidacionEmpleado> =>
+    post<LiquidacionEmpleado>(
+      `${BASE}/liquidaciones-empleados/`,
+      payload as unknown as Record<string, unknown>,
+    ),
+  aprobar: async (id: string): Promise<LiquidacionEmpleado> =>
+    post<LiquidacionEmpleado>(`${BASE}/liquidaciones-empleados/${id}/aprobar/`, {}),
+  pagar: async (
+    id: string,
+    payload: { id_cuenta_bancaria?: string; fecha_pago?: string; referencia?: string },
+  ): Promise<LiquidacionEmpleado> =>
+    post<LiquidacionEmpleado>(
+      `${BASE}/liquidaciones-empleados/${id}/pagar/`,
+      payload as unknown as Record<string, unknown>,
+    ),
+  anular: async (id: string): Promise<LiquidacionEmpleado> =>
+    post<LiquidacionEmpleado>(`${BASE}/liquidaciones-empleados/${id}/anular/`, {}),
 };

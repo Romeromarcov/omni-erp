@@ -1,13 +1,9 @@
-"""Orquestación de nómina (Ola 5.2 + CTF-013).
+"""Orquestación de nómina (Ola 5.2 + CTF-013 + Plan 11 Ola 2E).
 
 Mapea entidades del ORM (Empleado, PeriodoNomina) a la entrada del motor de
-cálculo PURO `calculo_lottt` y devuelve el resultado. La lógica monetaria vive
-en `calculo_lottt` (sin I/O, testeable); aquí solo se extraen datos.
-
-`procesar_proceso_nomina` es la orquestación completa del proceso (CTF-013):
-calcula la nómina LOTTT de cada empleado activo, persiste `Nomina` +
-`DetalleNomina`, totaliza el `ProcesoNomina` y genera el asiento contable
-`NOMINA` (R-CODE-11) — todo dentro de UNA transacción atómica.
+cálculo PURO ``calculo_lottt`` y devuelve el resultado. La lógica monetaria vive
+en ``calculo_lottt`` (sin I/O, testeable); aquí se orquestan DB, fórmulas AST,
+asientos contables compuestos (con conversión VES <-> USD exacta) y pagos bancarios.
 """
 
 from __future__ import annotations
@@ -21,28 +17,30 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from .calculo_lottt import EntradaNomina, ParametrosLOTTT, ResultadoNomina, calcular_nomina
+from .calculo_lottt import (
+    EntradaNomina,
+    ParametrosLOTTT,
+    ResultadoNomina,
+    calcular_nomina,
+    calcular_salario_normal_e_integral,
+    q,
+)
+from .formula_ast import FormulaInvalidaError, evaluar_formula_nomina
 
 logger = logging.getLogger(__name__)
 
 
 class NominaProcesoError(Exception):
-    """Error de negocio al procesar un proceso de nómina (→ 400 en la API)."""
+    """Error de negocio al procesar, aprobar, anular o pagar un proceso de nómina (→ 400 en la API)."""
 
-
-# ── Parámetros por empresa (ParametroSistema) ────────────────────────────────
-#
-# Códigos en `configuracion_motor.ParametroSistema` (tipo_dato NUMERO salvo bool):
-#   nomina.salario_minimo      → fallback de salario mensual si el empleado no
-#                                tiene salario propio (decreto vigente)
-#   nomina.cestaticket_mensual → bono de alimentación mensual por empleado
-#   nomina.valor_ut            → valor de la Unidad Tributaria (ISLR)
-#   nomina.aplica_islr         → "true"/"false": activa la retención de ISLR
 
 PARAM_SALARIO_MINIMO = "nomina.salario_minimo"
 PARAM_CESTATICKET = "nomina.cestaticket_mensual"
 PARAM_VALOR_UT = "nomina.valor_ut"
 PARAM_APLICA_ISLR = "nomina.aplica_islr"
+PARAM_DIAS_UTILIDADES = "nomina.dias_utilidades_anuales"
+
+_DUAL_ONLY_CODES = frozenset({"BONO_GERENCIAL", "BONO_FIJO_GER", "PRESTAMO_DED", "AP_LOPCYMAT"})
 
 
 def _leer_parametro(empresa: Any, codigo: str) -> str | None:
@@ -64,7 +62,7 @@ def _parametro_decimal(empresa, codigo: str, default: Decimal) -> Decimal:
 
 @dataclass(frozen=True)
 class ConfigNominaEmpresa:
-    """Parámetros LOTTT actualizables por empresa (salario mínimo, UT, cestaticket)."""
+    """Parámetros LOTTT actualizables por empresa (salario mínimo, UT, cestaticket, utilidades)."""
 
     parametros: ParametrosLOTTT
     salario_minimo: Decimal
@@ -72,39 +70,42 @@ class ConfigNominaEmpresa:
 
 
 def config_nomina_de_empresa(empresa) -> ConfigNominaEmpresa:
-    """Construye los parámetros LOTTT de la empresa desde `ParametroSistema`.
-
-    Los defaults del motor (`ParametrosLOTTT`) aplican cuando el parámetro no
-    está configurado; así salario mínimo, UT y cestaticket se actualizan por
-    decreto sin tocar código (Plan Maestro §6.2).
-    """
+    """Construye los parámetros LOTTT de la empresa desde ``ParametroSistema``."""
     defaults = ParametrosLOTTT()
     valor_ut = _parametro_decimal(empresa, PARAM_VALOR_UT, defaults.valor_ut)
+    dias_ut_dec = _parametro_decimal(empresa, PARAM_DIAS_UTILIDADES, Decimal(defaults.dias_utilidades_anuales))
+    dias_ut = max(15, min(120, int(dias_ut_dec)))
     aplica_islr_raw = _leer_parametro(empresa, PARAM_APLICA_ISLR)
     aplica_islr = (
         defaults.aplica_islr
         if aplica_islr_raw is None
         else aplica_islr_raw.lower() in ("true", "1", "si", "sí", "yes")
     )
+    legal_activa = bool(getattr(empresa, "localizacion_legal_activa", True))
+    pais = str(getattr(empresa, "pais_codigo_iso", "") or "").strip().upper()
+    incluir_alic = legal_activa and (pais in ("", "VE"))
     return ConfigNominaEmpresa(
-        parametros=ParametrosLOTTT(valor_ut=valor_ut, aplica_islr=aplica_islr),
+        parametros=ParametrosLOTTT(
+            valor_ut=valor_ut,
+            aplica_islr=aplica_islr,
+            dias_utilidades_anuales=dias_ut,
+            incluir_alicuotas_salario_integral=incluir_alic,
+        ),
         salario_minimo=_parametro_decimal(empresa, PARAM_SALARIO_MINIMO, Decimal("0")),
         cestaticket_mensual=_parametro_decimal(empresa, PARAM_CESTATICKET, Decimal("0")),
     )
 
 
 def _salario_mensual(empleado) -> Decimal:
-    """Lee el salario mensual del empleado de forma defensiva (varios nombres
-    posibles según evolucione el modelo de rrhh; `documento_json` como puente
-    mientras rrhh.Empleado no tiene campo de salario propio)."""
+    """Lee el salario mensual del empleado (campo directo en Empleado o fallback en documento_json)."""
     for attr in ("salario_mensual", "sueldo_base", "salario_base", "salario"):
         val = getattr(empleado, attr, None)
-        if val is not None:
+        if val is not None and Decimal(str(val)) > 0:
             return Decimal(str(val))
     doc = getattr(empleado, "documento_json", None)
     if isinstance(doc, dict):
         for key in ("salario_mensual", "sueldo_base", "salario_base", "salario"):
-            if doc.get(key) is not None:
+            if doc.get(key) is not None and str(doc[key]).strip() != "":
                 try:
                     return Decimal(str(doc[key]))
                 except InvalidOperation:
@@ -128,6 +129,8 @@ def entrada_desde_empleado(
     horas_extra_diurnas: Decimal = Decimal("0"),
     horas_extra_nocturnas: Decimal = Decimal("0"),
     horas_nocturnas: Decimal = Decimal("0"),
+    horas_extras_feriado: Decimal = Decimal("0"),
+    minutos_tardanza: int = 0,
     cestaticket_mensual: Decimal = Decimal("0"),
     otras_asignaciones: Decimal = Decimal("0"),
     otras_deducciones: Decimal = Decimal("0"),
@@ -138,6 +141,8 @@ def entrada_desde_empleado(
         horas_extra_diurnas=horas_extra_diurnas,
         horas_extra_nocturnas=horas_extra_nocturnas,
         horas_nocturnas=horas_nocturnas,
+        horas_extras_feriado=horas_extras_feriado,
+        minutos_tardanza=minutos_tardanza,
         antiguedad_anios=_antiguedad_anios(empleado, periodo),
         cestaticket_mensual=cestaticket_mensual,
         otras_asignaciones=otras_asignaciones,
@@ -157,22 +162,19 @@ def calcular_nomina_empleado(
     return calcular_nomina(entrada, parametros)
 
 
-# ── Procesamiento del proceso de nómina (CTF-013) ────────────────────────────
-#
-# Conceptos estándar que el proceso materializa como DetalleNomina. Se crean
-# con get_or_create por empresa (idempotente, multi-tenant).
 CONCEPTOS_LOTTT = {
-    # codigo: (nombre, tipo_concepto, categoria, campo de ResultadoNomina)
     "SUELDO": ("Sueldo del período", "DEVENGADO", "SUELDO_BASE", "salario_periodo"),
     "HED": ("Horas extra diurnas (50%)", "DEVENGADO", "HORAS_EXTRAS", "monto_horas_extra_diurnas"),
     "HEN": ("Horas extra nocturnas (100%)", "DEVENGADO", "HORAS_EXTRAS", "monto_horas_extra_nocturnas"),
     "BONO_NOCT": ("Bono nocturno (30%)", "DEVENGADO", "BONO", "monto_bono_nocturno"),
+    "HEF": ("Trabajo en feriado / descanso (150%)", "DEVENGADO", "HORAS_EXTRAS", "monto_horas_feriado"),
     "OTRAS_ASIG": ("Otras asignaciones", "DEVENGADO", "OTROS", "otras_asignaciones"),
     "CESTATICKET": ("Cestaticket / bono de alimentación", "DEVENGADO", "OTROS", "cestaticket"),
     "SSO": ("Retención SSO (4%)", "DEDUCCION", "SEGURO_SOCIAL", "sso"),
     "FAOV": ("Retención FAOV (1%)", "DEDUCCION", "OTROS", "faov"),
     "RPE": ("Retención RPE / paro forzoso (0.5%)", "DEDUCCION", "OTROS", "rpe"),
     "ISLR": ("Retención ISLR", "DEDUCCION", "IMPUESTO_RENTA", "islr"),
+    "TARDANZA": ("Descuento por tardanzas", "DEDUCCION", "OTROS", "descuento_tardanzas"),
     "OTRAS_DED": ("Otras deducciones", "DEDUCCION", "OTROS", "otras_deducciones"),
     "AP_SSO": ("Aporte patronal SSO (9%)", "APORTE_PATRONAL", "SEGURO_SOCIAL", "aporte_patronal_sso"),
     "AP_FAOV": ("Aporte patronal FAOV (2%)", "APORTE_PATRONAL", "OTROS", "aporte_patronal_faov"),
@@ -185,6 +187,8 @@ _CAMPOS_DATOS_EMPLEADO = (
     "horas_extra_diurnas",
     "horas_extra_nocturnas",
     "horas_nocturnas",
+    "horas_extras_feriado",
+    "minutos_tardanza",
     "otras_asignaciones",
     "otras_deducciones",
     "salario_mensual",
@@ -206,11 +210,48 @@ def _conceptos_de_empresa(empresa) -> dict:
     return conceptos
 
 
-def _datos_de_empleado(datos_empleados: dict | None, empleado) -> dict:
-    """Extrae y valida los datos variables (horas extra, días…) de un empleado.
+def _conceptos_formula_activos(empresa) -> list[Any]:
+    """Devuelve ConceptoNomina activos propios de la empresa que poseen formula_calculo."""
+    from .models import ConceptoNomina  # noqa: PLC0415
 
-    `datos_empleados` viene del request: {"<id_empleado>": {"horas_extra_diurnas": "4", ...}}.
-    """
+    codigos_std = set(CONCEPTOS_LOTTT) | _DUAL_ONLY_CODES
+    return list(
+        ConceptoNomina.objects.filter(id_empresa=empresa, activo=True)
+        .exclude(codigo_concepto__in=codigos_std)
+        .exclude(formula_calculo__isnull=True)
+        .exclude(formula_calculo="")
+        .order_by("codigo_concepto")
+    )
+
+
+def evaluar_conceptos_formula_empleado(
+    *,
+    conceptos_formula: list[Any],
+    variables: dict[str, Any],
+) -> tuple[list[tuple[Any, Decimal]], Decimal, Decimal]:
+    """Evalúa conceptos con formula_calculo vía AST seguro. Retorna (lineas, dev_extra, ded_extra)."""
+    lineas: list[tuple[Any, Decimal]] = []
+    dev_extra = Decimal("0.00")
+    ded_extra = Decimal("0.00")
+    for conc in conceptos_formula:
+        try:
+            monto = evaluar_formula_nomina(conc.formula_calculo, variables)
+        except (FormulaInvalidaError, InvalidOperation, ArithmeticError, OverflowError) as exc:
+            raise NominaProcesoError(
+                f"Fórmula inválida o fuera de rango en el concepto {conc.codigo_concepto}."
+            ) from exc
+        if monto <= 0:
+            continue
+        lineas.append((conc, monto))
+        if conc.tipo_concepto == "DEVENGADO":
+            dev_extra += monto
+        elif conc.tipo_concepto == "DEDUCCION":
+            ded_extra += monto
+    return lineas, q(dev_extra), q(ded_extra)
+
+
+def _datos_de_empleado(datos_empleados: dict | None, empleado) -> dict:
+    """Extrae y valida los datos variables (horas extra, días…) de un empleado."""
     if not datos_empleados:
         return {}
     crudo = datos_empleados.get(str(empleado.pk)) or {}
@@ -221,7 +262,7 @@ def _datos_de_empleado(datos_empleados: dict | None, empleado) -> dict:
         if campo not in crudo:
             continue
         try:
-            if campo == "dias_trabajados":
+            if campo in ("dias_trabajados", "minutos_tardanza"):
                 datos[campo] = int(crudo[campo])
             else:
                 datos[campo] = Decimal(str(crudo[campo]))
@@ -240,31 +281,13 @@ def _datos_de_empleado(datos_empleados: dict | None, empleado) -> dict:
 
 @transaction.atomic
 def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuario=None):
-    """Procesa un ProcesoNomina completo (CTF-013, TEST-5 nómina). Atómico.
-
-    Para cada empleado activo de la empresa: calcula la nómina LOTTT (motor puro
-    `calculo_lottt` con parámetros de `ParametroSistema`), crea `Nomina` +
-    `DetalleNomina`, totaliza el proceso y genera el asiento contable `NOMINA`
-    (R-CODE-11, monto = total neto a pagar) en la MISMA transacción. Cualquier
-    fallo (empleado sin salario, datos inválidos, asiento con contabilidad
-    activa sin mapeo) revierte TODO el proceso.
-
-    Contrato de re-proceso: solo procesa procesos en estado EN_PROCESO. Un
-    proceso COMPLETADO/APROBADO/CANCELADO devuelve error (la API responde 400);
-    para recalcular se cancela y se crea un proceso nuevo — no se regeneran
-    recibos en sitio (los recibos emitidos son inmutables).
-
-    Returns:
-        (proceso actualizado, asiento|None, advertencia_asiento|None)
-    """
+    """Procesa un ProcesoNomina completo (CTF-013, TEST-5 nómina). Atómico."""
     from apps.contabilidad.services import generar_asiento_o_fallar  # noqa: PLC0415
     from apps.localizacion.services import get_localizacion  # noqa: PLC0415
     from apps.rrhh.models import Empleado  # noqa: PLC0415
 
-    from .calculo_lottt import q  # noqa: PLC0415
     from .models import DetalleNomina, Nomina, ProcesoNomina  # noqa: PLC0415
 
-    # Lock del proceso: evita doble procesamiento concurrente del mismo proceso.
     proceso = (
         ProcesoNomina.objects.select_for_update().select_related("id_empresa", "id_periodo_nomina").get(pk=proceso.pk)
     )
@@ -282,6 +305,7 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
 
     config = config_nomina_de_empresa(empresa)
     conceptos = _conceptos_de_empresa(empresa)
+    conceptos_formula = _conceptos_formula_activos(empresa)
     calc_nomina = get_localizacion(empresa, default_pais="VE")["CalculadoraNomina"]
     ahora = timezone.now()
 
@@ -298,9 +322,11 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
                 f"definido y no hay parámetro '{PARAM_SALARIO_MINIMO}' configurado para la empresa."
             )
         dias_trabajados = int(datos.get("dias_trabajados", 30))
+        antiguedad = _antiguedad_anios(empleado, periodo)
         horas_extras = q(
             Decimal(str(datos.get("horas_extra_diurnas", Decimal("0"))))
             + Decimal(str(datos.get("horas_extra_nocturnas", Decimal("0"))))
+            + Decimal(str(datos.get("horas_extras_feriado", Decimal("0"))))
         )
         resultado = calc_nomina.calcular(
             empleado=empleado,
@@ -308,7 +334,7 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
             empresa=empresa,
             contexto={
                 "salario_mensual": salario,
-                "antiguedad_anios": _antiguedad_anios(empleado, periodo),
+                "antiguedad_anios": antiguedad,
                 "cestaticket_mensual": config.cestaticket_mensual,
                 "parametros": config.parametros,
                 "datos": datos,
@@ -318,6 +344,39 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
         total_asignaciones_emp = resultado["total_asignaciones"]
         total_deducciones_emp = resultado["total_deducciones"]
         neto_pagar_emp = resultado["neto_pagar"]
+
+        extra_lineas: list[tuple[Any, Decimal]] = []
+        if conceptos_formula:
+            desglose = calcular_salario_normal_e_integral(
+                salario, antiguedad_anios=antiguedad, params=config.parametros
+            )
+            vars_ast = {
+                "salario_base": salario,
+                "salario_normal": desglose.salario_normal_mensual,
+                "salario_integral": desglose.salario_integral_mensual,
+                "salario_diario": desglose.salario_normal_diario,
+                "valor_hora": (salario / config.parametros.horas_jornada_mensual).quantize(
+                    Decimal("0.0001"), rounding=ROUND_HALF_UP
+                ),
+                "dias_trabajados": Decimal(dias_trabajados),
+                "horas_trabajadas": Decimal(dias_trabajados) * Decimal("8"),
+                "horas_extra_diurnas": Decimal(str(datos.get("horas_extra_diurnas", "0"))),
+                "horas_extra_nocturnas": Decimal(str(datos.get("horas_extra_nocturnas", "0"))),
+                "horas_nocturnas": Decimal(str(datos.get("horas_nocturnas", "0"))),
+                "horas_feriado": Decimal(str(datos.get("horas_extras_feriado", "0"))),
+                "minutos_tardanza": Decimal(datos.get("minutos_tardanza", 0)),
+                "ausencias": Decimal("0"),
+                "antiguedad_anios": Decimal(antiguedad),
+                "cestaticket": config.cestaticket_mensual,
+                "total_devengado": total_asignaciones_emp,
+                "tasa_bcv": Decimal("1"),
+            }
+            extra_lineas, dev_x, ded_x = evaluar_conceptos_formula_empleado(
+                conceptos_formula=conceptos_formula, variables=vars_ast
+            )
+            total_asignaciones_emp = q(total_asignaciones_emp + dev_x)
+            total_deducciones_emp = q(total_deducciones_emp + ded_x)
+            neto_pagar_emp = max(Decimal("0.00"), q(total_asignaciones_emp - total_deducciones_emp))
 
         nomina = Nomina.objects.create(
             id_proceso_nomina=proceso,
@@ -333,9 +392,9 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
         )
         detalles = []
         for codigo, (_n, _t, _c, campo) in CONCEPTOS_LOTTT.items():
-            monto = resultado[campo]
+            monto = resultado.get(campo, Decimal("0"))
             if monto == 0 and codigo != "SUELDO":
-                continue  # solo líneas con monto (el sueldo siempre se registra)
+                continue
             detalles.append(
                 DetalleNomina(
                     id_nomina=nomina,
@@ -343,6 +402,16 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
                     cantidad=Decimal("1"),
                     valor_unitario=monto,
                     valor_total=monto,
+                )
+            )
+        for conc_x, monto_x in extra_lineas:
+            detalles.append(
+                DetalleNomina(
+                    id_nomina=nomina,
+                    id_concepto_nomina=conc_x,
+                    cantidad=Decimal("1"),
+                    valor_unitario=monto_x,
+                    valor_total=monto_x,
                 )
             )
         DetalleNomina.objects.bulk_create(detalles)
@@ -359,9 +428,10 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
     proceso.fecha_proceso = ahora
     proceso.save()
 
-    # R-CODE-11: asiento contable en la MISMA transacción. Si la empresa exige
-    # contabilidad y falta el mapeo NOMINA, AsientoError revienta y revierte todo.
     asiento, advertencia = generar_asiento_o_fallar("NOMINA", proceso, empresa, monto=total_neto, usuario=usuario)
+    if asiento is not None:
+        proceso.id_asiento_contable = asiento
+        proceso.save(update_fields=["id_asiento_contable"])
 
     logger.info(
         "nomina.procesar | proceso=%s | empresa=%s | empleados=%d | neto=%s | asiento=%s",
@@ -372,6 +442,595 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
         getattr(asiento, "numero_asiento", None),
     )
     return proceso, asiento, advertencia
+
+
+# ── Contabilización compuesta VES <-> USD, Aprobación, Anulación y Pago ───────
+
+
+def _resolver_tasa_bcv_opcional(empresa, fecha_ref: date) -> Decimal | None:
+    from apps.finanzas.services_trimonetario import TasaCambioError, obtener_tasa_por_tipo  # noqa: PLC0415
+
+    moneda_base = getattr(empresa, "id_moneda_base", None)
+    moneda_pais = getattr(empresa, "id_moneda_pais", None)
+    if moneda_base is None or moneda_pais is None or moneda_base.pk == moneda_pais.pk:
+        return None
+    try:
+        tasa_obj = obtener_tasa_por_tipo(
+            moneda_base, moneda_pais, empresa=empresa, solo_oficial_fiscal=True, fecha=fecha_ref
+        )
+        if tasa_obj is not None and Decimal(str(tasa_obj.valor_tasa)) > 0:
+            return Decimal(str(tasa_obj.valor_tasa))
+    except TasaCambioError:
+        return None
+    return None
+
+
+def _buscar_cuenta_imputable(empresa, codigos: tuple[str, ...]) -> Any | None:
+    from apps.contabilidad.models import PlanCuentas  # noqa: PLC0415
+
+    for cod in codigos:
+        cta = PlanCuentas.objects.filter(id_empresa=empresa, codigo_cuenta=cod, activo=True, es_imputable=True).first()
+        if cta is not None:
+            return cta
+    return None
+
+
+def _construir_linea_trimonetaria(
+    *,
+    cuenta: Any,
+    lado: str,
+    monto_proceso: Decimal,
+    descripcion: str,
+    en_moneda_pais: bool,
+    en_moneda_base_con_pais: bool,
+    tasa_bcv: Decimal | None,
+) -> dict[str, Any] | None:
+    monto_q = q(monto_proceso)
+    if monto_q <= 0:
+        return None
+    cero = Decimal("0.00")
+
+    if en_moneda_pais and tasa_bcv is not None and tasa_bcv > 0:
+        monto_pais = monto_q
+        monto_base = q(monto_pais / tasa_bcv)
+        if monto_base <= 0:
+            return None
+        return {
+            "cuenta": cuenta,
+            "debe": monto_base if lado == "DEBE" else cero,
+            "haber": monto_base if lado == "HABER" else cero,
+            "debe_base": monto_base if lado == "DEBE" else cero,
+            "haber_base": monto_base if lado == "HABER" else cero,
+            "debe_pais": monto_pais if lado == "DEBE" else cero,
+            "haber_pais": monto_pais if lado == "HABER" else cero,
+            "tasa_bcv_aplicada": tasa_bcv,
+            "descripcion_detalle": descripcion,
+        }
+
+    if en_moneda_base_con_pais and tasa_bcv is not None and tasa_bcv > 0:
+        monto_base = monto_q
+        monto_pais = q(monto_base * tasa_bcv)
+        return {
+            "cuenta": cuenta,
+            "debe": monto_base if lado == "DEBE" else cero,
+            "haber": monto_base if lado == "HABER" else cero,
+            "debe_base": monto_base if lado == "DEBE" else cero,
+            "haber_base": monto_base if lado == "HABER" else cero,
+            "debe_pais": monto_pais if lado == "DEBE" else cero,
+            "haber_pais": monto_pais if lado == "HABER" else cero,
+            "tasa_bcv_aplicada": tasa_bcv,
+            "descripcion_detalle": descripcion,
+        }
+
+    return {
+        "cuenta": cuenta,
+        "debe": monto_q if lado == "DEBE" else cero,
+        "haber": monto_q if lado == "HABER" else cero,
+        "descripcion_detalle": descripcion,
+    }
+
+
+def contabilizar_proceso_nomina_compuesto(
+    proceso,
+    *,
+    usuario=None,
+    aprobar: bool = False,
+    tasa_bcv_override: Decimal | None = None,
+) -> tuple[Any | None, str | None]:
+    """Genera un asiento contable compuesto balanceado (con conversión VES <-> USD exacta)."""
+    from apps.contabilidad.models import AsientoContable, MapeoContable  # noqa: PLC0415
+    from apps.contabilidad.services import AsientoError, crear_asiento_compuesto  # noqa: PLC0415
+
+    from .models import DetalleNomina, Nomina  # noqa: PLC0415
+
+    empresa = proceso.id_empresa
+    tipo_pref = "NOMINA_GERENCIAL" if proceso.ambito == "GERENCIAL" else "NOMINA"
+    mapeo = (
+        MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
+        .filter(id_empresa=empresa, tipo_asiento=tipo_pref, activo=True)
+        .first()
+        or MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
+        .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
+        .first()
+    )
+    if mapeo is None:
+        msg = f"No hay MapeoContable activo para tipo={tipo_pref!r} en empresa={empresa.pk!s:.8}."
+        if getattr(empresa, "contabilidad_activa", False):
+            raise AsientoError(
+                f"Configure el Mapeo Contable antes de continuar (contabilidad activa, {tipo_pref}): {msg}"
+            )
+        return None, msg
+
+    cta_gasto = mapeo.cuenta_debe
+    cta_nomina_pagar = mapeo.cuenta_haber
+
+    # Resolver cuentas de retenciones/aportes/préstamos (con fallback seguro si el plan es reducido)
+    mapeo_paraf = (
+        MapeoContable.objects.select_related("cuenta_debe")
+        .filter(id_empresa=empresa, tipo_asiento="PAGO_PARAFISCAL", activo=True)
+        .first()
+    )
+    cta_parafiscales = (
+        mapeo_paraf.cuenta_debe if mapeo_paraf is not None else _buscar_cuenta_imputable(empresa, ("2.1.05",))
+    )
+    mapeo_islr = (
+        MapeoContable.objects.select_related("cuenta_haber")
+        .filter(id_empresa=empresa, tipo_asiento="RETENCION_ISLR", activo=True)
+        .first()
+    )
+    cta_islr = mapeo_islr.cuenta_haber if mapeo_islr is not None else _buscar_cuenta_imputable(empresa, ("2.1.04",))
+    if cta_islr is not None and cta_islr.pk == cta_nomina_pagar.pk:
+        cta_islr = cta_parafiscales or cta_nomina_pagar
+
+    cta_prestamos = _buscar_cuenta_imputable(empresa, ("1.1.09", "1.1.03.02", "1.1.03")) or cta_nomina_pagar
+
+    nominas = list(Nomina.objects.filter(id_proceso_nomina=proceso))
+    detalles = list(DetalleNomina.objects.filter(id_nomina__in=nominas).select_related("id_concepto_nomina"))
+
+    tot_asignaciones = Decimal("0.00")
+    tot_paraf = Decimal("0.00")
+    tot_islr = Decimal("0.00")
+    tot_prest = Decimal("0.00")
+    tot_otras_ded = Decimal("0.00")
+    tot_ap_pat = Decimal("0.00")
+    tot_neto = sum((q(n.total_neto) for n in nominas), Decimal("0.00"))
+
+    if detalles:
+        for d in detalles:
+            cod = d.id_concepto_nomina.codigo_concepto
+            tipo_c = d.id_concepto_nomina.tipo_concepto
+            val = q(d.valor_total)
+            if val <= 0:
+                continue
+            if tipo_c == "DEVENGADO":
+                tot_asignaciones += val
+            elif tipo_c == "DEDUCCION":
+                if cod in ("SSO", "FAOV", "RPE"):
+                    tot_paraf += val
+                elif cod == "ISLR":
+                    tot_islr += val
+                elif cod == "PRESTAMO_DED":
+                    tot_prest += val
+                else:
+                    tot_otras_ded += val
+            elif tipo_c == "APORTE_PATRONAL":
+                tot_ap_pat += val
+    else:
+        tot_asignaciones = sum((q(n.total_devengado) for n in nominas), Decimal("0.00")) or q(proceso.total_devengado)
+        tot_otras_ded = sum((q(n.total_deducciones) for n in nominas), Decimal("0.00")) or q(proceso.total_deducciones)
+        if tot_neto <= 0:
+            tot_neto = q(proceso.total_neto)
+
+    if tot_asignaciones <= 0 and tot_neto <= 0:
+        return None, None
+
+    # Determinar esquema de monedas VES <-> USD según ámbito del proceso
+    moneda_base = getattr(empresa, "id_moneda_base", None)
+    moneda_pais = getattr(empresa, "id_moneda_pais", None)
+    tiene_doble_moneda = moneda_base is not None and moneda_pais is not None and moneda_base.pk != moneda_pais.pk
+    en_moneda_pais = tiene_doble_moneda and proceso.ambito == "FISCAL"
+    en_moneda_base_con_pais = tiene_doble_moneda and proceso.ambito == "GERENCIAL"
+
+    fecha_doc = proceso.fecha_proceso.date() if hasattr(proceso.fecha_proceso, "date") else timezone.localdate()
+    tasa_bcv: Decimal | None = None
+    if tiene_doble_moneda:
+        tasa_bcv = tasa_bcv_override or proceso.tasa_cambio_aplicada or _resolver_tasa_bcv_opcional(empresa, fecha_doc)
+        if tasa_bcv is None or tasa_bcv <= 0:
+            raise AsientoError("Se requiere una tasa BCV vigente para contabilizar nómina bimonedaria (VES <-> USD).")
+
+    # Consolidar partidas por (cuenta, lado, descripcion)
+    lineas_crudas: list[tuple[Any, str, Decimal, str]] = [
+        (cta_gasto, "DEBE", tot_asignaciones, f"Gasto nómina y asignaciones {proceso.numero_proceso}"),
+        (cta_nomina_pagar, "HABER", tot_neto, f"Nóminas por pagar {proceso.numero_proceso}"),
+    ]
+
+    if tot_paraf > 0:
+        dest_paraf = cta_parafiscales or cta_nomina_pagar
+        lineas_crudas.append((dest_paraf, "HABER", tot_paraf, f"Retenciones parafiscales {proceso.numero_proceso}"))
+    if tot_islr > 0:
+        dest_islr = cta_islr or cta_parafiscales or cta_nomina_pagar
+        lineas_crudas.append((dest_islr, "HABER", tot_islr, f"Retención ISLR por enterar {proceso.numero_proceso}"))
+    if tot_prest > 0:
+        lineas_crudas.append((cta_prestamos, "HABER", tot_prest, f"Recuperación préstamos {proceso.numero_proceso}"))
+    if tot_otras_ded > 0:
+        lineas_crudas.append((cta_nomina_pagar, "HABER", tot_otras_ded, f"Otras deducciones {proceso.numero_proceso}"))
+
+    # Solo contabilizar aportes patronales cuando existe cuenta específica de parafiscales distinta al pasivo neto
+    if tot_ap_pat > 0 and cta_parafiscales is not None and cta_parafiscales.pk != cta_nomina_pagar.pk:
+        lineas_crudas.append((cta_gasto, "DEBE", tot_ap_pat, f"Aportes patronales LOTTT {proceso.numero_proceso}"))
+        lineas_crudas.append(
+            (cta_parafiscales, "HABER", tot_ap_pat, f"Aportes patronales por pagar {proceso.numero_proceso}")
+        )
+
+    # Verificar cuadre exacto en moneda del proceso antes de convertir
+    sum_d = sum((m for _c, l, m, _d in lineas_crudas if l == "DEBE"), Decimal("0.00"))
+    sum_h = sum((m for _c, l, m, _d in lineas_crudas if l == "HABER"), Decimal("0.00"))
+    if sum_d != sum_h:
+        diff = q(sum_d - sum_h)
+        if diff > 0:
+            lineas_crudas.append((cta_nomina_pagar, "HABER", diff, f"Ajuste centavos nómina {proceso.numero_proceso}"))
+        else:
+            lineas_crudas.append((cta_gasto, "DEBE", abs(diff), f"Ajuste centavos nómina {proceso.numero_proceso}"))
+
+    lineas_asiento: list[dict[str, Any]] = []
+    for cta, lado, monto_l, desc_l in lineas_crudas:
+        built = _construir_linea_trimonetaria(
+            cuenta=cta,
+            lado=lado,
+            monto_proceso=monto_l,
+            descripcion=desc_l,
+            en_moneda_pais=en_moneda_pais,
+            en_moneda_base_con_pais=en_moneda_base_con_pais,
+            tasa_bcv=tasa_bcv,
+        )
+        if built is not None:
+            lineas_asiento.append(built)
+
+    if len(lineas_asiento) < 2:
+        return None, None
+
+    # Cuadrar cualquier diferencia residual en moneda base por redondeo de división VES -> USD
+    if en_moneda_pais:
+        tot_db = sum((Decimal(str(it["debe"])) for it in lineas_asiento), Decimal("0.00"))
+        tot_hb = sum((Decimal(str(it["haber"])) for it in lineas_asiento), Decimal("0.00"))
+        diff_b = q(tot_db - tot_hb)
+        if diff_b != 0:
+            lado_obj = "haber" if diff_b > 0 else "debe"
+            candidatos = [it for it in lineas_asiento if Decimal(str(it[lado_obj])) > 0]
+            if candidatos:
+                mayor = max(candidatos, key=lambda x: Decimal(str(x[lado_obj])))
+                nuevo_v = q(Decimal(str(mayor[lado_obj])) + abs(diff_b))
+                mayor[lado_obj] = nuevo_v
+                mayor[f"{lado_obj}_base"] = nuevo_v
+
+    # Si había un borrador previo del mismo proceso, reemplazarlo limpiamente
+    borrador = None
+    if proceso.id_asiento_contable_id:
+        borrador = AsientoContable.objects.filter(pk=proceso.id_asiento_contable_id, estado_asiento="BORRADOR").first()
+    if borrador is None:
+        borrador = AsientoContable.objects.filter(
+            id_empresa=empresa,
+            id_documento_origen=proceso.pk,
+            nombre_modelo_origen="ProcesoNomina",
+            estado_asiento="BORRADOR",
+        ).first()
+    if borrador is not None:
+        if proceso.id_asiento_contable_id == borrador.pk:
+            proceso.id_asiento_contable = None
+            proceso.save(update_fields=["id_asiento_contable"])
+        borrador.delete()
+
+    asiento = crear_asiento_compuesto(
+        empresa=empresa,
+        fecha_asiento=fecha_doc,
+        documento=proceso,
+        tipo=tipo_pref,
+        diario=mapeo.id_diario,
+        ambito=proceso.ambito,
+        usuario=usuario,
+        descripcion=f"Nómina {proceso.ambito} {proceso.numero_proceso}",
+        lineas=lineas_asiento,
+        aprobar=aprobar,
+        permitir_redondeo_transaccional=True,
+    )
+    proceso.id_asiento_contable = asiento
+    proceso.save(update_fields=["id_asiento_contable"])
+    return asiento, None
+
+
+@transaction.atomic
+def aprobar_proceso_nomina(proceso, *, usuario=None) -> tuple[Any, Any | None, str | None]:
+    """Aprueba atómicamente un ProcesoNomina (COMPLETADO -> APROBADO) y contabiliza asiento compuesto."""
+    from apps.contabilidad.models import AsientoContable  # noqa: PLC0415
+
+    from .models import Nomina, ProcesoNomina  # noqa: PLC0415
+
+    proceso = (
+        ProcesoNomina.objects.select_for_update().select_related("id_empresa", "id_periodo_nomina").get(pk=proceso.pk)
+    )
+    if proceso.estado != "COMPLETADO":
+        raise NominaProcesoError("Solo se pueden aprobar procesos completados")
+
+    asiento = None
+    advertencia = None
+
+    # Verificar si ya existe un asiento APROBADO
+    asiento_ya_aprobado = None
+    if proceso.id_asiento_contable_id:
+        asiento_ya_aprobado = AsientoContable.objects.filter(
+            pk=proceso.id_asiento_contable_id, estado_asiento="APROBADO"
+        ).first()
+    if asiento_ya_aprobado is None:
+        asiento_ya_aprobado = AsientoContable.objects.filter(
+            id_empresa=proceso.id_empresa,
+            id_documento_origen=proceso.pk,
+            nombre_modelo_origen="ProcesoNomina",
+            estado_asiento="APROBADO",
+        ).first()
+
+    if asiento_ya_aprobado is not None:
+        asiento = asiento_ya_aprobado
+    else:
+        asiento, advertencia = contabilizar_proceso_nomina_compuesto(proceso, usuario=usuario, aprobar=True)
+
+    proceso.estado = "APROBADO"
+    proceso.save(update_fields=["estado"])
+    Nomina.objects.filter(id_proceso_nomina=proceso, estado="CALCULADA").update(estado="APROBADA")
+    return proceso, asiento, advertencia
+
+
+@transaction.atomic
+def anular_proceso_nomina(proceso, *, usuario=None) -> Any:
+    """Anula un ProcesoNomina antes de aprobar, revirtiendo cuotas de préstamos, dispersiones y asiento."""
+    from apps.contabilidad.models import AsientoContable  # noqa: PLC0415
+    from apps.contabilidad.services import revertir_asiento  # noqa: PLC0415
+
+    from .models import CuotaPrestamoNomina, DispersionPagoNomina, PrestamoEmpleado, ProcesoNomina  # noqa: PLC0415
+
+    proceso = ProcesoNomina.objects.select_for_update().select_related("id_empresa").get(pk=proceso.pk)
+    if proceso.estado not in ("EN_PROCESO", "COMPLETADO"):
+        raise NominaProcesoError(
+            f"No se puede anular un proceso en estado {proceso.estado}; solo se anulan procesos EN_PROCESO o COMPLETADO."
+        )
+    if DispersionPagoNomina.objects.filter(id_proceso_nomina=proceso, estado="PAGADO").exists():
+        raise NominaProcesoError("No se puede anular el proceso porque tiene dispersiones ya pagadas.")
+
+    # Revertir cuotas descontadas de préstamos
+    cuotas = list(
+        CuotaPrestamoNomina.objects.select_for_update()
+        .filter(id_proceso_nomina=proceso, estado="DESCONTADA")
+        .select_related("id_prestamo")
+    )
+    for cuota in cuotas:
+        pres = PrestamoEmpleado.objects.select_for_update().get(pk=cuota.id_prestamo_id)
+        pres.saldo_pendiente = (Decimal(str(pres.saldo_pendiente)) + Decimal(str(cuota.monto_cuota))).quantize(
+            Decimal("0.0001"), rounding=ROUND_HALF_UP
+        )
+        pres.cuotas_pagadas = max(0, int(pres.cuotas_pagadas) - 1)
+        pres.estado = "ACTIVO"
+        pres.save(update_fields=["saldo_pendiente", "cuotas_pagadas", "estado", "fecha_actualizacion"])
+        cuota.estado = "ANULADA"
+        cuota.save(update_fields=["estado", "fecha_actualizacion"])
+
+    DispersionPagoNomina.objects.filter(id_proceso_nomina=proceso, estado="PENDIENTE").update(estado="ANULADO")
+
+    # Anular o revertir asiento asociado
+    asientos = list(
+        AsientoContable.objects.select_for_update()
+        .filter(id_empresa=proceso.id_empresa, id_documento_origen=proceso.pk, nombre_modelo_origen="ProcesoNomina")
+        .exclude(estado_asiento="ANULADO")
+    )
+    for ast in asientos:
+        if ast.estado_asiento == "BORRADOR":
+            ast.estado_asiento = "ANULADO"
+            ast.save(update_fields=["estado_asiento"])
+        elif ast.estado_asiento == "APROBADO":
+            revertir_asiento(ast, usuario=usuario, motivo=f"Anulación proceso nómina {proceso.numero_proceso}")
+
+    proceso.estado = "CANCELADO"
+    proceso.save(update_fields=["estado"])
+    return proceso
+
+
+@transaction.atomic
+def ejecutar_pago_proceso_nomina(
+    proceso,
+    *,
+    cuenta_bancaria=None,
+    fecha_pago: date | None = None,
+    referencia: str = "",
+    tasa_bcv: Decimal | None = None,
+    cuenta_contable_banco=None,
+    usuario=None,
+) -> dict[str, Any]:
+    """Paga un ProcesoNomina APROBADO: mueve 2.1.04/2.1.06 -> Banco y registra movimiento financiero."""
+    from apps.contabilidad.models import MapeoContable  # noqa: PLC0415
+    from apps.contabilidad.services import AsientoError, crear_asiento_compuesto  # noqa: PLC0415
+    from apps.finanzas.models import (  # noqa: PLC0415
+        CuentaBancariaEmpresa,
+        MetodoPago,
+        MovimientoCajaBanco,
+        TransaccionFinanciera,
+    )
+
+    from .models import DispersionPagoNomina, Nomina, ProcesoNomina  # noqa: PLC0415
+
+    proceso = (
+        ProcesoNomina.objects.select_for_update().select_related("id_empresa", "id_periodo_nomina").get(pk=proceso.pk)
+    )
+    if proceso.estado == "PAGADO":
+        raise NominaProcesoError("Este proceso de nómina ya fue pagado (doble pago bloqueado).")
+    if proceso.estado != "APROBADO":
+        raise NominaProcesoError("Solo se pueden pagar procesos de nómina en estado APROBADO.")
+
+    empresa = proceso.id_empresa
+    total_neto = q(proceso.total_neto)
+    fecha_ef = fecha_pago or timezone.localdate()
+
+    movimiento = None
+    transaccion = None
+    asiento_pago = None
+    advertencia = None
+
+    moneda_base = getattr(empresa, "id_moneda_base", None)
+    moneda_pais = getattr(empresa, "id_moneda_pais", None)
+    tiene_doble_moneda = moneda_base is not None and moneda_pais is not None and moneda_base.pk != moneda_pais.pk
+    en_moneda_pais = tiene_doble_moneda and proceso.ambito == "FISCAL"
+    en_moneda_base_con_pais = tiene_doble_moneda and proceso.ambito == "GERENCIAL"
+
+    tasa_ef: Decimal | None = None
+    if tiene_doble_moneda:
+        tasa_ef = tasa_bcv or proceso.tasa_cambio_aplicada or _resolver_tasa_bcv_opcional(empresa, fecha_ef)
+
+    if total_neto > 0:
+        if cuenta_bancaria is None:
+            raise NominaProcesoError("Debe indicar la cuenta bancaria de la empresa para ejecutar el pago.")
+        cuenta_locked = (
+            CuentaBancariaEmpresa.objects.select_for_update().select_related("id_moneda").get(pk=cuenta_bancaria.pk)
+        )
+        if cuenta_locked.id_empresa_id != empresa.pk or not cuenta_locked.activo:
+            raise NominaProcesoError("La cuenta bancaria no pertenece a la empresa activa o está inactiva.")
+
+        moneda_proc = moneda_pais if en_moneda_pais else (moneda_base or cuenta_locked.id_moneda)
+        monto_banco = total_neto
+        if moneda_proc is not None and cuenta_locked.id_moneda_id != moneda_proc.pk:
+            if tasa_ef is None or tasa_ef <= 0:
+                raise NominaProcesoError(
+                    "Se requiere una tasa BCV válida para convertir el pago entre monedas distintas."
+                )
+            if en_moneda_pais and moneda_base is not None and cuenta_locked.id_moneda_id == moneda_base.pk:
+                monto_banco = q(total_neto / tasa_ef)
+            elif not en_moneda_pais and moneda_pais is not None and cuenta_locked.id_moneda_id == moneda_pais.pk:
+                monto_banco = q(total_neto * tasa_ef)
+
+        monto_base_tx = total_neto
+        if en_moneda_pais:
+            if tasa_ef is None or tasa_ef <= 0:
+                raise NominaProcesoError("Se requiere tasa BCV vigente para registrar pago fiscal en VES.")
+            monto_base_tx = q(total_neto / tasa_ef)
+
+        metodo_tx = (
+            MetodoPago.objects.filter(activo=True, tipo_metodo="ELECTRONICO").first()
+            or MetodoPago.objects.filter(activo=True).first()
+        )
+        if metodo_tx is not None and usuario is not None:
+            transaccion = TransaccionFinanciera.objects.create(
+                id_empresa=empresa,
+                fecha_hora_transaccion=timezone.now(),
+                tipo_transaccion="EGRESO",
+                monto_transaccion=monto_banco,
+                id_moneda_transaccion=cuenta_locked.id_moneda,
+                id_moneda_base=moneda_base or cuenta_locked.id_moneda,
+                monto_base_empresa=monto_base_tx,
+                id_metodo_pago=metodo_tx,
+                referencia_pago=referencia or f"NOM-{proceso.numero_proceso}",
+                descripcion=f"Pago nómina {proceso.numero_proceso}",
+                tipo_documento_asociado="NOMINA",
+                nro_documento_asociado=str(proceso.pk),
+                id_cuenta_bancaria=cuenta_locked,
+                id_usuario_registro=usuario,
+            )
+
+        saldo_ant = q(cuenta_locked.saldo_actual)
+        saldo_nuevo = q(saldo_ant - monto_banco)
+        if usuario is not None:
+            movimiento = MovimientoCajaBanco.objects.create(
+                id_empresa=empresa,
+                fecha_movimiento=fecha_ef,
+                hora_movimiento=timezone.localtime().time(),
+                tipo_movimiento="EGRESO",
+                monto=monto_banco,
+                id_moneda=cuenta_locked.id_moneda,
+                concepto=f"Pago nómina {proceso.numero_proceso}",
+                referencia=referencia or f"NOM-{proceso.numero_proceso}",
+                id_cuenta_bancaria=cuenta_locked,
+                id_transaccion_financiera=transaccion,
+                saldo_anterior=saldo_ant,
+                saldo_nuevo=saldo_nuevo,
+                id_usuario_registro=usuario,
+            )
+        cuenta_locked.saldo_actual = saldo_nuevo
+        cuenta_locked.save(update_fields=["saldo_actual"])
+        proceso.id_cuenta_bancaria_pago = cuenta_locked
+
+        # Asiento de pago: Pasivo Nómina por Pagar (2.1.04/2.1.06) DEBE -> Banco (1.1.02) HABER
+        tipo_pref = "NOMINA_GERENCIAL" if proceso.ambito == "GERENCIAL" else "NOMINA"
+        mapeo_nom = (
+            MapeoContable.objects.select_related("cuenta_haber", "id_diario")
+            .filter(id_empresa=empresa, tipo_asiento=tipo_pref, activo=True)
+            .first()
+            or MapeoContable.objects.select_related("cuenta_haber", "id_diario")
+            .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
+            .first()
+        )
+        cta_pasivo_nom = (
+            mapeo_nom.cuenta_haber
+            if mapeo_nom is not None
+            else _buscar_cuenta_imputable(empresa, ("2.1.04", "2.1.06"))
+        )
+        cta_banco = cuenta_contable_banco
+        if cta_banco is None:
+            mapeo_bco = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(
+                    id_empresa=empresa, tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL", "PAGO_TERCERO"), activo=True
+                )
+                .first()
+            )
+            cta_banco = (
+                mapeo_bco.cuenta_haber if mapeo_bco is not None else _buscar_cuenta_imputable(empresa, ("1.1.02",))
+            )
+
+        if cta_pasivo_nom is not None and cta_banco is not None:
+            linea_d = _construir_linea_trimonetaria(
+                cuenta=cta_pasivo_nom,
+                lado="DEBE",
+                monto_proceso=total_neto,
+                descripcion=f"Cancelación nómina por pagar {proceso.numero_proceso}",
+                en_moneda_pais=en_moneda_pais,
+                en_moneda_base_con_pais=en_moneda_base_con_pais,
+                tasa_bcv=tasa_ef,
+            )
+            linea_h = _construir_linea_trimonetaria(
+                cuenta=cta_banco,
+                lado="HABER",
+                monto_proceso=total_neto,
+                descripcion=f"Egreso banco pago nómina {proceso.numero_proceso}",
+                en_moneda_pais=en_moneda_pais,
+                en_moneda_base_con_pais=en_moneda_base_con_pais,
+                tasa_bcv=tasa_ef,
+            )
+            if linea_d is not None and linea_h is not None:
+                asiento_pago = crear_asiento_compuesto(
+                    empresa=empresa,
+                    fecha_asiento=fecha_ef,
+                    documento=proceso,
+                    tipo="PAGO_CXP",
+                    ambito=proceso.ambito,
+                    usuario=usuario,
+                    descripcion=f"Pago Nómina {proceso.numero_proceso}",
+                    lineas=[linea_d, linea_h],
+                    aprobar=True,
+                    permitir_redondeo_transaccional=True,
+                )
+        elif getattr(empresa, "contabilidad_activa", False):
+            raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de ejecutar el pago.")
+        else:
+            advertencia = "Pago ejecutado sin asiento contable (contabilidad inactiva / cuentas no mapeadas)."
+
+    proceso.estado = "PAGADO"
+    proceso.fecha_pago_real = fecha_ef
+    proceso.save(update_fields=["estado", "id_cuenta_bancaria_pago", "fecha_pago_real"])
+    Nomina.objects.filter(id_proceso_nomina=proceso).exclude(estado="PAGADA").update(estado="PAGADA")
+    DispersionPagoNomina.objects.filter(id_proceso_nomina=proceso, estado="PENDIENTE").update(estado="PAGADO")
+
+    return {
+        "proceso": proceso,
+        "movimiento_id": str(movimiento.pk) if movimiento else None,
+        "transaccion_id": str(transaccion.pk) if transaccion else None,
+        "asiento_pago_id": str(asiento_pago.pk) if asiento_pago else None,
+        "advertencia_asiento": advertencia,
+    }
 
 
 def _parse_int_param(params: dict[str, Any], key: str, default: int) -> int:
@@ -392,7 +1051,6 @@ def _calcular_extrasalarial_empleado(
     params: dict[str, Any],
     config: ConfigNominaEmpresa,
 ) -> tuple[date, int, Decimal, Decimal, Decimal, str]:
-    from .calculo_lottt import q  # noqa: PLC0415
     from .services_dual import NominaDualError, simular_liquidacion_lottt  # noqa: PLC0415
 
     fecha_corte: date = proceso.fecha_corte
@@ -422,7 +1080,7 @@ def _calcular_extrasalarial_empleado(
             bruto,
             Decimal("0.00"),
             bruto,
-            (f"Vacaciones {dias_vac}d + Bono Vacacional {dias_bono}d LOTTT"),
+            f"Vacaciones {dias_vac}d + Bono Vacacional {dias_bono}d LOTTT",
         )
 
     if tipo in {"PRESTACIONES", "LIQUIDACION"}:
@@ -430,10 +1088,15 @@ def _calcular_extrasalarial_empleado(
         if dias_vac_pend < 0:
             raise NominaProcesoError("'dias_vacaciones_pendientes' no puede ser negativo.")
         despido = bool(params.get("despido_injustificado", False))
+        anios_emp = max((fecha_corte - empleado.fecha_ingreso).days // 365, 0)
+        desglose = calcular_salario_normal_e_integral(
+            sal_mensual, antiguedad_anios=anios_emp, params=config.parametros
+        )
         try:
             sim = simular_liquidacion_lottt(
                 empleado=empleado,
-                salario_mensual_integral=sal_mensual,
+                salario_mensual_integral=desglose.salario_integral_mensual,
+                salario_normal_mensual=sal_mensual,
                 fecha_egreso=fecha_corte,
                 dias_vacaciones_pendientes=dias_vac_pend,
                 despido_injustificado=despido,
@@ -452,7 +1115,7 @@ def _calcular_extrasalarial_empleado(
                 f"Prestaciones Art. 142 ({sim['regimen_aplicado']})",
             )
         bruto = q(sim["total_bruto"])
-        ded = q(sim["deduccion_prestamos_pendientes"])
+        ded = q(Decimal(str(sim["deduccion_prestamos_pendientes"])) + Decimal(str(sim["deduccion_anticipos_art144"])))
         neto = q(sim["neto_liquidacion"])
         return (
             empleado.fecha_ingreso,

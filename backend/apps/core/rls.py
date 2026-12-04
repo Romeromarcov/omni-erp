@@ -505,6 +505,11 @@ RLS_TABLES = {
     "compras_nota_credito_proveedor": "id_empresa_id",
     "inventario_serial_producto": "id_empresa_id",
     "flota_detalle_repuesto_mantenimiento": "id_empresa_id",
+    # Ola 2E — Hire-to-Retire: Asistencia, Cuotas, Vacaciones, Liquidación
+    "control_asistencia_feriado_laboral": "id_empresa_id",
+    "nomina_cuota_prestamo": "id_empresa_id",
+    "nomina_vacacion_individual": "id_empresa_id",
+    "nomina_liquidacion_empleado": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con

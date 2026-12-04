@@ -80,6 +80,9 @@ class ParametrosLOTTT:
     recargo_hora_extra_diurna: Decimal = Decimal("0.50")  # +50%
     recargo_hora_extra_nocturna: Decimal = Decimal("1.00")  # +100%
     recargo_bono_nocturno: Decimal = Decimal("0.30")  # +30% sobre hora nocturna
+    recargo_feriado: Decimal = Decimal(
+        "1.50"
+    )  # Art. 120 LOTTT (+50% sobre salario normal por hora trabajada en feriado/descanso)
     # ── Jornada / base ──
     dias_mes: int = 30
     horas_jornada_mensual: Decimal = Decimal("180")  # 30 días * 6 h (jornada legal diurna)
@@ -91,10 +94,23 @@ class ParametrosLOTTT:
     tope_dias_adicionales_vacaciones: int = 15
     dias_prestaciones_trimestre: int = 15  # garantía LOTTT art. 142(a)
     dias_prestaciones_adicionales_anuales: int = 2  # art. 142(b), tras el 1er año
+    incluir_alicuotas_salario_integral: bool = True
     # ── ISLR ──
     valor_ut: Decimal = Decimal("9.00")  # Bs por UT (configurable por decreto)
     tramos_islr: tuple[TramoISLR, ...] = TRAMOS_ISLR_DEFAULT
     aplica_islr: bool = False  # solo si el trabajador supera el umbral exento
+
+
+@dataclass(frozen=True)
+class DesgloseSalario:
+    """Distinción LOTTT Art. 104/122 entre Salario Normal y Salario Integral."""
+
+    salario_normal_mensual: Decimal
+    salario_normal_diario: Decimal
+    alicuota_utilidades_diaria: Decimal
+    alicuota_bono_vacacional_diaria: Decimal
+    salario_integral_diario: Decimal
+    salario_integral_mensual: Decimal
 
 
 @dataclass(frozen=True)
@@ -106,6 +122,9 @@ class EntradaNomina:
     horas_extra_diurnas: Decimal = Decimal("0")
     horas_extra_nocturnas: Decimal = Decimal("0")
     horas_nocturnas: Decimal = Decimal("0")  # para el bono nocturno
+    horas_extras_feriado: Decimal = Decimal("0")  # trabajo en feriado o descanso
+    minutos_tardanza: int = 0
+    descontar_tardanzas: bool = True
     antiguedad_anios: int = 0
     cestaticket_mensual: Decimal = Decimal("0")  # bono de alimentación (no salarial)
     otras_asignaciones: Decimal = Decimal("0")
@@ -119,6 +138,7 @@ class ResultadoNomina:
     monto_horas_extra_diurnas: Decimal
     monto_horas_extra_nocturnas: Decimal
     monto_bono_nocturno: Decimal
+    monto_horas_feriado: Decimal
     otras_asignaciones: Decimal
     total_devengado_salarial: Decimal  # base para deducciones
     # Asignaciones no salariales
@@ -128,6 +148,7 @@ class ResultadoNomina:
     faov: Decimal
     rpe: Decimal
     islr: Decimal
+    descuento_tardanzas: Decimal
     otras_deducciones: Decimal
     total_deducciones: Decimal
     # Neto a pagar (devengado salarial + cestaticket − deducciones)
@@ -138,6 +159,7 @@ class ResultadoNomina:
     provision_vacaciones: Decimal
     provision_bono_vacacional: Decimal
     provision_prestaciones: Decimal
+    salario_integral_mensual: Decimal
     # Aportes patronales (costo empresa, informativo)
     aporte_patronal_sso: Decimal
     aporte_patronal_faov: Decimal
@@ -158,6 +180,55 @@ def salario_diario(salario_mensual, params: ParametrosLOTTT) -> Decimal:
 
 def valor_hora(salario_mensual, params: ParametrosLOTTT) -> Decimal:
     return _d(salario_mensual) / params.horas_jornada_mensual
+
+
+def calcular_salario_normal_e_integral(
+    salario_normal_mensual,
+    *,
+    antiguedad_anios: int = 0,
+    params: ParametrosLOTTT | None = None,
+    dias_utilidades_override: int | None = None,
+    incluir_alicuotas: bool | None = None,
+) -> DesgloseSalario:
+    """Calcula Salario Normal y Salario Integral (diario y mensual) en Decimal puro.
+
+    Salario Integral diario (LOTTT Art. 104 / 122):
+      salario_diario_normal
+      + alícuota diaria de utilidades (dias_utilidades / 360)
+      + alícuota diaria de bono vacacional ((base + adicional por antigüedad) / 360)
+    """
+    p = params or ParametrosLOTTT()
+    sal_norm_m = q(_d(salario_normal_mensual))
+    sal_norm_d = (sal_norm_m / Decimal(p.dias_mes)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+    aplicar_alic = p.incluir_alicuotas_salario_integral if incluir_alicuotas is None else incluir_alicuotas
+    if not aplicar_alic or sal_norm_m <= 0:
+        return DesgloseSalario(
+            salario_normal_mensual=sal_norm_m,
+            salario_normal_diario=sal_norm_d,
+            alicuota_utilidades_diaria=Decimal("0.0000"),
+            alicuota_bono_vacacional_diaria=Decimal("0.0000"),
+            salario_integral_diario=sal_norm_d,
+            salario_integral_mensual=sal_norm_m,
+        )
+
+    dias_ut = dias_utilidades_override if dias_utilidades_override is not None else p.dias_utilidades_anuales
+    dias_bono_vac = Decimal(p.dias_bono_vacacional_anuales) + min(
+        Decimal(max(0, antiguedad_anios)) * Decimal(p.dias_adicionales_vacaciones_por_anio),
+        Decimal(p.tope_dias_adicionales_vacaciones),
+    )
+    alic_ut = (sal_norm_d * Decimal(dias_ut) / Decimal("360")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    alic_bv = (sal_norm_d * dias_bono_vac / Decimal("360")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    sal_int_d = (sal_norm_d + alic_ut + alic_bv).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    sal_int_m = q(sal_int_d * Decimal(p.dias_mes))
+    return DesgloseSalario(
+        salario_normal_mensual=sal_norm_m,
+        salario_normal_diario=sal_norm_d,
+        alicuota_utilidades_diaria=alic_ut,
+        alicuota_bono_vacacional_diaria=alic_bv,
+        salario_integral_diario=sal_int_d,
+        salario_integral_mensual=sal_int_m,
+    )
 
 
 def calcular_islr(base_mensual_gravable: Decimal, params: ParametrosLOTTT) -> Decimal:
@@ -191,24 +262,32 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
     sal_dia = salario_diario(sal_mensual, p)
     val_hora = valor_hora(sal_mensual, p)
 
-    # ── Devengados salariales ──
+    # ── Devengados salariales (sobre Salario Normal) ──
     salario_periodo = q(sal_dia * Decimal(entrada.dias_trabajados))
     monto_he_diurna = q(_d(entrada.horas_extra_diurnas) * val_hora * (Decimal("1") + p.recargo_hora_extra_diurna))
     monto_he_nocturna = q(
         _d(entrada.horas_extra_nocturnas) * val_hora * (Decimal("1") + p.recargo_hora_extra_nocturna)
     )
     monto_bono_nocturno = q(_d(entrada.horas_nocturnas) * val_hora * p.recargo_bono_nocturno)
+    monto_horas_feriado = q(_d(entrada.horas_extras_feriado) * val_hora * p.recargo_feriado)
     otras_asig = q(entrada.otras_asignaciones)
 
-    total_dev_salarial = q(salario_periodo + monto_he_diurna + monto_he_nocturna + monto_bono_nocturno + otras_asig)
+    total_dev_salarial = q(
+        salario_periodo + monto_he_diurna + monto_he_nocturna + monto_bono_nocturno + monto_horas_feriado + otras_asig
+    )
 
     # ── Deducciones (sobre el devengado salarial) ──
     sso = q(total_dev_salarial * p.sso_empleado)
     faov = q(total_dev_salarial * p.faov_empleado)
     rpe = q(total_dev_salarial * p.rpe_empleado)
     islr = calcular_islr(total_dev_salarial, p)
+    desc_tardanzas = (
+        q(val_hora * (Decimal(max(0, int(entrada.minutos_tardanza))) / Decimal("60")))
+        if entrada.descontar_tardanzas and int(entrada.minutos_tardanza) > 0
+        else Decimal("0.00")
+    )
     otras_ded = q(entrada.otras_deducciones)
-    total_ded = q(sso + faov + rpe + islr + otras_ded)
+    total_ded = q(sso + faov + rpe + islr + desc_tardanzas + otras_ded)
 
     # ── Asignaciones no salariales ──
     cestaticket = q(entrada.cestaticket_mensual)
@@ -230,6 +309,7 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
         Decimal(max(entrada.antiguedad_anios - 1, 0)) * Decimal(p.dias_prestaciones_adicionales_anuales)
     ) / Decimal("12")
     prov_prestaciones = q(sal_dia * (dias_prest_mes + dias_adic_mes))
+    desglose_sal = calcular_salario_normal_e_integral(sal_mensual, antiguedad_anios=entrada.antiguedad_anios, params=p)
 
     # ── Aportes patronales (informativos) ──
     ap_sso = q(total_dev_salarial * p.sso_patronal)
@@ -243,6 +323,7 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
         monto_horas_extra_diurnas=monto_he_diurna,
         monto_horas_extra_nocturnas=monto_he_nocturna,
         monto_bono_nocturno=monto_bono_nocturno,
+        monto_horas_feriado=monto_horas_feriado,
         otras_asignaciones=otras_asig,
         total_devengado_salarial=total_dev_salarial,
         cestaticket=cestaticket,
@@ -250,6 +331,7 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
         faov=faov,
         rpe=rpe,
         islr=islr,
+        descuento_tardanzas=desc_tardanzas,
         otras_deducciones=otras_ded,
         total_deducciones=total_ded,
         total_asignaciones=total_asignaciones,
@@ -258,6 +340,7 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
         provision_vacaciones=prov_vacaciones,
         provision_bono_vacacional=prov_bono_vac,
         provision_prestaciones=prov_prestaciones,
+        salario_integral_mensual=desglose_sal.salario_integral_mensual,
         aporte_patronal_sso=ap_sso,
         aporte_patronal_faov=ap_faov,
         aporte_patronal_inces=ap_inces,

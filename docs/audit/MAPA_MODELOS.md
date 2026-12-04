@@ -57,6 +57,7 @@
 | contabilidad | PeriodoContable | ✅ | ✅ | id_empresa+anio+mes |
 | contabilidad | PlanCuentas | ✅ | ✅ | id_empresa+codigo_cuenta |
 | control_asistencia | AsignacionHorario | — | ✅ | — |
+| control_asistencia | FeriadoLaboral | ✅ | ✅ | id_empresa+fecha |
 | control_asistencia | HorarioTrabajo | ✅ | ✅ | — |
 | control_asistencia | RegistroAsistencia | — | ✅ | — |
 | control_asistencia | ResumenAsistenciaDiario | — | ✅ | id_empleado+fecha |
@@ -232,15 +233,18 @@
 | migracion_datos | PlantillaMigracion | — | ✅ | — |
 | migracion_datos | ProcesoMigracion | ✅ | ✅ | — |
 | nomina | ConceptoNomina | ✅ | ✅ | id_empresa+codigo_concepto |
+| nomina | CuotaPrestamoNomina | ✅ | ✅ | — |
 | nomina | DetalleNomina | — | ✅ | — |
 | nomina | DispersionPagoNomina | ✅ | ✅ | — |
 | nomina | FichaSalarialDual | ✅ | ✅ | — |
+| nomina | LiquidacionEmpleado | ✅ | ✅ | — |
 | nomina | Nomina | — | ✅ | — |
 | nomina | NominaExtrasalarial | — | ✅ | — |
 | nomina | PeriodoNomina | ✅ | ✅ | — |
 | nomina | PrestamoEmpleado | ✅ | ✅ | — |
 | nomina | ProcesoNomina | ✅ | ✅ | id_empresa+numero_proceso |
 | nomina | ProcesoNominaExtrasalarial | ✅ | ✅ | id_empresa+numero_proceso |
+| nomina | VacacionIndividual | ✅ | ✅ | — |
 | notificaciones | EventoNotificacion | ✅ | ✅ | codigo_evento+id_empresa |
 | notificaciones | LogNotificacion | — | ✅ | — |
 | notificaciones | MensajeChatterDocumento | ✅ | ✅ | — |
@@ -311,4 +315,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 308_
+_Total modelos: 312_

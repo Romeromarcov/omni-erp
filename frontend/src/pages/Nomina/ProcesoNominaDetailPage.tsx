@@ -43,6 +43,7 @@ import {
   type EnteParafiscal,
   type FormatoBancoNomina,
 } from '../../services/nominaDualService';
+import { cuentasBancariasEmpresaService, type CuentaBancariaEmpresa } from '../../services/bancaElectronicaService';
 import { rrhhService } from '../../services/rrhhService';
 import type { Empleado } from '../../services/rrhhService';
 import {
@@ -61,6 +62,7 @@ const COLOR_ESTADO_PROCESO = {
   en_proceso: 'warning',
   completado: 'success',
   aprobado: 'info',
+  pagado: 'success',
   cancelado: 'error',
 } as const;
 
@@ -95,6 +97,10 @@ export default function ProcesoNominaDetailPage() {
   const snackbar = useSnackbar();
   const [dialogoProcesar, setDialogoProcesar] = useState(false);
   const [errorProcesar, setErrorProcesar] = useState<ErrorProcesar | null>(null);
+  const [dialogoPagar, setDialogoPagar] = useState(false);
+  const [cuentaPagoId, setCuentaPagoId] = useState('');
+  const [referenciaPago, setReferenciaPago] = useState('');
+  const [errorPago, setErrorPago] = useState('');
 
   const { data: proceso, isLoading: cargandoProceso } = useQuery({
     queryKey: nominaKeys.proceso(id),
@@ -176,6 +182,40 @@ export default function ProcesoNominaDetailPage() {
     },
     onError: (err: unknown) => {
       snackbar.error(mensajeDeError(err, t('nomina.detalle.errorAprobar')));
+    },
+  });
+
+  const anularProcesoMutation = useMutation({
+    mutationFn: () => nominaService.anularProceso(id),
+    onSuccess: () => {
+      snackbar.success('Proceso de nómina anulado y cuotas revertidas.');
+      void queryClient.invalidateQueries({ queryKey: nominaKeys.procesosAll() });
+    },
+    onError: (err: unknown) => {
+      snackbar.error(mensajeDeError(err, 'No se pudo anular el proceso.'));
+    },
+  });
+
+  const { data: cuentasBancarias = [] } = useQuery({
+    queryKey: ['finanzas', 'cuentas-bancarias', empresaProceso],
+    queryFn: () => cuentasBancariasEmpresaService.getAll(),
+    enabled: dialogoPagar && Boolean(empresaProceso),
+  });
+
+  const pagarProcesoMutation = useMutation({
+    mutationFn: () =>
+      nominaService.pagarProceso(id, {
+        id_cuenta_bancaria: cuentaPagoId || undefined,
+        referencia: referenciaPago.trim() || undefined,
+      }),
+    onSuccess: () => {
+      snackbar.success('Pago de nómina ejecutado y contabilizado.');
+      setDialogoPagar(false);
+      setErrorPago('');
+      void queryClient.invalidateQueries({ queryKey: nominaKeys.procesosAll() });
+    },
+    onError: (err: unknown) => {
+      setErrorPago(mensajeDeError(err, 'No se pudo ejecutar el pago de nómina.'));
     },
   });
 
@@ -341,6 +381,7 @@ export default function ProcesoNominaDetailPage() {
 
   const enProceso = proceso?.estado === 'EN_PROCESO';
   const completado = proceso?.estado === 'COMPLETADO';
+  const aprobado = proceso?.estado === 'APROBADO';
 
   return (
     <PageContainer>
@@ -373,6 +414,32 @@ export default function ProcesoNominaDetailPage() {
                 disabled={aprobarProcesoMutation.isPending}
               >
                 {t('nomina.detalle.aprobar')}
+              </Button>
+            )}
+            {(enProceso || completado) && (
+              <Button
+                variant="outlined"
+                color="error"
+                onClick={() => {
+                  if (window.confirm('¿Anular este proceso de nómina?')) {
+                    anularProcesoMutation.mutate();
+                  }
+                }}
+                disabled={anularProcesoMutation.isPending}
+              >
+                Anular
+              </Button>
+            )}
+            {aprobado && (
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={() => {
+                  setErrorPago('');
+                  setDialogoPagar(true);
+                }}
+              >
+                Ejecutar Pago
               </Button>
             )}
           </>
@@ -627,6 +694,47 @@ export default function ProcesoNominaDetailPage() {
             </Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      <Dialog open={dialogoPagar} onClose={() => setDialogoPagar(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Ejecutar Pago de Nómina</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            {errorPago && <Alert severity="error">{errorPago}</Alert>}
+            <TextField
+              select
+              label="Cuenta bancaria origen"
+              value={cuentaPagoId}
+              onChange={(e) => setCuentaPagoId(e.target.value)}
+              SelectProps={{ native: true }}
+              slotProps={{ inputLabel: { shrink: true } }}
+              fullWidth
+            >
+              <option value="">Seleccione una cuenta bancaria…</option>
+              {cuentasBancarias.map((cta: CuentaBancariaEmpresa) => (
+                <option key={cta.id_cuenta_bancaria} value={cta.id_cuenta_bancaria}>
+                  {cta.nombre_banco} — {cta.numero_cuenta} ({toFixedStr(cta.saldo_actual)})
+                </option>
+              ))}
+            </TextField>
+            <TextField
+              label="Referencia bancaria"
+              value={referenciaPago}
+              onChange={(e) => setReferenciaPago(e.target.value)}
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDialogoPagar(false)}>Cancelar</Button>
+          <Button
+            variant="contained"
+            onClick={() => pagarProcesoMutation.mutate()}
+            disabled={!cuentaPagoId || pagarProcesoMutation.isPending}
+          >
+            Confirmar Pago
+          </Button>
+        </DialogActions>
       </Dialog>
     </PageContainer>
   );

@@ -33,6 +33,7 @@ export interface DocumentoEmpleado {
 }
 
 export type TipoCuentaBancaria = 'CORRIENTE' | 'AHORRO' | '';
+export type EstadoLaboral = 'ACTIVO' | 'VACACIONES' | 'SUSPENDIDO' | 'EGRESADO';
 
 export interface Empleado {
   /** PK entera del modelo rrhh.Empleado (las claves del body de procesar usan String(id)). */
@@ -45,6 +46,13 @@ export interface Empleado {
   cedula: string;
   cargo: number | null;
   fecha_ingreso: string;
+  salario_mensual?: string | null;
+  fecha_egreso?: string | null;
+  motivo_egreso?: string;
+  estado_laboral?: EstadoLaboral | string;
+  dias_vacaciones_acumulados?: string;
+  dias_vacaciones_disfrutados?: string;
+  dias_vacaciones_disponibles?: string;
   activo: boolean;
   contacto: string | null;
   banco?: string;
@@ -60,6 +68,7 @@ export interface EmpleadoPayload {
   cedula: string;
   cargo: number | null;
   fecha_ingreso: string;
+  salario_mensual?: string | null;
   activo: boolean;
   documento_json: DocumentoEmpleado | null;
   banco?: string;

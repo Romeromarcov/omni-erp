@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AsignacionHorario, HorarioTrabajo, RegistroAsistencia, ResumenAsistenciaDiario
+from .models import AsignacionHorario, FeriadoLaboral, HorarioTrabajo, RegistroAsistencia, ResumenAsistenciaDiario
 
 
 @admin.register(HorarioTrabajo)
@@ -8,6 +8,13 @@ class HorarioTrabajoAdmin(admin.ModelAdmin):
     list_display = ["nombre_horario"]
     list_filter = ["activo"]
     search_fields = ["nombre_horario", "descripcion"]
+
+
+@admin.register(FeriadoLaboral)
+class FeriadoLaboralAdmin(admin.ModelAdmin):
+    list_display = ["fecha", "nombre", "id_empresa", "es_recurrente_anual", "activo"]
+    list_filter = ["activo", "es_recurrente_anual"]
+    search_fields = ["nombre"]
 
 
 @admin.register(AsignacionHorario)
