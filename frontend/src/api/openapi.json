@@ -12751,6 +12751,188 @@
                 }
             ]
         },
+        "/control-asistencia/feriados/": {
+            "get": {
+                "operationId": "control-asistencia_feriados_list",
+                "description": "CRUD de feriados laborales configurables por empresa.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/FeriadoLaboral"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "control-asistencia"
+                ]
+            },
+            "post": {
+                "operationId": "control-asistencia_feriados_create",
+                "description": "CRUD de feriados laborales configurables por empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                },
+                "tags": [
+                    "control-asistencia"
+                ]
+            },
+            "parameters": []
+        },
+        "/control-asistencia/feriados/{id_feriado}/": {
+            "get": {
+                "operationId": "control-asistencia_feriados_read",
+                "description": "CRUD de feriados laborales configurables por empresa.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                },
+                "tags": [
+                    "control-asistencia"
+                ]
+            },
+            "put": {
+                "operationId": "control-asistencia_feriados_update",
+                "description": "CRUD de feriados laborales configurables por empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                },
+                "tags": [
+                    "control-asistencia"
+                ]
+            },
+            "patch": {
+                "operationId": "control-asistencia_feriados_partial_update",
+                "description": "CRUD de feriados laborales configurables por empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/FeriadoLaboral"
+                        }
+                    }
+                },
+                "tags": [
+                    "control-asistencia"
+                ]
+            },
+            "delete": {
+                "operationId": "control-asistencia_feriados_delete",
+                "description": "CRUD de feriados laborales configurables por empresa.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "control-asistencia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_feriado",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Feriado Laboral.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/control-asistencia/horarios-trabajo/": {
             "get": {
                 "operationId": "control-asistencia_horarios-trabajo_list",
@@ -13472,7 +13654,7 @@
         "/control-asistencia/resumenes-asistencia-diario/generar_resumen_diario/": {
             "post": {
                 "operationId": "control-asistencia_resumenes-asistencia-diario_generar_resumen_diario",
-                "description": "Genera resumen diario de asistencia para una fecha específica",
+                "description": "Genera resumen diario real (Decimal, horario, feriado l10n, licencias/vacaciones, tardanzas).",
                 "parameters": [
                     {
                         "name": "data",
@@ -13566,7 +13748,7 @@
         "/control-asistencia/resumenes-asistencia-diario/reporte_mensual/": {
             "get": {
                 "operationId": "control-asistencia_resumenes-asistencia-diario_reporte_mensual",
-                "description": "Genera reporte mensual de asistencia",
+                "description": "Genera reporte mensual de asistencia en Decimal exacto.",
                 "parameters": [
                     {
                         "name": "search",
@@ -46875,6 +47057,100 @@
                 }
             ]
         },
+        "/nomina/cuotas-prestamos-nomina/": {
+            "get": {
+                "operationId": "nomina_cuotas-prestamos-nomina_list",
+                "description": "Consulta de solo lectura de cuotas descontadas de préstamos en nóminas/liquidaciones.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/CuotaPrestamoNomina"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": []
+        },
+        "/nomina/cuotas-prestamos-nomina/{id_cuota}/": {
+            "get": {
+                "operationId": "nomina_cuotas-prestamos-nomina_read",
+                "description": "Consulta de solo lectura de cuotas descontadas de préstamos en nóminas/liquidaciones.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CuotaPrestamoNomina"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_cuota",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Cuota de Préstamo en Nómina.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/nomina/detalles-nomina/": {
             "get": {
                 "operationId": "nomina_detalles-nomina_list",
@@ -47430,6 +47706,236 @@
                     "name": "id_ficha",
                     "in": "path",
                     "description": "Un Cadena UUID que identifique este Ficha Salarial Dual.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/liquidaciones-empleados/": {
+            "get": {
+                "operationId": "nomina_liquidaciones-empleados_list",
+                "description": "Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/LiquidacionEmpleado"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "post": {
+                "operationId": "nomina_liquidaciones-empleados_create",
+                "description": "Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleadoCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleadoCreate"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": []
+        },
+        "/nomina/liquidaciones-empleados/{id_liquidacion}/": {
+            "get": {
+                "operationId": "nomina_liquidaciones-empleados_read",
+                "description": "Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_liquidacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Liquidación de Empleado.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/liquidaciones-empleados/{id_liquidacion}/anular/": {
+            "post": {
+                "operationId": "nomina_liquidaciones-empleados_anular",
+                "description": "Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_liquidacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Liquidación de Empleado.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/liquidaciones-empleados/{id_liquidacion}/aprobar/": {
+            "post": {
+                "operationId": "nomina_liquidaciones-empleados_aprobar",
+                "description": "Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_liquidacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Liquidación de Empleado.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/liquidaciones-empleados/{id_liquidacion}/pagar/": {
+            "post": {
+                "operationId": "nomina_liquidaciones-empleados_pagar",
+                "description": "Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LiquidacionEmpleado"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_liquidacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Liquidación de Empleado.",
                     "required": true,
                     "type": "string",
                     "format": "uuid"
@@ -48330,7 +48836,7 @@
         "/nomina/prestamos-empleados/": {
             "get": {
                 "operationId": "nomina_prestamos-empleados_list",
-                "description": "Gestión de préstamos/adelantos con amortización automática por ámbito.",
+                "description": "Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática.",
                 "parameters": [
                     {
                         "name": "search",
@@ -48393,7 +48899,7 @@
             },
             "post": {
                 "operationId": "nomina_prestamos-empleados_create",
-                "description": "Gestión de préstamos/adelantos con amortización automática por ámbito.",
+                "description": "Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática.",
                 "parameters": [
                     {
                         "name": "data",
@@ -48421,7 +48927,7 @@
         "/nomina/prestamos-empleados/{id_prestamo}/": {
             "get": {
                 "operationId": "nomina_prestamos-empleados_read",
-                "description": "Gestión de préstamos/adelantos con amortización automática por ámbito.",
+                "description": "Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática.",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -48437,7 +48943,7 @@
             },
             "put": {
                 "operationId": "nomina_prestamos-empleados_update",
-                "description": "Gestión de préstamos/adelantos con amortización automática por ámbito.",
+                "description": "Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática.",
                 "parameters": [
                     {
                         "name": "data",
@@ -48462,7 +48968,7 @@
             },
             "patch": {
                 "operationId": "nomina_prestamos-empleados_partial_update",
-                "description": "Gestión de préstamos/adelantos con amortización automática por ámbito.",
+                "description": "Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática.",
                 "parameters": [
                     {
                         "name": "data",
@@ -48487,7 +48993,7 @@
             },
             "delete": {
                 "operationId": "nomina_prestamos-empleados_delete",
-                "description": "Gestión de préstamos/adelantos con amortización automática por ámbito.",
+                "description": "Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática.",
                 "parameters": [],
                 "responses": {
                     "204": {
@@ -49012,10 +49518,84 @@
                 }
             ]
         },
+        "/nomina/procesos-nomina/{id_proceso_nomina}/anular/": {
+            "post": {
+                "operationId": "nomina_procesos-nomina_anular",
+                "description": "Anula un proceso EN_PROCESO/COMPLETADO revirtiendo cuotas de préstamos, dispersiones y asiento.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProcesoNomina"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProcesoNomina"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_proceso_nomina",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Proceso de Nómina.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/nomina/procesos-nomina/{id_proceso_nomina}/aprobar/": {
             "post": {
                 "operationId": "nomina_procesos-nomina_aprobar",
-                "description": "Aprueba un proceso de nómina",
+                "description": "Aprueba el proceso de nómina y genera/aprueba asiento contable compuesto (VES <-> USD).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProcesoNomina"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProcesoNomina"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_proceso_nomina",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Proceso de Nómina.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/procesos-nomina/{id_proceso_nomina}/ejecutar-pago/": {
+            "post": {
+                "operationId": "nomina_procesos-nomina_ejecutar_pago",
+                "description": "Alias de pagar/ para ejecución de pago de nómina APROBADA.",
                 "parameters": [
                     {
                         "name": "data",
@@ -49084,6 +49664,43 @@
                 "parameters": [],
                 "responses": {
                     "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProcesoNomina"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_proceso_nomina",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Proceso de Nómina.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/procesos-nomina/{id_proceso_nomina}/pagar/": {
+            "post": {
+                "operationId": "nomina_procesos-nomina_pagar",
+                "description": "Ejecuta el pago bancario del proceso APROBADO (2.1.04/2.1.06 -> Banco).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProcesoNomina"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
                         "description": "",
                         "schema": {
                             "$ref": "#/definitions/ProcesoNomina"
@@ -49174,7 +49791,7 @@
         "/nomina/simulador-liquidacion/": {
             "post": {
                 "operationId": "nomina_simulador-liquidacion_create",
-                "description": "POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 92 y préstamos.",
+                "description": "POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 144, Art. 196 y Art. 92.",
                 "parameters": [],
                 "responses": {
                     "201": {
@@ -49186,6 +49803,236 @@
                 ]
             },
             "parameters": []
+        },
+        "/nomina/vacaciones-individuales/": {
+            "get": {
+                "operationId": "nomina_vacaciones-individuales_list",
+                "description": "Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago).",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/VacacionIndividual"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "post": {
+                "operationId": "nomina_vacaciones-individuales_create",
+                "description": "Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividualCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividualCreate"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": []
+        },
+        "/nomina/vacaciones-individuales/{id_vacacion}/": {
+            "get": {
+                "operationId": "nomina_vacaciones-individuales_read",
+                "description": "Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago).",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_vacacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Vacación Individual.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/vacaciones-individuales/{id_vacacion}/anular/": {
+            "post": {
+                "operationId": "nomina_vacaciones-individuales_anular",
+                "description": "Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_vacacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Vacación Individual.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/vacaciones-individuales/{id_vacacion}/aprobar/": {
+            "post": {
+                "operationId": "nomina_vacaciones-individuales_aprobar",
+                "description": "Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_vacacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Vacación Individual.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/nomina/vacaciones-individuales/{id_vacacion}/pagar/": {
+            "post": {
+                "operationId": "nomina_vacaciones-individuales_pagar",
+                "description": "Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/VacacionIndividual"
+                        }
+                    }
+                },
+                "tags": [
+                    "nomina"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_vacacion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Vacación Individual.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
         },
         "/notificaciones/chatter/": {
             "get": {
@@ -71573,6 +72420,52 @@
                 }
             }
         },
+        "FeriadoLaboral": {
+            "required": [
+                "id_empresa",
+                "fecha",
+                "nombre"
+            ],
+            "type": "object",
+            "properties": {
+                "id_feriado": {
+                    "title": "Id feriado",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "fecha": {
+                    "title": "Fecha",
+                    "type": "string",
+                    "format": "date"
+                },
+                "nombre": {
+                    "title": "Nombre",
+                    "type": "string",
+                    "maxLength": 120,
+                    "minLength": 1
+                },
+                "es_recurrente_anual": {
+                    "title": "Es recurrente anual",
+                    "type": "boolean"
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha creacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
         "HorarioTrabajo": {
             "required": [
                 "nombre_horario",
@@ -71606,6 +72499,40 @@
                     "title": "Total horas semanales",
                     "type": "string",
                     "format": "decimal"
+                },
+                "hora_entrada_default": {
+                    "title": "Hora entrada default",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "hora_salida_default": {
+                    "title": "Hora salida default",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "minutos_descanso_default": {
+                    "title": "Minutos descanso default",
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0
+                },
+                "tolerancia_tardanza_minutos": {
+                    "title": "Tolerancia tardanza minutos",
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 0
+                },
+                "dias_descanso_json": {
+                    "title": "Dias descanso json",
+                    "type": "object"
+                },
+                "inicio_jornada_nocturna": {
+                    "title": "Inicio jornada nocturna",
+                    "type": "string"
+                },
+                "fin_jornada_nocturna": {
+                    "title": "Fin jornada nocturna",
+                    "type": "string"
                 },
                 "activo": {
                     "title": "Activo",
@@ -71707,6 +72634,11 @@
                     "type": "string",
                     "x-nullable": true
                 },
+                "horas_ordinarias": {
+                    "title": "Horas ordinarias",
+                    "type": "string",
+                    "format": "decimal"
+                },
                 "horas_trabajadas_netas": {
                     "title": "Horas trabajadas netas",
                     "type": "string",
@@ -71717,8 +72649,18 @@
                     "type": "string",
                     "format": "decimal"
                 },
+                "horas_extras_nocturnas": {
+                    "title": "Horas extras nocturnas",
+                    "type": "string",
+                    "format": "decimal"
+                },
                 "horas_extras_feriado": {
                     "title": "Horas extras feriado",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "horas_nocturnas": {
+                    "title": "Horas nocturnas",
                     "type": "string",
                     "format": "decimal"
                 },
@@ -71731,6 +72673,21 @@
                 "es_ausencia": {
                     "title": "Es ausencia",
                     "type": "boolean"
+                },
+                "ausencia_justificada": {
+                    "title": "Ausencia justificada",
+                    "type": "boolean"
+                },
+                "tipo_dia": {
+                    "title": "Tipo dia",
+                    "type": "string",
+                    "enum": [
+                        "LABORAL",
+                        "DESCANSO",
+                        "FERIADO",
+                        "LICENCIA",
+                        "VACACION"
+                    ]
                 },
                 "estado_revision": {
                     "title": "Estado revision",
@@ -75860,7 +76817,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-03T18:55:41.867223-04:00"
+                    "default": "2026-12-03T23:10:30.225550-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -87863,6 +88820,110 @@
                 }
             }
         },
+        "CuotaPrestamoNomina": {
+            "type": "object",
+            "properties": {
+                "id_cuota": {
+                    "title": "Id cuota",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_prestamo": {
+                    "title": "Id prestamo",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_proceso_nomina": {
+                    "title": "Id proceso nomina",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_nomina": {
+                    "title": "Id nomina",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_liquidacion": {
+                    "title": "Id liquidacion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "empleado_nombre": {
+                    "title": "Empleado nombre",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "numero_cuota": {
+                    "title": "Numero cuota",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "ambito": {
+                    "title": "Ambito",
+                    "type": "string",
+                    "enum": [
+                        "FISCAL",
+                        "GERENCIAL"
+                    ],
+                    "readOnly": true
+                },
+                "moneda": {
+                    "title": "Moneda",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "monto_cuota": {
+                    "title": "Monto cuota",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "DESCONTADA",
+                        "ANULADA"
+                    ],
+                    "readOnly": true,
+                    "default": "DESCONTADA"
+                },
+                "fecha_descuento": {
+                    "title": "Fecha descuento",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
         "DetalleNomina": {
             "required": [
                 "valor_unitario",
@@ -88155,6 +89216,359 @@
                 }
             }
         },
+        "LiquidacionEmpleado": {
+            "type": "object",
+            "properties": {
+                "id_liquidacion": {
+                    "title": "Id liquidacion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empleado": {
+                    "title": "Id empleado",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "empleado_nombre": {
+                    "title": "Empleado nombre",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "empleado_cedula": {
+                    "title": "Empleado cedula",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "fecha_ingreso": {
+                    "title": "Fecha ingreso",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
+                "fecha_egreso": {
+                    "title": "Fecha egreso",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
+                "motivo_egreso": {
+                    "title": "Motivo egreso",
+                    "type": "string",
+                    "enum": [
+                        "RENUNCIA",
+                        "DESPIDO_JUSTIFICADO",
+                        "DESPIDO_INJUSTIFICADO",
+                        "MUTUO_ACUERDO",
+                        "JUBILACION",
+                        "OTRO"
+                    ],
+                    "readOnly": true
+                },
+                "despido_injustificado": {
+                    "title": "Despido injustificado",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "salario_normal_mensual": {
+                    "title": "Salario normal mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "salario_integral_mensual": {
+                    "title": "Salario integral mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "salario_diario_normal": {
+                    "title": "Salario diario normal",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "salario_diario_integral": {
+                    "title": "Salario diario integral",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "dias_servicio": {
+                    "title": "Dias servicio",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "anios_antiguedad_completos": {
+                    "title": "Anios antiguedad completos",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "regimen_aplicado": {
+                    "title": "Regimen aplicado",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "garantia_art142_capital": {
+                    "title": "Garantia art142 capital",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "intereses_prestaciones": {
+                    "title": "Intereses prestaciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "retroactividad_art142_c": {
+                    "title": "Retroactividad art142 c",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "prestaciones_aplicadas": {
+                    "title": "Prestaciones aplicadas",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "vacaciones_pendientes_dias": {
+                    "title": "Vacaciones pendientes dias",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "vacaciones_pendientes_monto": {
+                    "title": "Vacaciones pendientes monto",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "vacaciones_fraccionadas": {
+                    "title": "Vacaciones fraccionadas",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "bono_vacacional_fraccionado": {
+                    "title": "Bono vacacional fraccionado",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "utilidades_fraccionadas": {
+                    "title": "Utilidades fraccionadas",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "indemnizacion_art92": {
+                    "title": "Indemnizacion art92",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "deduccion_anticipos_art144": {
+                    "title": "Deduccion anticipos art144",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "deduccion_prestamos": {
+                    "title": "Deduccion prestamos",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "otras_deducciones": {
+                    "title": "Otras deducciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "total_bruto": {
+                    "title": "Total bruto",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "total_deducciones": {
+                    "title": "Total deducciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "neto_pagar": {
+                    "title": "Neto pagar",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "moneda": {
+                    "title": "Moneda",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "BORRADOR",
+                        "APROBADA",
+                        "PAGADA",
+                        "ANULADA"
+                    ],
+                    "readOnly": true
+                },
+                "id_asiento_contable": {
+                    "title": "Id asiento contable",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_cuenta_bancaria": {
+                    "title": "Id cuenta bancaria",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_pago": {
+                    "title": "Fecha pago",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "detalle_calculo_json": {
+                    "title": "Detalle calculo json",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "LiquidacionEmpleadoCreate": {
+            "required": [
+                "id_empleado",
+                "fecha_egreso"
+            ],
+            "type": "object",
+            "properties": {
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_empleado": {
+                    "title": "Id empleado",
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 1
+                },
+                "fecha_egreso": {
+                    "title": "Fecha egreso",
+                    "type": "string",
+                    "format": "date"
+                },
+                "motivo_egreso": {
+                    "title": "Motivo egreso",
+                    "type": "string",
+                    "enum": [
+                        "RENUNCIA",
+                        "DESPIDO_JUSTIFICADO",
+                        "DESPIDO_INJUSTIFICADO",
+                        "MUTUO_ACUERDO",
+                        "JUBILACION",
+                        "OTRO"
+                    ],
+                    "default": "RENUNCIA"
+                },
+                "salario_normal_mensual": {
+                    "title": "Salario normal mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "salario_integral_mensual": {
+                    "title": "Salario integral mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "dias_vacaciones_pendientes": {
+                    "title": "Dias vacaciones pendientes",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "despido_injustificado": {
+                    "title": "Despido injustificado",
+                    "type": "boolean",
+                    "x-nullable": true
+                },
+                "tasa_interes_prestaciones": {
+                    "title": "Tasa interes prestaciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "default": "0.1800"
+                },
+                "otras_deducciones": {
+                    "title": "Otras deducciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "default": "0.0000"
+                },
+                "tasa_bcv": {
+                    "title": "Tasa bcv",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "default": ""
+                }
+            }
+        },
         "NominaExtrasalarial": {
             "required": [
                 "periodo_inicio",
@@ -88431,6 +89845,14 @@
                     "type": "string",
                     "readOnly": true
                 },
+                "tipo_credito": {
+                    "title": "Tipo credito",
+                    "type": "string",
+                    "enum": [
+                        "PRESTAMO",
+                        "ANTICIPO_PRESTACIONES"
+                    ]
+                },
                 "ambito_descuento": {
                     "title": "Ambito descuento",
                     "type": "string",
@@ -88454,7 +89876,7 @@
                     "title": "Cuotas totales",
                     "type": "integer",
                     "maximum": 32767,
-                    "minimum": 0
+                    "minimum": 1
                 },
                 "cuotas_pagadas": {
                     "title": "Cuotas pagadas",
@@ -88647,6 +90069,7 @@
                         "EN_PROCESO",
                         "COMPLETADO",
                         "APROBADO",
+                        "PAGADO",
                         "CANCELADO"
                     ]
                 },
@@ -88663,6 +90086,34 @@
                     "type": "string",
                     "readOnly": true,
                     "minLength": 1
+                },
+                "tasa_cambio_aplicada": {
+                    "title": "Tasa cambio aplicada",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_asiento_contable": {
+                    "title": "Id asiento contable",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_cuenta_bancaria_pago": {
+                    "title": "Id cuenta bancaria pago",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_pago_real": {
+                    "title": "Fecha pago real",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "x-nullable": true
                 },
                 "observaciones": {
                     "title": "Observaciones",
@@ -88684,6 +90135,246 @@
                     "title": "Id periodo nomina",
                     "type": "string",
                     "format": "uuid"
+                }
+            }
+        },
+        "VacacionIndividual": {
+            "type": "object",
+            "properties": {
+                "id_vacacion": {
+                    "title": "Id vacacion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empleado": {
+                    "title": "Id empleado",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "empleado_nombre": {
+                    "title": "Empleado nombre",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "empleado_cedula": {
+                    "title": "Empleado cedula",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "periodo_correspondiente_anio": {
+                    "title": "Periodo correspondiente anio",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "fecha_inicio": {
+                    "title": "Fecha inicio",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
+                "fecha_fin": {
+                    "title": "Fecha fin",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true
+                },
+                "fecha_reintegro": {
+                    "title": "Fecha reintegro",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "dias_base": {
+                    "title": "Dias base",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "dias_adicionales": {
+                    "title": "Dias adicionales",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "dias_disfrute": {
+                    "title": "Dias disfrute",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "dias_bono_vacacional": {
+                    "title": "Dias bono vacacional",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "salario_normal_mensual": {
+                    "title": "Salario normal mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "salario_normal_diario": {
+                    "title": "Salario normal diario",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "monto_vacaciones": {
+                    "title": "Monto vacaciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "monto_bono_vacacional": {
+                    "title": "Monto bono vacacional",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "deducciones": {
+                    "title": "Deducciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "monto_total": {
+                    "title": "Monto total",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "moneda": {
+                    "title": "Moneda",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "BORRADOR",
+                        "APROBADA",
+                        "PAGADA",
+                        "ANULADA"
+                    ],
+                    "readOnly": true
+                },
+                "id_asiento_contable": {
+                    "title": "Id asiento contable",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_cuenta_bancaria": {
+                    "title": "Id cuenta bancaria",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_pago": {
+                    "title": "Fecha pago",
+                    "type": "string",
+                    "format": "date",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "VacacionIndividualCreate": {
+            "required": [
+                "id_empleado",
+                "fecha_inicio",
+                "fecha_fin"
+            ],
+            "type": "object",
+            "properties": {
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_empleado": {
+                    "title": "Id empleado",
+                    "type": "integer",
+                    "maximum": 2147483647,
+                    "minimum": 1
+                },
+                "fecha_inicio": {
+                    "title": "Fecha inicio",
+                    "type": "string",
+                    "format": "date"
+                },
+                "fecha_fin": {
+                    "title": "Fecha fin",
+                    "type": "string",
+                    "format": "date"
+                },
+                "dias_disfrute": {
+                    "title": "Dias disfrute",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "dias_bono_vacacional": {
+                    "title": "Dias bono vacacional",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "salario_normal_mensual": {
+                    "title": "Salario normal mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "deducciones": {
+                    "title": "Deducciones",
+                    "type": "string",
+                    "format": "decimal",
+                    "default": "0.0000"
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "default": ""
                 }
             }
         },
@@ -89764,6 +91455,56 @@
                     "title": "Fecha ingreso",
                     "type": "string",
                     "format": "date"
+                },
+                "salario_mensual": {
+                    "title": "Salario mensual",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "fecha_egreso": {
+                    "title": "Fecha egreso",
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "motivo_egreso": {
+                    "title": "Motivo egreso",
+                    "type": "string",
+                    "enum": [
+                        "RENUNCIA",
+                        "DESPIDO_JUSTIFICADO",
+                        "DESPIDO_INJUSTIFICADO",
+                        "MUTUO_ACUERDO",
+                        "JUBILACION",
+                        "OTRO"
+                    ]
+                },
+                "estado_laboral": {
+                    "title": "Estado laboral",
+                    "type": "string",
+                    "enum": [
+                        "ACTIVO",
+                        "VACACIONES",
+                        "SUSPENDIDO",
+                        "EGRESADO"
+                    ]
+                },
+                "dias_vacaciones_acumulados": {
+                    "title": "Dias vacaciones acumulados",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "dias_vacaciones_disfrutados": {
+                    "title": "Dias vacaciones disfrutados",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "dias_vacaciones_disponibles": {
+                    "title": "Dias vacaciones disponibles",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
                 },
                 "banco": {
                     "title": "Banco",

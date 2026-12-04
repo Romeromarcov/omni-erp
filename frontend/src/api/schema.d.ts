@@ -4134,6 +4134,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control-asistencia/feriados/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        get: operations["control-asistencia_feriados_list"];
+        put?: never;
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        post: operations["control-asistencia_feriados_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control-asistencia/feriados/{id_feriado}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        get: operations["control-asistencia_feriados_read"];
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        put: operations["control-asistencia_feriados_update"];
+        post?: never;
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        delete: operations["control-asistencia_feriados_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        patch: operations["control-asistencia_feriados_partial_update"];
+        trace?: never;
+    };
     "/control-asistencia/horarios-trabajo/": {
         parameters: {
             query?: never;
@@ -4317,7 +4358,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Genera resumen diario de asistencia para una fecha específica */
+        /** @description Genera resumen diario real (Decimal, horario, feriado l10n, licencias/vacaciones, tardanzas). */
         post: operations["control-asistencia_resumenes-asistencia-diario_generar_resumen_diario"];
         delete?: never;
         options?: never;
@@ -4349,7 +4390,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Genera reporte mensual de asistencia */
+        /** @description Genera reporte mensual de asistencia en Decimal exacto. */
         get: operations["control-asistencia_resumenes-asistencia-diario_reporte_mensual"];
         put?: never;
         post?: never;
@@ -14894,6 +14935,43 @@ export interface paths {
         patch: operations["nomina_conceptos-nomina_partial_update"];
         trace?: never;
     };
+    "/nomina/cuotas-prestamos-nomina/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta de solo lectura de cuotas descontadas de préstamos en nóminas/liquidaciones. */
+        get: operations["nomina_cuotas-prestamos-nomina_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/cuotas-prestamos-nomina/{id_cuota}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cuota de Préstamo en Nómina. */
+                id_cuota: string;
+            };
+            cookie?: never;
+        };
+        /** @description Consulta de solo lectura de cuotas descontadas de préstamos en nóminas/liquidaciones. */
+        get: operations["nomina_cuotas-prestamos-nomina_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nomina/detalles-nomina/": {
         parameters: {
             query?: never;
@@ -15042,6 +15120,104 @@ export interface paths {
         head?: never;
         /** @description CRUD multi-tenant de Fichas Salariales Duales (LOTTT formal Bs + Paquete Gerencial USD). */
         patch: operations["nomina_fichas-salariales-dual_partial_update"];
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        get: operations["nomina_liquidaciones-empleados_list"];
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        get: operations["nomina_liquidaciones-empleados_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_pagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/nomina/nominas-extrasalarial/": {
@@ -15310,10 +15486,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         get: operations["nomina_prestamos-empleados_list"];
         put?: never;
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         post: operations["nomina_prestamos-empleados_create"];
         delete?: never;
         options?: never;
@@ -15331,16 +15507,16 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         get: operations["nomina_prestamos-empleados_read"];
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         put: operations["nomina_prestamos-empleados_update"];
         post?: never;
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         delete: operations["nomina_prestamos-empleados_delete"];
         options?: never;
         head?: never;
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         patch: operations["nomina_prestamos-empleados_partial_update"];
         trace?: never;
     };
@@ -15491,6 +15667,26 @@ export interface paths {
         patch: operations["nomina_procesos-nomina_partial_update"];
         trace?: never;
     };
+    "/nomina/procesos-nomina/{id_proceso_nomina}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Anula un proceso EN_PROCESO/COMPLETADO revirtiendo cuotas de préstamos, dispersiones y asiento. */
+        post: operations["nomina_procesos-nomina_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nomina/procesos-nomina/{id_proceso_nomina}/aprobar/": {
         parameters: {
             query?: never;
@@ -15503,8 +15699,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Aprueba un proceso de nómina */
+        /** @description Aprueba el proceso de nómina y genera/aprueba asiento contable compuesto (VES <-> USD). */
         post: operations["nomina_procesos-nomina_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/procesos-nomina/{id_proceso_nomina}/ejecutar-pago/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Alias de pagar/ para ejecución de pago de nómina APROBADA. */
+        post: operations["nomina_procesos-nomina_ejecutar_pago"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15545,6 +15761,26 @@ export interface paths {
         get: operations["nomina_procesos-nomina_exportar_parafiscal"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/procesos-nomina/{id_proceso_nomina}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ejecuta el pago bancario del proceso APROBADO (2.1.04/2.1.06 -> Banco). */
+        post: operations["nomina_procesos-nomina_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15610,8 +15846,106 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 92 y préstamos. */
+        /** @description POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 144, Art. 196 y Art. 92. */
         post: operations["nomina_simulador-liquidacion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        get: operations["nomina_vacaciones-individuales_list"];
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        get: operations["nomina_vacaciones-individuales_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24997,6 +25331,34 @@ export interface components {
              */
             id_horario: string;
         };
+        FeriadoLaboral: {
+            /**
+             * Id feriado
+             * Format: uuid
+             */
+            readonly id_feriado?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Nombre */
+            nombre: string;
+            /** Es recurrente anual */
+            es_recurrente_anual?: boolean;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+        };
         HorarioTrabajo: {
             /**
              * Id horario
@@ -25014,6 +25376,20 @@ export interface components {
              * Format: decimal
              */
             total_horas_semanales: string;
+            /** Hora entrada default */
+            hora_entrada_default?: string | null;
+            /** Hora salida default */
+            hora_salida_default?: string | null;
+            /** Minutos descanso default */
+            minutos_descanso_default?: number;
+            /** Tolerancia tardanza minutos */
+            tolerancia_tardanza_minutos?: number;
+            /** Dias descanso json */
+            dias_descanso_json?: Record<string, never>;
+            /** Inicio jornada nocturna */
+            inicio_jornada_nocturna?: string;
+            /** Fin jornada nocturna */
+            fin_jornada_nocturna?: string;
             /** Activo */
             activo?: boolean;
             /**
@@ -25071,6 +25447,11 @@ export interface components {
             /** Hora salida real */
             hora_salida_real?: string | null;
             /**
+             * Horas ordinarias
+             * Format: decimal
+             */
+            horas_ordinarias?: string;
+            /**
              * Horas trabajadas netas
              * Format: decimal
              */
@@ -25081,14 +25462,31 @@ export interface components {
              */
             horas_extras_normal?: string;
             /**
+             * Horas extras nocturnas
+             * Format: decimal
+             */
+            horas_extras_nocturnas?: string;
+            /**
              * Horas extras feriado
              * Format: decimal
              */
             horas_extras_feriado?: string;
+            /**
+             * Horas nocturnas
+             * Format: decimal
+             */
+            horas_nocturnas?: string;
             /** Minutos tardanza */
             minutos_tardanza?: number;
             /** Es ausencia */
             es_ausencia?: boolean;
+            /** Ausencia justificada */
+            ausencia_justificada?: boolean;
+            /**
+             * Tipo dia
+             * @enum {string}
+             */
+            tipo_dia?: "LABORAL" | "DESCANSO" | "FERIADO" | "LICENCIA" | "VACACION";
             /**
              * Estado revision
              * @enum {string}
@@ -27675,7 +28073,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-03T18:55:41.867223-04:00
+             * @default 2026-12-03T23:10:30.225550-04:00
              */
             fecha_despacho: string;
             /**
@@ -35073,6 +35471,76 @@ export interface components {
              */
             id_empresa: string;
         };
+        CuotaPrestamoNomina: {
+            /**
+             * Id cuota
+             * Format: uuid
+             */
+            readonly id_cuota?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id prestamo
+             * Format: uuid
+             */
+            readonly id_prestamo?: string;
+            /**
+             * Id proceso nomina
+             * Format: uuid
+             */
+            readonly id_proceso_nomina?: string | null;
+            /**
+             * Id nomina
+             * Format: uuid
+             */
+            readonly id_nomina?: string | null;
+            /**
+             * Id liquidacion
+             * Format: uuid
+             */
+            readonly id_liquidacion?: string | null;
+            /** Empleado nombre */
+            readonly empleado_nombre?: string;
+            /** Numero cuota */
+            readonly numero_cuota?: number;
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            readonly ambito?: "FISCAL" | "GERENCIAL";
+            /**
+             * Moneda
+             * Format: uuid
+             */
+            readonly moneda?: string | null;
+            /**
+             * Monto cuota
+             * Format: decimal
+             */
+            readonly monto_cuota?: string;
+            /**
+             * Estado
+             * @default DESCONTADA
+             * @enum {string}
+             */
+            readonly estado: "DESCONTADA" | "ANULADA";
+            /**
+             * Fecha descuento
+             * Format: date
+             */
+            readonly fecha_descuento?: string;
+            /** Activo */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
         DetalleNomina: {
             /**
              * Id detalle nomina
@@ -35258,6 +35726,249 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        LiquidacionEmpleado: {
+            /**
+             * Id liquidacion
+             * Format: uuid
+             */
+            readonly id_liquidacion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Id empleado */
+            readonly id_empleado?: number;
+            /** Empleado nombre */
+            readonly empleado_nombre?: string;
+            /** Empleado cedula */
+            readonly empleado_cedula?: string;
+            /**
+             * Fecha ingreso
+             * Format: date
+             */
+            readonly fecha_ingreso?: string;
+            /**
+             * Fecha egreso
+             * Format: date
+             */
+            readonly fecha_egreso?: string;
+            /**
+             * Motivo egreso
+             * @enum {string}
+             */
+            readonly motivo_egreso?: "RENUNCIA" | "DESPIDO_JUSTIFICADO" | "DESPIDO_INJUSTIFICADO" | "MUTUO_ACUERDO" | "JUBILACION" | "OTRO";
+            /** Despido injustificado */
+            readonly despido_injustificado?: boolean;
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            readonly salario_normal_mensual?: string;
+            /**
+             * Salario integral mensual
+             * Format: decimal
+             */
+            readonly salario_integral_mensual?: string;
+            /**
+             * Salario diario normal
+             * Format: decimal
+             */
+            readonly salario_diario_normal?: string;
+            /**
+             * Salario diario integral
+             * Format: decimal
+             */
+            readonly salario_diario_integral?: string;
+            /** Dias servicio */
+            readonly dias_servicio?: number;
+            /** Anios antiguedad completos */
+            readonly anios_antiguedad_completos?: number;
+            /** Regimen aplicado */
+            readonly regimen_aplicado?: string;
+            /**
+             * Garantia art142 capital
+             * Format: decimal
+             */
+            readonly garantia_art142_capital?: string;
+            /**
+             * Intereses prestaciones
+             * Format: decimal
+             */
+            readonly intereses_prestaciones?: string;
+            /**
+             * Retroactividad art142 c
+             * Format: decimal
+             */
+            readonly retroactividad_art142_c?: string;
+            /**
+             * Prestaciones aplicadas
+             * Format: decimal
+             */
+            readonly prestaciones_aplicadas?: string;
+            /**
+             * Vacaciones pendientes dias
+             * Format: decimal
+             */
+            readonly vacaciones_pendientes_dias?: string;
+            /**
+             * Vacaciones pendientes monto
+             * Format: decimal
+             */
+            readonly vacaciones_pendientes_monto?: string;
+            /**
+             * Vacaciones fraccionadas
+             * Format: decimal
+             */
+            readonly vacaciones_fraccionadas?: string;
+            /**
+             * Bono vacacional fraccionado
+             * Format: decimal
+             */
+            readonly bono_vacacional_fraccionado?: string;
+            /**
+             * Utilidades fraccionadas
+             * Format: decimal
+             */
+            readonly utilidades_fraccionadas?: string;
+            /**
+             * Indemnizacion art92
+             * Format: decimal
+             */
+            readonly indemnizacion_art92?: string;
+            /**
+             * Deduccion anticipos art144
+             * Format: decimal
+             */
+            readonly deduccion_anticipos_art144?: string;
+            /**
+             * Deduccion prestamos
+             * Format: decimal
+             */
+            readonly deduccion_prestamos?: string;
+            /**
+             * Otras deducciones
+             * Format: decimal
+             */
+            readonly otras_deducciones?: string;
+            /**
+             * Total bruto
+             * Format: decimal
+             */
+            readonly total_bruto?: string;
+            /**
+             * Total deducciones
+             * Format: decimal
+             */
+            readonly total_deducciones?: string;
+            /**
+             * Neto pagar
+             * Format: decimal
+             */
+            readonly neto_pagar?: string;
+            /**
+             * Moneda
+             * Format: uuid
+             */
+            readonly moneda?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "PAGADA" | "ANULADA";
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria?: string | null;
+            /**
+             * Fecha pago
+             * Format: date
+             */
+            readonly fecha_pago?: string | null;
+            /** Detalle calculo json */
+            readonly detalle_calculo_json?: Record<string, never>;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /** Activo */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        LiquidacionEmpleadoCreate: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /** Id empleado */
+            id_empleado: number;
+            /**
+             * Fecha egreso
+             * Format: date
+             */
+            fecha_egreso: string;
+            /**
+             * Motivo egreso
+             * @default RENUNCIA
+             * @enum {string}
+             */
+            motivo_egreso: "RENUNCIA" | "DESPIDO_JUSTIFICADO" | "DESPIDO_INJUSTIFICADO" | "MUTUO_ACUERDO" | "JUBILACION" | "OTRO";
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            salario_normal_mensual?: string | null;
+            /**
+             * Salario integral mensual
+             * Format: decimal
+             */
+            salario_integral_mensual?: string | null;
+            /**
+             * Dias vacaciones pendientes
+             * Format: decimal
+             */
+            dias_vacaciones_pendientes?: string | null;
+            /** Despido injustificado */
+            despido_injustificado?: boolean | null;
+            /**
+             * Tasa interes prestaciones
+             * Format: decimal
+             * @default 0.1800
+             */
+            tasa_interes_prestaciones: string;
+            /**
+             * Otras deducciones
+             * Format: decimal
+             * @default 0.0000
+             */
+            otras_deducciones: string;
+            /**
+             * Tasa bcv
+             * Format: decimal
+             */
+            tasa_bcv?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
         NominaExtrasalarial: {
             /**
              * Id nomina extrasalarial
@@ -35438,6 +36149,11 @@ export interface components {
             /** Empleado nombre */
             readonly empleado_nombre?: string;
             /**
+             * Tipo credito
+             * @enum {string}
+             */
+            tipo_credito?: "PRESTAMO" | "ANTICIPO_PRESTACIONES";
+            /**
              * Ambito descuento
              * @enum {string}
              */
@@ -35575,7 +36291,7 @@ export interface components {
              * Estado
              * @enum {string}
              */
-            estado?: "EN_PROCESO" | "COMPLETADO" | "APROBADO" | "CANCELADO";
+            estado?: "EN_PROCESO" | "COMPLETADO" | "APROBADO" | "PAGADO" | "CANCELADO";
             /**
              * Ambito
              * @enum {string}
@@ -35583,6 +36299,26 @@ export interface components {
             ambito?: "FISCAL" | "GERENCIAL";
             /** Ambito display */
             readonly ambito_display?: string;
+            /**
+             * Tasa cambio aplicada
+             * Format: decimal
+             */
+            readonly tasa_cambio_aplicada?: string | null;
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Id cuenta bancaria pago
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria_pago?: string | null;
+            /**
+             * Fecha pago real
+             * Format: date
+             */
+            readonly fecha_pago_real?: string | null;
             /** Observaciones */
             observaciones?: string | null;
             /**
@@ -35600,6 +36336,171 @@ export interface components {
              * Format: uuid
              */
             id_periodo_nomina: string;
+        };
+        VacacionIndividual: {
+            /**
+             * Id vacacion
+             * Format: uuid
+             */
+            readonly id_vacacion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Id empleado */
+            readonly id_empleado?: number;
+            /** Empleado nombre */
+            readonly empleado_nombre?: string;
+            /** Empleado cedula */
+            readonly empleado_cedula?: string;
+            /** Periodo correspondiente anio */
+            readonly periodo_correspondiente_anio?: number;
+            /**
+             * Fecha inicio
+             * Format: date
+             */
+            readonly fecha_inicio?: string;
+            /**
+             * Fecha fin
+             * Format: date
+             */
+            readonly fecha_fin?: string;
+            /**
+             * Fecha reintegro
+             * Format: date
+             */
+            readonly fecha_reintegro?: string | null;
+            /** Dias base */
+            readonly dias_base?: number;
+            /** Dias adicionales */
+            readonly dias_adicionales?: number;
+            /**
+             * Dias disfrute
+             * Format: decimal
+             */
+            readonly dias_disfrute?: string;
+            /**
+             * Dias bono vacacional
+             * Format: decimal
+             */
+            readonly dias_bono_vacacional?: string;
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            readonly salario_normal_mensual?: string;
+            /**
+             * Salario normal diario
+             * Format: decimal
+             */
+            readonly salario_normal_diario?: string;
+            /**
+             * Monto vacaciones
+             * Format: decimal
+             */
+            readonly monto_vacaciones?: string;
+            /**
+             * Monto bono vacacional
+             * Format: decimal
+             */
+            readonly monto_bono_vacacional?: string;
+            /**
+             * Deducciones
+             * Format: decimal
+             */
+            readonly deducciones?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            readonly monto_total?: string;
+            /**
+             * Moneda
+             * Format: uuid
+             */
+            readonly moneda?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "PAGADA" | "ANULADA";
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria?: string | null;
+            /**
+             * Fecha pago
+             * Format: date
+             */
+            readonly fecha_pago?: string | null;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /** Activo */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        VacacionIndividualCreate: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /** Id empleado */
+            id_empleado: number;
+            /**
+             * Fecha inicio
+             * Format: date
+             */
+            fecha_inicio: string;
+            /**
+             * Fecha fin
+             * Format: date
+             */
+            fecha_fin: string;
+            /**
+             * Dias disfrute
+             * Format: decimal
+             */
+            dias_disfrute?: string | null;
+            /**
+             * Dias bono vacacional
+             * Format: decimal
+             */
+            dias_bono_vacacional?: string | null;
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            salario_normal_mensual?: string | null;
+            /**
+             * Deducciones
+             * Format: decimal
+             * @default 0.0000
+             */
+            deducciones: string;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
         };
         CrearChatterInput: {
             /**
@@ -36180,6 +37081,41 @@ export interface components {
              * Format: date
              */
             fecha_ingreso: string;
+            /**
+             * Salario mensual
+             * Format: decimal
+             */
+            salario_mensual?: string | null;
+            /**
+             * Fecha egreso
+             * Format: date
+             */
+            fecha_egreso?: string | null;
+            /**
+             * Motivo egreso
+             * @enum {string}
+             */
+            motivo_egreso?: "RENUNCIA" | "DESPIDO_JUSTIFICADO" | "DESPIDO_INJUSTIFICADO" | "MUTUO_ACUERDO" | "JUBILACION" | "OTRO";
+            /**
+             * Estado laboral
+             * @enum {string}
+             */
+            estado_laboral?: "ACTIVO" | "VACACIONES" | "SUSPENDIDO" | "EGRESADO";
+            /**
+             * Dias vacaciones acumulados
+             * Format: decimal
+             */
+            dias_vacaciones_acumulados?: string;
+            /**
+             * Dias vacaciones disfrutados
+             * Format: decimal
+             */
+            dias_vacaciones_disfrutados?: string;
+            /**
+             * Dias vacaciones disponibles
+             * Format: decimal
+             */
+            readonly dias_vacaciones_disponibles?: string;
             /** Banco */
             banco?: string;
             /** Numero cuenta */
@@ -40866,6 +41802,11 @@ export interface components {
                 "application/json": components["schemas"]["CuentaBancariaEmpresaFinanzas"];
             };
         };
+        VacacionIndividual: {
+            content: {
+                "application/json": components["schemas"]["VacacionIndividual"];
+            };
+        };
         DetalleRecepcionMercancia: {
             content: {
                 "application/json": components["schemas"]["DetalleRecepcionMercancia"];
@@ -40994,6 +41935,11 @@ export interface components {
         AsignacionHorario: {
             content: {
                 "application/json": components["schemas"]["AsignacionHorario"];
+            };
+        };
+        FeriadoLaboral: {
+            content: {
+                "application/json": components["schemas"]["FeriadoLaboral"];
             };
         };
         RegistroAsistencia: {
@@ -41314,6 +42260,11 @@ export interface components {
         ConceptoNomina: {
             content: {
                 "application/json": components["schemas"]["ConceptoNomina"];
+            };
+        };
+        LiquidacionEmpleado: {
+            content: {
+                "application/json": components["schemas"]["LiquidacionEmpleado"];
             };
         };
         NominaExtrasalarial: {
@@ -50429,6 +51380,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AsignacionHorario"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["FeriadoLaboral"][];
+                    };
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FeriadoLaboral"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FeriadoLaboral"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "control-asistencia_feriados_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FeriadoLaboral"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
                 };
             };
         };
@@ -74646,6 +75735,61 @@ export interface operations {
             };
         };
     };
+    "nomina_cuotas-prestamos-nomina_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["CuotaPrestamoNomina"][];
+                    };
+                };
+            };
+        };
+    };
+    "nomina_cuotas-prestamos-nomina_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cuota de Préstamo en Nómina. */
+                id_cuota: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuotaPrestamoNomina"];
+                };
+            };
+        };
+    };
     "nomina_detalles-nomina_list": {
         parameters: {
             query?: {
@@ -75032,6 +76176,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FichaSalarialDual"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["LiquidacionEmpleado"][];
+                    };
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiquidacionEmpleadoCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleadoCreate"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LiquidacionEmpleado"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LiquidacionEmpleado"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LiquidacionEmpleado"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
                 };
             };
         };
@@ -76147,7 +77435,51 @@ export interface operations {
             };
         };
     };
+    "nomina_procesos-nomina_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProcesoNomina"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcesoNomina"];
+                };
+            };
+        };
+    };
     "nomina_procesos-nomina_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProcesoNomina"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcesoNomina"];
+                };
+            };
+        };
+    };
+    "nomina_procesos-nomina_ejecutar_pago": {
         parameters: {
             query?: never;
             header?: never;
@@ -76204,6 +77536,28 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcesoNomina"];
+                };
+            };
+        };
+    };
+    "nomina_procesos-nomina_pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProcesoNomina"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -76271,6 +77625,150 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["VacacionIndividual"][];
+                    };
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VacacionIndividualCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividualCreate"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VacacionIndividual"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VacacionIndividual"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VacacionIndividual"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
             };
         };
     };

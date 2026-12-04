@@ -22,12 +22,14 @@ import {
   asignacionesHorarioService,
   registrosAsistenciaService,
   resumenesAsistenciaService,
+  feriadosLaboralesService,
   type HorarioTrabajo,
   type HorarioTrabajoPayload,
   type AsignacionHorario,
   type AsignacionHorarioPayload,
   type RegistroAsistencia,
   type ResumenAsistenciaDiario,
+  type FeriadoLaboral,
   type TipoMarcado,
   type MetodoMarcado,
   type EstadoRevision,
@@ -88,12 +90,14 @@ const ControlAsistenciaPage: React.FC = () => {
         <Tab label="Asignaciones" />
         <Tab label="Registros" />
         <Tab label="Resúmenes" />
+        <Tab label="Feriados" />
       </Tabs>
 
       {tab === 0 && <HorariosTab empresaId={empresaId} />}
       {tab === 1 && <AsignacionesTab empleados={empleados} />}
       {tab === 2 && <RegistrosTab empleados={empleados} />}
       {tab === 3 && <ResumenesTab empleados={empleados} />}
+      {tab === 4 && <FeriadosTab empresaId={empresaId} />}
     </PageContainer>
   );
 };
@@ -901,6 +905,93 @@ const ResumenesTab: React.FC<{ empleados: Empleado[] }> = ({ empleados }) => {
         getRowKey={(r) => r.id_resumen_diario}
         loading={isLoading}
         emptyMessage="Sin resúmenes. Genera los del día."
+      />
+    </>
+  );
+};
+
+const FeriadosTab: React.FC<{ empresaId: string }> = ({ empresaId }) => {
+  const queryClient = useQueryClient();
+  const [fecha, setFecha] = useState(hoy());
+  const [nombre, setNombre] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const { data: feriados = [], isLoading } = useQuery({
+    queryKey: controlAsistenciaKeys.feriados(empresaId),
+    queryFn: () => feriadosLaboralesService.getAll(empresaId || undefined),
+  });
+
+  const crear = useMutation({
+    mutationFn: () =>
+      feriadosLaboralesService.create({
+        id_empresa: empresaId,
+        fecha,
+        nombre: nombre.trim(),
+        es_recurrente_anual: false,
+      }),
+    onSuccess: () => {
+      setNombre('');
+      setErrorMsg('');
+      void queryClient.invalidateQueries({ queryKey: controlAsistenciaKeys.feriadosAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo registrar el feriado.')),
+  });
+
+  const eliminar = useMutation({
+    mutationFn: (id: string) => feriadosLaboralesService.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: controlAsistenciaKeys.feriadosAll() }),
+  });
+
+  const columns: Column<FeriadoLaboral>[] = [
+    { key: 'fecha', header: 'Fecha', render: (f) => f.fecha },
+    { key: 'nombre', header: 'Nombre', render: (f) => f.nombre },
+    {
+      key: 'acciones',
+      header: 'Acciones',
+      render: (f) => (
+        <Button size="small" color="error" onClick={() => eliminar.mutate(f.id_feriado)}>
+          Eliminar
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <Stack direction="row" spacing={2} sx={{ mb: 2 }} flexWrap="wrap">
+        <TextField
+          label="Fecha"
+          type="date"
+          size="small"
+          value={fecha}
+          onChange={(e) => setFecha(e.target.value)}
+          slotProps={{ inputLabel: { shrink: true } }}
+        />
+        <TextField
+          label="Nombre del feriado"
+          size="small"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+        />
+        <Button
+          variant="contained"
+          disabled={!empresaId || !nombre.trim() || crear.isPending}
+          onClick={() => crear.mutate()}
+        >
+          Agregar feriado
+        </Button>
+      </Stack>
+      {errorMsg && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMsg('')}>
+          {errorMsg}
+        </Alert>
+      )}
+      <DataTable
+        columns={columns}
+        rows={feriados}
+        getRowKey={(f) => f.id_feriado}
+        loading={isLoading}
+        emptyMessage="Sin feriados personalizados configurados."
       />
     </>
   );

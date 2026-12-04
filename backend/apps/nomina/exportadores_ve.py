@@ -22,15 +22,23 @@ def _limpiar_cedula(cedula: str) -> str:
     return "".join(ch for ch in str(cedula or "").upper() if ch.isalnum())[:12]
 
 
-def _limpiar_cuenta(cuenta: str) -> str:
-    return "".join(ch for ch in str(cuenta or "") if ch.isdigit()).ljust(20, "0")[:20]
+def _limpiar_cuenta(cuenta: str, *, empleado: Any = None) -> str:
+    digitos = "".join(ch for ch in str(cuenta or "") if ch.isdigit())
+    if len(digitos) != 20 or digitos == "0" * 20:
+        if empleado is not None:
+            raise NominaDualError(
+                f"El empleado {empleado.nombre} {empleado.apellido} ({empleado.cedula}) "
+                "no tiene un número de cuenta bancaria válido (20 dígitos) configurado para dispersión."
+            )
+        raise NominaDualError("El empleado no tiene un número de cuenta bancaria válido (20 dígitos) para dispersión.")
+    return digitos
 
 
 def _cuenta_bancaria_empleado(ficha: Any, empleado: Any) -> str:
-    """Resuelve la cuenta bancaria desde FichaSalarialDual con fallback a Empleado.numero_cuenta."""
-    ficha_cta = str(getattr(ficha, "cuenta_bancaria_formal", "") or "").strip()
+    """Resuelve y valida la cuenta bancaria real desde Empleado.numero_cuenta (con fallback a FichaSalarialDual)."""
     emp_cta = str(getattr(empleado, "numero_cuenta", "") or "").strip()
-    return _limpiar_cuenta(ficha_cta or emp_cta)
+    ficha_cta = str(getattr(ficha, "cuenta_bancaria_formal", "") or "").strip()
+    return _limpiar_cuenta(emp_cta or ficha_cta, empleado=empleado)
 
 
 def generar_txt_bancario_nomina(proceso, banco: str) -> str:

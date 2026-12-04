@@ -40,6 +40,8 @@ import {
   fichasSalarialesDualService,
   prestamosEmpleadosService,
   nominaDualService,
+  vacacionesIndividualesService,
+  liquidacionesEmpleadosService,
   type AmbitoNomina,
   type ArqueoEfectivoResponse,
   type CanalPagoNomina,
@@ -48,11 +50,14 @@ import {
   type FichaSalarialDual,
   type FichaSalarialDualPayload,
   type FormatoBancoNomina,
+  type LiquidacionEmpleado,
   type PrestamoEmpleado,
   type ProcesarNominaDualResponse,
   type SimuladorLiquidacionResponse,
   type TipoCuentaFormal,
+  type VacacionIndividual,
 } from '../../services/nominaDualService';
+import { cuentasBancariasEmpresaService, type CuentaBancariaEmpresa } from '../../services/bancaElectronicaService';
 import { nominaService } from '../../services/nominaService';
 import { rrhhService } from '../../services/rrhhService';
 import { nominaDualKeys, nominaKeys, rrhhKeys } from '../../lib/queryKeys';
@@ -349,6 +354,104 @@ export default function NominaDualPage() {
     onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'Error al simular liquidación.')),
   });
 
+  // ── Tab 5: Vacaciones Individuales & Tab 6: Liquidaciones / Finiquito ──
+  const [vacEmpleadoId, setVacEmpleadoId] = useState('');
+  const [vacFechaInicio, setVacFechaInicio] = useState(hoy());
+  const [vacFechaFin, setVacFechaFin] = useState(hoy());
+  const [vacDias, setVacDias] = useState('');
+  const [liqEmpleadoId, setLiqEmpleadoId] = useState('');
+  const [liqFechaEgreso, setLiqFechaEgreso] = useState(hoy());
+  const [liqMotivo, setLiqMotivo] = useState('RENUNCIA');
+  const [cuentaPagoDocId, setCuentaPagoDocId] = useState('');
+
+  const { data: vacaciones = [], isLoading: cargandoVac } = useQuery({
+    queryKey: nominaDualKeys.vacacionesAll(),
+    queryFn: () => vacacionesIndividualesService.list(),
+    enabled: tab === 5,
+  });
+
+  const { data: liquidaciones = [], isLoading: cargandoLiq } = useQuery({
+    queryKey: nominaDualKeys.liquidacionesAll(),
+    queryFn: () => liquidacionesEmpleadosService.list(),
+    enabled: tab === 6,
+  });
+
+  const { data: cuentasBancariasDoc = [] } = useQuery({
+    queryKey: ['finanzas', 'cuentas-bancarias', empresaId],
+    queryFn: () => cuentasBancariasEmpresaService.getAll(),
+    enabled: (tab === 5 || tab === 6) && Boolean(empresaId),
+  });
+
+  const crearVacacion = useMutation({
+    mutationFn: () =>
+      vacacionesIndividualesService.create({
+        id_empresa: empresaId || undefined,
+        id_empleado: Number(vacEmpleadoId),
+        fecha_inicio: vacFechaInicio,
+        fecha_fin: vacFechaFin,
+        dias_disfrute: vacDias.trim() || null,
+      }),
+    onSuccess: () => {
+      snackbar.success('Vacación individual calculada.');
+      void queryClient.invalidateQueries({ queryKey: nominaDualKeys.vacacionesAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo calcular la vacación.')),
+  });
+
+  const aprobarVacacion = useMutation({
+    mutationFn: (id: string) => vacacionesIndividualesService.aprobar(id),
+    onSuccess: () => {
+      snackbar.success('Vacación aprobada y contabilizada.');
+      void queryClient.invalidateQueries({ queryKey: nominaDualKeys.vacacionesAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo aprobar la vacación.')),
+  });
+
+  const pagarVacacion = useMutation({
+    mutationFn: (id: string) =>
+      vacacionesIndividualesService.pagar(id, { id_cuenta_bancaria: cuentaPagoDocId || undefined }),
+    onSuccess: () => {
+      snackbar.success('Vacación pagada desde banco.');
+      void queryClient.invalidateQueries({ queryKey: nominaDualKeys.vacacionesAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo pagar la vacación.')),
+  });
+
+  const crearLiquidacion = useMutation({
+    mutationFn: () =>
+      liquidacionesEmpleadosService.create({
+        id_empresa: empresaId || undefined,
+        id_empleado: Number(liqEmpleadoId),
+        fecha_egreso: liqFechaEgreso,
+        motivo_egreso: liqMotivo,
+      }),
+    onSuccess: () => {
+      snackbar.success('Liquidación LOTTT calculada.');
+      void queryClient.invalidateQueries({ queryKey: nominaDualKeys.liquidacionesAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo calcular la liquidación.')),
+  });
+
+  const aprobarLiquidacion = useMutation({
+    mutationFn: (id: string) => liquidacionesEmpleadosService.aprobar(id),
+    onSuccess: () => {
+      snackbar.success('Liquidación aprobada, préstamos descontados y empleado egresado.');
+      void queryClient.invalidateQueries({ queryKey: nominaDualKeys.liquidacionesAll() });
+      void queryClient.invalidateQueries({ queryKey: rrhhKeys.empleadosAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo aprobar la liquidación.')),
+  });
+
+  const pagarLiquidacion = useMutation({
+    mutationFn: (id: string) =>
+      liquidacionesEmpleadosService.pagar(id, { id_cuenta_bancaria: cuentaPagoDocId || undefined }),
+    onSuccess: () => {
+      snackbar.success('Liquidación pagada desde banco.');
+      void queryClient.invalidateQueries({ queryKey: nominaDualKeys.liquidacionesAll() });
+    },
+    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo pagar la liquidación.')),
+  });
+
   const abrirNuevaFicha = () => {
     setEditandoFicha(null);
     setFichaForm(fichaVacia());
@@ -545,6 +648,8 @@ export default function NominaDualPage() {
           <Tab label="Corrida Dual & TXT" />
           <Tab label="Dispersiones & Arqueo USD" />
           <Tab label="Simulador Art. 142 LOTTT" />
+          <Tab label="Vacaciones Individuales" />
+          <Tab label="Liquidaciones" />
         </Tabs>
       </Paper>
 
@@ -923,6 +1028,212 @@ export default function NominaDualPage() {
               </Typography>
             </Paper>
           )}
+        </Stack>
+      )}
+
+      {tab === 5 && (
+        <Stack spacing={2}>
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+              <TextField
+                select
+                size="small"
+                label="Empleado"
+                value={vacEmpleadoId}
+                onChange={(e) => setVacEmpleadoId(e.target.value)}
+                sx={{ minWidth: 220 }}
+              >
+                {empleados.map((e) => (
+                  <MenuItem key={e.id} value={String(e.id)}>
+                    {e.nombre} {e.apellido} ({e.cedula})
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                size="small"
+                type="date"
+                label="Inicio"
+                value={vacFechaInicio}
+                onChange={(e) => setVacFechaInicio(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                size="small"
+                type="date"
+                label="Fin"
+                value={vacFechaFin}
+                onChange={(e) => setVacFechaFin(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                size="small"
+                label="Días disfrute (opc.)"
+                value={vacDias}
+                onChange={(e) => setVacDias(e.target.value)}
+                sx={{ width: 150 }}
+              />
+              <Button
+                variant="contained"
+                onClick={() => crearVacacion.mutate()}
+                disabled={!vacEmpleadoId || crearVacacion.isPending}
+              >
+                Calcular Vacación
+              </Button>
+              <TextField
+                select
+                size="small"
+                label="Banco para pago"
+                value={cuentaPagoDocId}
+                onChange={(e) => setCuentaPagoDocId(e.target.value)}
+                sx={{ minWidth: 220 }}
+              >
+                <MenuItem value="">Seleccione cuenta…</MenuItem>
+                {cuentasBancariasDoc.map((c: CuentaBancariaEmpresa) => (
+                  <MenuItem key={c.id_cuenta_bancaria} value={c.id_cuenta_bancaria}>
+                    {c.nombre_banco} — {c.numero_cuenta}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          </Paper>
+          <DataTable
+            columns={[
+              { key: 'emp', header: 'Empleado', render: (v: VacacionIndividual) => `${v.empleado_nombre} (${v.empleado_cedula})` },
+              { key: 'fechas', header: 'Período', render: (v: VacacionIndividual) => `${v.fecha_inicio} .. ${v.fecha_fin}` },
+              { key: 'dias', header: 'Días / Bono', render: (v: VacacionIndividual) => `${v.dias_disfrute}d + ${v.dias_bono_vacacional}d` },
+              { key: 'total', header: 'Total', align: 'right', render: (v: VacacionIndividual) => toFixedStr(v.monto_total) },
+              { key: 'estado', header: 'Estado', render: (v: VacacionIndividual) => <StatusChip value={v.estado} /> },
+              {
+                key: 'acc',
+                header: 'Acciones',
+                render: (v: VacacionIndividual) => (
+                  <Stack direction="row" spacing={1}>
+                    {v.estado === 'BORRADOR' && (
+                      <Button size="small" color="success" onClick={() => aprobarVacacion.mutate(v.id_vacacion)}>
+                        Aprobar
+                      </Button>
+                    )}
+                    {v.estado === 'APROBADA' && (
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disabled={!cuentaPagoDocId}
+                        onClick={() => pagarVacacion.mutate(v.id_vacacion)}
+                      >
+                        Pagar
+                      </Button>
+                    )}
+                  </Stack>
+                ),
+              },
+            ]}
+            rows={vacaciones}
+            getRowKey={(v) => v.id_vacacion}
+            loading={cargandoVac}
+            emptyMessage="Sin vacaciones individuales registradas."
+          />
+        </Stack>
+      )}
+
+      {tab === 6 && (
+        <Stack spacing={2}>
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+              <TextField
+                select
+                size="small"
+                label="Empleado"
+                value={liqEmpleadoId}
+                onChange={(e) => setLiqEmpleadoId(e.target.value)}
+                sx={{ minWidth: 220 }}
+              >
+                {empleados.map((e) => (
+                  <MenuItem key={e.id} value={String(e.id)}>
+                    {e.nombre} {e.apellido} ({e.cedula})
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                size="small"
+                type="date"
+                label="Fecha egreso"
+                value={liqFechaEgreso}
+                onChange={(e) => setLiqFechaEgreso(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                select
+                size="small"
+                label="Motivo egreso"
+                value={liqMotivo}
+                onChange={(e) => setLiqMotivo(e.target.value)}
+                sx={{ minWidth: 200 }}
+              >
+                <MenuItem value="RENUNCIA">Renuncia voluntaria</MenuItem>
+                <MenuItem value="DESPIDO_JUSTIFICADO">Despido justificado</MenuItem>
+                <MenuItem value="DESPIDO_INJUSTIFICADO">Despido injustificado</MenuItem>
+                <MenuItem value="MUTUO_ACUERDO">Mutuo acuerdo</MenuItem>
+              </TextField>
+              <Button
+                variant="contained"
+                onClick={() => crearLiquidacion.mutate()}
+                disabled={!liqEmpleadoId || crearLiquidacion.isPending}
+              >
+                Generar Liquidación
+              </Button>
+              <TextField
+                select
+                size="small"
+                label="Banco para pago"
+                value={cuentaPagoDocId}
+                onChange={(e) => setCuentaPagoDocId(e.target.value)}
+                sx={{ minWidth: 220 }}
+              >
+                <MenuItem value="">Seleccione cuenta…</MenuItem>
+                {cuentasBancariasDoc.map((c: CuentaBancariaEmpresa) => (
+                  <MenuItem key={c.id_cuenta_bancaria} value={c.id_cuenta_bancaria}>
+                    {c.nombre_banco} — {c.numero_cuenta}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          </Paper>
+          <DataTable
+            columns={[
+              { key: 'emp', header: 'Empleado', render: (l: LiquidacionEmpleado) => `${l.empleado_nombre} (${l.empleado_cedula})` },
+              { key: 'egreso', header: 'Egreso', render: (l: LiquidacionEmpleado) => `${l.fecha_egreso} (${l.motivo_egreso})` },
+              { key: 'reg', header: 'Régimen', render: (l: LiquidacionEmpleado) => l.regimen_aplicado },
+              { key: 'neto', header: 'Neto a pagar', align: 'right', render: (l: LiquidacionEmpleado) => toFixedStr(l.neto_pagar) },
+              { key: 'estado', header: 'Estado', render: (l: LiquidacionEmpleado) => <StatusChip value={l.estado} /> },
+              {
+                key: 'acc',
+                header: 'Acciones',
+                render: (l: LiquidacionEmpleado) => (
+                  <Stack direction="row" spacing={1}>
+                    {l.estado === 'BORRADOR' && (
+                      <Button size="small" color="success" onClick={() => aprobarLiquidacion.mutate(l.id_liquidacion)}>
+                        Aprobar
+                      </Button>
+                    )}
+                    {l.estado === 'APROBADA' && (
+                      <Button
+                        size="small"
+                        variant="contained"
+                        disabled={!cuentaPagoDocId}
+                        onClick={() => pagarLiquidacion.mutate(l.id_liquidacion)}
+                      >
+                        Pagar
+                      </Button>
+                    )}
+                  </Stack>
+                ),
+              },
+            ]}
+            rows={liquidaciones}
+            getRowKey={(l) => l.id_liquidacion}
+            loading={cargandoLiq}
+            emptyMessage="Sin liquidaciones registradas."
+          />
         </Stack>
       )}
 

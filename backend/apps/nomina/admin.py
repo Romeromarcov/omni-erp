@@ -2,12 +2,15 @@ from django.contrib import admin
 
 from .models import (
     ConceptoNomina,
+    CuotaPrestamoNomina,
     DetalleNomina,
+    LiquidacionEmpleado,
     Nomina,
     NominaExtrasalarial,
     PeriodoNomina,
     ProcesoNomina,
     ProcesoNominaExtrasalarial,
+    VacacionIndividual,
 )
 
 # Register your models here.
@@ -55,3 +58,21 @@ class ProcesoNominaExtrasalarialAdmin(admin.ModelAdmin):
 class NominaExtrasalarialAdmin(admin.ModelAdmin):
     list_display = ["__str__"]
     search_fields = ["__str__"]
+
+
+@admin.register(CuotaPrestamoNomina)
+class CuotaPrestamoNominaAdmin(admin.ModelAdmin):
+    list_display = ["id_prestamo", "numero_cuota", "monto_cuota", "estado", "fecha_descuento"]
+    list_filter = ["estado", "ambito"]
+
+
+@admin.register(VacacionIndividual)
+class VacacionIndividualAdmin(admin.ModelAdmin):
+    list_display = ["id_empleado", "fecha_inicio", "fecha_fin", "monto_total", "estado"]
+    list_filter = ["estado"]
+
+
+@admin.register(LiquidacionEmpleado)
+class LiquidacionEmpleadoAdmin(admin.ModelAdmin):
+    list_display = ["id_empleado", "fecha_egreso", "motivo_egreso", "neto_pagar", "estado"]
+    list_filter = ["estado", "motivo_egreso"]

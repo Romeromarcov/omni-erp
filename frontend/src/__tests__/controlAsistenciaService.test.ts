@@ -13,6 +13,7 @@ import {
   asignacionesHorarioService,
   registrosAsistenciaService,
   resumenesAsistenciaService,
+  feriadosLaboralesService,
   type HorarioTrabajoPayload,
   type AsignacionHorarioPayload,
   type RegistroAsistenciaPayload,
@@ -471,5 +472,34 @@ describe('resumenesAsistenciaService', () => {
     expect(get).toHaveBeenCalledWith(
       '/control-asistencia/resumenes-asistencia-diario/pendientes_revision/',
     );
+  });
+
+  it('feriadosLaboralesService consulta, crea y elimina feriados', async () => {
+    vi.mocked(get).mockResolvedValueOnce([{ id_feriado: 'fer-1', nombre: 'Año Nuevo' }]);
+    const lista = await feriadosLaboralesService.getAll('emp-1');
+    expect(get).toHaveBeenCalledWith('/control-asistencia/feriados/?id_empresa=emp-1');
+    expect(lista).toHaveLength(1);
+
+    vi.mocked(get).mockResolvedValueOnce([]);
+    await feriadosLaboralesService.getAll();
+    expect(get).toHaveBeenCalledWith('/control-asistencia/feriados/');
+
+    vi.mocked(post).mockResolvedValueOnce({ id_feriado: 'fer-2' });
+    await feriadosLaboralesService.create({
+      id_empresa: 'emp-1',
+      fecha: '2026-07-05',
+      nombre: 'Día de la Independencia',
+      es_recurrente_anual: true,
+    });
+    expect(post).toHaveBeenCalledWith('/control-asistencia/feriados/', {
+      id_empresa: 'emp-1',
+      fecha: '2026-07-05',
+      nombre: 'Día de la Independencia',
+      es_recurrente_anual: true,
+    });
+
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+    await feriadosLaboralesService.remove('fer-2');
+    expect(del).toHaveBeenCalledWith('/control-asistencia/feriados/fer-2/');
   });
 });

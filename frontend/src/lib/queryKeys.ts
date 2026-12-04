@@ -465,6 +465,9 @@ export const controlAsistenciaKeys = {
       fecha ?? null,
       estado ?? null,
     ] as const,
+  feriadosAll: () => ['control-asistencia', 'feriados'] as const,
+  feriados: (empresaId?: string | null) =>
+    ['control-asistencia', 'feriados', 'list', empresaId ?? null] as const,
 };
 
 // ── Nómina (workstream F) ─────────────────────────────────────────────────────
@@ -504,6 +507,9 @@ export const nominaDualKeys = {
   dispersiones: (params?: { proceso?: string; canal?: string; estado?: string }) =>
     ['nomina-dual', 'dispersiones', params?.proceso ?? null, params?.canal ?? null, params?.estado ?? null] as const,
   arqueo: (procesoId?: string) => ['nomina-dual', 'arqueo', procesoId ?? null] as const,
+  cuotasAll: () => ['nomina-dual', 'cuotas'] as const,
+  vacacionesAll: () => ['nomina-dual', 'vacaciones'] as const,
+  liquidacionesAll: () => ['nomina-dual', 'liquidaciones'] as const,
 };
 
 // ── Manufactura (1.I) ─────────────────────────────────────────────────────────

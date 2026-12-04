@@ -421,6 +421,10 @@
 | `^cuentas-por-pagar/aging/$` | CuentaPorPagarViewSet | CuentaPorPagar | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cuentas-por-pagar/aging\.(?P<format>[a-z0-9]+)/?$` | CuentaPorPagarViewSet | CuentaPorPagar | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^cuentas-por-pagar\.(?P<format>[a-z0-9]+)/?$` | CuentaPorPagarViewSet | CuentaPorPagar | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^cuotas-prestamos-nomina/$` | CuotaPrestamoNominaViewSet | CuotaPrestamoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^cuotas-prestamos-nomina/(?P<pk>[^/.]+)/$` | CuotaPrestamoNominaViewSet | CuotaPrestamoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^cuotas-prestamos-nomina/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | CuotaPrestamoNominaViewSet | CuotaPrestamoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^cuotas-prestamos-nomina\.(?P<format>[a-z0-9]+)/?$` | CuotaPrestamoNominaViewSet | CuotaPrestamoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^datafono/$` | DatafonoViewSet | Datafono | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^datafono/(?P<pk>[^/.]+)/$` | DatafonoViewSet | Datafono | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^datafono/(?P<pk>[^/.]+)/cerrar-sesion/$` | DatafonoViewSet | Datafono | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -603,14 +607,14 @@
 | `^direcciones-cliente/(?P<pk>[^/.]+)/$` | DireccionClienteViewSet | DireccionCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^direcciones-cliente/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DireccionClienteViewSet | DireccionCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^direcciones-cliente\.(?P<format>[a-z0-9]+)/?$` | DireccionClienteViewSet | DireccionCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
-| `^dispersiones-nomina/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina/(?P<pk>[^/.]+)/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina/(?P<pk>[^/.]+)/marcar-pagado/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina/(?P<pk>[^/.]+)/marcar-pagado\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina/arqueo-efectivo/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina/arqueo-efectivo\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
-| `^dispersiones-nomina\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated |
+| `^dispersiones-nomina/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina/(?P<pk>[^/.]+)/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina/(?P<pk>[^/.]+)/marcar-pagado/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina/(?P<pk>[^/.]+)/marcar-pagado\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina/arqueo-efectivo/$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina/arqueo-efectivo\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^dispersiones-nomina\.(?P<format>[a-z0-9]+)/?$` | DispersionPagoNominaViewSet | DispersionPagoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^dispositivos/$` | DispositivoViewSet | Dispositivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^dispositivos/(?P<pk>[^/.]+)/$` | DispositivoViewSet | Dispositivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^dispositivos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DispositivoViewSet | Dispositivo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -733,13 +737,17 @@
 | `^feedback-cliente/quejas_sugerencias/$` | FeedbackClienteViewSet | FeedbackCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feedback-cliente/quejas_sugerencias\.(?P<format>[a-z0-9]+)/?$` | FeedbackClienteViewSet | FeedbackCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feedback-cliente\.(?P<format>[a-z0-9]+)/?$` | FeedbackClienteViewSet | FeedbackCliente | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^feriados/$` | FeriadoLaboralViewSet | FeriadoLaboral | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feriados/$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
+| `^feriados/(?P<pk>[^/.]+)/$` | FeriadoLaboralViewSet | FeriadoLaboral | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feriados/(?P<pk>[^/.]+)/$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^feriados/(?P<pk>[^/.]+)/activar/$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^feriados/(?P<pk>[^/.]+)/activar\.(?P<format>[a-z0-9]+)/?$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^feriados/(?P<pk>[^/.]+)/desactivar/$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^feriados/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
+| `^feriados/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | FeriadoLaboralViewSet | FeriadoLaboral | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feriados/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
+| `^feriados\.(?P<format>[a-z0-9]+)/?$` | FeriadoLaboralViewSet | FeriadoLaboral | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^feriados\.(?P<format>[a-z0-9]+)/?$` | FeriadoViewSet | Feriado | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^fichas-salariales-dual/$` | FichaSalarialDualViewSet | FichaSalarialDual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^fichas-salariales-dual/(?P<pk>[^/.]+)/$` | FichaSalarialDualViewSet | FichaSalarialDual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -885,6 +893,16 @@
 | `^lineas-pedido/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | LineaPedidoLubrikcaViewSet | LineaPedidoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^lineas-pedido/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | LineaPedidoLubrikcaViewSet | LineaPedidoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess |
 | `^lineas-pedido\.(?P<format>[a-z0-9]+)/?$` | LineaPedidoLubrikcaViewSet | LineaPedidoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/anular/$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/aprobar/$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/pagar/$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)/pagar\.(?P<format>[a-z0-9]+)/?$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^liquidaciones-empleados\.(?P<format>[a-z0-9]+)/?$` | LiquidacionEmpleadoViewSet | LiquidacionEmpleado | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^listas-materiales-detalle/$` | ListaMaterialesDetalleViewSet | ListaMaterialesDetalle | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^listas-materiales-detalle/(?P<pk>[^/.]+)/$` | ListaMaterialesDetalleViewSet | ListaMaterialesDetalle | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^listas-materiales-detalle/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ListaMaterialesDetalleViewSet | ListaMaterialesDetalle | — | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1401,12 +1419,18 @@
 | `^procesos-nomina-extrasalarial\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaExtrasalarialViewSet | ProcesoNominaExtrasalarial | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^procesos-nomina/(?P<pk>[^/.]+)/anular/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^procesos-nomina/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/aprobar/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^procesos-nomina/(?P<pk>[^/.]+)/ejecutar-pago/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^procesos-nomina/(?P<pk>[^/.]+)/ejecutar-pago\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/exportar-banco/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/exportar-banco\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/exportar-parafiscal/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/exportar-parafiscal\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^procesos-nomina/(?P<pk>[^/.]+)/pagar/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^procesos-nomina/(?P<pk>[^/.]+)/pagar\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/procesar/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/procesar\.(?P<format>[a-z0-9]+)/?$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^procesos-nomina/(?P<pk>[^/.]+)/resumen/$` | ProcesoNominaViewSet | ProcesoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1837,6 +1861,16 @@
 | `^usuarios/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | UsuariosViewSet | Usuarios | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^usuarios\.(?P<format>[a-z0-9]+)/?$` | BotUsuarioViewSet | BotUsuario | ✅ | ✅ | PuedePanelBots |
 | `^usuarios\.(?P<format>[a-z0-9]+)/?$` | UsuariosViewSet | Usuarios | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/anular/$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/aprobar/$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/pagar/$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)/pagar\.(?P<format>[a-z0-9]+)/?$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^vacaciones-individuales\.(?P<format>[a-z0-9]+)/?$` | VacacionIndividualViewSet | VacacionIndividual | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^variantes-producto/$` | VarianteProductoViewSet | VarianteProducto | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^variantes-producto/(?P<pk>[^/.]+)/$` | VarianteProductoViewSet | VarianteProducto | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^variantes-producto/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | VarianteProductoViewSet | VarianteProducto | — | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1943,4 +1977,4 @@
 | `validar-cuenta-ve/` | ValidarCuentaVeView | — | — | — | IsAuthenticated |
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated |
 
-_Total ViewSets: 333_
+_Total ViewSets: 337_

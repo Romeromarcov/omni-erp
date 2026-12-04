@@ -216,6 +216,111 @@ describe('PR-10.9 Nómina Dual VE, Datos Bancarios y Extrasalarial LOTTT', () =>
       if (url.startsWith('/rrhh/cargos')) {
         return Promise.resolve([{ id: 3, empresa: null, nombre: 'Analista', descripcion: null, activo: true }]);
       }
+      if (url.startsWith('/nomina/vacaciones-individuales')) {
+        return Promise.resolve([
+          {
+            id_vacacion: 'vac-1',
+            id_empresa: 'emp-1',
+            id_empleado: 1,
+            empleado_nombre: 'Ana Pérez',
+            empleado_cedula: 'V-111',
+            fecha_inicio: '2026-07-01',
+            fecha_fin: '2026-07-15',
+            dias_disfrute: '15.00',
+            dias_bono_vacacional: '15.00',
+            salario_normal_diario: '20.00',
+            monto_vacaciones: '300.00',
+            monto_bono_vacacional: '300.00',
+            deducciones: '0.00',
+            monto_total: '600.0000',
+            estado: 'BORRADOR',
+            id_asiento_contable: null,
+            fecha_pago: null,
+          },
+          {
+            id_vacacion: 'vac-2',
+            id_empresa: 'emp-1',
+            id_empleado: 1,
+            empleado_nombre: 'Ana Pérez',
+            empleado_cedula: 'V-111',
+            fecha_inicio: '2026-08-01',
+            fecha_fin: '2026-08-15',
+            dias_disfrute: '15.00',
+            dias_bono_vacacional: '15.00',
+            salario_normal_diario: '20.00',
+            monto_vacaciones: '300.00',
+            monto_bono_vacacional: '300.00',
+            deducciones: '0.00',
+            monto_total: '600.0000',
+            estado: 'APROBADA',
+            id_asiento_contable: 'as-1',
+            fecha_pago: null,
+          },
+        ]);
+      }
+      if (url.startsWith('/nomina/liquidaciones-empleados')) {
+        return Promise.resolve([
+          {
+            id_liquidacion: 'liq-1',
+            id_empresa: 'emp-1',
+            id_empleado: 1,
+            empleado_nombre: 'Ana Pérez',
+            empleado_cedula: 'V-111',
+            fecha_ingreso: '2022-01-10',
+            fecha_egreso: '2026-07-31',
+            motivo_egreso: 'RENUNCIA',
+            despido_injustificado: false,
+            salario_normal_mensual: '500.00',
+            salario_integral_mensual: '600.00',
+            regimen_aplicado: 'GARANTIA_ART142_AB',
+            prestaciones_aplicadas: '4000.00',
+            vacaciones_fraccionadas: '200.00',
+            bono_vacacional_fraccionado: '200.00',
+            utilidades_fraccionadas: '300.00',
+            indemnizacion_art92: '0.00',
+            deduccion_anticipos_art144: '0.00',
+            deduccion_prestamos: '0.00',
+            total_bruto: '4700.00',
+            total_deducciones: '0.00',
+            neto_pagar: '4700.0000',
+            estado: 'BORRADOR',
+            id_asiento_contable: null,
+            fecha_pago: null,
+          },
+          {
+            id_liquidacion: 'liq-2',
+            id_empresa: 'emp-1',
+            id_empleado: 1,
+            empleado_nombre: 'Ana Pérez',
+            empleado_cedula: 'V-111',
+            fecha_ingreso: '2022-01-10',
+            fecha_egreso: '2026-08-31',
+            motivo_egreso: 'MUTUO_ACUERDO',
+            despido_injustificado: false,
+            salario_normal_mensual: '500.00',
+            salario_integral_mensual: '600.00',
+            regimen_aplicado: 'GARANTIA_ART142_AB',
+            prestaciones_aplicadas: '4000.00',
+            vacaciones_fraccionadas: '200.00',
+            bono_vacacional_fraccionado: '200.00',
+            utilidades_fraccionadas: '300.00',
+            indemnizacion_art92: '0.00',
+            deduccion_anticipos_art144: '0.00',
+            deduccion_prestamos: '0.00',
+            total_bruto: '4700.00',
+            total_deducciones: '0.00',
+            neto_pagar: '4700.0000',
+            estado: 'APROBADA',
+            id_asiento_contable: 'as-2',
+            fecha_pago: null,
+          },
+        ]);
+      }
+      if (url.includes('cuentas-bancarias')) {
+        return Promise.resolve([
+          { id_cuenta_bancaria: 'cta-1', nombre_banco: 'Banesco', numero_cuenta: '01340001', saldo_actual: '9000.00' },
+        ]);
+      }
       return Promise.resolve([]);
     });
   });
@@ -384,7 +489,51 @@ describe('PR-10.9 Nómina Dual VE, Datos Bancarios y Extrasalarial LOTTT', () =>
     fireEvent.click(screen.getByLabelText(/Despido injustificado/));
     fireEvent.click(screen.getByRole('button', { name: 'Calcular Liquidación' }));
     expect(await screen.findByText('9706.66')).toBeInTheDocument();
-  }, 20000);
+
+    // Tab 5: Vacaciones Individuales (crear, aprobar, pagar)
+    fireEvent.click(screen.getByRole('tab', { name: 'Vacaciones Individuales' }));
+    expect((await screen.findAllByText('600.00')).length).toBeGreaterThan(0);
+    fireEvent.mouseDown(screen.getByLabelText('Empleado'));
+    fireEvent.click(await screen.findByRole('option', { name: /Ana Pérez/ }));
+    fireEvent.change(screen.getByLabelText('Inicio'), { target: { value: '2026-07-01' } });
+    fireEvent.change(screen.getByLabelText('Fin'), { target: { value: '2026-07-15' } });
+    fireEvent.change(screen.getByLabelText(/Días disfrute/), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calcular Vacación' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/', expect.any(Object)));
+
+    const vacBorradorRow = screen.getByText('2026-07-01 .. 2026-07-15').closest('tr')!;
+    fireEvent.click(within(vacBorradorRow).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/vac-1/aprobar/', {}));
+
+    fireEvent.mouseDown(screen.getByLabelText('Banco para pago'));
+    fireEvent.click(await screen.findByRole('option', { name: /Banesco/ }));
+    const vacAprobRow = screen.getByText('2026-08-01 .. 2026-08-15').closest('tr')!;
+    fireEvent.click(within(vacAprobRow).getByRole('button', { name: 'Pagar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/nomina/vacaciones-individuales/vac-2/pagar/', { id_cuenta_bancaria: 'cta-1' }),
+    );
+
+    // Tab 6: Liquidaciones (crear, aprobar, pagar)
+    fireEvent.click(screen.getByRole('tab', { name: 'Liquidaciones' }));
+    expect((await screen.findAllByText('4700.00')).length).toBeGreaterThan(0);
+    fireEvent.mouseDown(screen.getByLabelText('Empleado'));
+    fireEvent.click(await screen.findByRole('option', { name: /Ana Pérez/ }));
+    fireEvent.change(screen.getByLabelText('Fecha egreso'), { target: { value: '2026-07-31' } });
+    fireEvent.mouseDown(screen.getByLabelText('Motivo egreso'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Despido justificado' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generar Liquidación' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/', expect.any(Object)));
+
+    const liqBorradorRow = screen.getByText(/2026-07-31/).closest('tr')!;
+    fireEvent.click(within(liqBorradorRow).getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/liq-1/aprobar/', {}));
+
+    const liqAprobRow = screen.getByText(/2026-08-31/).closest('tr')!;
+    fireEvent.click(within(liqAprobRow).getByRole('button', { name: 'Pagar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/nomina/liquidaciones-empleados/liq-2/pagar/', { id_cuenta_bancaria: 'cta-1' }),
+    );
+  }, 25000);
 
   it('muestra y envía datos bancarios opcionales en EmpleadoFormPage y EmpleadoDetailPage', async () => {
     vi.mocked(post).mockResolvedValue({ ...empleadosMock[0], id: 9 });
