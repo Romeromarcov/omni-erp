@@ -5,13 +5,16 @@ from rest_framework import serializers
 from apps.core.viewsets import get_empresa_primaria, get_empresas_visible
 
 from .models import (
+    DetalleDevolucionCompra,
     DetalleFacturaCompra,
     DetalleOfertaProveedor,
     DetalleOrdenCompra,
     DetalleRecepcionMercancia,
     DetalleRequisicionCompra,
     DetalleSolicitudCotizacion,
+    DevolucionCompra,
     FacturaCompra,
+    NotaCreditoProveedor,
     OfertaProveedor,
     OrdenCompra,
     RecepcionMercancia,
@@ -162,8 +165,12 @@ class DetalleOrdenCompraSerializer(serializers.ModelSerializer):
             "id_detalle_orden_compra",
             "id_orden_compra",
             "id_producto",
+            "id_unidad_medida",
             "cantidad",
             "precio_unitario",
+            "alicuota_iva",
+            "monto_iva",
+            "es_exento",
             "subtotal",
             "observaciones",
         ]
@@ -203,8 +210,17 @@ class FacturaCompraSerializer(serializers.ModelSerializer):
             "id_proveedor",
             "id_recepcion",
             "numero_factura",
+            "numero_control",
             "fecha_emision",
+            "id_moneda",
+            "tasa_cambio",
+            "base_imponible",
+            "alicuota_iva",
+            "monto_iva",
+            "es_exento",
             "monto_total",
+            "estado",
+            "id_asiento",
             "ambito",
             "ambito_display",
             "observaciones",
@@ -212,7 +228,7 @@ class FacturaCompraSerializer(serializers.ModelSerializer):
             "fecha_creacion",
         ]
         # H-API-2: id_empresa nunca lo fija el cliente; lo inyecta el ViewSet.
-        read_only_fields = ("id_empresa", "id_factura_compra", "fecha_creacion")
+        read_only_fields = ("id_empresa", "id_factura_compra", "estado", "id_asiento", "fecha_creacion")
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -232,13 +248,6 @@ class FacturaCompraSerializer(serializers.ModelSerializer):
             elif recepcion is not None:
                 empresa_ref = str(recepcion.id_empresa_id)
 
-        _validar_unicidad_empresa(
-            FacturaCompra,
-            "numero_factura",
-            attrs.get("numero_factura"),
-            empresa_ref,
-            self.instance,
-        )
         _validar_fk_empresa(orden, "id_orden_compra", empresa_ref, visibles, etiqueta="Orden de compra")
         _validar_fk_empresa(prov, "id_proveedor", empresa_ref, visibles, etiqueta="Proveedor")
         _validar_fk_empresa(recepcion, "id_recepcion", empresa_ref, visibles, etiqueta="Recepción")
@@ -252,7 +261,36 @@ class FacturaCompraSerializer(serializers.ModelSerializer):
                 {"id_proveedor": "El proveedor indicado no coincide con el proveedor de la orden de compra."}
             )
         if orden is not None and prov is None:
-            attrs["id_proveedor"] = orden.id_proveedor
+            prov = orden.id_proveedor
+            attrs["id_proveedor"] = prov
+
+        num_fac = attrs.get("numero_factura", getattr(self.instance, "numero_factura", None))
+        if num_fac and empresa_ref:
+            qs_dup = FacturaCompra.objects.filter(
+                id_empresa_id=empresa_ref,
+                id_proveedor=prov,
+                numero_factura=num_fac,
+            )
+            if self.instance is not None:
+                qs_dup = qs_dup.exclude(pk=self.instance.pk)
+            if qs_dup.exists():
+                raise serializers.ValidationError(
+                    {"numero_factura": f"Ya existe una factura '{num_fac}' para este proveedor."}
+                )
+
+        if self.instance is None and recepcion is not None and empresa_ref:
+            if (
+                FacturaCompra.objects.filter(
+                    id_empresa_id=empresa_ref,
+                    id_recepcion=recepcion,
+                    activo=True,
+                )
+                .exclude(estado="ANULADA")
+                .exists()
+            ):
+                raise serializers.ValidationError(
+                    {"id_recepcion": "La recepción ya tiene una factura de compra registrada."}
+                )
 
         ambito_eff = attrs.get("ambito", getattr(self.instance, "ambito", None)) or "FISCAL"
         origen_gerencial = (recepcion is not None and recepcion.ambito == "GERENCIAL") or (
@@ -468,9 +506,13 @@ class DetalleRecepcionMercanciaSerializer(serializers.ModelSerializer):
             "id_detalle_recepcion",
             "id_recepcion",
             "id_producto",
+            "id_unidad_medida",
             "cantidad_esperada",
             "cantidad_recibida",
             "costo_unitario",
+            "alicuota_iva",
+            "monto_iva",
+            "es_exento",
             "subtotal",
             "estado_mercancia",
             "observaciones",
@@ -483,17 +525,155 @@ class DetalleFacturaCompraSerializer(serializers.ModelSerializer):
         # CTF-005: whitelist explícita (defensa en profundidad CWE-915).
         fields = [
             "id_detalle_factura",
+            "id_empresa",
             "id_factura_compra",
             "id_producto",
+            "id_detalle_recepcion",
             "cantidad",
             "precio_unitario",
             "descuento_porcentaje",
             "descuento_monto",
+            "alicuota_iva",
+            "monto_iva",
+            "es_exento",
             "subtotal",
             "monto_impuesto",
             "total_linea",
             "observaciones",
         ]
+        read_only_fields = ("id_detalle_factura", "id_empresa")
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        fac = attrs.get("id_factura_compra") or getattr(self.instance, "id_factura_compra", None)
+        det_rec = attrs.get("id_detalle_recepcion") or getattr(self.instance, "id_detalle_recepcion", None)
+        prod = attrs.get("id_producto") or getattr(self.instance, "id_producto", None)
+        visibles = _empresas_visibles_contexto(self)
+        empresa_ref = str(fac.id_empresa_id) if fac is not None else _empresa_efectiva_contexto(self)
+        _validar_fk_empresa(fac, "id_factura_compra", empresa_ref, visibles, etiqueta="Factura de compra")
+        _validar_fk_empresa(prod, "id_producto", empresa_ref, visibles, etiqueta="Producto")
+        if det_rec is not None and empresa_ref is not None and str(det_rec.id_recepcion.id_empresa_id) != empresa_ref:
+            raise serializers.ValidationError(
+                {"id_detalle_recepcion": "El detalle de recepción no pertenece a la empresa."}
+            )
+        if fac is not None:
+            attrs["id_empresa"] = fac.id_empresa
+        return attrs
+
+
+class DetalleDevolucionCompraSerializer(serializers.ModelSerializer):
+    producto_nombre = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
+
+    class Meta:
+        model = DetalleDevolucionCompra
+        fields = [
+            "id_detalle_devolucion",
+            "id_empresa",
+            "id_devolucion_compra",
+            "id_producto",
+            "producto_nombre",
+            "id_detalle_recepcion",
+            "cantidad",
+            "costo_unitario",
+            "alicuota_iva",
+            "monto_iva",
+            "subtotal",
+            "total_linea",
+        ]
+        read_only_fields = ("id_detalle_devolucion", "id_empresa")
+
+
+class DevolucionCompraSerializer(serializers.ModelSerializer):
+    detalles = DetalleDevolucionCompraSerializer(many=True, read_only=True)
+    proveedor_nombre = serializers.CharField(source="id_proveedor.razon_social", read_only=True)
+
+    class Meta:
+        model = DevolucionCompra
+        fields = [
+            "id_devolucion_compra",
+            "id_empresa",
+            "id_recepcion",
+            "id_factura_compra",
+            "id_proveedor",
+            "proveedor_nombre",
+            "id_almacen",
+            "numero_devolucion",
+            "numero_nota_credito",
+            "fecha_devolucion",
+            "motivo",
+            "base_imponible",
+            "monto_iva",
+            "monto_total",
+            "monto_aplicado_cxp",
+            "monto_anticipo_proveedor",
+            "estado",
+            "ambito",
+            "id_asiento",
+            "detalles",
+            "activo",
+            "fecha_creacion",
+        ]
+        read_only_fields = (
+            "id_devolucion_compra",
+            "id_empresa",
+            "estado",
+            "id_asiento",
+            "fecha_creacion",
+        )
+
+
+class NotaCreditoProveedorSerializer(serializers.ModelSerializer):
+    proveedor_nombre = serializers.CharField(source="id_proveedor.razon_social", read_only=True)
+
+    class Meta:
+        model = NotaCreditoProveedor
+        fields = [
+            "id_nota_credito",
+            "id_empresa",
+            "id_proveedor",
+            "proveedor_nombre",
+            "id_devolucion_compra",
+            "id_factura_compra",
+            "numero_nota_credito",
+            "numero_control",
+            "fecha_emision",
+            "base_imponible",
+            "monto_iva",
+            "monto_total",
+            "saldo_disponible",
+            "estado",
+            "ambito",
+            "observaciones",
+            "activo",
+            "fecha_creacion",
+        ]
+        read_only_fields = ("id_nota_credito", "id_empresa", "fecha_creacion")
+
+
+class RegistrarDevolucionCompraItemInputSerializer(serializers.Serializer):
+    producto_id = serializers.UUIDField()
+    cantidad = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0.0001"))
+    alicuota_iva = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, allow_null=True)
+
+
+class RegistrarDevolucionCompraInputSerializer(serializers.Serializer):
+    recepcion_id = serializers.UUIDField()
+    almacen_id = serializers.UUIDField()
+    factura_compra_id = serializers.UUIDField(required=False, allow_null=True)
+    motivo = serializers.CharField()
+    numero_devolucion = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    numero_nota_credito = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    fecha_devolucion = serializers.DateField(required=False, allow_null=True)
+    items = RegistrarDevolucionCompraItemInputSerializer(many=True, allow_empty=False)
+
+
+class AprobarFacturaCompraInputSerializer(serializers.Serializer):
+    tolerancia_cantidad_pct = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, default=Decimal("0.00")
+    )
+    tolerancia_precio_pct = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, default=Decimal("1.00")
+    )
 
 
 # ── Serializers de entrada/respuesta para acciones Source-to-PO (OpenAPI) ──────

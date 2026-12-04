@@ -214,7 +214,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Consumo LLM. */
+                /** @description Un Cadena UUID que identifique este Consumo LLM. */
                 id_consumo: string;
             };
             cookie?: never;
@@ -260,7 +260,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ejecución de Agente. */
+                /** @description Un Cadena UUID que identifique este Ejecución de Agente. */
                 id_ejecucion: string;
             };
             cookie?: never;
@@ -538,7 +538,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -609,7 +609,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -632,7 +632,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -671,7 +671,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Almacén. */
+                /** @description Un Cadena UUID que identifique este Almacén. */
                 id_almacen: string;
             };
             cookie?: never;
@@ -740,7 +740,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock por Ubicación. */
+                /** @description Un Cadena UUID que identifique este Stock por Ubicación. */
                 id_stock_ubicacion: string;
             };
             cookie?: never;
@@ -792,7 +792,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transferencia en Tránsito. */
+                /** @description Un Cadena UUID que identifique este Transferencia en Tránsito. */
                 id_transferencia_transito: string;
             };
             cookie?: never;
@@ -811,7 +811,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transferencia en Tránsito. */
+                /** @description Un Cadena UUID que identifique este Transferencia en Tránsito. */
                 id_transferencia_transito: string;
             };
             cookie?: never;
@@ -831,7 +831,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transferencia en Tránsito. */
+                /** @description Un Cadena UUID que identifique este Transferencia en Tránsito. */
                 id_transferencia_transito: string;
             };
             cookie?: never;
@@ -867,7 +867,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ubicación de Almacén. */
+                /** @description Un Cadena UUID que identifique este Ubicación de Almacén. */
                 id_ubicacion: string;
             };
             cookie?: never;
@@ -902,7 +902,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log auditoria. */
+                /** @description Un Cadena UUID que identifique este log auditoria. */
                 id_log_auditoria: string;
             };
             cookie?: never;
@@ -1221,7 +1221,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -1241,7 +1241,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -1261,7 +1261,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -1281,7 +1281,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -1301,7 +1301,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -1907,7 +1907,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -1926,7 +1926,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -1946,7 +1946,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -1982,7 +1982,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura de Compra. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -2017,7 +2017,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Oferta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Oferta. */
                 id_detalle_oferta: string;
             };
             cookie?: never;
@@ -2052,7 +2052,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle orden compra. */
+                /** @description Un Cadena UUID que identifique este detalle orden compra. */
                 id_detalle_orden_compra: string;
             };
             cookie?: never;
@@ -2087,7 +2087,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Recepción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Recepción. */
                 id_detalle_recepcion: string;
             };
             cookie?: never;
@@ -2122,7 +2122,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Requisición. */
+                /** @description Un Cadena UUID que identifique este Detalle de Requisición. */
                 id_detalle_requisicion: string;
             };
             cookie?: never;
@@ -2157,7 +2157,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Solicitud de Cotización. */
                 id_detalle_solicitud: string;
             };
             cookie?: never;
@@ -2169,6 +2169,58 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["compras_detalles-solicitud-cotizacion_partial_update"];
+        trace?: never;
+    };
+    "/compras/devoluciones-compra/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compras_devoluciones-compra_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/devoluciones-compra/registrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /devoluciones-compra/registrar/ — Registra devolución a proveedor + NC + reversión. */
+        post: operations["compras_devoluciones-compra_registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/devoluciones-compra/{id_devolucion_compra}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Compra. */
+                id_devolucion_compra: string;
+            };
+            cookie?: never;
+        };
+        get: operations["compras_devoluciones-compra_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/compras/facturas-compra/": {
@@ -2209,7 +2261,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -2223,12 +2275,32 @@ export interface paths {
         patch: operations["compras_facturas-compra_partial_update"];
         trace?: never;
     };
+    "/compras/facturas-compra/{id_factura_compra}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
+                id_factura_compra: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /facturas-compra/{pk}/aprobar/ — Exige 3-Way Matching (si tiene OC) y contabiliza. */
+        post: operations["compras_facturas-compra_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/facturas-compra/{id_factura_compra}/validar-three-way-matching/": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -2265,7 +2337,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Línea de Costo en Destino. */
                 id_linea_costo_destino: string;
             };
             cookie?: never;
@@ -2277,6 +2349,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["compras_lineas-costo-destino_partial_update"];
+        trace?: never;
+    };
+    "/compras/notas-credito-proveedor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compras_notas-credito-proveedor_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/notas-credito-proveedor/{id_nota_credito}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Proveedor. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        get: operations["compras_notas-credito-proveedor_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/compras/ofertas-proveedor/": {
@@ -2300,7 +2407,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -2319,7 +2426,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -2355,7 +2462,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -2374,7 +2481,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -2394,7 +2501,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -2447,7 +2554,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Recepción de Mercancía. */
+                /** @description Un Cadena UUID que identifique este Recepción de Mercancía. */
                 id_recepcion: string;
             };
             cookie?: never;
@@ -2482,7 +2589,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -2501,7 +2608,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -2521,7 +2628,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -2574,7 +2681,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -2593,7 +2700,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -2631,7 +2738,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this catalogo valor. */
+                /** @description Un Cadena UUID que identifique este catalogo valor. */
                 id_catalogo_valor: string;
             };
             cookie?: never;
@@ -2680,7 +2787,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parámetro del Sistema. */
+                /** @description Un Cadena UUID que identifique este Parámetro del Sistema. */
                 id_parametro: string;
             };
             cookie?: never;
@@ -2737,7 +2844,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tipo documento. */
+                /** @description Un Cadena UUID que identifique este tipo documento. */
                 id_tipo_documento: string;
             };
             cookie?: never;
@@ -2842,7 +2949,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -2865,7 +2972,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -2906,7 +3013,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -2929,7 +3036,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -2952,7 +3059,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -2975,7 +3082,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -2998,7 +3105,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -3021,7 +3128,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -3079,7 +3186,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -3102,7 +3209,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -3126,7 +3233,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -3146,7 +3253,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -3219,7 +3326,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -3238,7 +3345,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -3258,7 +3365,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -3278,7 +3385,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -3316,7 +3423,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -3339,7 +3446,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -3363,7 +3470,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -3403,7 +3510,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depreciación de Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Depreciación de Activo Fijo. */
                 id_depreciacion: string;
             };
             cookie?: never;
@@ -3439,7 +3546,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle asiento. */
+                /** @description Un Cadena UUID que identifique este detalle asiento. */
                 id_detalle_asiento: string;
             };
             cookie?: never;
@@ -3476,7 +3583,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -3499,7 +3606,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -3523,7 +3630,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -3587,7 +3694,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mapeo Contable. */
+                /** @description Un Cadena UUID que identifique este Mapeo Contable. */
                 id_mapeo: string;
             };
             cookie?: never;
@@ -3674,7 +3781,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -3697,7 +3804,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -3717,7 +3824,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -3787,7 +3894,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan de Cuentas. */
+                /** @description Un Cadena UUID que identifique este Plan de Cuentas. */
                 id_cuenta_contable: string;
             };
             cookie?: never;
@@ -3993,7 +4100,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -4012,7 +4119,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -4065,7 +4172,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -4084,7 +4191,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -4171,7 +4278,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro asistencia. */
+                /** @description Un Cadena UUID que identifique este registro asistencia. */
                 id_registro_asistencia: string;
             };
             cookie?: never;
@@ -4257,7 +4364,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -4276,7 +4383,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -4322,7 +4429,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto. */
+                /** @description Un Cadena UUID que identifique este Contacto. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -4411,7 +4518,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Departamento. */
+                /** @description Un Cadena UUID que identifique este Departamento. */
                 id_departamento: string;
             };
             cookie?: never;
@@ -4471,7 +4578,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispositivo. */
+                /** @description Un Cadena UUID que identifique este Dispositivo. */
                 id_dispositivo: string;
             };
             cookie?: never;
@@ -4522,7 +4629,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -4541,7 +4648,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -4561,7 +4668,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -4581,7 +4688,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -4601,7 +4708,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -4655,7 +4762,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Flujo de Documentos. */
+                /** @description Un Cadena UUID que identifique este Configuración de Flujo de Documentos. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -4770,7 +4877,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -4809,7 +4916,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -4855,7 +4962,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -4894,7 +5001,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -4914,7 +5021,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -5003,7 +5110,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -5026,7 +5133,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -5046,7 +5153,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -5084,7 +5191,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -5107,7 +5214,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -5127,7 +5234,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -5147,7 +5254,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -5167,7 +5274,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -5187,7 +5294,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -5224,7 +5331,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sucursal. */
+                /** @description Un Cadena UUID que identifique este Sucursal. */
                 id_sucursal: string;
             };
             cookie?: never;
@@ -5269,7 +5376,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol de Usuario. */
+                /** @description Un Cadena UUID que identifique este Rol de Usuario. */
                 id_usuario_rol: string;
             };
             cookie?: never;
@@ -5369,7 +5476,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -5388,7 +5495,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -5408,7 +5515,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -5444,7 +5551,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Análisis de Variación de Costo. */
+                /** @description Un Cadena UUID que identifique este Análisis de Variación de Costo. */
                 id_analisis_variacion: string;
             };
             cookie?: never;
@@ -5479,7 +5586,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo Estándar de Producto. */
+                /** @description Un Cadena UUID que identifique este Costo Estándar de Producto. */
                 id_costo_estandar: string;
             };
             cookie?: never;
@@ -5514,7 +5621,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo de Producción. */
+                /** @description Un Cadena UUID que identifique este Costo de Producción. */
                 id_costo_produccion: string;
             };
             cookie?: never;
@@ -5551,7 +5658,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -5574,7 +5681,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -5598,7 +5705,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -5621,7 +5728,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -5677,7 +5784,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -5696,7 +5803,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -5719,7 +5826,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -5755,7 +5862,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Cliente. */
+                /** @description Un Cadena UUID que identifique este Contacto de Cliente. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -5790,7 +5897,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dirección de Cliente. */
+                /** @description Un Cadena UUID que identifique este Dirección de Cliente. */
                 id_direccion: string;
             };
             cookie?: never;
@@ -5827,7 +5934,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -5850,7 +5957,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -5874,7 +5981,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -5915,7 +6022,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -5938,7 +6045,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -5962,7 +6069,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -5985,7 +6092,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -6008,7 +6115,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -6031,7 +6138,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -6092,7 +6199,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -6115,7 +6222,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -6139,7 +6246,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -6162,7 +6269,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -6201,7 +6308,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this abono cx p. */
+                /** @description Un Cadena UUID que identifique este abono cx p. */
                 id_abono_cxp: string;
             };
             cookie?: never;
@@ -6256,7 +6363,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cuenta por pagar. */
+                /** @description Un Cadena UUID que identifique este cuenta por pagar. */
                 id_cxp: string;
             };
             cookie?: never;
@@ -6275,7 +6382,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cuenta por pagar. */
+                /** @description Un Cadena UUID que identifique este cuenta por pagar. */
                 id_cxp: string;
             };
             cookie?: never;
@@ -6312,7 +6419,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Bandeja de facturación. */
+                /** @description Un Cadena UUID que identifique este Bandeja de facturación. */
                 id: string;
             };
             cookie?: never;
@@ -6332,7 +6439,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Bandeja de facturación. */
+                /** @description Un Cadena UUID que identifique este Bandeja de facturación. */
                 id: string;
             };
             cookie?: never;
@@ -6352,7 +6459,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Bandeja de facturación. */
+                /** @description Un Cadena UUID que identifique este Bandeja de facturación. */
                 id: string;
             };
             cookie?: never;
@@ -6423,7 +6530,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conciliación. */
+                /** @description Un Cadena UUID que identifique este Conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -6443,7 +6550,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conciliación. */
+                /** @description Un Cadena UUID que identifique este Conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -6481,7 +6588,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -6504,7 +6611,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -6528,7 +6635,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -6567,7 +6674,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -6586,7 +6693,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -6610,7 +6717,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -6649,7 +6756,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -6668,7 +6775,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -6692,7 +6799,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -6731,7 +6838,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -6750,7 +6857,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -6774,7 +6881,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -6813,7 +6920,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -6832,7 +6939,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -6856,7 +6963,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -6895,7 +7002,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -6914,7 +7021,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -6938,7 +7045,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -6977,7 +7084,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -6996,7 +7103,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -7020,7 +7127,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -7076,7 +7183,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -7095,7 +7202,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -7119,7 +7226,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -7142,7 +7249,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -7178,7 +7285,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -7197,7 +7304,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -7221,7 +7328,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -7260,7 +7367,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -7279,7 +7386,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -7303,7 +7410,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -7342,7 +7449,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -7361,7 +7468,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -7385,7 +7492,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -7450,7 +7557,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vinculación pago↔pedido. */
+                /** @description Un Cadena UUID que identifique este Vinculación pago↔pedido. */
                 id: string;
             };
             cookie?: never;
@@ -7474,7 +7581,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vinculación pago↔pedido. */
+                /** @description Un Cadena UUID que identifique este Vinculación pago↔pedido. */
                 id: string;
             };
             cookie?: never;
@@ -7498,7 +7605,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vinculación pago↔pedido. */
+                /** @description Un Cadena UUID que identifique este Vinculación pago↔pedido. */
                 id: string;
             };
             cookie?: never;
@@ -7538,7 +7645,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this abono cx c. */
+                /** @description Un valor de entero único que identifique este abono cx c. */
                 id: number;
             };
             cookie?: never;
@@ -7616,7 +7723,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cuenta por cobrar. */
+                /** @description Un valor de entero único que identifique este cuenta por cobrar. */
                 id: number;
             };
             cookie?: never;
@@ -7635,7 +7742,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cuenta por cobrar. */
+                /** @description Un valor de entero único que identifique este cuenta por cobrar. */
                 id: number;
             };
             cookie?: never;
@@ -7671,7 +7778,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conductor. */
+                /** @description Un Cadena UUID que identifique este Conductor. */
                 id_conductor: string;
             };
             cookie?: never;
@@ -7723,7 +7830,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -7742,7 +7849,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -7762,7 +7869,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -7782,7 +7889,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -7802,7 +7909,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -7822,7 +7929,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -7864,7 +7971,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Despacho. */
+                /** @description Un Cadena UUID que identifique este Detalle de Despacho. */
                 id_detalle_despacho: string;
             };
             cookie?: never;
@@ -7905,7 +8012,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parada de Entrega. */
+                /** @description Un Cadena UUID que identifique este Parada de Entrega. */
                 id_parada: string;
             };
             cookie?: never;
@@ -7924,7 +8031,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parada de Entrega. */
+                /** @description Un Cadena UUID que identifique este Parada de Entrega. */
                 id_parada: string;
             };
             cookie?: never;
@@ -7944,7 +8051,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parada de Entrega. */
+                /** @description Un Cadena UUID que identifique este Parada de Entrega. */
                 id_parada: string;
             };
             cookie?: never;
@@ -8086,7 +8193,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -8105,7 +8212,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -8120,12 +8227,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/rutas/{id_ruta}/cerrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cierra la ruta TMS, libera el vehículo y actualiza kilometraje/odómetro en Flota. */
+        post: operations["despacho_rutas_cerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/despacho/rutas/{id_ruta}/emitir-guia-seniat/": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -8145,7 +8272,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -8165,7 +8292,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -8185,7 +8312,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -8221,7 +8348,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarifa de Flete. */
+                /** @description Un Cadena UUID que identifique este Tarifa de Flete. */
                 id_tarifa: string;
             };
             cookie?: never;
@@ -8275,7 +8402,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -8294,7 +8421,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -8330,7 +8457,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Zona Logística. */
+                /** @description Un Cadena UUID que identifique este Zona Logística. */
                 id_zona: string;
             };
             cookie?: never;
@@ -8383,7 +8510,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asignación de Pago. */
+                /** @description Un Cadena UUID que identifique este Asignación de Pago. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -8403,7 +8530,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asignación de Pago. */
+                /** @description Un Cadena UUID que identifique este Asignación de Pago. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -8439,7 +8566,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Física de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -8525,7 +8652,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -8544,7 +8671,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -8569,7 +8696,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -8597,7 +8724,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -8622,7 +8749,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -8658,7 +8785,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -8693,7 +8820,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual Automática. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual Automática. */
                 id_caja_virtual: string;
             };
             cookie?: never;
@@ -8745,7 +8872,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -8764,7 +8891,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -8792,7 +8919,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -8850,7 +8977,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -8869,7 +8996,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -8908,7 +9035,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -8927,7 +9054,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -8966,7 +9093,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -8985,7 +9112,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -9005,7 +9132,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -9041,7 +9168,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -9060,7 +9187,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -9080,7 +9207,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -9133,7 +9260,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -9152,7 +9279,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -9221,7 +9348,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this metodo pago empresa activa. */
+                /** @description Un Cadena UUID que identifique este metodo pago empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -9282,7 +9409,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -9301,7 +9428,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -9321,7 +9448,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -9360,7 +9487,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda empresa activa. */
+                /** @description Un Cadena UUID que identifique este moneda empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -9411,7 +9538,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda. */
+                /** @description Un Cadena UUID que identifique este moneda. */
                 id_moneda: string;
             };
             cookie?: never;
@@ -9446,7 +9573,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Caja/Banco. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Caja/Banco. */
                 id_movimiento: string;
             };
             cookie?: never;
@@ -9481,7 +9608,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Override Método de Pago. */
                 id_override: string;
             };
             cookie?: never;
@@ -9516,7 +9643,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -9535,7 +9662,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -9554,7 +9681,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -9574,7 +9701,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -9593,7 +9720,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -9613,7 +9740,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -9702,7 +9829,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -9721,7 +9848,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -9741,7 +9868,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -9761,7 +9888,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -9797,7 +9924,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -9816,7 +9943,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -9852,7 +9979,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -9871,7 +9998,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -9900,7 +10027,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -9920,7 +10047,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -9966,7 +10093,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Datafono. */
+                /** @description Un Cadena UUID que identifique este Sesión de Datafono. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -10024,7 +10151,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa cambio. */
+                /** @description Un Cadena UUID que identifique este tasa cambio. */
                 id_tasa_cambio: string;
             };
             cookie?: never;
@@ -10059,7 +10186,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Tasa de Cambio. */
+                /** @description Un Cadena UUID que identifique este Tipo de Tasa de Cambio. */
                 id_tipo_tasa: string;
             };
             cookie?: never;
@@ -10094,7 +10221,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción de Datafono. */
+                /** @description Un Cadena UUID que identifique este Transacción de Datafono. */
                 id_transaccion_datafono: string;
             };
             cookie?: never;
@@ -10129,7 +10256,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción Financiera. */
+                /** @description Un Cadena UUID que identifique este Transacción Financiera. */
                 id_transaccion: string;
             };
             cookie?: never;
@@ -10182,7 +10309,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Retención ISLR (Decreto 1808). */
+                /** @description Un Cadena UUID que identifique este Concepto de Retención ISLR (Decreto 1808). */
                 id: string;
             };
             cookie?: never;
@@ -10218,7 +10345,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion fiscal empresa. */
+                /** @description Un Cadena UUID que identifique este configuracion fiscal empresa. */
                 id: string;
             };
             cookie?: never;
@@ -10271,7 +10398,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Declaración Mensual IVA. */
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
                 id_declaracion: string;
             };
             cookie?: never;
@@ -10291,7 +10418,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Declaración Mensual IVA. */
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
                 id_declaracion: string;
             };
             cookie?: never;
@@ -10345,7 +10472,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento Imprenta Digital SENIAT. */
+                /** @description Un Cadena UUID que identifique este Documento Imprenta Digital SENIAT. */
                 id_emision: string;
             };
             cookie?: never;
@@ -10365,7 +10492,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento Imprenta Digital SENIAT. */
+                /** @description Un Cadena UUID que identifique este Documento Imprenta Digital SENIAT. */
                 id_emision: string;
             };
             cookie?: never;
@@ -10482,7 +10609,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -10501,7 +10628,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -10521,7 +10648,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -10634,7 +10761,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención ISLR. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención ISLR. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -10654,7 +10781,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención ISLR. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención ISLR. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -10674,7 +10801,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención ISLR. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención ISLR. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -10745,7 +10872,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención IVA. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención IVA. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -10765,7 +10892,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención IVA. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención IVA. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -10785,7 +10912,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención IVA. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención IVA. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -10838,7 +10965,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa iva empresa. */
+                /** @description Un Cadena UUID que identifique este tasa iva empresa. */
                 id: string;
             };
             cookie?: never;
@@ -10873,7 +11000,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -10892,7 +11019,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -10916,7 +11043,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -10955,7 +11082,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -10974,7 +11101,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -10998,7 +11125,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -11054,7 +11181,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -11073,7 +11200,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -11097,7 +11224,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -11136,7 +11263,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -11155,7 +11282,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -11179,7 +11306,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -11218,7 +11345,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -11237,7 +11364,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -11261,7 +11388,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -11281,7 +11408,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -11296,12 +11423,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flota/mantenimientos/{id_mantenimiento}/consumir-repuestos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Descuenta repuestos del inventario real y los suma al mantenimiento. */
+        post: operations["flota_mantenimientos_consumir_repuestos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flota/mantenimientos/{id_mantenimiento}/desactivar/": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -11324,7 +11471,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -11377,7 +11524,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -11396,7 +11543,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -11420,7 +11567,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -11440,7 +11587,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -11463,7 +11610,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -11483,7 +11630,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -11536,7 +11683,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria gasto. */
+                /** @description Un Cadena UUID que identifique este categoria gasto. */
                 id_categoria_gasto: string;
             };
             cookie?: never;
@@ -11573,7 +11720,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle gasto. */
+                /** @description Un Cadena UUID que identifique este detalle gasto. */
                 id_detalle_gasto: string;
             };
             cookie?: never;
@@ -11646,7 +11793,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -11665,7 +11812,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -11686,7 +11833,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -11710,7 +11857,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -11730,7 +11877,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -11783,7 +11930,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -11802,7 +11949,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -11822,7 +11969,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -11858,7 +12005,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this flujo aprobacion. */
+                /** @description Un Cadena UUID que identifique este flujo aprobacion. */
                 id_flujo_aprobacion: string;
             };
             cookie?: never;
@@ -11894,7 +12041,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro aprobacion. */
+                /** @description Un Cadena UUID que identifique este registro aprobacion. */
                 id_registro_aprobacion: string;
             };
             cookie?: never;
@@ -11930,7 +12077,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this solicitud aprobacion. */
+                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
                 id_solicitud_aprobacion: string;
             };
             cookie?: never;
@@ -11949,7 +12096,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this solicitud aprobacion. */
+                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
                 id_solicitud_aprobacion: string;
             };
             cookie?: never;
@@ -11985,7 +12132,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Aprobación. */
+                /** @description Un Cadena UUID que identifique este Tipo de Aprobación. */
                 id_tipo_aprobacion: string;
             };
             cookie?: never;
@@ -12020,7 +12167,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this carpeta. */
+                /** @description Un Cadena UUID que identifique este carpeta. */
                 id_carpeta: string;
             };
             cookie?: never;
@@ -12080,7 +12227,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -12099,7 +12246,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -12119,7 +12266,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -12159,7 +12306,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this permiso documento. */
+                /** @description Un Cadena UUID que identifique este permiso documento. */
                 id_permiso_documento: string;
             };
             cookie?: never;
@@ -12194,7 +12341,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this vinculo documento. */
+                /** @description Un Cadena UUID que identifique este vinculo documento. */
                 id_vinculo: string;
             };
             cookie?: never;
@@ -12250,7 +12397,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion integracion. */
+                /** @description Un Cadena UUID que identifique este configuracion integracion. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -12285,7 +12432,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log integracion. */
+                /** @description Un Cadena UUID que identifique este log integracion. */
                 id_log_integracion: string;
             };
             cookie?: never;
@@ -12320,7 +12467,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this mapeo campo. */
+                /** @description Un Cadena UUID que identifique este mapeo campo. */
                 id_mapeo_campo: string;
             };
             cookie?: never;
@@ -12719,7 +12866,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conector Proveedor. */
+                /** @description Un Cadena UUID que identifique este Conector Proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -12807,7 +12954,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Categoría de Producto. */
+                /** @description Un Cadena UUID que identifique este Categoría de Producto. */
                 id_categoria_producto: string;
             };
             cookie?: never;
@@ -12842,7 +12989,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -12861,7 +13008,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -12881,7 +13028,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -12901,7 +13048,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -12921,7 +13068,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -12957,7 +13104,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conversión de Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Conversión de Unidad de Medida. */
                 id_conversion: string;
             };
             cookie?: never;
@@ -13064,7 +13211,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Producto. */
+                /** @description Un Cadena UUID que identifique este Lote de Producto. */
                 id_lote: string;
             };
             cookie?: never;
@@ -13099,7 +13246,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Inventario. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Inventario. */
                 id_movimiento_inventario: string;
             };
             cookie?: never;
@@ -13136,7 +13283,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Paso de Operación. */
+                /** @description Un Cadena UUID que identifique este Paso de Operación. */
                 id_paso_operacion: string;
             };
             cookie?: never;
@@ -13192,7 +13339,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -13211,7 +13358,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -13237,7 +13384,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -13362,7 +13509,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -13381,7 +13528,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -13489,7 +13636,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -13508,7 +13655,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -13528,7 +13675,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -13548,7 +13695,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -13563,6 +13710,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventario/seriales-producto/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventario_seriales-producto_list"];
+        put?: never;
+        post: operations["inventario_seriales-producto_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/seriales-producto/{id_serial}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        get: operations["inventario_seriales-producto_read"];
+        put: operations["inventario_seriales-producto_update"];
+        post?: never;
+        delete: operations["inventario_seriales-producto_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["inventario_seriales-producto_partial_update"];
+        trace?: never;
+    };
     "/inventario/stock-actual/": {
         parameters: {
             query?: never;
@@ -13572,7 +13754,7 @@ export interface paths {
         };
         get: operations["inventario_stock-actual_list"];
         put?: never;
-        post: operations["inventario_stock-actual_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13584,18 +13766,18 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock Actual. */
+                /** @description Un Cadena UUID que identifique este Stock Actual. */
                 id_stock_actual: string;
             };
             cookie?: never;
         };
         get: operations["inventario_stock-actual_read"];
-        put: operations["inventario_stock-actual_update"];
+        put?: never;
         post?: never;
-        delete: operations["inventario_stock-actual_delete"];
+        delete?: never;
         options?: never;
         head?: never;
-        patch: operations["inventario_stock-actual_partial_update"];
+        patch?: never;
         trace?: never;
     };
     "/inventario/stock-consignacion-cliente/": {
@@ -13619,7 +13801,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación a Cliente. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación a Cliente. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -13654,7 +13836,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación de Proveedor. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -13689,7 +13871,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Unidad de Medida. */
                 id_unidad_medida: string;
             };
             cookie?: never;
@@ -13724,7 +13906,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Variante de Producto. */
+                /** @description Un Cadena UUID que identifique este Variante de Producto. */
                 id_variante: string;
             };
             cookie?: never;
@@ -13779,7 +13961,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Trabajo. */
+                /** @description Un Cadena UUID que identifique este Centro de Trabajo. */
                 id_centro_trabajo: string;
             };
             cookie?: never;
@@ -13816,7 +13998,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Manufactura. */
+                /** @description Un Cadena UUID que identifique este Configuración de Manufactura. */
                 id: string;
             };
             cookie?: never;
@@ -13855,7 +14037,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this consumo material. */
+                /** @description Un Cadena UUID que identifique este consumo material. */
                 id: string;
             };
             cookie?: never;
@@ -13917,7 +14099,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -13956,7 +14138,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -13980,7 +14162,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -14019,7 +14201,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Lista de Materiales. */
+                /** @description Un Cadena UUID que identifique este Detalle de Lista de Materiales. */
                 id_detalle_lista: string;
             };
             cookie?: never;
@@ -14054,7 +14236,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this lista materiales. */
+                /** @description Un Cadena UUID que identifique este lista materiales. */
                 id: string;
             };
             cookie?: never;
@@ -14089,7 +14271,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Operación de Producción. */
+                /** @description Un Cadena UUID que identifique este Operación de Producción. */
                 id_operacion: string;
             };
             cookie?: never;
@@ -14142,7 +14324,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14197,7 +14379,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14220,7 +14402,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14243,7 +14425,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14263,7 +14445,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14286,7 +14468,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14306,7 +14488,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14345,7 +14527,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this produccion terminada. */
+                /** @description Un Cadena UUID que identifique este produccion terminada. */
                 id: string;
             };
             cookie?: never;
@@ -14380,7 +14562,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Registro de Operación. */
+                /** @description Un Cadena UUID que identifique este Registro de Operación. */
                 id_registro: string;
             };
             cookie?: never;
@@ -14415,7 +14597,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Ruta de Producción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Ruta de Producción. */
                 id_detalle_ruta: string;
             };
             cookie?: never;
@@ -14450,7 +14632,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this ruta produccion. */
+                /** @description Un Cadena UUID que identifique este ruta produccion. */
                 id: string;
             };
             cookie?: never;
@@ -14485,7 +14667,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle error migracion. */
+                /** @description Un Cadena UUID que identifique este detalle error migracion. */
                 id_detalle_error: string;
             };
             cookie?: never;
@@ -14573,7 +14755,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this plantilla migracion. */
+                /** @description Un Cadena UUID que identifique este plantilla migracion. */
                 id_plantilla_migracion: string;
             };
             cookie?: never;
@@ -14612,7 +14794,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proceso migracion. */
+                /** @description Un Cadena UUID que identifique este proceso migracion. */
                 id_proceso_migracion: string;
             };
             cookie?: never;
@@ -14698,7 +14880,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Nómina. */
+                /** @description Un Cadena UUID que identifique este Concepto de Nómina. */
                 id_concepto_nomina: string;
             };
             cookie?: never;
@@ -14733,7 +14915,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nómina. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nómina. */
                 id_detalle_nomina: string;
             };
             cookie?: never;
@@ -14786,7 +14968,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispersión de Pago de Nómina. */
+                /** @description Un Cadena UUID que identifique este Dispersión de Pago de Nómina. */
                 id_dispersion: string;
             };
             cookie?: never;
@@ -14806,7 +14988,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispersión de Pago de Nómina. */
+                /** @description Un Cadena UUID que identifique este Dispersión de Pago de Nómina. */
                 id_dispersion: string;
             };
             cookie?: never;
@@ -14844,7 +15026,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ficha Salarial Dual. */
+                /** @description Un Cadena UUID que identifique este Ficha Salarial Dual. */
                 id_ficha: string;
             };
             cookie?: never;
@@ -14883,7 +15065,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -14902,7 +15084,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -14922,7 +15104,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -14958,7 +15140,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -14977,7 +15159,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -14997,7 +15179,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -15017,7 +15199,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -15087,7 +15269,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -15106,7 +15288,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -15144,7 +15326,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -15167,7 +15349,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -15203,7 +15385,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -15222,7 +15404,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -15242,7 +15424,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -15295,7 +15477,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -15314,7 +15496,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -15334,7 +15516,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -15354,7 +15536,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -15374,7 +15556,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -15404,7 +15586,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -15570,7 +15752,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -15589,7 +15771,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -15625,7 +15807,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Contacto de Proveedor. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -15660,7 +15842,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria de Proveedor. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -15712,7 +15894,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proveedor. */
+                /** @description Un Cadena UUID que identifique este proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -15813,7 +15995,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio de Empleado. */
+                /** @description Un Cadena UUID que identifique este Beneficio de Empleado. */
                 id_beneficio_empleado: string;
             };
             cookie?: never;
@@ -15848,7 +16030,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio. */
+                /** @description Un Cadena UUID que identifique este Beneficio. */
                 id_beneficio: string;
             };
             cookie?: never;
@@ -15883,7 +16065,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cargo. */
+                /** @description Un valor de entero único que identifique este cargo. */
                 id: number;
             };
             cookie?: never;
@@ -15918,7 +16100,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Empleado. */
+                /** @description Un valor de entero único que identifique este Empleado. */
                 id: number;
             };
             cookie?: never;
@@ -15953,7 +16135,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Licencia de Empleado. */
+                /** @description Un Cadena UUID que identifique este Licencia de Empleado. */
                 id_licencia: string;
             };
             cookie?: never;
@@ -15988,7 +16170,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Licencia. */
+                /** @description Un Cadena UUID que identifique este Tipo de Licencia. */
                 id_tipo_licencia: string;
             };
             cookie?: never;
@@ -16039,7 +16221,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan. */
+                /** @description Un Cadena UUID que identifique este Plan. */
                 id_plan: string;
             };
             cookie?: never;
@@ -16174,7 +16356,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -16233,7 +16415,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -16259,7 +16441,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -16336,7 +16518,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -16355,7 +16537,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -16408,7 +16590,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -16427,7 +16609,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -16514,7 +16696,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this feedback cliente. */
+                /** @description Un Cadena UUID que identifique este feedback cliente. */
                 id_feedback: string;
             };
             cookie?: never;
@@ -16566,7 +16748,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this interaccion ticket. */
+                /** @description Un Cadena UUID que identifique este interaccion ticket. */
                 id_interaccion: string;
             };
             cookie?: never;
@@ -16669,7 +16851,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -16688,7 +16870,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -16708,7 +16890,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -16728,7 +16910,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -16748,7 +16930,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -17276,7 +17458,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -17323,7 +17505,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -17366,7 +17548,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -17389,7 +17571,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -17427,7 +17609,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion conciliacion cuenta. */
+                /** @description Un Cadena UUID que identifique este configuracion conciliacion cuenta. */
                 id: string;
             };
             cookie?: never;
@@ -17468,7 +17650,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -17563,7 +17745,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this extracto bancario archivo. */
+                /** @description Un Cadena UUID que identifique este extracto bancario archivo. */
                 id: string;
             };
             cookie?: never;
@@ -17662,7 +17844,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this movimiento bancario. */
+                /** @description Un Cadena UUID que identifique este movimiento bancario. */
                 id: string;
             };
             cookie?: never;
@@ -17725,7 +17907,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this movimiento interno fondo. */
+                /** @description Un valor de entero único que identifique este movimiento interno fondo. */
                 id: number;
             };
             cookie?: never;
@@ -17760,7 +17942,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Operación de Cambio de Divisa. */
+                /** @description Un valor de entero único que identifique este Operación de Cambio de Divisa. */
                 id: number;
             };
             cookie?: never;
@@ -17879,7 +18061,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this propuesta conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este propuesta conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -17907,7 +18089,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this propuesta conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este propuesta conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -18032,7 +18214,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comisión de Venta. */
+                /** @description Un Cadena UUID que identifique este Comisión de Venta. */
                 id_comision_venta: string;
             };
             cookie?: never;
@@ -18077,7 +18259,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -18096,7 +18278,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -18116,7 +18298,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -18152,7 +18334,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Cotización. */
                 id_detalle_cotizacion: string;
             };
             cookie?: never;
@@ -18187,7 +18369,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Devolución. */
+                /** @description Un Cadena UUID que identifique este Detalle de Devolución. */
                 id_detalle_devolucion: string;
             };
             cookie?: never;
@@ -18222,7 +18404,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura Fiscal. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -18257,7 +18439,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito Fiscal. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -18292,7 +18474,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -18327,7 +18509,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Débito Fiscal. */
                 id_detalle_nota_debito: string;
             };
             cookie?: never;
@@ -18362,7 +18544,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Venta. */
                 id_detalle_nota_venta: string;
             };
             cookie?: never;
@@ -18397,7 +18579,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Pedido. */
+                /** @description Un Cadena UUID que identifique este Detalle de Pedido. */
                 id_detalle_pedido: string;
             };
             cookie?: never;
@@ -18432,7 +18614,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Precio. */
+                /** @description Un Cadena UUID que identifique este Detalle de Precio. */
                 id_detalle: string;
             };
             cookie?: never;
@@ -18467,7 +18649,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -18486,7 +18668,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -18506,7 +18688,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -18544,7 +18726,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override de Comisión por Categoría. */
+                /** @description Un Cadena UUID que identifique este Override de Comisión por Categoría. */
                 id_esquema_comision_categoria: string;
             };
             cookie?: never;
@@ -18595,7 +18777,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Esquema de Comisión. */
+                /** @description Un Cadena UUID que identifique este Esquema de Comisión. */
                 id_esquema_comision: string;
             };
             cookie?: never;
@@ -18674,7 +18856,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -18693,7 +18875,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -18716,7 +18898,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -18752,7 +18934,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -18771,7 +18953,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -18812,7 +18994,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -18831,7 +19013,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -18867,7 +19049,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -18886,7 +19068,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -18922,7 +19104,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -18941,7 +19123,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -18981,7 +19163,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -19000,7 +19182,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -19026,7 +19208,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -19050,7 +19232,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -19070,7 +19252,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -19090,7 +19272,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -19127,7 +19309,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago Reportado Portal. */
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
                 id_pago_portal: string;
             };
             cookie?: never;
@@ -19147,7 +19329,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago Reportado Portal. */
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
                 id_pago_portal: string;
             };
             cookie?: never;
@@ -19167,7 +19349,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago Reportado Portal. */
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
                 id_pago_portal: string;
             };
             cookie?: never;
@@ -19203,7 +19385,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -19222,7 +19404,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -19242,7 +19424,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -19267,7 +19449,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -19287,7 +19469,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -19563,7 +19745,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Precio Dinámico. */
+                /** @description Un Cadena UUID que identifique este Regla de Precio Dinámico. */
                 id_regla: string;
             };
             cookie?: never;
@@ -20215,6 +20397,13 @@ export interface components {
              */
             readonly id_variante?: string | null;
             /**
+             * Id lote
+             * Format: uuid
+             */
+            readonly id_lote?: string | null;
+            /** Lotes despacho json */
+            readonly lotes_despacho_json?: Record<string, never>;
+            /**
              * Cantidad despachada
              * Format: decimal
              */
@@ -20337,6 +20526,10 @@ export interface components {
              * Format: decimal
              */
             cantidad: string;
+            /** Lote */
+            lote?: string | null;
+            /** Numero lote */
+            numero_lote?: string | null;
         };
         DespacharTransferenciaTransitoInput: {
             /**
@@ -21405,6 +21598,11 @@ export interface components {
              */
             readonly id_detalle_factura?: string;
             /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
              * Id factura compra
              * Format: uuid
              */
@@ -21414,6 +21612,11 @@ export interface components {
              * Format: uuid
              */
             id_producto: string;
+            /**
+             * Id detalle recepcion
+             * Format: uuid
+             */
+            id_detalle_recepcion?: string | null;
             /**
              * Cantidad
              * Format: decimal
@@ -21434,6 +21637,18 @@ export interface components {
              * Format: decimal
              */
             descuento_monto?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Subtotal
              * Format: decimal
@@ -21505,6 +21720,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad
              * Format: decimal
              */
@@ -21514,6 +21734,18 @@ export interface components {
              * Format: decimal
              */
             precio_unitario: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Subtotal
              * Format: decimal
@@ -21539,6 +21771,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad esperada
              * Format: decimal
              */
@@ -21553,6 +21790,18 @@ export interface components {
              * Format: decimal
              */
             costo_unitario?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Subtotal
              * Format: decimal
@@ -21623,6 +21872,214 @@ export interface components {
             /** Observaciones */
             observaciones?: string | null;
         };
+        DetalleDevolucionCompra: {
+            /**
+             * Id detalle devolucion
+             * Format: uuid
+             */
+            readonly id_detalle_devolucion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id devolucion compra
+             * Format: uuid
+             */
+            id_devolucion_compra: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /**
+             * Id detalle recepcion
+             * Format: uuid
+             */
+            id_detalle_recepcion?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Costo unitario
+             * Format: decimal
+             */
+            costo_unitario: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal: string;
+            /**
+             * Total linea
+             * Format: decimal
+             */
+            total_linea: string;
+        };
+        DevolucionCompra: {
+            /**
+             * Id devolucion compra
+             * Format: uuid
+             */
+            readonly id_devolucion_compra?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id recepcion
+             * Format: uuid
+             */
+            id_recepcion: string;
+            /**
+             * Id factura compra
+             * Format: uuid
+             */
+            id_factura_compra?: string | null;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor: string;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen: string;
+            /** Numero devolucion */
+            numero_devolucion: string;
+            /** Numero nota credito */
+            numero_nota_credito?: string;
+            /**
+             * Fecha devolucion
+             * Format: date
+             */
+            fecha_devolucion: string;
+            /** Motivo */
+            motivo: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total?: string;
+            /**
+             * Monto aplicado cxp
+             * Format: decimal
+             */
+            monto_aplicado_cxp?: string;
+            /**
+             * Monto anticipo proveedor
+             * Format: decimal
+             */
+            monto_anticipo_proveedor?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "PROCESADA" | "ANULADA";
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /**
+             * Id asiento
+             * Format: uuid
+             */
+            readonly id_asiento?: string | null;
+            readonly detalles?: components["schemas"]["DetalleDevolucionCompra"][];
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
+        RegistrarDevolucionCompraItemInput: {
+            /**
+             * Producto id
+             * Format: uuid
+             */
+            producto_id: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string | null;
+        };
+        RegistrarDevolucionCompraInput: {
+            /**
+             * Recepcion id
+             * Format: uuid
+             */
+            recepcion_id: string;
+            /**
+             * Almacen id
+             * Format: uuid
+             */
+            almacen_id: string;
+            /**
+             * Factura compra id
+             * Format: uuid
+             */
+            factura_compra_id?: string | null;
+            /** Motivo */
+            motivo: string;
+            /**
+             * Numero devolucion
+             * @default
+             */
+            numero_devolucion: string;
+            /**
+             * Numero nota credito
+             * @default
+             */
+            numero_nota_credito: string;
+            /**
+             * Fecha devolucion
+             * Format: date
+             */
+            fecha_devolucion?: string | null;
+            items: components["schemas"]["RegistrarDevolucionCompraItemInput"][];
+        };
         FacturaCompra: {
             /**
              * Id factura compra
@@ -21651,16 +22108,55 @@ export interface components {
             id_recepcion?: string | null;
             /** Numero factura */
             numero_factura: string;
+            /** Numero control */
+            numero_control?: string;
             /**
              * Fecha emision
              * Format: date
              */
             fecha_emision: string;
             /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
+            /**
              * Monto total
              * Format: decimal
              */
             monto_total: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "CONTABILIZADA" | "ANULADA";
+            /**
+             * Id asiento
+             * Format: uuid
+             */
+            readonly id_asiento?: string | null;
             /**
              * Ambito
              * @enum {string}
@@ -21675,6 +22171,101 @@ export interface components {
             /**
              * Fecha creacion
              * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+        };
+        AprobarFacturaCompraInput: {
+            /**
+             * Tolerancia cantidad pct
+             * Format: decimal
+             * @default 0.00
+             */
+            tolerancia_cantidad_pct: string;
+            /**
+             * Tolerancia precio pct
+             * Format: decimal
+             * @default 1.00
+             */
+            tolerancia_precio_pct: string;
+        };
+        NotaCreditoProveedor: {
+            /**
+             * Id nota credito
+             * Format: uuid
+             */
+            readonly id_nota_credito?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor: string;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string;
+            /**
+             * Id devolucion compra
+             * Format: uuid
+             */
+            id_devolucion_compra?: string | null;
+            /**
+             * Id factura compra
+             * Format: uuid
+             */
+            id_factura_compra?: string | null;
+            /** Numero nota credito */
+            numero_nota_credito: string;
+            /** Numero control */
+            numero_control?: string;
+            /**
+             * Fecha emision
+             * Format: date
+             */
+            fecha_emision: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total: string;
+            /**
+             * Saldo disponible
+             * Format: decimal
+             */
+            saldo_disponible?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado?: "ACTIVA" | "APLICADA" | "ANULADA";
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
              */
             readonly fecha_creacion?: string;
         };
@@ -21814,6 +22405,33 @@ export interface components {
             ambito?: "FISCAL" | "GERENCIAL";
             /** Observaciones */
             observaciones?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /** Activo */
             activo?: boolean;
             /**
@@ -21841,6 +22459,11 @@ export interface components {
              * Format: uuid
              */
             id_almacen_destino?: string | null;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
         };
         RecepcionMercancia: {
             /**
@@ -21853,6 +22476,28 @@ export interface components {
              * Format: date
              */
             fecha_recepcion: string;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Monto total
              * Format: decimal
@@ -21882,6 +22527,11 @@ export interface components {
              * Format: uuid
              */
             id_orden_compra: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
         };
         RequisicionCompra: {
             /**
@@ -23025,7 +23675,7 @@ export interface components {
              * Tipo asiento
              * @enum {string}
              */
-            tipo_asiento: "FACTURA_VENTA" | "FACTURA_VENTA_IVA" | "FACTURA_VENTA_IGTF" | "NOTA_VENTA" | "DEVOLUCION_VENTA" | "DEVOLUCION_VENTA_IVA" | "NOTA_DEBITO_FISCAL" | "NOTA_DEBITO_FISCAL_IVA" | "FACTURA_COMPRA" | "GASTO" | "GASTO_IVA" | "RECEPCION_MERCANCIA" | "COSTO_VENTA" | "AJUSTE_INVENTARIO" | "SALIDA_INTERNA" | "PAGO_CXC" | "PAGO_CXP" | "GANANCIA_CAMBIARIA" | "PERDIDA_CAMBIARIA" | "SOBRANTE_CAJA" | "FALTANTE_CAJA" | "NOMINA" | "NOMINA_GERENCIAL" | "PROVISION_NOMINA" | "CAMBIO_DIVISA" | "PAGO_TERCERO" | "PAGO_PARAFISCAL" | "RETENCION_IVA_COMPRA" | "RETENCION_IVA_VENTA" | "RETENCION_ISLR" | "RETENCION_ISLR_VENTA" | "DEPRECIACION_ACTIVO" | "COSTO_DESTINO" | "AJUSTE_CONTEO";
+            tipo_asiento: "FACTURA_VENTA" | "FACTURA_VENTA_IVA" | "FACTURA_VENTA_IGTF" | "NOTA_VENTA" | "DEVOLUCION_VENTA" | "DEVOLUCION_VENTA_IVA" | "NOTA_DEBITO_FISCAL" | "NOTA_DEBITO_FISCAL_IVA" | "FACTURA_COMPRA" | "FACTURA_COMPRA_IVA" | "DEVOLUCION_COMPRA" | "DEVOLUCION_COMPRA_IVA" | "GASTO" | "GASTO_IVA" | "RECEPCION_MERCANCIA" | "COSTO_VENTA" | "AJUSTE_INVENTARIO" | "SALIDA_INTERNA" | "PAGO_CXC" | "PAGO_CXP" | "GANANCIA_CAMBIARIA" | "PERDIDA_CAMBIARIA" | "SOBRANTE_CAJA" | "FALTANTE_CAJA" | "NOMINA" | "NOMINA_GERENCIAL" | "PROVISION_NOMINA" | "CAMBIO_DIVISA" | "PAGO_TERCERO" | "PAGO_PARAFISCAL" | "RETENCION_IVA_COMPRA" | "RETENCION_IVA_VENTA" | "RETENCION_ISLR" | "RETENCION_ISLR_VENTA" | "DEPRECIACION_ACTIVO" | "COSTO_DESTINO" | "COSTO_DESTINO_COGS" | "MERMA_TRANSITO" | "CONSUMO_WIP" | "MOD_WIP" | "CIF_WIP" | "PRODUCCION_TERMINADA_WIP" | "VARIACION_COSTO_WIP" | "AJUSTE_CONTEO";
             /**
              * Descripcion plantilla
              * @description Plantilla de descripción. Use {tipo}, {numero}.
@@ -26970,6 +27620,16 @@ export interface components {
              */
             readonly cantidad_despachada?: string;
             /**
+             * Cantidad entregada
+             * Format: decimal
+             */
+            readonly cantidad_entregada?: string | null;
+            /**
+             * Cantidad rechazada
+             * Format: decimal
+             */
+            readonly cantidad_rechazada?: string;
+            /**
              * Id unidad medida
              * Format: uuid
              */
@@ -27015,7 +27675,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-03T14:55:18.577251-04:00
+             * @default 2026-12-03T18:55:41.867223-04:00
              */
             fecha_despacho: string;
             /**
@@ -27036,7 +27696,7 @@ export interface components {
              * Estado despacho
              * @enum {string}
              */
-            readonly estado_despacho?: "PENDIENTE" | "EN_RUTA" | "ENTREGADO" | "DEVUELTO" | "CANCELADO";
+            readonly estado_despacho?: "PENDIENTE" | "EN_RUTA" | "ENTREGADO" | "ENTREGA_PARCIAL" | "DEVUELTO" | "CANCELADO";
             /**
              * Fecha entrega estimada
              * Format: date-time
@@ -27239,7 +27899,36 @@ export interface components {
              * @default
              */
             referencia: string;
+            /**
+             * Id caja virtual
+             * Format: uuid
+             */
+            id_caja_virtual?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /** Id cuenta por cobrar */
+            id_cuenta_por_cobrar?: number | null;
         } | null;
+        DetalleEPODInput: {
+            /**
+             * Id detalle despacho
+             * Format: uuid
+             */
+            id_detalle_despacho?: string | null;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto?: string | null;
+            /**
+             * Cantidad entregada
+             * Format: decimal
+             */
+            cantidad_entregada: string;
+        };
         RegistrarEPODInput: {
             /**
              * Resultado
@@ -27288,6 +27977,13 @@ export interface components {
              */
             motivo_rechazo: string;
             cobro?: components["schemas"]["CobroEnSitioInput"];
+            /** @default [] */
+            detalles_entrega: components["schemas"]["DetalleEPODInput"][];
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
         };
         EscanearBultoInput: {
             /** Codigo bulto */
@@ -27409,6 +28105,11 @@ export interface components {
              * Format: date-time
              */
             readonly fecha_fin?: string | null;
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
             /** Observaciones */
             observaciones?: string;
             readonly paradas?: components["schemas"]["ParadaEntrega"][];
@@ -27497,6 +28198,18 @@ export interface components {
              * Format: uuid
              */
             id_zona?: string | null;
+        };
+        CerrarRutaInput: {
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
         };
         EmitirGuiaSeniatInput: {
             /**
@@ -27633,6 +28346,11 @@ export interface components {
              * @enum {string}
              */
             estado?: "DISPONIBLE" | "EN_RUTA" | "MANTENIMIENTO" | "INACTIVO";
+            /**
+             * Kilometraje actual
+             * Format: decimal
+             */
+            kilometraje_actual?: string;
             /**
              * Latitud actual
              * Format: decimal
@@ -30621,6 +31339,70 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        DetalleRepuestoMantenimiento: {
+            /**
+             * Id detalle repuesto
+             * Format: uuid
+             */
+            readonly id_detalle_repuesto?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id mantenimiento
+             * Format: uuid
+             */
+            readonly id_mantenimiento?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            readonly id_producto?: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            readonly id_almacen?: string;
+            /** Almacen nombre */
+            readonly almacen_nombre?: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            readonly cantidad?: string;
+            /**
+             * Costo unitario usd
+             * Format: decimal
+             */
+            readonly costo_unitario_usd?: string;
+            /**
+             * Costo total usd
+             * Format: decimal
+             */
+            readonly costo_total_usd?: string;
+            /**
+             * Id movimiento inventario
+             * Format: uuid
+             */
+            readonly id_movimiento_inventario?: string | null;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
         MantenimientoVehiculo: {
             /**
              * Id mantenimiento
@@ -30726,6 +31508,7 @@ export interface components {
              * Format: uuid
              */
             id_cuenta_por_pagar?: string | null;
+            readonly repuestos?: components["schemas"]["DetalleRepuestoMantenimiento"][];
             /**
              * Activo
              * @description Indica si el registro está activo (False = borrado lógico).
@@ -30743,6 +31526,28 @@ export interface components {
              * @description Fecha y hora de la última modificación del registro.
              */
             readonly fecha_actualizacion?: string;
+        };
+        FlotaRepuestoItemInput: {
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
         };
         FlotaCompletarMantenimientoInput: {
             /**
@@ -30805,6 +31610,11 @@ export interface components {
              * @default 1.000000
              */
             tasa_cambio: string;
+            /** @default [] */
+            repuestos: components["schemas"]["FlotaRepuestoItemInput"][];
+        };
+        FlotaConsumirRepuestosInput: {
+            repuestos: components["schemas"]["FlotaRepuestoItemInput"][];
         };
         FlotaIniciarMantenimientoInput: {
             /**
@@ -32636,6 +33446,11 @@ export interface components {
              * Format: uuid
              */
             id_lote?: string | null;
+            /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
             /** Lote numero */
             readonly lote_numero?: string | null;
             /** Numero lote */
@@ -32650,6 +33465,8 @@ export interface components {
              * Format: date
              */
             fecha_vencimiento?: string | null;
+            /** @default [] */
+            seriales: string[];
             /**
              * Id usuario registro
              * Format: uuid
@@ -32761,6 +33578,11 @@ export interface components {
             maneja_lotes?: boolean;
             /** Maneja seriales */
             maneja_seriales?: boolean;
+            /**
+             * Requiere serial
+             * @description Si True, exige validar números de serie exactos en recepciones y despachos.
+             */
+            requiere_serial?: boolean;
             /**
              * Estrategia salida
              * @description Estrategia automática de descarga de lotes cuando maneja_lotes=True.
@@ -33158,6 +33980,80 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        SerialProducto: {
+            /**
+             * Id serial
+             * Format: uuid
+             */
+            readonly id_serial?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen?: string | null;
+            /** Almacen nombre */
+            readonly almacen_nombre?: string | null;
+            /**
+             * Id lote
+             * Format: uuid
+             */
+            id_lote?: string | null;
+            /** Lote numero */
+            readonly lote_numero?: string | null;
+            /** Numero serie */
+            numero_serie: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado?: "DISPONIBLE" | "RESERVADO" | "VENDIDO" | "GARANTIA" | "BAJA";
+            /**
+             * Id recepcion
+             * Format: uuid
+             */
+            id_recepcion?: string | null;
+            /**
+             * Id venta
+             * Format: uuid
+             */
+            id_venta?: string | null;
+            /**
+             * Fecha garantia fin
+             * Format: date
+             */
+            fecha_garantia_fin?: string | null;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
         StockActual: {
             /**
              * Id stock actual
@@ -33178,6 +34074,8 @@ export interface components {
              * Format: decimal
              */
             cantidad_comprometida?: string;
+            /** Cantidad libre */
+            readonly cantidad_libre?: string;
             /**
              * Cantidad en transito
              * Format: decimal
@@ -33628,6 +34526,11 @@ export interface components {
             cantidad_requerida: string;
             /** Es opcional */
             es_opcional?: boolean;
+            /**
+             * Porcentaje merma
+             * Format: decimal
+             */
+            porcentaje_merma?: string;
             /** Observaciones */
             observaciones?: string;
             /**
@@ -33660,6 +34563,8 @@ export interface components {
             nombre: string;
             /** Descripcion */
             descripcion?: string;
+            /** Activo */
+            activo?: boolean;
             /**
              * Empresa
              * Format: uuid
@@ -37765,6 +38670,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad
              * Format: decimal
              */
@@ -38480,6 +39390,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad
              * Format: decimal
              */
@@ -38762,6 +39677,11 @@ export interface components {
              * Format: uuid
              */
             id_producto: string;
+            /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
             /**
              * Cantidad
              * Format: decimal
@@ -39636,6 +40556,11 @@ export interface components {
                 "application/json": components["schemas"]["Proyecto"];
             };
         };
+        SerialProducto: {
+            content: {
+                "application/json": components["schemas"]["SerialProducto"];
+            };
+        };
         CajaTesoreria: {
             content: {
                 "application/json": components["schemas"]["CajaTesoreria"];
@@ -40341,11 +41266,6 @@ export interface components {
                 "application/json": components["schemas"]["RequisicionInterna"];
             };
         };
-        StockActual: {
-            content: {
-                "application/json": components["schemas"]["StockActual"];
-            };
-        };
         StockConsignacionCliente: {
             content: {
                 "application/json": components["schemas"]["StockConsignacionCliente"];
@@ -40520,11 +41440,11 @@ export interface operations {
     activaciones_calendarios_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -40675,11 +41595,11 @@ export interface operations {
     activaciones_eventos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -40769,11 +41689,11 @@ export interface operations {
     activaciones_recursos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -40920,11 +41840,11 @@ export interface operations {
     "agentes_consumo-llm_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
                 empresa_id?: string;
@@ -40963,11 +41883,11 @@ export interface operations {
     "agentes_consumo-llm_resumen": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
                 empresa_id?: string;
@@ -41001,7 +41921,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Consumo LLM. */
+                /** @description Un Cadena UUID que identifique este Consumo LLM. */
                 id_consumo: string;
             };
             cookie?: never;
@@ -41021,11 +41941,11 @@ export interface operations {
     agentes_ejecuciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -41056,7 +41976,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ejecución de Agente. */
+                /** @description Un Cadena UUID que identifique este Ejecución de Agente. */
                 id_ejecucion: string;
             };
             cookie?: never;
@@ -41118,11 +42038,11 @@ export interface operations {
     agentes_predicciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -41299,11 +42219,11 @@ export interface operations {
     agentes_predicciones_metricas_clasificador: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
                 empresa_id?: string;
@@ -41371,11 +42291,11 @@ export interface operations {
     agentes_predicciones_sugerencias_activas: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
                 empresa_id?: string;
@@ -41408,7 +42328,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -41430,7 +42350,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -41452,7 +42372,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -41472,7 +42392,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -41494,7 +42414,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -41516,7 +42436,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this prediccion agente. */
+                /** @description Un Cadena UUID que identifique este prediccion agente. */
                 id_prediccion: string;
             };
             cookie?: never;
@@ -41536,11 +42456,11 @@ export interface operations {
     almacenes_almacenes_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -41590,7 +42510,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Almacén. */
+                /** @description Un Cadena UUID que identifique este Almacén. */
                 id_almacen: string;
             };
             cookie?: never;
@@ -41612,7 +42532,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Almacén. */
+                /** @description Un Cadena UUID que identifique este Almacén. */
                 id_almacen: string;
             };
             cookie?: never;
@@ -41634,7 +42554,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Almacén. */
+                /** @description Un Cadena UUID que identifique este Almacén. */
                 id_almacen: string;
             };
             cookie?: never;
@@ -41654,7 +42574,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Almacén. */
+                /** @description Un Cadena UUID que identifique este Almacén. */
                 id_almacen: string;
             };
             cookie?: never;
@@ -41674,11 +42594,11 @@ export interface operations {
     "almacenes_stock-ubicaciones_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -41778,7 +42698,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock por Ubicación. */
+                /** @description Un Cadena UUID que identifique este Stock por Ubicación. */
                 id_stock_ubicacion: string;
             };
             cookie?: never;
@@ -41798,11 +42718,11 @@ export interface operations {
     "almacenes_transferencias-transito_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -41856,7 +42776,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transferencia en Tránsito. */
+                /** @description Un Cadena UUID que identifique este Transferencia en Tránsito. */
                 id_transferencia_transito: string;
             };
             cookie?: never;
@@ -41878,7 +42798,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transferencia en Tránsito. */
+                /** @description Un Cadena UUID que identifique este Transferencia en Tránsito. */
                 id_transferencia_transito: string;
             };
             cookie?: never;
@@ -41900,7 +42820,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transferencia en Tránsito. */
+                /** @description Un Cadena UUID que identifique este Transferencia en Tránsito. */
                 id_transferencia_transito: string;
             };
             cookie?: never;
@@ -41924,11 +42844,11 @@ export interface operations {
     "almacenes_ubicaciones-almacen_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -41978,7 +42898,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ubicación de Almacén. */
+                /** @description Un Cadena UUID que identifique este Ubicación de Almacén. */
                 id_ubicacion: string;
             };
             cookie?: never;
@@ -42000,7 +42920,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ubicación de Almacén. */
+                /** @description Un Cadena UUID que identifique este Ubicación de Almacén. */
                 id_ubicacion: string;
             };
             cookie?: never;
@@ -42022,7 +42942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ubicación de Almacén. */
+                /** @description Un Cadena UUID que identifique este Ubicación de Almacén. */
                 id_ubicacion: string;
             };
             cookie?: never;
@@ -42042,7 +42962,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ubicación de Almacén. */
+                /** @description Un Cadena UUID que identifique este Ubicación de Almacén. */
                 id_ubicacion: string;
             };
             cookie?: never;
@@ -42062,11 +42982,11 @@ export interface operations {
     "auditoria_logs-auditoria_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -42097,7 +43017,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log auditoria. */
+                /** @description Un Cadena UUID que identifique este log auditoria. */
                 id_log_auditoria: string;
             };
             cookie?: never;
@@ -42377,11 +43297,11 @@ export interface operations {
     "banca-electronica_lotes-pago_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description Filtrar lotes por UUID de empresa. */
                 empresa?: string;
@@ -42464,7 +43384,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -42486,7 +43406,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -42508,7 +43428,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -42531,7 +43451,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -42553,7 +43473,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Pago Bancario. */
+                /** @description Un Cadena UUID que identifique este Lote de Pago Bancario. */
                 id_lote_pago: string;
             };
             cookie?: never;
@@ -42729,11 +43649,11 @@ export interface operations {
                 estado?: "PROCESADO" | "BORRADOR" | "INCOMPLETO" | "SINCRONIZADO" | "ERROR";
                 /** @description kind */
                 kind?: "contacto" | "cotizacion" | "pedido" | "pago" | "pago_proveedor" | "proveedor" | "factura_proveedor" | "gasto" | "evento";
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -42844,11 +43764,11 @@ export interface operations {
     bots_usuarios_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -42978,11 +43898,11 @@ export interface operations {
     cobranza_acuerdos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43034,11 +43954,11 @@ export interface operations {
     cobranza_acuerdos_vencimientos_proximos: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43204,11 +44124,11 @@ export interface operations {
     cobranza_gestiones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43256,11 +44176,11 @@ export interface operations {
     cobranza_gestiones_agenda: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43289,11 +44209,11 @@ export interface operations {
     cobranza_gestiones_prioridades: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43425,11 +44345,11 @@ export interface operations {
     cobranza_lotes_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43559,11 +44479,11 @@ export interface operations {
     cobranza_plantillas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43693,11 +44613,11 @@ export interface operations {
     "cobranza_ventas-fraccionadas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43745,11 +44665,11 @@ export interface operations {
     "cobranza_ventas-fraccionadas_resumen": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43881,11 +44801,11 @@ export interface operations {
     "compras_costos-destino_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -43935,7 +44855,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -43957,7 +44877,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -43979,7 +44899,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -43999,7 +44919,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -44021,7 +44941,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -44043,7 +44963,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Costo en Destino. */
                 id_costo_destino: string;
             };
             cookie?: never;
@@ -44063,11 +44983,11 @@ export interface operations {
     "compras_detalles-factura-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44117,7 +45037,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura de Compra. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -44139,7 +45059,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura de Compra. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -44161,7 +45081,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura de Compra. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -44181,7 +45101,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura de Compra. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -44201,11 +45121,11 @@ export interface operations {
     "compras_detalles-oferta-proveedor_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44255,7 +45175,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Oferta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Oferta. */
                 id_detalle_oferta: string;
             };
             cookie?: never;
@@ -44277,7 +45197,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Oferta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Oferta. */
                 id_detalle_oferta: string;
             };
             cookie?: never;
@@ -44299,7 +45219,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Oferta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Oferta. */
                 id_detalle_oferta: string;
             };
             cookie?: never;
@@ -44319,7 +45239,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Oferta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Oferta. */
                 id_detalle_oferta: string;
             };
             cookie?: never;
@@ -44339,11 +45259,11 @@ export interface operations {
     "compras_detalles-orden-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44393,7 +45313,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle orden compra. */
+                /** @description Un Cadena UUID que identifique este detalle orden compra. */
                 id_detalle_orden_compra: string;
             };
             cookie?: never;
@@ -44415,7 +45335,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle orden compra. */
+                /** @description Un Cadena UUID que identifique este detalle orden compra. */
                 id_detalle_orden_compra: string;
             };
             cookie?: never;
@@ -44437,7 +45357,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle orden compra. */
+                /** @description Un Cadena UUID que identifique este detalle orden compra. */
                 id_detalle_orden_compra: string;
             };
             cookie?: never;
@@ -44457,7 +45377,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle orden compra. */
+                /** @description Un Cadena UUID que identifique este detalle orden compra. */
                 id_detalle_orden_compra: string;
             };
             cookie?: never;
@@ -44477,11 +45397,11 @@ export interface operations {
     "compras_detalles-recepcion-mercancia_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44531,7 +45451,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Recepción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Recepción. */
                 id_detalle_recepcion: string;
             };
             cookie?: never;
@@ -44553,7 +45473,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Recepción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Recepción. */
                 id_detalle_recepcion: string;
             };
             cookie?: never;
@@ -44575,7 +45495,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Recepción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Recepción. */
                 id_detalle_recepcion: string;
             };
             cookie?: never;
@@ -44595,7 +45515,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Recepción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Recepción. */
                 id_detalle_recepcion: string;
             };
             cookie?: never;
@@ -44615,11 +45535,11 @@ export interface operations {
     "compras_detalles-requisicion-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44669,7 +45589,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Requisición. */
+                /** @description Un Cadena UUID que identifique este Detalle de Requisición. */
                 id_detalle_requisicion: string;
             };
             cookie?: never;
@@ -44691,7 +45611,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Requisición. */
+                /** @description Un Cadena UUID que identifique este Detalle de Requisición. */
                 id_detalle_requisicion: string;
             };
             cookie?: never;
@@ -44713,7 +45633,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Requisición. */
+                /** @description Un Cadena UUID que identifique este Detalle de Requisición. */
                 id_detalle_requisicion: string;
             };
             cookie?: never;
@@ -44733,7 +45653,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Requisición. */
+                /** @description Un Cadena UUID que identifique este Detalle de Requisición. */
                 id_detalle_requisicion: string;
             };
             cookie?: never;
@@ -44753,11 +45673,11 @@ export interface operations {
     "compras_detalles-solicitud-cotizacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44807,7 +45727,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Solicitud de Cotización. */
                 id_detalle_solicitud: string;
             };
             cookie?: never;
@@ -44829,7 +45749,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Solicitud de Cotización. */
                 id_detalle_solicitud: string;
             };
             cookie?: never;
@@ -44851,7 +45771,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Solicitud de Cotización. */
                 id_detalle_solicitud: string;
             };
             cookie?: never;
@@ -44871,7 +45791,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Solicitud de Cotización. */
                 id_detalle_solicitud: string;
             };
             cookie?: never;
@@ -44888,14 +45808,92 @@ export interface operations {
             };
         };
     };
+    "compras_devoluciones-compra_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DevolucionCompra"][];
+                    };
+                };
+            };
+        };
+    };
+    "compras_devoluciones-compra_registrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrarDevolucionCompraInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionCompra"];
+                };
+            };
+        };
+    };
+    "compras_devoluciones-compra_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Compra. */
+                id_devolucion_compra: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionCompra"];
+                };
+            };
+        };
+    };
     "compras_facturas-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -44964,7 +45962,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -44986,7 +45984,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -45008,7 +46006,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -45028,7 +46026,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -45045,12 +46043,38 @@ export interface operations {
             };
         };
     };
+    "compras_facturas-compra_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
+                id_factura_compra: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AprobarFacturaCompraInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AprobarFacturaCompraInput"];
+                };
+            };
+        };
+    };
     "compras_facturas-compra_validar-three-way-matching_read": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -45072,7 +46096,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura de Compra. */
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
                 id_factura_compra: string;
             };
             cookie?: never;
@@ -45092,11 +46116,11 @@ export interface operations {
     "compras_lineas-costo-destino_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -45146,7 +46170,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Línea de Costo en Destino. */
                 id_linea_costo_destino: string;
             };
             cookie?: never;
@@ -45168,7 +46192,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Línea de Costo en Destino. */
                 id_linea_costo_destino: string;
             };
             cookie?: never;
@@ -45190,7 +46214,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Línea de Costo en Destino. */
                 id_linea_costo_destino: string;
             };
             cookie?: never;
@@ -45210,7 +46234,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de Costo en Destino. */
+                /** @description Un Cadena UUID que identifique este Línea de Costo en Destino. */
                 id_linea_costo_destino: string;
             };
             cookie?: never;
@@ -45227,14 +46251,69 @@ export interface operations {
             };
         };
     };
+    "compras_notas-credito-proveedor_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["NotaCreditoProveedor"][];
+                    };
+                };
+            };
+        };
+    };
+    "compras_notas-credito-proveedor_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Proveedor. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoProveedor"];
+                };
+            };
+        };
+    };
     "compras_ofertas-proveedor_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -45284,7 +46363,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -45306,7 +46385,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -45328,7 +46407,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -45348,7 +46427,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -45370,7 +46449,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Oferta de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Oferta de Proveedor. */
                 id_oferta: string;
             };
             cookie?: never;
@@ -45394,11 +46473,11 @@ export interface operations {
     "compras_ordenes-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -45448,7 +46527,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -45470,7 +46549,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -45492,7 +46571,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -45512,7 +46591,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -45534,7 +46613,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -45556,7 +46635,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Orden de Compra. */
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
                 id_orden_compra: string;
             };
             cookie?: never;
@@ -45576,11 +46655,11 @@ export interface operations {
     "compras_recepciones-mercancia_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -45649,7 +46728,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Recepción de Mercancía. */
+                /** @description Un Cadena UUID que identifique este Recepción de Mercancía. */
                 id_recepcion: string;
             };
             cookie?: never;
@@ -45671,7 +46750,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Recepción de Mercancía. */
+                /** @description Un Cadena UUID que identifique este Recepción de Mercancía. */
                 id_recepcion: string;
             };
             cookie?: never;
@@ -45693,7 +46772,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Recepción de Mercancía. */
+                /** @description Un Cadena UUID que identifique este Recepción de Mercancía. */
                 id_recepcion: string;
             };
             cookie?: never;
@@ -45713,7 +46792,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Recepción de Mercancía. */
+                /** @description Un Cadena UUID que identifique este Recepción de Mercancía. */
                 id_recepcion: string;
             };
             cookie?: never;
@@ -45733,11 +46812,11 @@ export interface operations {
     "compras_requisiciones-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -45787,7 +46866,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -45809,7 +46888,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -45831,7 +46910,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -45851,7 +46930,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -45873,7 +46952,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -45895,7 +46974,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición de Compra. */
+                /** @description Un Cadena UUID que identifique este Requisición de Compra. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -45915,11 +46994,11 @@ export interface operations {
     "compras_solicitudes-cotizacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -45992,7 +47071,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -46014,7 +47093,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -46036,7 +47115,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -46056,7 +47135,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -46078,7 +47157,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Solicitud de Cotización. */
+                /** @description Un Cadena UUID que identifique este Solicitud de Cotización. */
                 id_solicitud_cotizacion: string;
             };
             cookie?: never;
@@ -46098,11 +47177,11 @@ export interface operations {
     "configuracion_catalogos-valor_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -46152,7 +47231,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this catalogo valor. */
+                /** @description Un Cadena UUID que identifique este catalogo valor. */
                 id_catalogo_valor: string;
             };
             cookie?: never;
@@ -46174,7 +47253,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this catalogo valor. */
+                /** @description Un Cadena UUID que identifique este catalogo valor. */
                 id_catalogo_valor: string;
             };
             cookie?: never;
@@ -46196,7 +47275,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this catalogo valor. */
+                /** @description Un Cadena UUID que identifique este catalogo valor. */
                 id_catalogo_valor: string;
             };
             cookie?: never;
@@ -46216,7 +47295,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this catalogo valor. */
+                /** @description Un Cadena UUID que identifique este catalogo valor. */
                 id_catalogo_valor: string;
             };
             cookie?: never;
@@ -46236,11 +47315,11 @@ export interface operations {
     "configuracion_parametros-sistema_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -46290,7 +47369,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parámetro del Sistema. */
+                /** @description Un Cadena UUID que identifique este Parámetro del Sistema. */
                 id_parametro: string;
             };
             cookie?: never;
@@ -46312,7 +47391,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parámetro del Sistema. */
+                /** @description Un Cadena UUID que identifique este Parámetro del Sistema. */
                 id_parametro: string;
             };
             cookie?: never;
@@ -46334,7 +47413,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parámetro del Sistema. */
+                /** @description Un Cadena UUID que identifique este Parámetro del Sistema. */
                 id_parametro: string;
             };
             cookie?: never;
@@ -46354,7 +47433,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parámetro del Sistema. */
+                /** @description Un Cadena UUID que identifique este Parámetro del Sistema. */
                 id_parametro: string;
             };
             cookie?: never;
@@ -46374,11 +47453,11 @@ export interface operations {
     "configuracion_tipos-documento_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -46428,7 +47507,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tipo documento. */
+                /** @description Un Cadena UUID que identifique este tipo documento. */
                 id_tipo_documento: string;
             };
             cookie?: never;
@@ -46450,7 +47529,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tipo documento. */
+                /** @description Un Cadena UUID que identifique este tipo documento. */
                 id_tipo_documento: string;
             };
             cookie?: never;
@@ -46472,7 +47551,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tipo documento. */
+                /** @description Un Cadena UUID que identifique este tipo documento. */
                 id_tipo_documento: string;
             };
             cookie?: never;
@@ -46492,7 +47571,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tipo documento. */
+                /** @description Un Cadena UUID que identifique este tipo documento. */
                 id_tipo_documento: string;
             };
             cookie?: never;
@@ -46563,11 +47642,11 @@ export interface operations {
     connect_perfiles_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -46615,11 +47694,11 @@ export interface operations {
     "connect_perfiles_mi-perfil_read": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de la empresa visible activa (opcional). */
                 empresa_id?: string;
@@ -46705,11 +47784,11 @@ export interface operations {
     "connect_perfiles_mi-perfil_mi_perfil_qr": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de la empresa visible activa (opcional). */
                 empresa_id?: string;
@@ -46754,7 +47833,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -46776,7 +47855,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -46798,7 +47877,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -46818,7 +47897,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -46843,7 +47922,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A UUID string identifying this Perfil Connect. */
+                /** @description Un Cadena UUID que identifique este Perfil Connect. */
                 id_perfil: string;
             };
             cookie?: never;
@@ -46880,11 +47959,11 @@ export interface operations {
     connect_tarjetas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -46934,7 +48013,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -46956,7 +48035,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -46978,7 +48057,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -46998,7 +48077,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -47020,7 +48099,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -47063,7 +48142,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -47110,7 +48189,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -47153,7 +48232,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -47192,7 +48271,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarjeta Connect. */
+                /** @description Un Cadena UUID que identifique este Tarjeta Connect. */
                 id_tarjeta: string;
             };
             cookie?: never;
@@ -47229,11 +48308,11 @@ export interface operations {
     "contabilidad_activos-fijos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -47306,7 +48385,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47328,7 +48407,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47350,7 +48429,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47370,7 +48449,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47392,7 +48471,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47414,7 +48493,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47440,7 +48519,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
                 id_activo: string;
             };
             cookie?: never;
@@ -47460,11 +48539,11 @@ export interface operations {
     "contabilidad_asientos-contables_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -47512,11 +48591,11 @@ export interface operations {
     "contabilidad_asientos-contables_balance_comprobacion": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -47570,7 +48649,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47592,7 +48671,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47614,7 +48693,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47634,7 +48713,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47656,7 +48735,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47678,7 +48757,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47700,7 +48779,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asiento Contable. */
+                /** @description Un Cadena UUID que identifique este Asiento Contable. */
                 id_asiento: string;
             };
             cookie?: never;
@@ -47724,11 +48803,11 @@ export interface operations {
     "contabilidad_centros-costo_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -47778,7 +48857,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -47800,7 +48879,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -47822,7 +48901,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -47842,7 +48921,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -47864,7 +48943,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -47886,7 +48965,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Costo. */
+                /** @description Un Cadena UUID que identifique este Centro de Costo. */
                 id_centro_costo: string;
             };
             cookie?: never;
@@ -47906,11 +48985,11 @@ export interface operations {
     "contabilidad_depreciaciones-activos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -47941,7 +49020,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depreciación de Activo Fijo. */
+                /** @description Un Cadena UUID que identifique este Depreciación de Activo Fijo. */
                 id_depreciacion: string;
             };
             cookie?: never;
@@ -47961,11 +49040,11 @@ export interface operations {
     "contabilidad_detalles-asiento_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48015,7 +49094,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle asiento. */
+                /** @description Un Cadena UUID que identifique este detalle asiento. */
                 id_detalle_asiento: string;
             };
             cookie?: never;
@@ -48037,7 +49116,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle asiento. */
+                /** @description Un Cadena UUID que identifique este detalle asiento. */
                 id_detalle_asiento: string;
             };
             cookie?: never;
@@ -48059,7 +49138,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle asiento. */
+                /** @description Un Cadena UUID que identifique este detalle asiento. */
                 id_detalle_asiento: string;
             };
             cookie?: never;
@@ -48079,7 +49158,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle asiento. */
+                /** @description Un Cadena UUID que identifique este detalle asiento. */
                 id_detalle_asiento: string;
             };
             cookie?: never;
@@ -48099,11 +49178,11 @@ export interface operations {
     contabilidad_diarios_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48153,7 +49232,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -48175,7 +49254,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -48197,7 +49276,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -48217,7 +49296,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -48239,7 +49318,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -48261,7 +49340,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Diario Contable. */
+                /** @description Un Cadena UUID que identifique este Diario Contable. */
                 id_diario: string;
             };
             cookie?: never;
@@ -48281,11 +49360,11 @@ export interface operations {
     "contabilidad_mapeos-contables_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48333,11 +49412,11 @@ export interface operations {
     "contabilidad_mapeos-contables_tipos_asiento": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48368,7 +49447,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mapeo Contable. */
+                /** @description Un Cadena UUID que identifique este Mapeo Contable. */
                 id_mapeo: string;
             };
             cookie?: never;
@@ -48390,7 +49469,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mapeo Contable. */
+                /** @description Un Cadena UUID que identifique este Mapeo Contable. */
                 id_mapeo: string;
             };
             cookie?: never;
@@ -48412,7 +49491,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mapeo Contable. */
+                /** @description Un Cadena UUID que identifique este Mapeo Contable. */
                 id_mapeo: string;
             };
             cookie?: never;
@@ -48432,7 +49511,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mapeo Contable. */
+                /** @description Un Cadena UUID que identifique este Mapeo Contable. */
                 id_mapeo: string;
             };
             cookie?: never;
@@ -48452,11 +49531,11 @@ export interface operations {
     "contabilidad_periodos-contables_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48552,7 +49631,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -48574,7 +49653,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -48596,7 +49675,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -48616,7 +49695,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -48638,7 +49717,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -48664,7 +49743,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período Contable. */
+                /** @description Un Cadena UUID que identifique este Período Contable. */
                 id_periodo: string;
             };
             cookie?: never;
@@ -48688,11 +49767,11 @@ export interface operations {
     "contabilidad_plan-cuentas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48740,11 +49819,11 @@ export interface operations {
     "contabilidad_plan-cuentas_activos": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48773,11 +49852,11 @@ export interface operations {
     "contabilidad_plan-cuentas_por_tipo": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -48808,7 +49887,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan de Cuentas. */
+                /** @description Un Cadena UUID que identifique este Plan de Cuentas. */
                 id_cuenta_contable: string;
             };
             cookie?: never;
@@ -48830,7 +49909,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan de Cuentas. */
+                /** @description Un Cadena UUID que identifique este Plan de Cuentas. */
                 id_cuenta_contable: string;
             };
             cookie?: never;
@@ -48852,7 +49931,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan de Cuentas. */
+                /** @description Un Cadena UUID que identifique este Plan de Cuentas. */
                 id_cuenta_contable: string;
             };
             cookie?: never;
@@ -48872,7 +49951,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan de Cuentas. */
+                /** @description Un Cadena UUID que identifique este Plan de Cuentas. */
                 id_cuenta_contable: string;
             };
             cookie?: never;
@@ -49131,11 +50210,11 @@ export interface operations {
     "control-asistencia_asignaciones-horario_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49183,11 +50262,11 @@ export interface operations {
     "control-asistencia_asignaciones-horario_activas": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49216,11 +50295,11 @@ export interface operations {
     "control-asistencia_asignaciones-horario_por_empleado": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49251,7 +50330,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -49273,7 +50352,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -49295,7 +50374,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -49315,7 +50394,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -49337,7 +50416,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this asignacion horario. */
+                /** @description Un Cadena UUID que identifique este asignacion horario. */
                 id_asignacion_horario: string;
             };
             cookie?: never;
@@ -49357,11 +50436,11 @@ export interface operations {
     "control-asistencia_horarios-trabajo_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49409,11 +50488,11 @@ export interface operations {
     "control-asistencia_horarios-trabajo_activos": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49444,7 +50523,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -49466,7 +50545,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -49488,7 +50567,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -49508,7 +50587,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -49530,7 +50609,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this horario trabajo. */
+                /** @description Un Cadena UUID que identifique este horario trabajo. */
                 id_horario: string;
             };
             cookie?: never;
@@ -49550,11 +50629,11 @@ export interface operations {
     "control-asistencia_registros-asistencia_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49602,11 +50681,11 @@ export interface operations {
     "control-asistencia_registros-asistencia_hoy": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49654,11 +50733,11 @@ export interface operations {
     "control-asistencia_registros-asistencia_por_empleado_fecha": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49689,7 +50768,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro asistencia. */
+                /** @description Un Cadena UUID que identifique este registro asistencia. */
                 id_registro_asistencia: string;
             };
             cookie?: never;
@@ -49711,7 +50790,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro asistencia. */
+                /** @description Un Cadena UUID que identifique este registro asistencia. */
                 id_registro_asistencia: string;
             };
             cookie?: never;
@@ -49733,7 +50812,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro asistencia. */
+                /** @description Un Cadena UUID que identifique este registro asistencia. */
                 id_registro_asistencia: string;
             };
             cookie?: never;
@@ -49753,7 +50832,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro asistencia. */
+                /** @description Un Cadena UUID que identifique este registro asistencia. */
                 id_registro_asistencia: string;
             };
             cookie?: never;
@@ -49773,11 +50852,11 @@ export interface operations {
     "control-asistencia_resumenes-asistencia-diario_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49844,11 +50923,11 @@ export interface operations {
     "control-asistencia_resumenes-asistencia-diario_pendientes_revision": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49877,11 +50956,11 @@ export interface operations {
     "control-asistencia_resumenes-asistencia-diario_reporte_mensual": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -49912,7 +50991,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -49934,7 +51013,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -49956,7 +51035,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -49976,7 +51055,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -49998,7 +51077,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this resumen asistencia diario. */
+                /** @description Un Cadena UUID que identifique este resumen asistencia diario. */
                 id_resumen_diario: string;
             };
             cookie?: never;
@@ -50018,11 +51097,11 @@ export interface operations {
     core_contactos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50072,7 +51151,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto. */
+                /** @description Un Cadena UUID que identifique este Contacto. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -50094,7 +51173,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto. */
+                /** @description Un Cadena UUID que identifique este Contacto. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -50116,7 +51195,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto. */
+                /** @description Un Cadena UUID que identifique este Contacto. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -50136,7 +51215,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto. */
+                /** @description Un Cadena UUID que identifique este Contacto. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -50190,11 +51269,11 @@ export interface operations {
     core_departamentos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50244,7 +51323,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Departamento. */
+                /** @description Un Cadena UUID que identifique este Departamento. */
                 id_departamento: string;
             };
             cookie?: never;
@@ -50266,7 +51345,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Departamento. */
+                /** @description Un Cadena UUID que identifique este Departamento. */
                 id_departamento: string;
             };
             cookie?: never;
@@ -50288,7 +51367,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Departamento. */
+                /** @description Un Cadena UUID que identifique este Departamento. */
                 id_departamento: string;
             };
             cookie?: never;
@@ -50308,7 +51387,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Departamento. */
+                /** @description Un Cadena UUID que identifique este Departamento. */
                 id_departamento: string;
             };
             cookie?: never;
@@ -50328,11 +51407,11 @@ export interface operations {
     core_dispositivos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50399,7 +51478,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispositivo. */
+                /** @description Un Cadena UUID que identifique este Dispositivo. */
                 id_dispositivo: string;
             };
             cookie?: never;
@@ -50421,7 +51500,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispositivo. */
+                /** @description Un Cadena UUID que identifique este Dispositivo. */
                 id_dispositivo: string;
             };
             cookie?: never;
@@ -50443,7 +51522,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispositivo. */
+                /** @description Un Cadena UUID que identifique este Dispositivo. */
                 id_dispositivo: string;
             };
             cookie?: never;
@@ -50463,7 +51542,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispositivo. */
+                /** @description Un Cadena UUID que identifique este Dispositivo. */
                 id_dispositivo: string;
             };
             cookie?: never;
@@ -50483,11 +51562,11 @@ export interface operations {
     core_empresas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50537,7 +51616,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50559,7 +51638,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50581,7 +51660,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50601,7 +51680,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50623,7 +51702,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50645,7 +51724,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50667,7 +51746,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50689,7 +51768,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Empresa. */
+                /** @description Un Cadena UUID que identifique este Empresa. */
                 id_empresa: string;
             };
             cookie?: never;
@@ -50709,11 +51788,11 @@ export interface operations {
     "core_flujo-documentos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50763,7 +51842,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Flujo de Documentos. */
+                /** @description Un Cadena UUID que identifique este Configuración de Flujo de Documentos. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -50785,7 +51864,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Flujo de Documentos. */
+                /** @description Un Cadena UUID que identifique este Configuración de Flujo de Documentos. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -50807,7 +51886,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Flujo de Documentos. */
+                /** @description Un Cadena UUID que identifique este Configuración de Flujo de Documentos. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -50827,7 +51906,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Flujo de Documentos. */
+                /** @description Un Cadena UUID que identifique este Configuración de Flujo de Documentos. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -50847,11 +51926,11 @@ export interface operations {
     core_notificaciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50918,11 +51997,11 @@ export interface operations {
     core_notificaciones_no_leidas: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -50953,7 +52032,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -50975,7 +52054,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -50997,7 +52076,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -51017,7 +52096,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -51039,7 +52118,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Notificación. */
+                /** @description Un Cadena UUID que identifique este Notificación. */
                 id_notificacion: string;
             };
             cookie?: never;
@@ -51059,11 +52138,11 @@ export interface operations {
     core_permisos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51113,7 +52192,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -51135,7 +52214,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -51157,7 +52236,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -51177,7 +52256,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -51199,7 +52278,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -51221,7 +52300,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Permiso. */
+                /** @description Un Cadena UUID que identifique este Permiso. */
                 id_permiso: string;
             };
             cookie?: never;
@@ -51241,11 +52320,11 @@ export interface operations {
     "core_politicas-acceso_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51293,11 +52372,11 @@ export interface operations {
     "core_politicas-acceso_catalogo": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51345,11 +52424,11 @@ export interface operations {
     "core_politicas-acceso_mi_matriz": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51380,7 +52459,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -51402,7 +52481,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -51424,7 +52503,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -51444,7 +52523,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -51466,7 +52545,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -51488,7 +52567,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Política de Acceso de Rol. */
+                /** @description Un Cadena UUID que identifique este Política de Acceso de Rol. */
                 id_politica: string;
             };
             cookie?: never;
@@ -51508,11 +52587,11 @@ export interface operations {
     core_roles_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51562,7 +52641,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51584,7 +52663,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51606,7 +52685,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51626,7 +52705,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51648,7 +52727,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51670,7 +52749,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51692,7 +52771,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51714,7 +52793,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51736,7 +52815,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51758,7 +52837,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol. */
+                /** @description Un Cadena UUID que identifique este Rol. */
                 id_rol: string;
             };
             cookie?: never;
@@ -51778,11 +52857,11 @@ export interface operations {
     core_sucursales_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51832,7 +52911,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sucursal. */
+                /** @description Un Cadena UUID que identifique este Sucursal. */
                 id_sucursal: string;
             };
             cookie?: never;
@@ -51854,7 +52933,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sucursal. */
+                /** @description Un Cadena UUID que identifique este Sucursal. */
                 id_sucursal: string;
             };
             cookie?: never;
@@ -51876,7 +52955,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sucursal. */
+                /** @description Un Cadena UUID que identifique este Sucursal. */
                 id_sucursal: string;
             };
             cookie?: never;
@@ -51896,7 +52975,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sucursal. */
+                /** @description Un Cadena UUID que identifique este Sucursal. */
                 id_sucursal: string;
             };
             cookie?: never;
@@ -51916,11 +52995,11 @@ export interface operations {
     "core_usuario-roles_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -51974,7 +53053,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol de Usuario. */
+                /** @description Un Cadena UUID que identifique este Rol de Usuario. */
                 id_usuario_rol: string;
             };
             cookie?: never;
@@ -51996,7 +53075,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Rol de Usuario. */
+                /** @description Un Cadena UUID que identifique este Rol de Usuario. */
                 id_usuario_rol: string;
             };
             cookie?: never;
@@ -52031,11 +53110,11 @@ export interface operations {
     core_usuarios_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52119,7 +53198,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -52141,7 +53220,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -52163,7 +53242,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -52183,7 +53262,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -52205,7 +53284,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -52227,7 +53306,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Usuario. */
+                /** @description Un Cadena UUID que identifique este Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -52247,11 +53326,11 @@ export interface operations {
     "costos_analisis-variacion-costo_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52301,7 +53380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Análisis de Variación de Costo. */
+                /** @description Un Cadena UUID que identifique este Análisis de Variación de Costo. */
                 id_analisis_variacion: string;
             };
             cookie?: never;
@@ -52323,7 +53402,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Análisis de Variación de Costo. */
+                /** @description Un Cadena UUID que identifique este Análisis de Variación de Costo. */
                 id_analisis_variacion: string;
             };
             cookie?: never;
@@ -52345,7 +53424,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Análisis de Variación de Costo. */
+                /** @description Un Cadena UUID que identifique este Análisis de Variación de Costo. */
                 id_analisis_variacion: string;
             };
             cookie?: never;
@@ -52365,7 +53444,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Análisis de Variación de Costo. */
+                /** @description Un Cadena UUID que identifique este Análisis de Variación de Costo. */
                 id_analisis_variacion: string;
             };
             cookie?: never;
@@ -52385,11 +53464,11 @@ export interface operations {
     "costos_costos-estandar-producto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52439,7 +53518,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo Estándar de Producto. */
+                /** @description Un Cadena UUID que identifique este Costo Estándar de Producto. */
                 id_costo_estandar: string;
             };
             cookie?: never;
@@ -52461,7 +53540,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo Estándar de Producto. */
+                /** @description Un Cadena UUID que identifique este Costo Estándar de Producto. */
                 id_costo_estandar: string;
             };
             cookie?: never;
@@ -52483,7 +53562,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo Estándar de Producto. */
+                /** @description Un Cadena UUID que identifique este Costo Estándar de Producto. */
                 id_costo_estandar: string;
             };
             cookie?: never;
@@ -52503,7 +53582,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo Estándar de Producto. */
+                /** @description Un Cadena UUID que identifique este Costo Estándar de Producto. */
                 id_costo_estandar: string;
             };
             cookie?: never;
@@ -52523,11 +53602,11 @@ export interface operations {
     "costos_costos-produccion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52577,7 +53656,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo de Producción. */
+                /** @description Un Cadena UUID que identifique este Costo de Producción. */
                 id_costo_produccion: string;
             };
             cookie?: never;
@@ -52599,7 +53678,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo de Producción. */
+                /** @description Un Cadena UUID que identifique este Costo de Producción. */
                 id_costo_produccion: string;
             };
             cookie?: never;
@@ -52621,7 +53700,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo de Producción. */
+                /** @description Un Cadena UUID que identifique este Costo de Producción. */
                 id_costo_produccion: string;
             };
             cookie?: never;
@@ -52641,7 +53720,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Costo de Producción. */
+                /** @description Un Cadena UUID que identifique este Costo de Producción. */
                 id_costo_produccion: string;
             };
             cookie?: never;
@@ -52661,11 +53740,11 @@ export interface operations {
     crm_actividades_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52715,7 +53794,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52737,7 +53816,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52759,7 +53838,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52779,7 +53858,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52801,7 +53880,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52823,7 +53902,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52863,7 +53942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Actividad. */
+                /** @description Un Cadena UUID que identifique este Actividad. */
                 id_actividad: string;
             };
             cookie?: never;
@@ -52883,11 +53962,11 @@ export interface operations {
     crm_clientes_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52935,11 +54014,11 @@ export interface operations {
     crm_clientes_buscar_por_rif: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -52970,7 +54049,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -52992,7 +54071,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -53014,7 +54093,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -53034,7 +54113,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -53056,7 +54135,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -53078,7 +54157,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cliente. */
+                /** @description Un Cadena UUID que identifique este cliente. */
                 id_cliente: string;
             };
             cookie?: never;
@@ -53098,11 +54177,11 @@ export interface operations {
     "crm_contactos-cliente_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -53152,7 +54231,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Cliente. */
+                /** @description Un Cadena UUID que identifique este Contacto de Cliente. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -53174,7 +54253,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Cliente. */
+                /** @description Un Cadena UUID que identifique este Contacto de Cliente. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -53196,7 +54275,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Cliente. */
+                /** @description Un Cadena UUID que identifique este Contacto de Cliente. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -53216,7 +54295,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Cliente. */
+                /** @description Un Cadena UUID que identifique este Contacto de Cliente. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -53236,11 +54315,11 @@ export interface operations {
     "crm_direcciones-cliente_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -53290,7 +54369,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dirección de Cliente. */
+                /** @description Un Cadena UUID que identifique este Dirección de Cliente. */
                 id_direccion: string;
             };
             cookie?: never;
@@ -53312,7 +54391,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dirección de Cliente. */
+                /** @description Un Cadena UUID que identifique este Dirección de Cliente. */
                 id_direccion: string;
             };
             cookie?: never;
@@ -53334,7 +54413,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dirección de Cliente. */
+                /** @description Un Cadena UUID que identifique este Dirección de Cliente. */
                 id_direccion: string;
             };
             cookie?: never;
@@ -53354,7 +54433,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dirección de Cliente. */
+                /** @description Un Cadena UUID que identifique este Dirección de Cliente. */
                 id_direccion: string;
             };
             cookie?: never;
@@ -53374,11 +54453,11 @@ export interface operations {
     crm_etapas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -53428,7 +54507,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -53450,7 +54529,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -53472,7 +54551,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -53492,7 +54571,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -53514,7 +54593,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -53536,7 +54615,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa. */
+                /** @description Un Cadena UUID que identifique este Etapa. */
                 id_etapa: string;
             };
             cookie?: never;
@@ -53556,11 +54635,11 @@ export interface operations {
     crm_leads_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -53610,7 +54689,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53632,7 +54711,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53654,7 +54733,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53674,7 +54753,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53696,7 +54775,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53718,7 +54797,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53758,7 +54837,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53798,7 +54877,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53820,7 +54899,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lead. */
+                /** @description Un Cadena UUID que identifique este Lead. */
                 id_lead: string;
             };
             cookie?: never;
@@ -53858,11 +54937,11 @@ export interface operations {
     crm_pipelines_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -53952,7 +55031,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -53974,7 +55053,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -53996,7 +55075,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -54016,7 +55095,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -54038,7 +55117,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -54060,7 +55139,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -54082,7 +55161,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pipeline. */
+                /** @description Un Cadena UUID que identifique este Pipeline. */
                 id_pipeline: string;
             };
             cookie?: never;
@@ -54120,11 +55199,11 @@ export interface operations {
     "cuentas-por-pagar_abonos-cxp_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54155,7 +55234,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this abono cx p. */
+                /** @description Un Cadena UUID que identifique este abono cx p. */
                 id_abono_cxp: string;
             };
             cookie?: never;
@@ -54175,11 +55254,11 @@ export interface operations {
     "cuentas-por-pagar_cuentas-por-pagar_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54227,11 +55306,11 @@ export interface operations {
     "cuentas-por-pagar_cuentas-por-pagar_aging": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54262,7 +55341,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cuenta por pagar. */
+                /** @description Un Cadena UUID que identifique este cuenta por pagar. */
                 id_cxp: string;
             };
             cookie?: never;
@@ -54284,7 +55363,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this cuenta por pagar. */
+                /** @description Un Cadena UUID que identifique este cuenta por pagar. */
                 id_cxp: string;
             };
             cookie?: never;
@@ -54304,11 +55383,11 @@ export interface operations {
     "cxc-lubrikca_bandeja_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54339,7 +55418,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Bandeja de facturación. */
+                /** @description Un Cadena UUID que identifique este Bandeja de facturación. */
                 id: string;
             };
             cookie?: never;
@@ -54361,7 +55440,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Bandeja de facturación. */
+                /** @description Un Cadena UUID que identifique este Bandeja de facturación. */
                 id: string;
             };
             cookie?: never;
@@ -54383,7 +55462,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Bandeja de facturación. */
+                /** @description Un Cadena UUID que identifique este Bandeja de facturación. */
                 id: string;
             };
             cookie?: never;
@@ -54403,11 +55482,11 @@ export interface operations {
     "cxc-lubrikca_conciliaciones_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54455,11 +55534,11 @@ export interface operations {
     "cxc-lubrikca_conciliaciones_resumen": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54490,7 +55569,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conciliación. */
+                /** @description Un Cadena UUID que identifique este Conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54512,7 +55591,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conciliación. */
+                /** @description Un Cadena UUID que identifique este Conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54532,11 +55611,11 @@ export interface operations {
     "cxc-lubrikca_config-conciliacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54586,7 +55665,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54608,7 +55687,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54630,7 +55709,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54650,7 +55729,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54672,7 +55751,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54694,7 +55773,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de conciliación. */
+                /** @description Un Cadena UUID que identifique este Configuración de conciliación. */
                 id: string;
             };
             cookie?: never;
@@ -54714,11 +55793,11 @@ export interface operations {
     "cxc-lubrikca_descuentos-bcv-completo_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54768,7 +55847,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -54790,7 +55869,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -54812,7 +55891,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -54832,7 +55911,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -54854,7 +55933,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -54876,7 +55955,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento BCV completo. */
+                /** @description Un Cadena UUID que identifique este Descuento BCV completo. */
                 id: string;
             };
             cookie?: never;
@@ -54896,11 +55975,11 @@ export interface operations {
     "cxc-lubrikca_descuentos-marca-categoria_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -54950,7 +56029,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -54972,7 +56051,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -54994,7 +56073,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -55014,7 +56093,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -55036,7 +56115,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -55058,7 +56137,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Descuento por marca/categoría. */
+                /** @description Un Cadena UUID que identifique este Descuento por marca/categoría. */
                 id: string;
             };
             cookie?: never;
@@ -55078,11 +56157,11 @@ export interface operations {
     "cxc-lubrikca_feriados_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -55132,7 +56211,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -55154,7 +56233,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -55176,7 +56255,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -55196,7 +56275,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -55218,7 +56297,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -55240,7 +56319,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Feriado. */
+                /** @description Un Cadena UUID que identifique este Feriado. */
                 id: string;
             };
             cookie?: never;
@@ -55260,11 +56339,11 @@ export interface operations {
     "cxc-lubrikca_lineas-pedido_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -55314,7 +56393,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55336,7 +56415,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55358,7 +56437,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55378,7 +56457,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55400,7 +56479,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55422,7 +56501,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Línea de pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Línea de pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55442,11 +56521,11 @@ export interface operations {
     "cxc-lubrikca_metodos-pago_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -55496,7 +56575,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -55518,7 +56597,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -55540,7 +56619,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -55560,7 +56639,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -55582,7 +56661,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -55604,7 +56683,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de pago. */
+                /** @description Un Cadena UUID que identifique este Método de pago. */
                 id: string;
             };
             cookie?: never;
@@ -55624,11 +56703,11 @@ export interface operations {
     "cxc-lubrikca_pagos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -55678,7 +56757,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55700,7 +56779,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55722,7 +56801,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55742,7 +56821,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55764,7 +56843,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55786,7 +56865,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago (espejo). */
+                /** @description Un Cadena UUID que identifique este Pago (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55806,11 +56885,11 @@ export interface operations {
     "cxc-lubrikca_pedidos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -55879,7 +56958,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55901,7 +56980,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55923,7 +57002,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55943,7 +57022,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55965,7 +57044,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -55987,7 +57066,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -56009,7 +57088,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido (espejo). */
+                /** @description Un Cadena UUID que identifique este Pedido (espejo). */
                 id: string;
             };
             cookie?: never;
@@ -56029,11 +57108,11 @@ export interface operations {
     "cxc-lubrikca_precios-lista_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56083,7 +57162,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -56105,7 +57184,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -56127,7 +57206,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -56147,7 +57226,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -56169,7 +57248,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -56191,7 +57270,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Precio de lista. */
+                /** @description Un Cadena UUID que identifique este Precio de lista. */
                 id: string;
             };
             cookie?: never;
@@ -56211,11 +57290,11 @@ export interface operations {
     "cxc-lubrikca_promociones-primera-compra_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56265,7 +57344,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -56287,7 +57366,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -56309,7 +57388,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -56329,7 +57408,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -56351,7 +57430,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -56373,7 +57452,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Promoción de primera compra. */
+                /** @description Un Cadena UUID que identifique este Promoción de primera compra. */
                 id: string;
             };
             cookie?: never;
@@ -56393,11 +57472,11 @@ export interface operations {
     "cxc-lubrikca_reglas-recurrencia_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56447,7 +57526,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -56469,7 +57548,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -56491,7 +57570,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -56511,7 +57590,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -56533,7 +57612,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -56555,7 +57634,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de recurrencia. */
+                /** @description Un Cadena UUID que identifique este Regla de recurrencia. */
                 id: string;
             };
             cookie?: never;
@@ -56575,11 +57654,11 @@ export interface operations {
     "cxc-lubrikca_vinculaciones_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56629,7 +57708,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vinculación pago↔pedido. */
+                /** @description Un Cadena UUID que identifique este Vinculación pago↔pedido. */
                 id: string;
             };
             cookie?: never;
@@ -56651,7 +57730,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vinculación pago↔pedido. */
+                /** @description Un Cadena UUID que identifique este Vinculación pago↔pedido. */
                 id: string;
             };
             cookie?: never;
@@ -56673,7 +57752,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vinculación pago↔pedido. */
+                /** @description Un Cadena UUID que identifique este Vinculación pago↔pedido. */
                 id: string;
             };
             cookie?: never;
@@ -56693,11 +57772,11 @@ export interface operations {
     "cxc_abonos-cxc_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56751,7 +57830,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this abono cx c. */
+                /** @description Un valor de entero único que identifique este abono cx c. */
                 id: number;
             };
             cookie?: never;
@@ -56771,11 +57850,11 @@ export interface operations {
     "cxc_cuentas-por-cobrar_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56823,11 +57902,11 @@ export interface operations {
     "cxc_cuentas-por-cobrar_aging": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56856,11 +57935,11 @@ export interface operations {
     "cxc_cuentas-por-cobrar_estado-cuenta_estado_cuenta_pdf": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56893,7 +57972,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cuenta por cobrar. */
+                /** @description Un valor de entero único que identifique este cuenta por cobrar. */
                 id: number;
             };
             cookie?: never;
@@ -56915,7 +57994,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cuenta por cobrar. */
+                /** @description Un valor de entero único que identifique este cuenta por cobrar. */
                 id: number;
             };
             cookie?: never;
@@ -56935,11 +58014,11 @@ export interface operations {
     despacho_conductores_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -56989,7 +58068,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conductor. */
+                /** @description Un Cadena UUID que identifique este Conductor. */
                 id_conductor: string;
             };
             cookie?: never;
@@ -57011,7 +58090,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conductor. */
+                /** @description Un Cadena UUID que identifique este Conductor. */
                 id_conductor: string;
             };
             cookie?: never;
@@ -57033,7 +58112,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conductor. */
+                /** @description Un Cadena UUID que identifique este Conductor. */
                 id_conductor: string;
             };
             cookie?: never;
@@ -57053,7 +58132,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conductor. */
+                /** @description Un Cadena UUID que identifique este Conductor. */
                 id_conductor: string;
             };
             cookie?: never;
@@ -57073,11 +58152,11 @@ export interface operations {
     despacho_despachos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -57146,7 +58225,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57168,7 +58247,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57190,7 +58269,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57210,7 +58289,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57232,7 +58311,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57254,7 +58333,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57276,7 +58355,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57298,7 +58377,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57320,7 +58399,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Despacho. */
+                /** @description Un Cadena UUID que identifique este Despacho. */
                 id_despacho: string;
             };
             cookie?: never;
@@ -57340,11 +58419,11 @@ export interface operations {
     "despacho_detalles-despacho_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -57375,7 +58454,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Despacho. */
+                /** @description Un Cadena UUID que identifique este Detalle de Despacho. */
                 id_detalle_despacho: string;
             };
             cookie?: never;
@@ -57395,11 +58474,11 @@ export interface operations {
     despacho_paradas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -57430,7 +58509,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parada de Entrega. */
+                /** @description Un Cadena UUID que identifique este Parada de Entrega. */
                 id_parada: string;
             };
             cookie?: never;
@@ -57452,7 +58531,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parada de Entrega. */
+                /** @description Un Cadena UUID que identifique este Parada de Entrega. */
                 id_parada: string;
             };
             cookie?: never;
@@ -57474,7 +58553,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Parada de Entrega. */
+                /** @description Un Cadena UUID que identifique este Parada de Entrega. */
                 id_parada: string;
             };
             cookie?: never;
@@ -57557,11 +58636,11 @@ export interface operations {
     despacho_rutas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -57655,11 +58734,11 @@ export interface operations {
     despacho_rutas_torre_control: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -57690,7 +58769,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57712,7 +58791,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57734,7 +58813,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57754,7 +58833,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57776,7 +58855,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57793,12 +58872,38 @@ export interface operations {
             };
         };
     };
+    despacho_rutas_cerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CerrarRutaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CerrarRutaInput"];
+                };
+            };
+        };
+    };
     despacho_rutas_emitir_guia_seniat: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57824,7 +58929,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57846,7 +58951,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57872,7 +58977,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ruta de Despacho. */
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
                 id_ruta: string;
             };
             cookie?: never;
@@ -57892,11 +58997,11 @@ export interface operations {
     "despacho_tarifas-flete_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -57946,7 +59051,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarifa de Flete. */
+                /** @description Un Cadena UUID que identifique este Tarifa de Flete. */
                 id_tarifa: string;
             };
             cookie?: never;
@@ -57968,7 +59073,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarifa de Flete. */
+                /** @description Un Cadena UUID que identifique este Tarifa de Flete. */
                 id_tarifa: string;
             };
             cookie?: never;
@@ -57990,7 +59095,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarifa de Flete. */
+                /** @description Un Cadena UUID que identifique este Tarifa de Flete. */
                 id_tarifa: string;
             };
             cookie?: never;
@@ -58010,7 +59115,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tarifa de Flete. */
+                /** @description Un Cadena UUID que identifique este Tarifa de Flete. */
                 id_tarifa: string;
             };
             cookie?: never;
@@ -58049,11 +59154,11 @@ export interface operations {
     despacho_vehiculos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58103,7 +59208,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -58125,7 +59230,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -58147,7 +59252,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -58167,7 +59272,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -58189,7 +59294,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Vehículo de Despacho. */
+                /** @description Un Cadena UUID que identifique este Vehículo de Despacho. */
                 id_vehiculo: string;
             };
             cookie?: never;
@@ -58213,11 +59318,11 @@ export interface operations {
     "despacho_zonas-logisticas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58267,7 +59372,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Zona Logística. */
+                /** @description Un Cadena UUID que identifique este Zona Logística. */
                 id_zona: string;
             };
             cookie?: never;
@@ -58289,7 +59394,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Zona Logística. */
+                /** @description Un Cadena UUID que identifique este Zona Logística. */
                 id_zona: string;
             };
             cookie?: never;
@@ -58311,7 +59416,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Zona Logística. */
+                /** @description Un Cadena UUID que identifique este Zona Logística. */
                 id_zona: string;
             };
             cookie?: never;
@@ -58331,7 +59436,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Zona Logística. */
+                /** @description Un Cadena UUID que identifique este Zona Logística. */
                 id_zona: string;
             };
             cookie?: never;
@@ -58368,11 +59473,11 @@ export interface operations {
     "finanzas_asignaciones-pago_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description Filtrar por UUID de Pago. */
                 pago?: string;
@@ -58436,7 +59541,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asignación de Pago. */
+                /** @description Un Cadena UUID que identifique este Asignación de Pago. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -58458,7 +59563,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Asignación de Pago. */
+                /** @description Un Cadena UUID que identifique este Asignación de Pago. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -58482,11 +59587,11 @@ export interface operations {
     "finanzas_cajas-fisicas-usuario_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58536,7 +59641,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Física de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -58558,7 +59663,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Física de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -58580,7 +59685,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Física de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -58600,7 +59705,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Física de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -58620,11 +59725,11 @@ export interface operations {
     "finanzas_cajas-fisicas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58672,11 +59777,11 @@ export interface operations {
     "finanzas_cajas-fisicas_tipo_caja_choices": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58705,11 +59810,11 @@ export interface operations {
     "finanzas_cajas-fisicas_tipos_documento": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58738,11 +59843,11 @@ export interface operations {
     "finanzas_cajas-fisicas_tipos_operacion": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58773,7 +59878,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58795,7 +59900,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58817,7 +59922,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58837,7 +59942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58859,7 +59964,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58881,7 +59986,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58903,7 +60008,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58925,7 +60030,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Física. */
+                /** @description Un Cadena UUID que identifique este Caja Física. */
                 id_caja_fisica: string;
             };
             cookie?: never;
@@ -58945,11 +60050,11 @@ export interface operations {
     "finanzas_cajas-usuario_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -58999,7 +60104,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -59021,7 +60126,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -59043,7 +60148,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -59063,7 +60168,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual de Usuario. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual de Usuario. */
                 id: string;
             };
             cookie?: never;
@@ -59083,11 +60188,11 @@ export interface operations {
     "finanzas_cajas-virtuales-auto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -59137,7 +60242,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual Automática. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual Automática. */
                 id_caja_virtual: string;
             };
             cookie?: never;
@@ -59159,7 +60264,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual Automática. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual Automática. */
                 id_caja_virtual: string;
             };
             cookie?: never;
@@ -59181,7 +60286,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual Automática. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual Automática. */
                 id_caja_virtual: string;
             };
             cookie?: never;
@@ -59201,7 +60306,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual Automática. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual Automática. */
                 id_caja_virtual: string;
             };
             cookie?: never;
@@ -59221,11 +60326,11 @@ export interface operations {
     finanzas_cajas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -59273,11 +60378,11 @@ export interface operations {
     finanzas_cajas_tipo_caja_choices: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -59308,7 +60413,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -59330,7 +60435,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -59352,7 +60457,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -59372,7 +60477,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -59394,7 +60499,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -59416,7 +60521,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -59460,11 +60565,11 @@ export interface operations {
     "finanzas_cuentas-bancarias-empresa_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -59514,7 +60619,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59536,7 +60641,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59558,7 +60663,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59578,7 +60683,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59600,7 +60705,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59620,11 +60725,11 @@ export interface operations {
     "finanzas_cuentas-bancarias_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -59674,7 +60779,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59696,7 +60801,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59718,7 +60823,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59738,7 +60843,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59760,7 +60865,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria Empresa. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria Empresa. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -59780,11 +60885,11 @@ export interface operations {
     finanzas_datafono_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -59834,7 +60939,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -59856,7 +60961,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -59878,7 +60983,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -59898,7 +61003,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -59920,7 +61025,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -59942,7 +61047,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -59962,11 +61067,11 @@ export interface operations {
     finanzas_datafonos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60016,7 +61121,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -60038,7 +61143,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -60060,7 +61165,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -60080,7 +61185,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -60102,7 +61207,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -60124,7 +61229,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Datafono. */
+                /** @description Un Cadena UUID que identifique este Datafono. */
                 id_datafono: string;
             };
             cookie?: never;
@@ -60144,11 +61249,11 @@ export interface operations {
     "finanzas_depositos-datafono_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60196,11 +61301,11 @@ export interface operations {
     "finanzas_depositos-datafono_depositos_pendientes": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60231,7 +61336,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -60253,7 +61358,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -60275,7 +61380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -60295,7 +61400,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -60317,7 +61422,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Depósito de Datafono. */
+                /** @description Un Cadena UUID que identifique este Depósito de Datafono. */
                 id_deposito: string;
             };
             cookie?: never;
@@ -60377,11 +61482,11 @@ export interface operations {
     "finanzas_metodos-pago-empresa-activas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60431,7 +61536,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this metodo pago empresa activa. */
+                /** @description Un Cadena UUID que identifique este metodo pago empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60453,7 +61558,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this metodo pago empresa activa. */
+                /** @description Un Cadena UUID que identifique este metodo pago empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60475,7 +61580,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this metodo pago empresa activa. */
+                /** @description Un Cadena UUID que identifique este metodo pago empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60495,7 +61600,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this metodo pago empresa activa. */
+                /** @description Un Cadena UUID que identifique este metodo pago empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60515,11 +61620,11 @@ export interface operations {
     "finanzas_metodos-pago_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60567,11 +61672,11 @@ export interface operations {
     "finanzas_metodos-pago_buscar_reutilizar": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60602,7 +61707,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -60624,7 +61729,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -60646,7 +61751,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -60666,7 +61771,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -60688,7 +61793,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -60710,7 +61815,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Método de Pago. */
                 id_metodo_pago: string;
             };
             cookie?: never;
@@ -60730,11 +61835,11 @@ export interface operations {
     "finanzas_monedas-empresa-activas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60784,7 +61889,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda empresa activa. */
+                /** @description Un Cadena UUID que identifique este moneda empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60806,7 +61911,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda empresa activa. */
+                /** @description Un Cadena UUID que identifique este moneda empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60828,7 +61933,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda empresa activa. */
+                /** @description Un Cadena UUID que identifique este moneda empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60848,7 +61953,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda empresa activa. */
+                /** @description Un Cadena UUID que identifique este moneda empresa activa. */
                 id: string;
             };
             cookie?: never;
@@ -60868,11 +61973,11 @@ export interface operations {
     finanzas_monedas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60920,11 +62025,11 @@ export interface operations {
     finanzas_monedas_activas: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -60955,7 +62060,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda. */
+                /** @description Un Cadena UUID que identifique este moneda. */
                 id_moneda: string;
             };
             cookie?: never;
@@ -60977,7 +62082,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda. */
+                /** @description Un Cadena UUID que identifique este moneda. */
                 id_moneda: string;
             };
             cookie?: never;
@@ -60999,7 +62104,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda. */
+                /** @description Un Cadena UUID que identifique este moneda. */
                 id_moneda: string;
             };
             cookie?: never;
@@ -61019,7 +62124,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this moneda. */
+                /** @description Un Cadena UUID que identifique este moneda. */
                 id_moneda: string;
             };
             cookie?: never;
@@ -61039,11 +62144,11 @@ export interface operations {
     "finanzas_movimientos-caja-banco_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61093,7 +62198,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Caja/Banco. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Caja/Banco. */
                 id_movimiento: string;
             };
             cookie?: never;
@@ -61115,7 +62220,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Caja/Banco. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Caja/Banco. */
                 id_movimiento: string;
             };
             cookie?: never;
@@ -61137,7 +62242,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Caja/Banco. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Caja/Banco. */
                 id_movimiento: string;
             };
             cookie?: never;
@@ -61157,7 +62262,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Caja/Banco. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Caja/Banco. */
                 id_movimiento: string;
             };
             cookie?: never;
@@ -61177,11 +62282,11 @@ export interface operations {
     "finanzas_overrides-metodos-pago_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61231,7 +62336,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Override Método de Pago. */
                 id_override: string;
             };
             cookie?: never;
@@ -61253,7 +62358,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Override Método de Pago. */
                 id_override: string;
             };
             cookie?: never;
@@ -61275,7 +62380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Override Método de Pago. */
                 id_override: string;
             };
             cookie?: never;
@@ -61295,7 +62400,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override Método de Pago. */
+                /** @description Un Cadena UUID que identifique este Override Método de Pago. */
                 id_override: string;
             };
             cookie?: never;
@@ -61315,11 +62420,11 @@ export interface operations {
     "finanzas_pagos-terceros_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61369,7 +62474,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61391,7 +62496,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61413,7 +62518,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61433,7 +62538,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61455,7 +62560,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61477,7 +62582,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61499,7 +62604,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61521,7 +62626,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61543,7 +62648,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Tercero. */
+                /** @description Un Cadena UUID que identifique este Pago de Tercero. */
                 id_pago_tercero: string;
             };
             cookie?: never;
@@ -61563,11 +62668,11 @@ export interface operations {
     finanzas_pagos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61634,11 +62739,11 @@ export interface operations {
     finanzas_pagos_tipos_documento: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61667,11 +62772,11 @@ export interface operations {
     finanzas_pagos_tipos_operacion: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61702,7 +62807,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61724,7 +62829,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61746,7 +62851,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61766,7 +62871,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61788,7 +62893,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61814,7 +62919,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61839,7 +62944,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago. */
+                /** @description Un Cadena UUID que identifique este Pago. */
                 id_pago: string;
             };
             cookie?: never;
@@ -61859,11 +62964,11 @@ export interface operations {
     "finanzas_plantillas-maestro-cajas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -61913,7 +63018,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -61935,7 +63040,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -61957,7 +63062,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -61977,7 +63082,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -61999,7 +63104,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plantilla Maestro Cajas Virtuales. */
+                /** @description Un Cadena UUID que identifique este Plantilla Maestro Cajas Virtuales. */
                 id_plantilla_maestro: string;
             };
             cookie?: never;
@@ -62019,11 +63124,11 @@ export interface operations {
     "finanzas_sesiones-caja_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -62073,7 +63178,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62095,7 +63200,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62117,7 +63222,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62137,7 +63242,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62159,7 +63264,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62181,7 +63286,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62203,7 +63308,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Caja Física. */
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62223,11 +63328,11 @@ export interface operations {
     "finanzas_sesiones-datafono_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -62277,7 +63382,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Datafono. */
+                /** @description Un Cadena UUID que identifique este Sesión de Datafono. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62299,7 +63404,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Datafono. */
+                /** @description Un Cadena UUID que identifique este Sesión de Datafono. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62321,7 +63426,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Datafono. */
+                /** @description Un Cadena UUID que identifique este Sesión de Datafono. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62341,7 +63446,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Sesión de Datafono. */
+                /** @description Un Cadena UUID que identifique este Sesión de Datafono. */
                 id_sesion: string;
             };
             cookie?: never;
@@ -62378,11 +63483,11 @@ export interface operations {
     "finanzas_tasas-cambio_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -62432,7 +63537,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa cambio. */
+                /** @description Un Cadena UUID que identifique este tasa cambio. */
                 id_tasa_cambio: string;
             };
             cookie?: never;
@@ -62454,7 +63559,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa cambio. */
+                /** @description Un Cadena UUID que identifique este tasa cambio. */
                 id_tasa_cambio: string;
             };
             cookie?: never;
@@ -62476,7 +63581,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa cambio. */
+                /** @description Un Cadena UUID que identifique este tasa cambio. */
                 id_tasa_cambio: string;
             };
             cookie?: never;
@@ -62496,7 +63601,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa cambio. */
+                /** @description Un Cadena UUID que identifique este tasa cambio. */
                 id_tasa_cambio: string;
             };
             cookie?: never;
@@ -62516,11 +63621,11 @@ export interface operations {
     "finanzas_tipos-tasa-cambio_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -62570,7 +63675,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Tasa de Cambio. */
+                /** @description Un Cadena UUID que identifique este Tipo de Tasa de Cambio. */
                 id_tipo_tasa: string;
             };
             cookie?: never;
@@ -62592,7 +63697,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Tasa de Cambio. */
+                /** @description Un Cadena UUID que identifique este Tipo de Tasa de Cambio. */
                 id_tipo_tasa: string;
             };
             cookie?: never;
@@ -62614,7 +63719,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Tasa de Cambio. */
+                /** @description Un Cadena UUID que identifique este Tipo de Tasa de Cambio. */
                 id_tipo_tasa: string;
             };
             cookie?: never;
@@ -62634,7 +63739,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Tasa de Cambio. */
+                /** @description Un Cadena UUID que identifique este Tipo de Tasa de Cambio. */
                 id_tipo_tasa: string;
             };
             cookie?: never;
@@ -62654,11 +63759,11 @@ export interface operations {
     "finanzas_transacciones-datafono_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -62708,7 +63813,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción de Datafono. */
+                /** @description Un Cadena UUID que identifique este Transacción de Datafono. */
                 id_transaccion_datafono: string;
             };
             cookie?: never;
@@ -62730,7 +63835,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción de Datafono. */
+                /** @description Un Cadena UUID que identifique este Transacción de Datafono. */
                 id_transaccion_datafono: string;
             };
             cookie?: never;
@@ -62752,7 +63857,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción de Datafono. */
+                /** @description Un Cadena UUID que identifique este Transacción de Datafono. */
                 id_transaccion_datafono: string;
             };
             cookie?: never;
@@ -62772,7 +63877,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción de Datafono. */
+                /** @description Un Cadena UUID que identifique este Transacción de Datafono. */
                 id_transaccion_datafono: string;
             };
             cookie?: never;
@@ -62792,9 +63897,9 @@ export interface operations {
     "finanzas_transacciones-financieras_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
             };
             header?: never;
@@ -62837,7 +63942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción Financiera. */
+                /** @description Un Cadena UUID que identifique este Transacción Financiera. */
                 id_transaccion: string;
             };
             cookie?: never;
@@ -62859,7 +63964,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción Financiera. */
+                /** @description Un Cadena UUID que identifique este Transacción Financiera. */
                 id_transaccion: string;
             };
             cookie?: never;
@@ -62881,7 +63986,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción Financiera. */
+                /** @description Un Cadena UUID que identifique este Transacción Financiera. */
                 id_transaccion: string;
             };
             cookie?: never;
@@ -62901,7 +64006,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Transacción Financiera. */
+                /** @description Un Cadena UUID que identifique este Transacción Financiera. */
                 id_transaccion: string;
             };
             cookie?: never;
@@ -62938,11 +64043,11 @@ export interface operations {
     "fiscal_conceptos-islr_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -62973,7 +64078,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Retención ISLR (Decreto 1808). */
+                /** @description Un Cadena UUID que identifique este Concepto de Retención ISLR (Decreto 1808). */
                 id: string;
             };
             cookie?: never;
@@ -62993,11 +64098,11 @@ export interface operations {
     "fiscal_configuracion-fiscal_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63047,7 +64152,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion fiscal empresa. */
+                /** @description Un Cadena UUID que identifique este configuracion fiscal empresa. */
                 id: string;
             };
             cookie?: never;
@@ -63069,7 +64174,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion fiscal empresa. */
+                /** @description Un Cadena UUID que identifique este configuracion fiscal empresa. */
                 id: string;
             };
             cookie?: never;
@@ -63091,7 +64196,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion fiscal empresa. */
+                /** @description Un Cadena UUID que identifique este configuracion fiscal empresa. */
                 id: string;
             };
             cookie?: never;
@@ -63111,7 +64216,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion fiscal empresa. */
+                /** @description Un Cadena UUID que identifique este configuracion fiscal empresa. */
                 id: string;
             };
             cookie?: never;
@@ -63131,11 +64236,11 @@ export interface operations {
     "fiscal_declaraciones-iva_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63185,7 +64290,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Declaración Mensual IVA. */
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
                 id_declaracion: string;
             };
             cookie?: never;
@@ -63207,7 +64312,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Declaración Mensual IVA. */
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
                 id_declaracion: string;
             };
             cookie?: never;
@@ -63227,11 +64332,11 @@ export interface operations {
     "fiscal_imprenta-digital_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63281,7 +64386,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento Imprenta Digital SENIAT. */
+                /** @description Un Cadena UUID que identifique este Documento Imprenta Digital SENIAT. */
                 id_emision: string;
             };
             cookie?: never;
@@ -63303,7 +64408,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento Imprenta Digital SENIAT. */
+                /** @description Un Cadena UUID que identifique este Documento Imprenta Digital SENIAT. */
                 id_emision: string;
             };
             cookie?: never;
@@ -63408,11 +64513,11 @@ export interface operations {
     "fiscal_pagos-parafiscales_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63462,7 +64567,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -63484,7 +64589,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -63506,7 +64611,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -63526,7 +64631,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -63548,7 +64653,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -63570,7 +64675,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago de Contribución Parafiscal. */
+                /** @description Un Cadena UUID que identifique este Pago de Contribución Parafiscal. */
                 id_pago_parafiscal: string;
             };
             cookie?: never;
@@ -63627,11 +64732,11 @@ export interface operations {
     "fiscal_retenciones-islr_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63679,11 +64784,11 @@ export interface operations {
     "fiscal_retenciones-islr_exportar_xml": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63714,7 +64819,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención ISLR. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención ISLR. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -63736,7 +64841,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención ISLR. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención ISLR. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -63758,7 +64863,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención ISLR. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención ISLR. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -63778,11 +64883,11 @@ export interface operations {
     "fiscal_retenciones-iva_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63830,11 +64935,11 @@ export interface operations {
     "fiscal_retenciones-iva_exportar_txt": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -63865,7 +64970,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención IVA. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención IVA. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -63887,7 +64992,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención IVA. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención IVA. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -63909,7 +65014,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comprobante de Retención IVA. */
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención IVA. */
                 id_comprobante: string;
             };
             cookie?: never;
@@ -63929,11 +65034,11 @@ export interface operations {
     "fiscal_tasas-iva_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -64002,7 +65107,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa iva empresa. */
+                /** @description Un Cadena UUID que identifique este tasa iva empresa. */
                 id: string;
             };
             cookie?: never;
@@ -64024,7 +65129,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa iva empresa. */
+                /** @description Un Cadena UUID que identifique este tasa iva empresa. */
                 id: string;
             };
             cookie?: never;
@@ -64046,7 +65151,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa iva empresa. */
+                /** @description Un Cadena UUID que identifique este tasa iva empresa. */
                 id: string;
             };
             cookie?: never;
@@ -64066,7 +65171,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this tasa iva empresa. */
+                /** @description Un Cadena UUID que identifique este tasa iva empresa. */
                 id: string;
             };
             cookie?: never;
@@ -64086,11 +65191,11 @@ export interface operations {
     flota_asignaciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -64140,7 +65245,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -64162,7 +65267,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -64184,7 +65289,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -64204,7 +65309,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -64226,7 +65331,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -64248,7 +65353,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Historial de Asignación de Conductor. */
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
                 id_asignacion: string;
             };
             cookie?: never;
@@ -64268,11 +65373,11 @@ export interface operations {
     "flota_cargas-combustible_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -64322,7 +65427,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -64344,7 +65449,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -64366,7 +65471,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -64386,7 +65491,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -64408,7 +65513,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -64430,7 +65535,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Carga de Combustible. */
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
                 id_carga: string;
             };
             cookie?: never;
@@ -64450,11 +65555,11 @@ export interface operations {
     flota_documentos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -64527,7 +65632,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -64549,7 +65654,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -64571,7 +65676,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -64591,7 +65696,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -64613,7 +65718,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -64635,7 +65740,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Documento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
                 id_documento: string;
             };
             cookie?: never;
@@ -64655,11 +65760,11 @@ export interface operations {
     "flota_lecturas-odometro_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -64709,7 +65814,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -64731,7 +65836,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -64753,7 +65858,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -64773,7 +65878,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -64795,7 +65900,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -64817,7 +65922,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lectura de Odómetro. */
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
                 id_lectura: string;
             };
             cookie?: never;
@@ -64837,11 +65942,11 @@ export interface operations {
     flota_mantenimientos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -64891,7 +65996,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -64913,7 +66018,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -64935,7 +66040,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -64955,7 +66060,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -64977,7 +66082,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -64999,7 +66104,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -65021,7 +66126,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -65042,12 +66147,38 @@ export interface operations {
             };
         };
     };
+    flota_mantenimientos_consumir_repuestos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaConsumirRepuestosInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaConsumirRepuestosInput"];
+                };
+            };
+        };
+    };
     flota_mantenimientos_desactivar: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -65069,7 +66200,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Mantenimiento de Vehículo. */
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
                 id_mantenimiento: string;
             };
             cookie?: never;
@@ -65093,11 +66224,11 @@ export interface operations {
     flota_unidades_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65145,11 +66276,11 @@ export interface operations {
     flota_unidades_tco_resumen: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65180,7 +66311,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65202,7 +66333,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65224,7 +66355,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65244,7 +66375,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65266,7 +66397,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65288,7 +66419,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65314,7 +66445,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65336,7 +66467,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65362,7 +66493,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Flota. */
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
                 id_unidad: string;
             };
             cookie?: never;
@@ -65382,11 +66513,11 @@ export interface operations {
     "gastos_categorias-gasto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65434,11 +66565,11 @@ export interface operations {
     "gastos_categorias-gasto_activas": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65469,7 +66600,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria gasto. */
+                /** @description Un Cadena UUID que identifique este categoria gasto. */
                 id_categoria_gasto: string;
             };
             cookie?: never;
@@ -65491,7 +66622,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria gasto. */
+                /** @description Un Cadena UUID que identifique este categoria gasto. */
                 id_categoria_gasto: string;
             };
             cookie?: never;
@@ -65513,7 +66644,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria gasto. */
+                /** @description Un Cadena UUID que identifique este categoria gasto. */
                 id_categoria_gasto: string;
             };
             cookie?: never;
@@ -65533,7 +66664,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria gasto. */
+                /** @description Un Cadena UUID que identifique este categoria gasto. */
                 id_categoria_gasto: string;
             };
             cookie?: never;
@@ -65553,11 +66684,11 @@ export interface operations {
     "gastos_detalles-gasto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65607,7 +66738,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle gasto. */
+                /** @description Un Cadena UUID que identifique este detalle gasto. */
                 id_detalle_gasto: string;
             };
             cookie?: never;
@@ -65629,7 +66760,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle gasto. */
+                /** @description Un Cadena UUID que identifique este detalle gasto. */
                 id_detalle_gasto: string;
             };
             cookie?: never;
@@ -65651,7 +66782,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle gasto. */
+                /** @description Un Cadena UUID que identifique este detalle gasto. */
                 id_detalle_gasto: string;
             };
             cookie?: never;
@@ -65671,7 +66802,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle gasto. */
+                /** @description Un Cadena UUID que identifique este detalle gasto. */
                 id_detalle_gasto: string;
             };
             cookie?: never;
@@ -65691,11 +66822,11 @@ export interface operations {
     gastos_gastos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65743,11 +66874,11 @@ export interface operations {
     gastos_gastos_pendientes_aprobacion: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65776,11 +66907,11 @@ export interface operations {
     gastos_gastos_resumen_por_categoria: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -65811,7 +66942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -65833,7 +66964,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -65855,7 +66986,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -65875,7 +67006,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -65897,7 +67028,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -65919,7 +67050,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -65980,7 +67111,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -66002,7 +67133,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -66024,7 +67155,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this gasto. */
+                /** @description Un Cadena UUID que identifique este gasto. */
                 id_gasto: string;
             };
             cookie?: never;
@@ -66044,11 +67175,11 @@ export interface operations {
     "gastos_reembolsos-gasto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66096,11 +67227,11 @@ export interface operations {
     "gastos_reembolsos-gasto_pendientes_pago": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66131,7 +67262,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -66153,7 +67284,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -66175,7 +67306,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -66195,7 +67326,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -66217,7 +67348,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -66239,7 +67370,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this reembolso gasto. */
+                /** @description Un Cadena UUID que identifique este reembolso gasto. */
                 id_reembolso: string;
             };
             cookie?: never;
@@ -66259,11 +67390,11 @@ export interface operations {
     "gestion-aprobaciones_flujos-aprobacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66313,7 +67444,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this flujo aprobacion. */
+                /** @description Un Cadena UUID que identifique este flujo aprobacion. */
                 id_flujo_aprobacion: string;
             };
             cookie?: never;
@@ -66335,7 +67466,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this flujo aprobacion. */
+                /** @description Un Cadena UUID que identifique este flujo aprobacion. */
                 id_flujo_aprobacion: string;
             };
             cookie?: never;
@@ -66357,7 +67488,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this flujo aprobacion. */
+                /** @description Un Cadena UUID que identifique este flujo aprobacion. */
                 id_flujo_aprobacion: string;
             };
             cookie?: never;
@@ -66377,7 +67508,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this flujo aprobacion. */
+                /** @description Un Cadena UUID que identifique este flujo aprobacion. */
                 id_flujo_aprobacion: string;
             };
             cookie?: never;
@@ -66397,11 +67528,11 @@ export interface operations {
     "gestion-aprobaciones_registros-aprobacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66432,7 +67563,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this registro aprobacion. */
+                /** @description Un Cadena UUID que identifique este registro aprobacion. */
                 id_registro_aprobacion: string;
             };
             cookie?: never;
@@ -66452,11 +67583,11 @@ export interface operations {
     "gestion-aprobaciones_solicitudes-aprobacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66506,7 +67637,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this solicitud aprobacion. */
+                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
                 id_solicitud_aprobacion: string;
             };
             cookie?: never;
@@ -66528,7 +67659,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this solicitud aprobacion. */
+                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
                 id_solicitud_aprobacion: string;
             };
             cookie?: never;
@@ -66550,7 +67681,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this solicitud aprobacion. */
+                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
                 id_solicitud_aprobacion: string;
             };
             cookie?: never;
@@ -66574,11 +67705,11 @@ export interface operations {
     "gestion-aprobaciones_tipos-aprobacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66628,7 +67759,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Aprobación. */
+                /** @description Un Cadena UUID que identifique este Tipo de Aprobación. */
                 id_tipo_aprobacion: string;
             };
             cookie?: never;
@@ -66650,7 +67781,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Aprobación. */
+                /** @description Un Cadena UUID que identifique este Tipo de Aprobación. */
                 id_tipo_aprobacion: string;
             };
             cookie?: never;
@@ -66672,7 +67803,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Aprobación. */
+                /** @description Un Cadena UUID que identifique este Tipo de Aprobación. */
                 id_tipo_aprobacion: string;
             };
             cookie?: never;
@@ -66692,7 +67823,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Aprobación. */
+                /** @description Un Cadena UUID que identifique este Tipo de Aprobación. */
                 id_tipo_aprobacion: string;
             };
             cookie?: never;
@@ -66712,11 +67843,11 @@ export interface operations {
     "gestion-documental_carpetas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66766,7 +67897,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this carpeta. */
+                /** @description Un Cadena UUID que identifique este carpeta. */
                 id_carpeta: string;
             };
             cookie?: never;
@@ -66788,7 +67919,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this carpeta. */
+                /** @description Un Cadena UUID que identifique este carpeta. */
                 id_carpeta: string;
             };
             cookie?: never;
@@ -66810,7 +67941,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this carpeta. */
+                /** @description Un Cadena UUID que identifique este carpeta. */
                 id_carpeta: string;
             };
             cookie?: never;
@@ -66830,7 +67961,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this carpeta. */
+                /** @description Un Cadena UUID que identifique este carpeta. */
                 id_carpeta: string;
             };
             cookie?: never;
@@ -66850,11 +67981,11 @@ export interface operations {
     "gestion-documental_documentos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -66939,7 +68070,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -66961,7 +68092,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -66983,7 +68114,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -67003,7 +68134,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -67025,7 +68156,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -67047,7 +68178,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this documento. */
+                /** @description Un Cadena UUID que identifique este documento. */
                 id_documento: string;
             };
             cookie?: never;
@@ -67065,11 +68196,11 @@ export interface operations {
     "gestion-documental_permisos-documento_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -67119,7 +68250,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this permiso documento. */
+                /** @description Un Cadena UUID que identifique este permiso documento. */
                 id_permiso_documento: string;
             };
             cookie?: never;
@@ -67141,7 +68272,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this permiso documento. */
+                /** @description Un Cadena UUID que identifique este permiso documento. */
                 id_permiso_documento: string;
             };
             cookie?: never;
@@ -67163,7 +68294,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this permiso documento. */
+                /** @description Un Cadena UUID que identifique este permiso documento. */
                 id_permiso_documento: string;
             };
             cookie?: never;
@@ -67183,7 +68314,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this permiso documento. */
+                /** @description Un Cadena UUID que identifique este permiso documento. */
                 id_permiso_documento: string;
             };
             cookie?: never;
@@ -67203,11 +68334,11 @@ export interface operations {
     "gestion-documental_vinculos-documento_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -67257,7 +68388,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this vinculo documento. */
+                /** @description Un Cadena UUID que identifique este vinculo documento. */
                 id_vinculo: string;
             };
             cookie?: never;
@@ -67279,7 +68410,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this vinculo documento. */
+                /** @description Un Cadena UUID que identifique este vinculo documento. */
                 id_vinculo: string;
             };
             cookie?: never;
@@ -67301,7 +68432,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this vinculo documento. */
+                /** @description Un Cadena UUID que identifique este vinculo documento. */
                 id_vinculo: string;
             };
             cookie?: never;
@@ -67321,7 +68452,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this vinculo documento. */
+                /** @description Un Cadena UUID que identifique este vinculo documento. */
                 id_vinculo: string;
             };
             cookie?: never;
@@ -67358,11 +68489,11 @@ export interface operations {
     "integracion-b2b_configuracion-integracion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -67412,7 +68543,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion integracion. */
+                /** @description Un Cadena UUID que identifique este configuracion integracion. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -67434,7 +68565,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion integracion. */
+                /** @description Un Cadena UUID que identifique este configuracion integracion. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -67456,7 +68587,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion integracion. */
+                /** @description Un Cadena UUID que identifique este configuracion integracion. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -67476,7 +68607,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion integracion. */
+                /** @description Un Cadena UUID que identifique este configuracion integracion. */
                 id_configuracion: string;
             };
             cookie?: never;
@@ -67496,11 +68627,11 @@ export interface operations {
     "integracion-b2b_logs-integracion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -67550,7 +68681,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log integracion. */
+                /** @description Un Cadena UUID que identifique este log integracion. */
                 id_log_integracion: string;
             };
             cookie?: never;
@@ -67572,7 +68703,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log integracion. */
+                /** @description Un Cadena UUID que identifique este log integracion. */
                 id_log_integracion: string;
             };
             cookie?: never;
@@ -67594,7 +68725,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log integracion. */
+                /** @description Un Cadena UUID que identifique este log integracion. */
                 id_log_integracion: string;
             };
             cookie?: never;
@@ -67614,7 +68745,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this log integracion. */
+                /** @description Un Cadena UUID que identifique este log integracion. */
                 id_log_integracion: string;
             };
             cookie?: never;
@@ -67634,11 +68765,11 @@ export interface operations {
     "integracion-b2b_mapeo-campos_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -67688,7 +68819,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this mapeo campo. */
+                /** @description Un Cadena UUID que identifique este mapeo campo. */
                 id_mapeo_campo: string;
             };
             cookie?: never;
@@ -67710,7 +68841,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this mapeo campo. */
+                /** @description Un Cadena UUID que identifique este mapeo campo. */
                 id_mapeo_campo: string;
             };
             cookie?: never;
@@ -67732,7 +68863,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this mapeo campo. */
+                /** @description Un Cadena UUID que identifique este mapeo campo. */
                 id_mapeo_campo: string;
             };
             cookie?: never;
@@ -67752,7 +68883,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this mapeo campo. */
+                /** @description Un Cadena UUID que identifique este mapeo campo. */
                 id_mapeo_campo: string;
             };
             cookie?: never;
@@ -67772,11 +68903,11 @@ export interface operations {
     "integration-hub_instancias_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -68063,11 +69194,11 @@ export interface operations {
     "integration-hub_jobs_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -68163,11 +69294,11 @@ export interface operations {
     "integration-hub_outbox_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -68252,9 +69383,9 @@ export interface operations {
     "integration-hub_proveedores_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
             };
             header?: never;
@@ -68297,7 +69428,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conector Proveedor. */
+                /** @description Un Cadena UUID que identifique este Conector Proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -68319,7 +69450,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conector Proveedor. */
+                /** @description Un Cadena UUID que identifique este Conector Proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -68341,7 +69472,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conector Proveedor. */
+                /** @description Un Cadena UUID que identifique este Conector Proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -68361,7 +69492,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conector Proveedor. */
+                /** @description Un Cadena UUID que identifique este Conector Proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -68398,11 +69529,11 @@ export interface operations {
     "inventario_categorias-producto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -68452,7 +69583,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Categoría de Producto. */
+                /** @description Un Cadena UUID que identifique este Categoría de Producto. */
                 id_categoria_producto: string;
             };
             cookie?: never;
@@ -68474,7 +69605,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Categoría de Producto. */
+                /** @description Un Cadena UUID que identifique este Categoría de Producto. */
                 id_categoria_producto: string;
             };
             cookie?: never;
@@ -68496,7 +69627,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Categoría de Producto. */
+                /** @description Un Cadena UUID que identifique este Categoría de Producto. */
                 id_categoria_producto: string;
             };
             cookie?: never;
@@ -68516,7 +69647,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Categoría de Producto. */
+                /** @description Un Cadena UUID que identifique este Categoría de Producto. */
                 id_categoria_producto: string;
             };
             cookie?: never;
@@ -68536,11 +69667,11 @@ export interface operations {
     "inventario_conteos-inventario_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -68594,7 +69725,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -68616,7 +69747,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -68638,7 +69769,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -68660,7 +69791,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -68682,7 +69813,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conteo de Inventario. */
+                /** @description Un Cadena UUID que identifique este Conteo de Inventario. */
                 id_conteo: string;
             };
             cookie?: never;
@@ -68706,11 +69837,11 @@ export interface operations {
     "inventario_conversiones-unidad-medida_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -68760,7 +69891,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conversión de Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Conversión de Unidad de Medida. */
                 id_conversion: string;
             };
             cookie?: never;
@@ -68782,7 +69913,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conversión de Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Conversión de Unidad de Medida. */
                 id_conversion: string;
             };
             cookie?: never;
@@ -68804,7 +69935,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conversión de Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Conversión de Unidad de Medida. */
                 id_conversion: string;
             };
             cookie?: never;
@@ -68824,7 +69955,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Conversión de Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Conversión de Unidad de Medida. */
                 id_conversion: string;
             };
             cookie?: never;
@@ -68844,11 +69975,11 @@ export interface operations {
     inventario_entregas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69021,11 +70152,11 @@ export interface operations {
     "inventario_lotes-producto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69075,7 +70206,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Producto. */
+                /** @description Un Cadena UUID que identifique este Lote de Producto. */
                 id_lote: string;
             };
             cookie?: never;
@@ -69097,7 +70228,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lote de Producto. */
+                /** @description Un Cadena UUID que identifique este Lote de Producto. */
                 id_lote: string;
             };
             cookie?: never;
@@ -69117,11 +70248,11 @@ export interface operations {
     "inventario_movimientos-inventario_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69175,7 +70306,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Movimiento de Inventario. */
+                /** @description Un Cadena UUID que identifique este Movimiento de Inventario. */
                 id_movimiento_inventario: string;
             };
             cookie?: never;
@@ -69195,11 +70326,11 @@ export interface operations {
     "inventario_pasos-operacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69249,7 +70380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Paso de Operación. */
+                /** @description Un Cadena UUID que identifique este Paso de Operación. */
                 id_paso_operacion: string;
             };
             cookie?: never;
@@ -69271,7 +70402,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Paso de Operación. */
+                /** @description Un Cadena UUID que identifique este Paso de Operación. */
                 id_paso_operacion: string;
             };
             cookie?: never;
@@ -69293,7 +70424,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Paso de Operación. */
+                /** @description Un Cadena UUID que identifique este Paso de Operación. */
                 id_paso_operacion: string;
             };
             cookie?: never;
@@ -69313,7 +70444,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Paso de Operación. */
+                /** @description Un Cadena UUID que identifique este Paso de Operación. */
                 id_paso_operacion: string;
             };
             cookie?: never;
@@ -69333,11 +70464,11 @@ export interface operations {
     inventario_productos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69385,11 +70516,11 @@ export interface operations {
     inventario_productos_buscar_barcode: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69420,7 +70551,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -69442,7 +70573,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -69464,7 +70595,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -69484,7 +70615,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -69506,7 +70637,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -69528,7 +70659,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Producto. */
+                /** @description Un Cadena UUID que identifique este Producto. */
                 id_producto: string;
             };
             cookie?: never;
@@ -69548,11 +70679,11 @@ export interface operations {
     inventario_recepciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69725,11 +70856,11 @@ export interface operations {
     "inventario_reglas-reabastecimiento_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -69802,7 +70933,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -69824,7 +70955,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -69846,7 +70977,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -69866,7 +70997,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -69888,7 +71019,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Reabastecimiento. */
+                /** @description Un Cadena UUID que identifique este Regla de Reabastecimiento. */
                 id_regla: string;
             };
             cookie?: never;
@@ -69980,11 +71111,11 @@ export interface operations {
     "inventario_requisiciones-internas_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70034,7 +71165,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70056,7 +71187,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70078,7 +71209,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70098,7 +71229,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70120,7 +71251,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70142,7 +71273,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70164,7 +71295,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Requisición Interna. */
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
                 id_requisicion: string;
             };
             cookie?: never;
@@ -70181,14 +71312,152 @@ export interface operations {
             };
         };
     };
+    "inventario_seriales-producto_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["SerialProducto"][];
+                    };
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SerialProducto"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SerialProducto"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "inventario_seriales-producto_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SerialProducto"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
     "inventario_stock-actual_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70214,100 +71483,17 @@ export interface operations {
             };
         };
     };
-    "inventario_stock-actual_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StockActual"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockActual"];
-                };
-            };
-        };
-    };
     "inventario_stock-actual_read": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock Actual. */
+                /** @description Un Cadena UUID que identifique este Stock Actual. */
                 id_stock_actual: string;
             };
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockActual"];
-                };
-            };
-        };
-    };
-    "inventario_stock-actual_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this Stock Actual. */
-                id_stock_actual: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StockActual"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockActual"];
-                };
-            };
-        };
-    };
-    "inventario_stock-actual_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this Stock Actual. */
-                id_stock_actual: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "inventario_stock-actual_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this Stock Actual. */
-                id_stock_actual: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StockActual"];
         responses: {
             200: {
                 headers: {
@@ -70322,11 +71508,11 @@ export interface operations {
     "inventario_stock-consignacion-cliente_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70376,7 +71562,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación a Cliente. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación a Cliente. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70398,7 +71584,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación a Cliente. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación a Cliente. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70420,7 +71606,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación a Cliente. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación a Cliente. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70440,7 +71626,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación a Cliente. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación a Cliente. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70460,11 +71646,11 @@ export interface operations {
     "inventario_stock-consignacion-proveedor_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70514,7 +71700,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación de Proveedor. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70536,7 +71722,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación de Proveedor. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70558,7 +71744,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación de Proveedor. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70578,7 +71764,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Stock en Consignación de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Stock en Consignación de Proveedor. */
                 id_stock_consignacion: string;
             };
             cookie?: never;
@@ -70598,11 +71784,11 @@ export interface operations {
     "inventario_unidades-medida_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70652,7 +71838,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Unidad de Medida. */
                 id_unidad_medida: string;
             };
             cookie?: never;
@@ -70674,7 +71860,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Unidad de Medida. */
                 id_unidad_medida: string;
             };
             cookie?: never;
@@ -70696,7 +71882,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Unidad de Medida. */
                 id_unidad_medida: string;
             };
             cookie?: never;
@@ -70716,7 +71902,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Unidad de Medida. */
+                /** @description Un Cadena UUID que identifique este Unidad de Medida. */
                 id_unidad_medida: string;
             };
             cookie?: never;
@@ -70736,11 +71922,11 @@ export interface operations {
     "inventario_variantes-producto_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70790,7 +71976,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Variante de Producto. */
+                /** @description Un Cadena UUID que identifique este Variante de Producto. */
                 id_variante: string;
             };
             cookie?: never;
@@ -70812,7 +71998,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Variante de Producto. */
+                /** @description Un Cadena UUID que identifique este Variante de Producto. */
                 id_variante: string;
             };
             cookie?: never;
@@ -70834,7 +72020,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Variante de Producto. */
+                /** @description Un Cadena UUID que identifique este Variante de Producto. */
                 id_variante: string;
             };
             cookie?: never;
@@ -70854,7 +72040,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Variante de Producto. */
+                /** @description Un Cadena UUID que identifique este Variante de Producto. */
                 id_variante: string;
             };
             cookie?: never;
@@ -70896,11 +72082,11 @@ export interface operations {
     "manufactura_centros-trabajo_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -70950,7 +72136,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Trabajo. */
+                /** @description Un Cadena UUID que identifique este Centro de Trabajo. */
                 id_centro_trabajo: string;
             };
             cookie?: never;
@@ -70972,7 +72158,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Trabajo. */
+                /** @description Un Cadena UUID que identifique este Centro de Trabajo. */
                 id_centro_trabajo: string;
             };
             cookie?: never;
@@ -70994,7 +72180,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Trabajo. */
+                /** @description Un Cadena UUID que identifique este Centro de Trabajo. */
                 id_centro_trabajo: string;
             };
             cookie?: never;
@@ -71014,7 +72200,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Centro de Trabajo. */
+                /** @description Un Cadena UUID que identifique este Centro de Trabajo. */
                 id_centro_trabajo: string;
             };
             cookie?: never;
@@ -71034,11 +72220,11 @@ export interface operations {
     manufactura_configuracion_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71088,7 +72274,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Manufactura. */
+                /** @description Un Cadena UUID que identifique este Configuración de Manufactura. */
                 id: string;
             };
             cookie?: never;
@@ -71110,7 +72296,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Manufactura. */
+                /** @description Un Cadena UUID que identifique este Configuración de Manufactura. */
                 id: string;
             };
             cookie?: never;
@@ -71132,7 +72318,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Manufactura. */
+                /** @description Un Cadena UUID que identifique este Configuración de Manufactura. */
                 id: string;
             };
             cookie?: never;
@@ -71152,7 +72338,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Configuración de Manufactura. */
+                /** @description Un Cadena UUID que identifique este Configuración de Manufactura. */
                 id: string;
             };
             cookie?: never;
@@ -71172,11 +72358,11 @@ export interface operations {
     "manufactura_consumos-material_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71226,7 +72412,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this consumo material. */
+                /** @description Un Cadena UUID que identifique este consumo material. */
                 id: string;
             };
             cookie?: never;
@@ -71248,7 +72434,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this consumo material. */
+                /** @description Un Cadena UUID que identifique este consumo material. */
                 id: string;
             };
             cookie?: never;
@@ -71270,7 +72456,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this consumo material. */
+                /** @description Un Cadena UUID que identifique este consumo material. */
                 id: string;
             };
             cookie?: never;
@@ -71290,7 +72476,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this consumo material. */
+                /** @description Un Cadena UUID que identifique este consumo material. */
                 id: string;
             };
             cookie?: never;
@@ -71310,11 +72496,11 @@ export interface operations {
     "manufactura_etapas-produccion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71383,7 +72569,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -71405,7 +72591,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -71427,7 +72613,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -71447,7 +72633,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -71469,7 +72655,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -71491,7 +72677,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Etapa de Producción. */
+                /** @description Un Cadena UUID que identifique este Etapa de Producción. */
                 id: string;
             };
             cookie?: never;
@@ -71511,11 +72697,11 @@ export interface operations {
     "manufactura_listas-materiales-detalle_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71565,7 +72751,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Lista de Materiales. */
+                /** @description Un Cadena UUID que identifique este Detalle de Lista de Materiales. */
                 id_detalle_lista: string;
             };
             cookie?: never;
@@ -71587,7 +72773,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Lista de Materiales. */
+                /** @description Un Cadena UUID que identifique este Detalle de Lista de Materiales. */
                 id_detalle_lista: string;
             };
             cookie?: never;
@@ -71609,7 +72795,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Lista de Materiales. */
+                /** @description Un Cadena UUID que identifique este Detalle de Lista de Materiales. */
                 id_detalle_lista: string;
             };
             cookie?: never;
@@ -71629,7 +72815,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Lista de Materiales. */
+                /** @description Un Cadena UUID que identifique este Detalle de Lista de Materiales. */
                 id_detalle_lista: string;
             };
             cookie?: never;
@@ -71649,11 +72835,11 @@ export interface operations {
     "manufactura_listas-materiales_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71703,7 +72889,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this lista materiales. */
+                /** @description Un Cadena UUID que identifique este lista materiales. */
                 id: string;
             };
             cookie?: never;
@@ -71725,7 +72911,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this lista materiales. */
+                /** @description Un Cadena UUID que identifique este lista materiales. */
                 id: string;
             };
             cookie?: never;
@@ -71747,7 +72933,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this lista materiales. */
+                /** @description Un Cadena UUID que identifique este lista materiales. */
                 id: string;
             };
             cookie?: never;
@@ -71767,7 +72953,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this lista materiales. */
+                /** @description Un Cadena UUID que identifique este lista materiales. */
                 id: string;
             };
             cookie?: never;
@@ -71787,11 +72973,11 @@ export interface operations {
     "manufactura_operaciones-produccion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71841,7 +73027,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Operación de Producción. */
+                /** @description Un Cadena UUID que identifique este Operación de Producción. */
                 id_operacion: string;
             };
             cookie?: never;
@@ -71863,7 +73049,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Operación de Producción. */
+                /** @description Un Cadena UUID que identifique este Operación de Producción. */
                 id_operacion: string;
             };
             cookie?: never;
@@ -71885,7 +73071,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Operación de Producción. */
+                /** @description Un Cadena UUID que identifique este Operación de Producción. */
                 id_operacion: string;
             };
             cookie?: never;
@@ -71905,7 +73091,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Operación de Producción. */
+                /** @description Un Cadena UUID que identifique este Operación de Producción. */
                 id_operacion: string;
             };
             cookie?: never;
@@ -71925,11 +73111,11 @@ export interface operations {
     "manufactura_ordenes-produccion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -71979,7 +73165,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72001,7 +73187,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72023,7 +73209,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72043,7 +73229,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72065,7 +73251,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72087,7 +73273,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72109,7 +73295,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72131,7 +73317,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72153,7 +73339,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72175,7 +73361,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this orden produccion. */
+                /** @description Un Cadena UUID que identifique este orden produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72195,11 +73381,11 @@ export interface operations {
     "manufactura_produccion-terminada_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -72249,7 +73435,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this produccion terminada. */
+                /** @description Un Cadena UUID que identifique este produccion terminada. */
                 id: string;
             };
             cookie?: never;
@@ -72271,7 +73457,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this produccion terminada. */
+                /** @description Un Cadena UUID que identifique este produccion terminada. */
                 id: string;
             };
             cookie?: never;
@@ -72293,7 +73479,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this produccion terminada. */
+                /** @description Un Cadena UUID que identifique este produccion terminada. */
                 id: string;
             };
             cookie?: never;
@@ -72313,7 +73499,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this produccion terminada. */
+                /** @description Un Cadena UUID que identifique este produccion terminada. */
                 id: string;
             };
             cookie?: never;
@@ -72333,11 +73519,11 @@ export interface operations {
     "manufactura_registros-operacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -72387,7 +73573,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Registro de Operación. */
+                /** @description Un Cadena UUID que identifique este Registro de Operación. */
                 id_registro: string;
             };
             cookie?: never;
@@ -72409,7 +73595,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Registro de Operación. */
+                /** @description Un Cadena UUID que identifique este Registro de Operación. */
                 id_registro: string;
             };
             cookie?: never;
@@ -72431,7 +73617,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Registro de Operación. */
+                /** @description Un Cadena UUID que identifique este Registro de Operación. */
                 id_registro: string;
             };
             cookie?: never;
@@ -72451,7 +73637,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Registro de Operación. */
+                /** @description Un Cadena UUID que identifique este Registro de Operación. */
                 id_registro: string;
             };
             cookie?: never;
@@ -72471,11 +73657,11 @@ export interface operations {
     "manufactura_rutas-produccion-detalle_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -72525,7 +73711,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Ruta de Producción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Ruta de Producción. */
                 id_detalle_ruta: string;
             };
             cookie?: never;
@@ -72547,7 +73733,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Ruta de Producción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Ruta de Producción. */
                 id_detalle_ruta: string;
             };
             cookie?: never;
@@ -72569,7 +73755,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Ruta de Producción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Ruta de Producción. */
                 id_detalle_ruta: string;
             };
             cookie?: never;
@@ -72589,7 +73775,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Ruta de Producción. */
+                /** @description Un Cadena UUID que identifique este Detalle de Ruta de Producción. */
                 id_detalle_ruta: string;
             };
             cookie?: never;
@@ -72609,11 +73795,11 @@ export interface operations {
     "manufactura_rutas-produccion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -72663,7 +73849,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this ruta produccion. */
+                /** @description Un Cadena UUID que identifique este ruta produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72685,7 +73871,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this ruta produccion. */
+                /** @description Un Cadena UUID que identifique este ruta produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72707,7 +73893,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this ruta produccion. */
+                /** @description Un Cadena UUID que identifique este ruta produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72727,7 +73913,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this ruta produccion. */
+                /** @description Un Cadena UUID que identifique este ruta produccion. */
                 id: string;
             };
             cookie?: never;
@@ -72747,11 +73933,11 @@ export interface operations {
     "migracion-datos_detalles-error-migracion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -72801,7 +73987,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle error migracion. */
+                /** @description Un Cadena UUID que identifique este detalle error migracion. */
                 id_detalle_error: string;
             };
             cookie?: never;
@@ -72823,7 +74009,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle error migracion. */
+                /** @description Un Cadena UUID que identifique este detalle error migracion. */
                 id_detalle_error: string;
             };
             cookie?: never;
@@ -72845,7 +74031,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle error migracion. */
+                /** @description Un Cadena UUID que identifique este detalle error migracion. */
                 id_detalle_error: string;
             };
             cookie?: never;
@@ -72865,7 +74051,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle error migracion. */
+                /** @description Un Cadena UUID que identifique este detalle error migracion. */
                 id_detalle_error: string;
             };
             cookie?: never;
@@ -72950,11 +74136,11 @@ export interface operations {
     "migracion-datos_plantillas-migracion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73004,7 +74190,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this plantilla migracion. */
+                /** @description Un Cadena UUID que identifique este plantilla migracion. */
                 id_plantilla_migracion: string;
             };
             cookie?: never;
@@ -73026,7 +74212,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this plantilla migracion. */
+                /** @description Un Cadena UUID que identifique este plantilla migracion. */
                 id_plantilla_migracion: string;
             };
             cookie?: never;
@@ -73048,7 +74234,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this plantilla migracion. */
+                /** @description Un Cadena UUID que identifique este plantilla migracion. */
                 id_plantilla_migracion: string;
             };
             cookie?: never;
@@ -73068,7 +74254,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this plantilla migracion. */
+                /** @description Un Cadena UUID que identifique este plantilla migracion. */
                 id_plantilla_migracion: string;
             };
             cookie?: never;
@@ -73088,11 +74274,11 @@ export interface operations {
     "migracion-datos_procesos-migracion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73142,7 +74328,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proceso migracion. */
+                /** @description Un Cadena UUID que identifique este proceso migracion. */
                 id_proceso_migracion: string;
             };
             cookie?: never;
@@ -73164,7 +74350,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proceso migracion. */
+                /** @description Un Cadena UUID que identifique este proceso migracion. */
                 id_proceso_migracion: string;
             };
             cookie?: never;
@@ -73186,7 +74372,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proceso migracion. */
+                /** @description Un Cadena UUID que identifique este proceso migracion. */
                 id_proceso_migracion: string;
             };
             cookie?: never;
@@ -73206,7 +74392,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proceso migracion. */
+                /** @description Un Cadena UUID que identifique este proceso migracion. */
                 id_proceso_migracion: string;
             };
             cookie?: never;
@@ -73226,11 +74412,11 @@ export interface operations {
     "nomina_conceptos-nomina_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73278,11 +74464,11 @@ export interface operations {
     "nomina_conceptos-nomina_deducciones": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73311,11 +74497,11 @@ export interface operations {
     "nomina_conceptos-nomina_devengados": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73344,11 +74530,11 @@ export interface operations {
     "nomina_conceptos-nomina_por_tipo": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73379,7 +74565,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Nómina. */
+                /** @description Un Cadena UUID que identifique este Concepto de Nómina. */
                 id_concepto_nomina: string;
             };
             cookie?: never;
@@ -73401,7 +74587,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Nómina. */
+                /** @description Un Cadena UUID que identifique este Concepto de Nómina. */
                 id_concepto_nomina: string;
             };
             cookie?: never;
@@ -73423,7 +74609,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Nómina. */
+                /** @description Un Cadena UUID que identifique este Concepto de Nómina. */
                 id_concepto_nomina: string;
             };
             cookie?: never;
@@ -73443,7 +74629,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Concepto de Nómina. */
+                /** @description Un Cadena UUID que identifique este Concepto de Nómina. */
                 id_concepto_nomina: string;
             };
             cookie?: never;
@@ -73463,11 +74649,11 @@ export interface operations {
     "nomina_detalles-nomina_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73517,7 +74703,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nómina. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nómina. */
                 id_detalle_nomina: string;
             };
             cookie?: never;
@@ -73539,7 +74725,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nómina. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nómina. */
                 id_detalle_nomina: string;
             };
             cookie?: never;
@@ -73561,7 +74747,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nómina. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nómina. */
                 id_detalle_nomina: string;
             };
             cookie?: never;
@@ -73581,7 +74767,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nómina. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nómina. */
                 id_detalle_nomina: string;
             };
             cookie?: never;
@@ -73601,11 +74787,11 @@ export interface operations {
     "nomina_dispersiones-nomina_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73634,11 +74820,11 @@ export interface operations {
     "nomina_dispersiones-nomina_arqueo_efectivo": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73669,7 +74855,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispersión de Pago de Nómina. */
+                /** @description Un Cadena UUID que identifique este Dispersión de Pago de Nómina. */
                 id_dispersion: string;
             };
             cookie?: never;
@@ -73691,7 +74877,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Dispersión de Pago de Nómina. */
+                /** @description Un Cadena UUID que identifique este Dispersión de Pago de Nómina. */
                 id_dispersion: string;
             };
             cookie?: never;
@@ -73715,11 +74901,11 @@ export interface operations {
     "nomina_fichas-salariales-dual_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73769,7 +74955,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ficha Salarial Dual. */
+                /** @description Un Cadena UUID que identifique este Ficha Salarial Dual. */
                 id_ficha: string;
             };
             cookie?: never;
@@ -73791,7 +74977,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ficha Salarial Dual. */
+                /** @description Un Cadena UUID que identifique este Ficha Salarial Dual. */
                 id_ficha: string;
             };
             cookie?: never;
@@ -73813,7 +74999,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ficha Salarial Dual. */
+                /** @description Un Cadena UUID que identifique este Ficha Salarial Dual. */
                 id_ficha: string;
             };
             cookie?: never;
@@ -73833,7 +75019,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ficha Salarial Dual. */
+                /** @description Un Cadena UUID que identifique este Ficha Salarial Dual. */
                 id_ficha: string;
             };
             cookie?: never;
@@ -73853,11 +75039,11 @@ export interface operations {
     "nomina_nominas-extrasalarial_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -73907,7 +75093,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -73929,7 +75115,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -73951,7 +75137,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -73971,7 +75157,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -73993,7 +75179,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -74015,7 +75201,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Nómina Extrasalarial. */
                 id_nomina_extrasalarial: string;
             };
             cookie?: never;
@@ -74035,11 +75221,11 @@ export interface operations {
     nomina_nominas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74089,7 +75275,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74111,7 +75297,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74133,7 +75319,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74153,7 +75339,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74175,7 +75361,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74197,7 +75383,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74219,7 +75405,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nómina. */
+                /** @description Un Cadena UUID que identifique este Nómina. */
                 id_nomina: string;
             };
             cookie?: never;
@@ -74239,11 +75425,11 @@ export interface operations {
     "nomina_periodos-nomina_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74291,11 +75477,11 @@ export interface operations {
     "nomina_periodos-nomina_abiertos": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74324,11 +75510,11 @@ export interface operations {
     "nomina_periodos-nomina_activos": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74359,7 +75545,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -74381,7 +75567,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -74403,7 +75589,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -74423,7 +75609,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -74445,7 +75631,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Período de Nómina. */
+                /** @description Un Cadena UUID que identifique este Período de Nómina. */
                 id_periodo_nomina: string;
             };
             cookie?: never;
@@ -74465,11 +75651,11 @@ export interface operations {
     "nomina_prestamos-empleados_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74519,7 +75705,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -74541,7 +75727,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -74563,7 +75749,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -74583,7 +75769,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -74605,7 +75791,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Préstamo a Empleado. */
+                /** @description Un Cadena UUID que identifique este Préstamo a Empleado. */
                 id_prestamo: string;
             };
             cookie?: never;
@@ -74625,11 +75811,11 @@ export interface operations {
     "nomina_procesos-nomina-extrasalarial_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74679,7 +75865,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -74701,7 +75887,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -74723,7 +75909,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -74743,7 +75929,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -74765,7 +75951,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -74787,7 +75973,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina Extrasalarial. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina Extrasalarial. */
                 id_proceso_extrasalarial: string;
             };
             cookie?: never;
@@ -74807,11 +75993,11 @@ export interface operations {
     "nomina_procesos-nomina_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -74880,7 +76066,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -74902,7 +76088,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -74924,7 +76110,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -74944,7 +76130,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -74966,7 +76152,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -74988,7 +76174,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -75010,7 +76196,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -75032,7 +76218,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -75054,7 +76240,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Proceso de Nómina. */
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
                 id_proceso_nomina: string;
             };
             cookie?: never;
@@ -75154,11 +76340,11 @@ export interface operations {
     notificaciones_notificaciones_mis_notificaciones: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75212,11 +76398,11 @@ export interface operations {
     personalizacion_configuraciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75264,11 +76450,11 @@ export interface operations {
     personalizacion_configuraciones_activa: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75297,11 +76483,11 @@ export interface operations {
     personalizacion_configuraciones_historial: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75332,7 +76518,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -75354,7 +76540,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -75376,7 +76562,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -75396,7 +76582,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -75418,7 +76604,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this personalizacion config. */
+                /** @description Un Cadena UUID que identifique este personalizacion config. */
                 id_config: string;
             };
             cookie?: never;
@@ -75438,11 +76624,11 @@ export interface operations {
     "proveedores_contactos-proveedor_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75492,7 +76678,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Contacto de Proveedor. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -75514,7 +76700,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Contacto de Proveedor. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -75536,7 +76722,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Contacto de Proveedor. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -75556,7 +76742,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Contacto de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Contacto de Proveedor. */
                 id_contacto: string;
             };
             cookie?: never;
@@ -75576,11 +76762,11 @@ export interface operations {
     "proveedores_cuentas-bancarias-proveedor_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75630,7 +76816,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria de Proveedor. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -75652,7 +76838,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria de Proveedor. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -75674,7 +76860,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria de Proveedor. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -75694,7 +76880,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cuenta Bancaria de Proveedor. */
+                /** @description Un Cadena UUID que identifique este Cuenta Bancaria de Proveedor. */
                 id_cuenta_bancaria: string;
             };
             cookie?: never;
@@ -75714,11 +76900,11 @@ export interface operations {
     proveedores_proveedores_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75766,11 +76952,11 @@ export interface operations {
     proveedores_proveedores_buscar_por_rif: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -75801,7 +76987,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proveedor. */
+                /** @description Un Cadena UUID que identifique este proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -75823,7 +77009,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proveedor. */
+                /** @description Un Cadena UUID que identifique este proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -75845,7 +77031,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proveedor. */
+                /** @description Un Cadena UUID que identifique este proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -75865,7 +77051,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this proveedor. */
+                /** @description Un Cadena UUID que identifique este proveedor. */
                 id_proveedor: string;
             };
             cookie?: never;
@@ -76016,11 +77202,11 @@ export interface operations {
     "rrhh_beneficios-empleado_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76070,7 +77256,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio de Empleado. */
+                /** @description Un Cadena UUID que identifique este Beneficio de Empleado. */
                 id_beneficio_empleado: string;
             };
             cookie?: never;
@@ -76092,7 +77278,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio de Empleado. */
+                /** @description Un Cadena UUID que identifique este Beneficio de Empleado. */
                 id_beneficio_empleado: string;
             };
             cookie?: never;
@@ -76114,7 +77300,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio de Empleado. */
+                /** @description Un Cadena UUID que identifique este Beneficio de Empleado. */
                 id_beneficio_empleado: string;
             };
             cookie?: never;
@@ -76134,7 +77320,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio de Empleado. */
+                /** @description Un Cadena UUID que identifique este Beneficio de Empleado. */
                 id_beneficio_empleado: string;
             };
             cookie?: never;
@@ -76154,11 +77340,11 @@ export interface operations {
     rrhh_beneficios_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76208,7 +77394,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio. */
+                /** @description Un Cadena UUID que identifique este Beneficio. */
                 id_beneficio: string;
             };
             cookie?: never;
@@ -76230,7 +77416,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio. */
+                /** @description Un Cadena UUID que identifique este Beneficio. */
                 id_beneficio: string;
             };
             cookie?: never;
@@ -76252,7 +77438,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio. */
+                /** @description Un Cadena UUID que identifique este Beneficio. */
                 id_beneficio: string;
             };
             cookie?: never;
@@ -76272,7 +77458,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Beneficio. */
+                /** @description Un Cadena UUID que identifique este Beneficio. */
                 id_beneficio: string;
             };
             cookie?: never;
@@ -76292,11 +77478,11 @@ export interface operations {
     rrhh_cargos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76346,7 +77532,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cargo. */
+                /** @description Un valor de entero único que identifique este cargo. */
                 id: number;
             };
             cookie?: never;
@@ -76368,7 +77554,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cargo. */
+                /** @description Un valor de entero único que identifique este cargo. */
                 id: number;
             };
             cookie?: never;
@@ -76390,7 +77576,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cargo. */
+                /** @description Un valor de entero único que identifique este cargo. */
                 id: number;
             };
             cookie?: never;
@@ -76410,7 +77596,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cargo. */
+                /** @description Un valor de entero único que identifique este cargo. */
                 id: number;
             };
             cookie?: never;
@@ -76430,11 +77616,11 @@ export interface operations {
     rrhh_empleados_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76484,7 +77670,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Empleado. */
+                /** @description Un valor de entero único que identifique este Empleado. */
                 id: number;
             };
             cookie?: never;
@@ -76506,7 +77692,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Empleado. */
+                /** @description Un valor de entero único que identifique este Empleado. */
                 id: number;
             };
             cookie?: never;
@@ -76528,7 +77714,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Empleado. */
+                /** @description Un valor de entero único que identifique este Empleado. */
                 id: number;
             };
             cookie?: never;
@@ -76548,7 +77734,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Empleado. */
+                /** @description Un valor de entero único que identifique este Empleado. */
                 id: number;
             };
             cookie?: never;
@@ -76568,11 +77754,11 @@ export interface operations {
     "rrhh_licencias-empleado_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76622,7 +77808,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Licencia de Empleado. */
+                /** @description Un Cadena UUID que identifique este Licencia de Empleado. */
                 id_licencia: string;
             };
             cookie?: never;
@@ -76644,7 +77830,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Licencia de Empleado. */
+                /** @description Un Cadena UUID que identifique este Licencia de Empleado. */
                 id_licencia: string;
             };
             cookie?: never;
@@ -76666,7 +77852,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Licencia de Empleado. */
+                /** @description Un Cadena UUID que identifique este Licencia de Empleado. */
                 id_licencia: string;
             };
             cookie?: never;
@@ -76686,7 +77872,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Licencia de Empleado. */
+                /** @description Un Cadena UUID que identifique este Licencia de Empleado. */
                 id_licencia: string;
             };
             cookie?: never;
@@ -76706,11 +77892,11 @@ export interface operations {
     "rrhh_tipos-licencia_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76760,7 +77946,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Licencia. */
+                /** @description Un Cadena UUID que identifique este Tipo de Licencia. */
                 id_tipo_licencia: string;
             };
             cookie?: never;
@@ -76782,7 +77968,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Licencia. */
+                /** @description Un Cadena UUID que identifique este Tipo de Licencia. */
                 id_tipo_licencia: string;
             };
             cookie?: never;
@@ -76804,7 +77990,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Licencia. */
+                /** @description Un Cadena UUID que identifique este Tipo de Licencia. */
                 id_tipo_licencia: string;
             };
             cookie?: never;
@@ -76824,7 +78010,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Tipo de Licencia. */
+                /** @description Un Cadena UUID que identifique este Tipo de Licencia. */
                 id_tipo_licencia: string;
             };
             cookie?: never;
@@ -76844,11 +78030,11 @@ export interface operations {
     saas_planes_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -76898,7 +78084,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan. */
+                /** @description Un Cadena UUID que identifique este Plan. */
                 id_plan: string;
             };
             cookie?: never;
@@ -76920,7 +78106,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan. */
+                /** @description Un Cadena UUID que identifique este Plan. */
                 id_plan: string;
             };
             cookie?: never;
@@ -76942,7 +78128,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan. */
+                /** @description Un Cadena UUID que identifique este Plan. */
                 id_plan: string;
             };
             cookie?: never;
@@ -76962,7 +78148,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Plan. */
+                /** @description Un Cadena UUID que identifique este Plan. */
                 id_plan: string;
             };
             cookie?: never;
@@ -76999,11 +78185,11 @@ export interface operations {
     saas_suscripciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77051,11 +78237,11 @@ export interface operations {
     saas_suscripciones_activa: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77086,7 +78272,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -77108,7 +78294,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -77130,7 +78316,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -77150,7 +78336,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -77172,7 +78358,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -77194,7 +78380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Suscripción. */
+                /** @description Un Cadena UUID que identifique este Suscripción. */
                 id_suscripcion: string;
             };
             cookie?: never;
@@ -77214,11 +78400,11 @@ export interface operations {
     "servicio-cliente_articulos-conocimiento_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77266,11 +78452,11 @@ export interface operations {
     "servicio-cliente_articulos-conocimiento_buscar": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77299,11 +78485,11 @@ export interface operations {
     "servicio-cliente_articulos-conocimiento_publicos": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77334,7 +78520,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -77356,7 +78542,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -77378,7 +78564,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -77398,7 +78584,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -77420,7 +78606,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this base conocimiento articulo. */
+                /** @description Un Cadena UUID que identifique este base conocimiento articulo. */
                 id_articulo: string;
             };
             cookie?: never;
@@ -77440,11 +78626,11 @@ export interface operations {
     "servicio-cliente_categorias-ticket_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77492,11 +78678,11 @@ export interface operations {
     "servicio-cliente_categorias-ticket_activas": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77527,7 +78713,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -77549,7 +78735,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -77571,7 +78757,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -77591,7 +78777,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -77613,7 +78799,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this categoria ticket. */
+                /** @description Un Cadena UUID que identifique este categoria ticket. */
                 id_categoria_ticket: string;
             };
             cookie?: never;
@@ -77633,11 +78819,11 @@ export interface operations {
     "servicio-cliente_feedback-cliente_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77685,11 +78871,11 @@ export interface operations {
     "servicio-cliente_feedback-cliente_estadisticas_satisfaccion": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77718,11 +78904,11 @@ export interface operations {
     "servicio-cliente_feedback-cliente_por_tipo": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77751,11 +78937,11 @@ export interface operations {
     "servicio-cliente_feedback-cliente_quejas_sugerencias": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77786,7 +78972,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this feedback cliente. */
+                /** @description Un Cadena UUID que identifique este feedback cliente. */
                 id_feedback: string;
             };
             cookie?: never;
@@ -77808,7 +78994,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this feedback cliente. */
+                /** @description Un Cadena UUID que identifique este feedback cliente. */
                 id_feedback: string;
             };
             cookie?: never;
@@ -77830,7 +79016,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this feedback cliente. */
+                /** @description Un Cadena UUID que identifique este feedback cliente. */
                 id_feedback: string;
             };
             cookie?: never;
@@ -77850,7 +79036,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this feedback cliente. */
+                /** @description Un Cadena UUID que identifique este feedback cliente. */
                 id_feedback: string;
             };
             cookie?: never;
@@ -77870,11 +79056,11 @@ export interface operations {
     "servicio-cliente_interacciones-ticket_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -77943,7 +79129,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this interaccion ticket. */
+                /** @description Un Cadena UUID que identifique este interaccion ticket. */
                 id_interaccion: string;
             };
             cookie?: never;
@@ -77965,7 +79151,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this interaccion ticket. */
+                /** @description Un Cadena UUID que identifique este interaccion ticket. */
                 id_interaccion: string;
             };
             cookie?: never;
@@ -77987,7 +79173,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this interaccion ticket. */
+                /** @description Un Cadena UUID que identifique este interaccion ticket. */
                 id_interaccion: string;
             };
             cookie?: never;
@@ -78007,7 +79193,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this interaccion ticket. */
+                /** @description Un Cadena UUID que identifique este interaccion ticket. */
                 id_interaccion: string;
             };
             cookie?: never;
@@ -78027,11 +79213,11 @@ export interface operations {
     "servicio-cliente_tickets-soporte_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78079,11 +79265,11 @@ export interface operations {
     "servicio-cliente_tickets-soporte_abiertos": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78112,11 +79298,11 @@ export interface operations {
     "servicio-cliente_tickets-soporte_dashboard": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78164,11 +79350,11 @@ export interface operations {
     "servicio-cliente_tickets-soporte_por_prioridad": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78199,7 +79385,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78221,7 +79407,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78243,7 +79429,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78263,7 +79449,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78285,7 +79471,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78307,7 +79493,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78329,7 +79515,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78351,7 +79537,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Ticket de Soporte. */
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
                 id_ticket: string;
             };
             cookie?: never;
@@ -78428,11 +79614,11 @@ export interface operations {
     tareas_alertas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78482,11 +79668,11 @@ export interface operations {
     tareas_areas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78671,11 +79857,11 @@ export interface operations {
     tareas_items_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -78931,11 +80117,11 @@ export interface operations {
     tareas_minutas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -79044,11 +80230,11 @@ export interface operations {
     tareas_proyectos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -79197,11 +80383,11 @@ export interface operations {
     tareas_recurrentes_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -79367,11 +80553,11 @@ export interface operations {
     tareas_secciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -79518,11 +80704,11 @@ export interface operations {
     tesoreria_cajas_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -79572,7 +80758,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -79594,7 +80780,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -79616,7 +80802,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -79636,7 +80822,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Caja Virtual. */
+                /** @description Un Cadena UUID que identifique este Caja Virtual. */
                 id_caja: string;
             };
             cookie?: never;
@@ -79656,11 +80842,11 @@ export interface operations {
     "tesoreria_conciliaciones-bancarias_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -79710,7 +80896,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -79732,7 +80918,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -79754,7 +80940,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -79774,7 +80960,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -79796,7 +80982,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -79818,7 +81004,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -79842,11 +81028,11 @@ export interface operations {
     "tesoreria_configuraciones-conciliacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 empresa?: string;
                 cuenta?: string;
@@ -79898,7 +81084,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion conciliacion cuenta. */
+                /** @description Un Cadena UUID que identifique este configuracion conciliacion cuenta. */
                 id: string;
             };
             cookie?: never;
@@ -79920,7 +81106,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion conciliacion cuenta. */
+                /** @description Un Cadena UUID que identifique este configuracion conciliacion cuenta. */
                 id: string;
             };
             cookie?: never;
@@ -79942,7 +81128,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion conciliacion cuenta. */
+                /** @description Un Cadena UUID que identifique este configuracion conciliacion cuenta. */
                 id: string;
             };
             cookie?: never;
@@ -79962,7 +81148,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this configuracion conciliacion cuenta. */
+                /** @description Un Cadena UUID que identifique este configuracion conciliacion cuenta. */
                 id: string;
             };
             cookie?: never;
@@ -79982,11 +81168,11 @@ export interface operations {
     "tesoreria_detalles-conciliacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80036,7 +81222,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -80058,7 +81244,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -80080,7 +81266,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -80100,7 +81286,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this detalle conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -80120,11 +81306,11 @@ export interface operations {
     "tesoreria_extractos-bancarios_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80192,11 +81378,11 @@ export interface operations {
     "tesoreria_extractos-bancarios_saldos_consolidados": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 /** @description UUID de la empresa (opcional; usa la empresa activa accesible). */
                 empresa?: string;
@@ -80224,7 +81410,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this extracto bancario archivo. */
+                /** @description Un Cadena UUID que identifique este extracto bancario archivo. */
                 id: string;
             };
             cookie?: never;
@@ -80246,7 +81432,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this extracto bancario archivo. */
+                /** @description Un Cadena UUID que identifique este extracto bancario archivo. */
                 id: string;
             };
             cookie?: never;
@@ -80264,11 +81450,11 @@ export interface operations {
     "tesoreria_movimientos-bancarios_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80356,7 +81542,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this movimiento bancario. */
+                /** @description Un Cadena UUID que identifique este movimiento bancario. */
                 id: string;
             };
             cookie?: never;
@@ -80378,7 +81564,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this movimiento bancario. */
+                /** @description Un Cadena UUID que identifique este movimiento bancario. */
                 id: string;
             };
             cookie?: never;
@@ -80400,7 +81586,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this movimiento bancario. */
+                /** @description Un Cadena UUID que identifique este movimiento bancario. */
                 id: string;
             };
             cookie?: never;
@@ -80420,7 +81606,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this movimiento bancario. */
+                /** @description Un Cadena UUID que identifique este movimiento bancario. */
                 id: string;
             };
             cookie?: never;
@@ -80440,11 +81626,11 @@ export interface operations {
     "tesoreria_movimientos-internos-fondo_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80494,7 +81680,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this movimiento interno fondo. */
+                /** @description Un valor de entero único que identifique este movimiento interno fondo. */
                 id: number;
             };
             cookie?: never;
@@ -80516,7 +81702,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this movimiento interno fondo. */
+                /** @description Un valor de entero único que identifique este movimiento interno fondo. */
                 id: number;
             };
             cookie?: never;
@@ -80538,7 +81724,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this movimiento interno fondo. */
+                /** @description Un valor de entero único que identifique este movimiento interno fondo. */
                 id: number;
             };
             cookie?: never;
@@ -80558,7 +81744,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this movimiento interno fondo. */
+                /** @description Un valor de entero único que identifique este movimiento interno fondo. */
                 id: number;
             };
             cookie?: never;
@@ -80578,11 +81764,11 @@ export interface operations {
     "tesoreria_operaciones-cambio-divisa_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80632,7 +81818,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Operación de Cambio de Divisa. */
+                /** @description Un valor de entero único que identifique este Operación de Cambio de Divisa. */
                 id: number;
             };
             cookie?: never;
@@ -80654,7 +81840,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Operación de Cambio de Divisa. */
+                /** @description Un valor de entero único que identifique este Operación de Cambio de Divisa. */
                 id: number;
             };
             cookie?: never;
@@ -80676,7 +81862,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Operación de Cambio de Divisa. */
+                /** @description Un valor de entero único que identifique este Operación de Cambio de Divisa. */
                 id: number;
             };
             cookie?: never;
@@ -80696,7 +81882,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this Operación de Cambio de Divisa. */
+                /** @description Un valor de entero único que identifique este Operación de Cambio de Divisa. */
                 id: number;
             };
             cookie?: never;
@@ -80716,11 +81902,11 @@ export interface operations {
     "tesoreria_propuestas-conciliacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 empresa?: string;
                 cuenta?: string;
@@ -80756,11 +81942,11 @@ export interface operations {
     "tesoreria_propuestas-conciliacion_aprobadas": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 empresa?: string;
                 cuenta?: string;
@@ -80786,11 +81972,11 @@ export interface operations {
     "tesoreria_propuestas-conciliacion_bitacora": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
                 empresa?: string;
                 propuesta?: string;
@@ -80841,7 +82027,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this propuesta conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este propuesta conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -80863,7 +82049,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this propuesta conciliacion bancaria. */
+                /** @description Un Cadena UUID que identifique este propuesta conciliacion bancaria. */
                 id: string;
             };
             cookie?: never;
@@ -80887,11 +82073,11 @@ export interface operations {
     ventas_comisiones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80920,11 +82106,11 @@ export interface operations {
     ventas_comisiones_avance_meta: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -80991,11 +82177,11 @@ export interface operations {
     ventas_comisiones_resumen: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81026,7 +82212,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Comisión de Venta. */
+                /** @description Un Cadena UUID que identifique este Comisión de Venta. */
                 id_comision_venta: string;
             };
             cookie?: never;
@@ -81046,11 +82232,11 @@ export interface operations {
     ventas_cotizaciones_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81100,7 +82286,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -81122,7 +82308,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -81144,7 +82330,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -81164,7 +82350,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -81186,7 +82372,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -81208,7 +82394,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Cotización. */
+                /** @description Un Cadena UUID que identifique este Cotización. */
                 id_cotizacion: string;
             };
             cookie?: never;
@@ -81228,11 +82414,11 @@ export interface operations {
     "ventas_detalles-cotizacion_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81282,7 +82468,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Cotización. */
                 id_detalle_cotizacion: string;
             };
             cookie?: never;
@@ -81304,7 +82490,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Cotización. */
                 id_detalle_cotizacion: string;
             };
             cookie?: never;
@@ -81326,7 +82512,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Cotización. */
                 id_detalle_cotizacion: string;
             };
             cookie?: never;
@@ -81346,7 +82532,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Cotización. */
+                /** @description Un Cadena UUID que identifique este Detalle de Cotización. */
                 id_detalle_cotizacion: string;
             };
             cookie?: never;
@@ -81366,11 +82552,11 @@ export interface operations {
     "ventas_detalles-devolucion-venta_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81420,7 +82606,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Devolución. */
+                /** @description Un Cadena UUID que identifique este Detalle de Devolución. */
                 id_detalle_devolucion: string;
             };
             cookie?: never;
@@ -81442,7 +82628,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Devolución. */
+                /** @description Un Cadena UUID que identifique este Detalle de Devolución. */
                 id_detalle_devolucion: string;
             };
             cookie?: never;
@@ -81464,7 +82650,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Devolución. */
+                /** @description Un Cadena UUID que identifique este Detalle de Devolución. */
                 id_detalle_devolucion: string;
             };
             cookie?: never;
@@ -81484,7 +82670,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Devolución. */
+                /** @description Un Cadena UUID que identifique este Detalle de Devolución. */
                 id_detalle_devolucion: string;
             };
             cookie?: never;
@@ -81504,11 +82690,11 @@ export interface operations {
     "ventas_detalles-factura-fiscal_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81558,7 +82744,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura Fiscal. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -81580,7 +82766,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura Fiscal. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -81602,7 +82788,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura Fiscal. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -81622,7 +82808,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Factura Fiscal. */
                 id_detalle_factura: string;
             };
             cookie?: never;
@@ -81642,11 +82828,11 @@ export interface operations {
     "ventas_detalles-nota-credito-fiscal_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81696,7 +82882,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito Fiscal. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81718,7 +82904,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito Fiscal. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81740,7 +82926,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito Fiscal. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81760,7 +82946,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito Fiscal. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81780,11 +82966,11 @@ export interface operations {
     "ventas_detalles-nota-credito-venta_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81834,7 +83020,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81856,7 +83042,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81878,7 +83064,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81898,7 +83084,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Crédito. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Crédito. */
                 id_detalle_nota_credito: string;
             };
             cookie?: never;
@@ -81918,11 +83104,11 @@ export interface operations {
     "ventas_detalles-nota-debito-fiscal_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -81972,7 +83158,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Débito Fiscal. */
                 id_detalle_nota_debito: string;
             };
             cookie?: never;
@@ -81994,7 +83180,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Débito Fiscal. */
                 id_detalle_nota_debito: string;
             };
             cookie?: never;
@@ -82016,7 +83202,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Débito Fiscal. */
                 id_detalle_nota_debito: string;
             };
             cookie?: never;
@@ -82036,7 +83222,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Débito Fiscal. */
                 id_detalle_nota_debito: string;
             };
             cookie?: never;
@@ -82056,11 +83242,11 @@ export interface operations {
     "ventas_detalles-nota-venta_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -82110,7 +83296,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Venta. */
                 id_detalle_nota_venta: string;
             };
             cookie?: never;
@@ -82132,7 +83318,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Venta. */
                 id_detalle_nota_venta: string;
             };
             cookie?: never;
@@ -82154,7 +83340,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Venta. */
                 id_detalle_nota_venta: string;
             };
             cookie?: never;
@@ -82174,7 +83360,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Detalle de Nota de Venta. */
                 id_detalle_nota_venta: string;
             };
             cookie?: never;
@@ -82194,11 +83380,11 @@ export interface operations {
     "ventas_detalles-pedido_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -82248,7 +83434,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Pedido. */
+                /** @description Un Cadena UUID que identifique este Detalle de Pedido. */
                 id_detalle_pedido: string;
             };
             cookie?: never;
@@ -82270,7 +83456,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Pedido. */
+                /** @description Un Cadena UUID que identifique este Detalle de Pedido. */
                 id_detalle_pedido: string;
             };
             cookie?: never;
@@ -82292,7 +83478,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Pedido. */
+                /** @description Un Cadena UUID que identifique este Detalle de Pedido. */
                 id_detalle_pedido: string;
             };
             cookie?: never;
@@ -82312,7 +83498,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Pedido. */
+                /** @description Un Cadena UUID que identifique este Detalle de Pedido. */
                 id_detalle_pedido: string;
             };
             cookie?: never;
@@ -82332,11 +83518,11 @@ export interface operations {
     "ventas_detalles-precio_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -82386,7 +83572,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Precio. */
+                /** @description Un Cadena UUID que identifique este Detalle de Precio. */
                 id_detalle: string;
             };
             cookie?: never;
@@ -82408,7 +83594,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Precio. */
+                /** @description Un Cadena UUID que identifique este Detalle de Precio. */
                 id_detalle: string;
             };
             cookie?: never;
@@ -82430,7 +83616,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Precio. */
+                /** @description Un Cadena UUID que identifique este Detalle de Precio. */
                 id_detalle: string;
             };
             cookie?: never;
@@ -82450,7 +83636,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Detalle de Precio. */
+                /** @description Un Cadena UUID que identifique este Detalle de Precio. */
                 id_detalle: string;
             };
             cookie?: never;
@@ -82470,11 +83656,11 @@ export interface operations {
     "ventas_devoluciones-venta_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -82524,7 +83710,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -82546,7 +83732,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -82568,7 +83754,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -82588,7 +83774,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -82610,7 +83796,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -82632,7 +83818,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Devolución de Venta. */
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
                 id_devolucion: string;
             };
             cookie?: never;
@@ -82652,11 +83838,11 @@ export interface operations {
     "ventas_esquemas-comision-categorias_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -82706,7 +83892,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override de Comisión por Categoría. */
+                /** @description Un Cadena UUID que identifique este Override de Comisión por Categoría. */
                 id_esquema_comision_categoria: string;
             };
             cookie?: never;
@@ -82728,7 +83914,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override de Comisión por Categoría. */
+                /** @description Un Cadena UUID que identifique este Override de Comisión por Categoría. */
                 id_esquema_comision_categoria: string;
             };
             cookie?: never;
@@ -82750,7 +83936,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override de Comisión por Categoría. */
+                /** @description Un Cadena UUID que identifique este Override de Comisión por Categoría. */
                 id_esquema_comision_categoria: string;
             };
             cookie?: never;
@@ -82770,7 +83956,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Override de Comisión por Categoría. */
+                /** @description Un Cadena UUID que identifique este Override de Comisión por Categoría. */
                 id_esquema_comision_categoria: string;
             };
             cookie?: never;
@@ -82790,11 +83976,11 @@ export interface operations {
     "ventas_esquemas-comision_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -82844,7 +84030,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Esquema de Comisión. */
+                /** @description Un Cadena UUID que identifique este Esquema de Comisión. */
                 id_esquema_comision: string;
             };
             cookie?: never;
@@ -82866,7 +84052,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Esquema de Comisión. */
+                /** @description Un Cadena UUID que identifique este Esquema de Comisión. */
                 id_esquema_comision: string;
             };
             cookie?: never;
@@ -82888,7 +84074,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Esquema de Comisión. */
+                /** @description Un Cadena UUID que identifique este Esquema de Comisión. */
                 id_esquema_comision: string;
             };
             cookie?: never;
@@ -82908,7 +84094,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Esquema de Comisión. */
+                /** @description Un Cadena UUID que identifique este Esquema de Comisión. */
                 id_esquema_comision: string;
             };
             cookie?: never;
@@ -82928,11 +84114,11 @@ export interface operations {
     "ventas_facturas-fiscales_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -83001,7 +84187,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -83023,7 +84209,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -83045,7 +84231,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -83065,7 +84251,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -83087,7 +84273,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -83109,7 +84295,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Factura Fiscal. */
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
                 id_factura: string;
             };
             cookie?: never;
@@ -83129,11 +84315,11 @@ export interface operations {
     "ventas_listas-precio_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -83183,7 +84369,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -83205,7 +84391,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -83227,7 +84413,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -83247,7 +84433,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -83269,7 +84455,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Lista de Precios. */
+                /** @description Un Cadena UUID que identifique este Lista de Precios. */
                 id_lista: string;
             };
             cookie?: never;
@@ -83289,11 +84475,11 @@ export interface operations {
     "ventas_notas-credito-fiscal_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -83343,7 +84529,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -83365,7 +84551,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -83387,7 +84573,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -83407,7 +84593,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -83429,7 +84615,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
                 id_nota_credito_fiscal: string;
             };
             cookie?: never;
@@ -83449,11 +84635,11 @@ export interface operations {
     "ventas_notas-credito-venta_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -83503,7 +84689,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -83525,7 +84711,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -83547,7 +84733,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -83567,7 +84753,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -83589,7 +84775,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Crédito de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
                 id_nota_credito: string;
             };
             cookie?: never;
@@ -83609,11 +84795,11 @@ export interface operations {
     "ventas_notas-debito-fiscales_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -83663,7 +84849,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -83685,7 +84871,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -83707,7 +84893,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -83727,7 +84913,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -83749,7 +84935,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Débito Fiscal. */
+                /** @description Un Cadena UUID que identifique este Nota de Débito Fiscal. */
                 id_nota_debito_fiscal: string;
             };
             cookie?: never;
@@ -83769,11 +84955,11 @@ export interface operations {
     "ventas_notas-venta_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -83823,7 +85009,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83845,7 +85031,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83867,7 +85053,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83887,7 +85073,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83909,7 +85095,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83931,7 +85117,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83953,7 +85139,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83975,7 +85161,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -83997,7 +85183,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Nota de Venta. */
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
                 id_nota_venta: string;
             };
             cookie?: never;
@@ -84017,11 +85203,11 @@ export interface operations {
     "ventas_pagos-portal_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -84052,7 +85238,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago Reportado Portal. */
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
                 id_pago_portal: string;
             };
             cookie?: never;
@@ -84074,7 +85260,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago Reportado Portal. */
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
                 id_pago_portal: string;
             };
             cookie?: never;
@@ -84100,7 +85286,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pago Reportado Portal. */
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
                 id_pago_portal: string;
             };
             cookie?: never;
@@ -84124,11 +85310,11 @@ export interface operations {
     ventas_pedidos_list: {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -84178,7 +85364,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84200,7 +85386,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84222,7 +85408,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84242,7 +85428,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84264,7 +85450,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84286,7 +85472,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84308,7 +85494,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84330,7 +85516,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Pedido. */
+                /** @description Un Cadena UUID que identifique este Pedido. */
                 id_pedido: string;
             };
             cookie?: never;
@@ -84619,11 +85805,11 @@ export interface operations {
     "ventas_reglas-precio-dinamico_list": {
         parameters: {
             query?: {
-                /** @description A search term. */
+                /** @description Un término de búsqueda. */
                 search?: string;
-                /** @description Which field to use when ordering the results. */
+                /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
             };
             header?: never;
@@ -84692,7 +85878,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Precio Dinámico. */
+                /** @description Un Cadena UUID que identifique este Regla de Precio Dinámico. */
                 id_regla: string;
             };
             cookie?: never;
@@ -84714,7 +85900,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Precio Dinámico. */
+                /** @description Un Cadena UUID que identifique este Regla de Precio Dinámico. */
                 id_regla: string;
             };
             cookie?: never;
@@ -84736,7 +85922,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Precio Dinámico. */
+                /** @description Un Cadena UUID que identifique este Regla de Precio Dinámico. */
                 id_regla: string;
             };
             cookie?: never;
@@ -84756,7 +85942,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this Regla de Precio Dinámico. */
+                /** @description Un Cadena UUID que identifique este Regla de Precio Dinámico. */
                 id_regla: string;
             };
             cookie?: never;

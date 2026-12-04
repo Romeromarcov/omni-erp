@@ -70,6 +70,8 @@ class CostoDestinoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
             {
                 "costo_destino": CostoDestinoSerializer(costo, context={"request": request}).data,
                 "monto_total": str(res["monto_total"]),
+                "monto_inventario": str(res.get("monto_inventario", "0.0000")),
+                "monto_cogs": str(res.get("monto_cogs", "0.0000")),
                 "productos_revaluados": res["productos_revaluados"],
                 "asiento_id": res["asiento_id"],
             },

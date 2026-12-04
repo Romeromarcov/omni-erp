@@ -18,6 +18,7 @@ export interface Producto {
   tipo_producto: string;
   maneja_lotes: boolean;
   maneja_seriales: boolean;
+  requiere_serial?: boolean;
   estrategia_salida?: EstrategiaSalida;
   es_vendible?: boolean;
   es_comprable?: boolean;
@@ -52,6 +53,7 @@ export interface ProductoPayload {
   tipo_producto: string;
   maneja_lotes: boolean;
   maneja_seriales: boolean;
+  requiere_serial?: boolean;
   estrategia_salida?: EstrategiaSalida;
   es_vendible?: boolean;
   es_comprable?: boolean;
@@ -83,6 +85,7 @@ export interface StockActual {
   id_almacen: string;
   cantidad_disponible: string;
   cantidad_comprometida: string;
+  cantidad_libre?: string;
   cantidad_en_transito: string;
   cantidad_minima: string;
   cantidad_maxima: string;

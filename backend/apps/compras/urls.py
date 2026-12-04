@@ -8,7 +8,9 @@ from .views import (
     DetalleRecepcionMercanciaViewSet,
     DetalleRequisicionCompraViewSet,
     DetalleSolicitudCotizacionViewSet,
+    DevolucionCompraViewSet,
     FacturaCompraViewSet,
+    NotaCreditoProveedorViewSet,
     OfertaProveedorViewSet,
     OrdenCompraViewSet,
     RecepcionMercanciaViewSet,
@@ -30,6 +32,8 @@ router.register(r"ofertas-proveedor", OfertaProveedorViewSet)
 router.register(r"detalles-oferta-proveedor", DetalleOfertaProveedorViewSet)
 router.register(r"detalles-recepcion-mercancia", DetalleRecepcionMercanciaViewSet)
 router.register(r"detalles-factura-compra", DetalleFacturaCompraViewSet)
+router.register(r"devoluciones-compra", DevolucionCompraViewSet, basename="devolucion-compra")
+router.register(r"notas-credito-proveedor", NotaCreditoProveedorViewSet, basename="nota-credito-proveedor")
 router.register(r"costos-destino", CostoDestinoViewSet, basename="costo-destino")
 router.register(r"lineas-costo-destino", LineaCostoDestinoViewSet, basename="linea-costo-destino")
 

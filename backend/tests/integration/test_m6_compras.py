@@ -363,9 +363,9 @@ class TestRegistrarFacturaCompra:
         assert cxp.id_factura_compra == factura
         assert resultado["cxp"] == cxp
 
-    def test_revinculacion_no_pisa_cxp_ya_enlazada(self, recepcion, empresa_a, proveedor):
-        # Idempotencia/seguridad: si la CxP de la recepción ya tiene factura,
-        # una segunda factura sobre la misma recepción no la re-vincula.
+    def test_doble_facturacion_misma_recepcion_bloqueada_y_preserva_cxp(self, recepcion, empresa_a, proveedor):
+        # Ola 2D: una recepción ya facturada no puede facturarse por segunda vez;
+        # la CxP permanece vinculada a la primera factura.
         from apps.compras.models import FacturaCompra
         from apps.cuentas_por_pagar.models import CuentaPorPagar
 
@@ -373,11 +373,11 @@ class TestRegistrarFacturaCompra:
         cxp = CuentaPorPagar.objects.get(id_recepcion=recepcion)
         assert cxp.id_factura_compra == primera
 
-        # Una segunda factura (caso anómalo) no debe robar el enlace existente.
-        registrar_factura_compra(recepcion, "FAC-PROV-0008")
+        with pytest.raises(CompraError, match="doble facturación"):
+            registrar_factura_compra(recepcion, "FAC-PROV-0008")
         cxp.refresh_from_db()
         assert cxp.id_factura_compra == primera
-        assert FacturaCompra.objects.filter(id_recepcion=recepcion).count() == 2
+        assert FacturaCompra.objects.filter(id_recepcion=recepcion).count() == 1
 
 
 # ── TestFlujoCompletoCompras ───────────────────────────────────────────────────

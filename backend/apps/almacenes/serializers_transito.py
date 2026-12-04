@@ -19,6 +19,8 @@ class DetalleTransferenciaTransitoSerializer(serializers.ModelSerializer):
             "id_producto",
             "producto_nombre",
             "id_variante",
+            "id_lote",
+            "lotes_despacho_json",
             "cantidad_despachada",
             "cantidad_recibida",
             "costo_unitario",
@@ -64,6 +66,8 @@ class _DetalleDespachoTransitoInputSerializer(serializers.Serializer):
     producto = serializers.UUIDField()
     variante = serializers.UUIDField(required=False, allow_null=True)
     cantidad = serializers.DecimalField(max_digits=18, decimal_places=4)
+    lote = serializers.CharField(max_length=80, required=False, allow_blank=True, allow_null=True)
+    numero_lote = serializers.CharField(max_length=80, required=False, allow_blank=True, allow_null=True)
 
 
 class DespacharTransferenciaTransitoInputSerializer(serializers.Serializer):

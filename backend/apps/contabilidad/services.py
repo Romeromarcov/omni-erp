@@ -60,6 +60,9 @@ TIPOS_ASIENTO = frozenset(
         "NOTA_DEBITO_FISCAL",  # Plan 09 §2.2: base de nota de débito fiscal (cargo adicional / mora / ajuste)
         "NOTA_DEBITO_FISCAL_IVA",  # Plan 09 §2.2: IVA débito fiscal de nota de débito
         "FACTURA_COMPRA",
+        "FACTURA_COMPRA_IVA",  # Ola 2D: IVA crédito fiscal de compra
+        "DEVOLUCION_COMPRA",  # Ola 2D: reverso de compra / NC proveedor
+        "DEVOLUCION_COMPRA_IVA",  # Ola 2D: reverso IVA crédito fiscal
         "GASTO",  # Gasto aprobado → DR Cuenta Gasto / CR CxP o Banco
         "GASTO_IVA",  # Porción IVA crédito fiscal del gasto (asiento separado)
         "RECEPCION_MERCANCIA",
@@ -84,6 +87,13 @@ TIPOS_ASIENTO = frozenset(
         "RETENCION_ISLR_VENTA",
         "DEPRECIACION_ACTIVO",
         "COSTO_DESTINO",  # Plan 09 Ola 4A: prorrateo de landed costs en importación/compras
+        "COSTO_DESTINO_COGS",  # Ola 2D: porción de landed cost de unidades ya vendidas/consumidas
+        "MERMA_TRANSITO",  # Ola 2D: merma en transferencia inter-almacén en tránsito
+        "CONSUMO_WIP",  # Ola 2D: consumo MP -> WIP
+        "MOD_WIP",  # Ola 2D: mano de obra directa -> WIP
+        "CIF_WIP",  # Ola 2D: costos indirectos -> WIP
+        "PRODUCCION_TERMINADA_WIP",  # Ola 2D: transferencia WIP -> PT
+        "VARIACION_COSTO_WIP",  # Ola 2D: variación de costo estándar vs real en manufactura
         "AJUSTE_CONTEO",  # Plan 09 Ola 4A: diferencia de conteo físico cíclico/total
     }
 )
@@ -104,10 +114,20 @@ _TIPO_ASIENTO_TO_DIARIO: dict[str, str] = {
     "SOBRANTE_CAJA": "CAJA",
     "FALTANTE_CAJA": "CAJA",
     "FACTURA_COMPRA": "COMPRAS",
+    "FACTURA_COMPRA_IVA": "COMPRAS",
+    "DEVOLUCION_COMPRA": "COMPRAS",
+    "DEVOLUCION_COMPRA_IVA": "COMPRAS",
     "GASTO": "COMPRAS",
     "GASTO_IVA": "COMPRAS",
     "RECEPCION_MERCANCIA": "COMPRAS",
     "COSTO_DESTINO": "COMPRAS",
+    "COSTO_DESTINO_COGS": "COMPRAS",
+    "MERMA_TRANSITO": "VARIOS",
+    "CONSUMO_WIP": "VARIOS",
+    "MOD_WIP": "VARIOS",
+    "CIF_WIP": "VARIOS",
+    "PRODUCCION_TERMINADA_WIP": "VARIOS",
+    "VARIACION_COSTO_WIP": "VARIOS",
     "PAGO_CXP": "COMPRAS",
     "PAGO_TERCERO": "COMPRAS",
     "RETENCION_IVA_COMPRA": "COMPRAS",

@@ -12,6 +12,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any, Sequence
 
 from django.db import transaction
 from django.utils import timezone
@@ -31,6 +32,7 @@ class ComponenteBOM:
     producto_id: str
     cantidad_requerida: Decimal
     es_opcional: bool = False
+    porcentaje_merma: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True)
@@ -45,47 +47,109 @@ class FaltanteMaterial:
     requerido: Decimal
     disponible: Decimal
     a_comprar: Decimal
+    esperado_oc: Decimal = Decimal("0")
+    comprometido: Decimal = Decimal("0")
 
 
-def _d(x) -> Decimal:
+def _d(x: Any) -> Decimal:
     return x if isinstance(x, Decimal) else Decimal(str(x))
 
 
 # ── Núcleo puro ──────────────────────────────────────────────────────────────
 
 
-def explotar_bom(
-    componentes: list[ComponenteBOM],
-    cantidad_a_producir,
+def _explotar_componentes_puros(
+    componentes: Sequence[ComponenteBOM],
+    cant: Decimal,
     *,
-    incluir_opcionales: bool = False,
-) -> list[RequerimientoMaterial]:
-    """Explota una lista de materiales: cantidad total de cada componente para
-    producir `cantidad_a_producir` unidades del producto final."""
-    cant = _d(cantidad_a_producir)
-    if cant <= 0:
-        raise ManufacturaError("La cantidad a producir debe ser positiva.")
-    reqs: dict[str, Decimal] = {}
+    incluir_opcionales: bool,
+    sub_boms: dict[str, list[ComponenteBOM]] | None,
+    visitados: frozenset[str],
+    reqs: dict[str, Decimal],
+) -> None:
     for c in componentes:
         if c.es_opcional and not incluir_opcionales:
             continue
-        reqs[c.producto_id] = reqs.get(c.producto_id, Decimal("0")) + _d(c.cantidad_requerida) * cant
+        merma = _d(c.porcentaje_merma)
+        if merma < Decimal("0"):
+            raise ManufacturaError("El porcentaje de merma no puede ser negativo.")
+        cant_comp = _d(c.cantidad_requerida) * cant
+        if merma > Decimal("0"):
+            cant_comp = (cant_comp * (Decimal("1") + merma / Decimal("100"))).quantize(Decimal("0.0001"))
+
+        if sub_boms and c.producto_id in sub_boms:
+            if c.producto_id in visitados:
+                raise ManufacturaError(f"Ciclo detectado en BOM para producto {c.producto_id}.")
+            _explotar_componentes_puros(
+                sub_boms[c.producto_id],
+                cant_comp,
+                incluir_opcionales=incluir_opcionales,
+                sub_boms=sub_boms,
+                visitados=visitados | {c.producto_id},
+                reqs=reqs,
+            )
+        else:
+            if c.producto_id in visitados:
+                raise ManufacturaError(f"Ciclo detectado en BOM para producto {c.producto_id}.")
+            reqs[c.producto_id] = reqs.get(c.producto_id, Decimal("0")) + cant_comp
+
+
+def explotar_bom(
+    componentes: Sequence[ComponenteBOM] | Any,
+    cantidad_a_producir: Any,
+    *,
+    incluir_opcionales: bool = False,
+    sub_boms: dict[str, list[ComponenteBOM]] | None = None,
+) -> list[RequerimientoMaterial]:
+    """Explota una lista de materiales (multinivel, con detección de ciclos y merma):
+    cantidad total de cada componente hoja para producir `cantidad_a_producir` unidades."""
+    cant = _d(cantidad_a_producir)
+    if cant <= 0:
+        raise ManufacturaError("La cantidad a producir debe ser positiva.")
+    if hasattr(componentes, "detalles"):
+        return explotar_lista_materiales(componentes, cant, incluir_opcionales=incluir_opcionales)
+    reqs: dict[str, Decimal] = {}
+    _explotar_componentes_puros(
+        componentes,
+        cant,
+        incluir_opcionales=incluir_opcionales,
+        sub_boms=sub_boms,
+        visitados=frozenset(),
+        reqs=reqs,
+    )
     return [RequerimientoMaterial(pid, q) for pid, q in reqs.items()]
 
 
 def calcular_mrp(
     requerimientos: list[RequerimientoMaterial],
     stock_disponible: dict[str, Decimal],
+    *,
+    recepciones_esperadas: dict[str, Decimal] | None = None,
+    comprometido_otras_of: dict[str, Decimal] | None = None,
 ) -> list[FaltanteMaterial]:
-    """MRP básico: compara requerimientos contra el stock y devuelve lo que falta
-    comprar (a_comprar = max(0, requerido − disponible))."""
+    """MRP neto: compara requerimientos contra stock libre + recepciones esperadas (OC)
+    − comprometido en otras órdenes abiertas."""
+    esp_map = recepciones_esperadas or {}
+    comp_map = comprometido_otras_of or {}
     faltantes: list[FaltanteMaterial] = []
     for req in requerimientos:
         disp = _d(stock_disponible.get(req.producto_id, Decimal("0")))
-        a_comprar = req.cantidad - disp
+        esp = _d(esp_map.get(req.producto_id, Decimal("0")))
+        comp = _d(comp_map.get(req.producto_id, Decimal("0")))
+        neto_proyectado = disp + esp - comp
+        a_comprar = req.cantidad - neto_proyectado
         if a_comprar < 0:
             a_comprar = Decimal("0")
-        faltantes.append(FaltanteMaterial(req.producto_id, req.cantidad, disp, a_comprar))
+        faltantes.append(
+            FaltanteMaterial(
+                req.producto_id,
+                req.cantidad,
+                disp,
+                a_comprar,
+                esperado_oc=esp,
+                comprometido=comp,
+            )
+        )
     return faltantes
 
 
@@ -133,20 +197,104 @@ def calcular_costo_produccion(
 # ── Orquestación (ORM) ───────────────────────────────────────────────────────
 
 
-def _componentes_de_lista(lista) -> list[ComponenteBOM]:
-    return [
-        ComponenteBOM(
-            producto_id=str(det.id_producto_id),
-            cantidad_requerida=_d(det.cantidad_requerida),
-            es_opcional=det.es_opcional,
-        )
-        for det in lista.detalles.all()
-    ]
+def _explotar_lista_recursiva(
+    lista: Any,
+    cant: Decimal,
+    *,
+    incluir_opcionales: bool,
+    visitados: frozenset[str],
+    acc: dict[str, Decimal],
+) -> None:
+    from .models import ListaMateriales
+
+    root_pid = str(lista.producto_final_id)
+    if root_pid in visitados:
+        raise ManufacturaError("Ciclo detectado en la lista de materiales (BOM).")
+    nuevos_visitados = visitados | {root_pid}
+
+    detalles = list(lista.detalles.select_related("id_producto", "id_unidad_medida").all())
+    prod_ids = [d.id_producto_id for d in detalles]
+    sub_listas_por_prod: dict[Any, Any] = {}
+    if prod_ids:
+        for sub in (
+            ListaMateriales.objects.filter(empresa=lista.empresa, producto_final_id__in=prod_ids, activo=True)
+            .prefetch_related("detalles__id_producto", "detalles__id_unidad_medida")
+            .order_by("id")
+        ):
+            sub_listas_por_prod.setdefault(sub.producto_final_id, sub)
+
+    for det in detalles:
+        if det.es_opcional and not incluir_opcionales:
+            continue
+        merma = _d(getattr(det, "porcentaje_merma", Decimal("0")) or Decimal("0"))
+        if merma < Decimal("0"):
+            raise ManufacturaError("El porcentaje de merma no puede ser negativo.")
+        qty_det = _d(det.cantidad_requerida) * cant
+        if merma > Decimal("0"):
+            qty_det = (qty_det * (Decimal("1") + merma / Decimal("100"))).quantize(Decimal("0.0001"))
+
+        prod = det.id_producto
+        if (
+            det.id_unidad_medida_id
+            and getattr(prod, "id_unidad_medida_base_id", None)
+            and det.id_unidad_medida_id != prod.id_unidad_medida_base_id
+        ):
+            from django.db.models import Q
+
+            from apps.inventario.models import ConversionUnidadMedida
+            from apps.inventario.services import convertir_a_unidad_base
+
+            tiene_conv = (
+                ConversionUnidadMedida.objects.filter(
+                    id_empresa=lista.empresa,
+                    id_producto=prod,
+                    activo=True,
+                )
+                .filter(
+                    Q(id_unidad_origen_id=det.id_unidad_medida_id, id_unidad_destino_id=prod.id_unidad_medida_base_id)
+                    | Q(
+                        id_unidad_origen_id=prod.id_unidad_medida_base_id,
+                        id_unidad_destino_id=det.id_unidad_medida_id,
+                    )
+                )
+                .exists()
+            )
+            if tiene_conv:
+                qty_det, _ = convertir_a_unidad_base(lista.empresa, prod, qty_det, det.id_unidad_medida)
+
+        pid = str(det.id_producto_id)
+        if pid in nuevos_visitados:
+            raise ManufacturaError("Ciclo detectado en la lista de materiales (BOM).")
+
+        sub_lista = sub_listas_por_prod.get(det.id_producto_id)
+        if sub_lista is not None:
+            _explotar_lista_recursiva(
+                sub_lista,
+                qty_det,
+                incluir_opcionales=incluir_opcionales,
+                visitados=nuevos_visitados,
+                acc=acc,
+            )
+        else:
+            acc[pid] = acc.get(pid, Decimal("0")) + qty_det
 
 
-def explotar_lista_materiales(lista, cantidad, *, incluir_opcionales: bool = False):
-    """Explota una `ListaMateriales` del ORM para `cantidad` unidades."""
-    return explotar_bom(_componentes_de_lista(lista), cantidad, incluir_opcionales=incluir_opcionales)
+def explotar_lista_materiales(
+    lista: Any, cantidad: Any, *, incluir_opcionales: bool = False
+) -> list[RequerimientoMaterial]:
+    """Explota una `ListaMateriales` del ORM (multinivel + merma + anti-ciclos) para `cantidad` unidades."""
+    cant = _d(cantidad)
+    if cant <= 0:
+        raise ManufacturaError("La cantidad a producir debe ser positiva.")
+    acc: dict[str, Decimal] = {}
+    _explotar_lista_recursiva(
+        lista,
+        cant,
+        incluir_opcionales=incluir_opcionales,
+        visitados=frozenset(),
+        acc=acc,
+    )
+    return [RequerimientoMaterial(pid, q) for pid, q in acc.items()]
 
 
 @transaction.atomic
@@ -252,6 +400,10 @@ def avanzar_etapa_orden(
     if orden.estado == "pendiente":
         orden.estado = "en_proceso"
         orden.save(update_fields=["estado"])
+
+    mo_etapa = _d(etapa_of.costo_mano_obra)
+    if mo_etapa > Decimal("0"):
+        _contabilizar_wip(orden.empresa, "MOD_WIP", etapa_of, monto=mo_etapa, usuario=usuario)
     return etapa_of
 
 
@@ -298,24 +450,51 @@ def costeo_real_orden(orden, *, mano_obra=None, costos_indirectos=None, cantidad
     return calcular_costo_produccion(pares, mano_obra=mo, costos_indirectos=oh, cantidad_producida=cant)
 
 
-def calcular_mrp_orden(orden, *, almacen=None, incluir_opcionales=False) -> list[dict]:
-    """MRP básico de la OF: explosión de su BOM vs StockActual de la empresa
-    (disponible neto = disponible − comprometido) → faltantes a comprar."""
+def _contabilizar_wip(empresa: Any, tipo_asiento: str, origen: Any, *, monto: Decimal, usuario: Any) -> Any:
+    """Contabiliza movimientos WIP sólo si existe MapeoContable activo para la empresa."""
+    if monto <= Decimal("0") or empresa is None:
+        return None
+    from apps.contabilidad.models import MapeoContable
+    from apps.contabilidad.services import generar_asiento_o_fallar
+
+    if not MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento=tipo_asiento, activo=True).exists():
+        return None
+    return generar_asiento_o_fallar(tipo_asiento, origen, empresa, monto=monto, usuario=usuario)
+
+
+def calcular_mrp_orden(orden: Any, *, almacen: Any = None, incluir_opcionales: bool = False) -> list[dict[str, Any]]:
+    """MRP neto de la OF: explosión multinivel vs StockActual libre + OC abiertas
+    − comprometido por otras OF abiertas."""
     if orden.lista_materiales is None:
         raise ManufacturaError("La orden no tiene lista de materiales asociada.")
     return calcular_mrp_lista(
-        orden.lista_materiales, orden.cantidad, almacen=almacen, incluir_opcionales=incluir_opcionales
+        orden.lista_materiales,
+        orden.cantidad,
+        almacen=almacen,
+        incluir_opcionales=incluir_opcionales,
+        orden_excluir=orden,
     )
 
 
-def calcular_mrp_lista(lista, cantidad, *, almacen=None, incluir_opcionales=False) -> list[dict]:
-    """MRP básico: materiales necesarios para producir `cantidad` unidades con
-    la BOM `lista`, comparados contra el StockActual de la empresa (opcionalmente
-    de un almacén). Devuelve requerido/disponible/a_comprar por componente."""
+def calcular_mrp_lista(
+    lista: Any,
+    cantidad: Any,
+    *,
+    almacen: Any = None,
+    incluir_opcionales: bool = False,
+    orden_excluir: Any = None,
+) -> list[dict[str, Any]]:
+    """MRP neto: compara requerimientos BOM (multinivel + merma) contra stock libre
+    + recepciones esperadas de OC abiertas − comprometido en otras OF abiertas."""
+    from apps.compras.models import DetalleOrdenCompra, DetalleRecepcionMercancia
     from apps.inventario.models import Producto, StockActual
+
+    from .models import ConsumoMaterial, OrdenProduccion
 
     requerimientos = explotar_lista_materiales(lista, cantidad, incluir_opcionales=incluir_opcionales)
     producto_ids = [r.producto_id for r in requerimientos]
+    if not producto_ids:
+        return []
 
     stock_qs = StockActual.objects.filter(id_empresa=lista.empresa, id_producto_id__in=producto_ids)
     if almacen is not None:
@@ -325,14 +504,84 @@ def calcular_mrp_lista(lista, cantidad, *, almacen=None, incluir_opcionales=Fals
         neto = _d(s.cantidad_disponible) - _d(s.cantidad_comprometida)
         disponible[str(s.id_producto_id)] = disponible.get(str(s.id_producto_id), Decimal("0")) + neto
 
+    # Recepciones esperadas de órdenes de compra abiertas (ENVIADA / APROBADA / PARCIAL)
+    esperado_oc: dict[str, Decimal] = {}
+    oc_detalles = list(
+        DetalleOrdenCompra.objects.filter(
+            id_orden_compra__id_empresa=lista.empresa,
+            id_orden_compra__activo=True,
+            id_orden_compra__estado__in=["ENVIADA", "APROBADA", "PARCIAL"],
+            id_producto_id__in=producto_ids,
+        ).select_related("id_orden_compra")
+    )
+    if oc_detalles:
+        oc_ids = {d.id_orden_compra_id for d in oc_detalles}
+        recibido_map: dict[tuple[Any, Any], Decimal] = {}
+        for rdet in DetalleRecepcionMercancia.objects.filter(
+            id_recepcion__id_orden_compra_id__in=oc_ids,
+            id_recepcion__activo=True,
+            id_producto_id__in=producto_ids,
+        ).select_related("id_recepcion"):
+            key = (rdet.id_recepcion.id_orden_compra_id, rdet.id_producto_id)
+            recibido_map[key] = recibido_map.get(key, Decimal("0")) + _d(rdet.cantidad_recibida)
+
+        for d in oc_detalles:
+            ya_rec = recibido_map.get((d.id_orden_compra_id, d.id_producto_id), Decimal("0"))
+            pendiente_oc = _d(d.cantidad) - ya_rec
+            if pendiente_oc > Decimal("0"):
+                pid_str = str(d.id_producto_id)
+                esperado_oc[pid_str] = esperado_oc.get(pid_str, Decimal("0")) + pendiente_oc
+
+    # Comprometido por otras OF abiertas (pendiente / en_proceso / parcial)
+    comprometido_of: dict[str, Decimal] = {}
+    otras_qs = OrdenProduccion.objects.filter(
+        empresa=lista.empresa,
+        estado__in=["pendiente", "en_proceso", "parcial"],
+        lista_materiales__isnull=False,
+    ).select_related("lista_materiales")
+    if orden_excluir is not None:
+        otras_qs = otras_qs.exclude(pk=orden_excluir.pk)
+
+    otras_list = list(otras_qs)
+    if otras_list:
+        consumido_por_op: dict[tuple[Any, str], Decimal] = {}
+        for cons in ConsumoMaterial.objects.filter(
+            orden_produccion_id__in=[o.pk for o in otras_list],
+            producto_id__in=producto_ids,
+        ):
+            ckey = (cons.orden_produccion_id, str(cons.producto_id))
+            consumido_por_op[ckey] = consumido_por_op.get(ckey, Decimal("0")) + _d(cons.cantidad)
+
+        prod_set = set(producto_ids)
+        for otra in otras_list:
+            if otra.lista_materiales is None:
+                continue
+            reqs_otra = explotar_lista_materiales(
+                otra.lista_materiales, otra.cantidad, incluir_opcionales=incluir_opcionales
+            )
+            for req_o in reqs_otra:
+                if req_o.producto_id not in prod_set:
+                    continue
+                ya_cons = consumido_por_op.get((otra.pk, req_o.producto_id), Decimal("0"))
+                rem = req_o.cantidad - ya_cons
+                if rem > Decimal("0"):
+                    comprometido_of[req_o.producto_id] = comprometido_of.get(req_o.producto_id, Decimal("0")) + rem
+
     nombres = dict(Producto.objects.filter(pk__in=producto_ids).values_list("id_producto", "nombre_producto"))
-    faltantes = calcular_mrp(requerimientos, disponible)
+    faltantes = calcular_mrp(
+        requerimientos,
+        disponible,
+        recepciones_esperadas=esperado_oc,
+        comprometido_otras_of=comprometido_of,
+    )
     return [
         {
             "producto_id": f.producto_id,
             "producto": nombres.get(uuid.UUID(f.producto_id), ""),
             "requerido": f.requerido,
             "disponible": f.disponible,
+            "esperado_oc": f.esperado_oc,
+            "comprometido": f.comprometido,
             "a_comprar": f.a_comprar,
         }
         for f in faltantes
@@ -340,12 +589,16 @@ def calcular_mrp_lista(lista, cantidad, *, almacen=None, incluir_opcionales=Fals
 
 
 @transaction.atomic
-def consumir_materiales_orden(orden, *, almacen, usuario, fecha_hora=None, incluir_opcionales=False):
-    """Explota la BOM de la orden y descuenta los materiales del inventario
-    (movimiento CONSUMO_PRODUCCION) creando un ConsumoMaterial por componente.
-
-    Devuelve {"consumos": [...], "costo_materiales": Decimal}.
-    """
+def consumir_materiales_orden(
+    orden: Any,
+    *,
+    almacen: Any,
+    usuario: Any,
+    fecha_hora: Any = None,
+    incluir_opcionales: bool = False,
+) -> dict[str, Any]:
+    """Explota la BOM de la orden y descuenta los materiales del inventario al costo real
+    FIFO/Promedio (`CONSUMO_PRODUCCION`), creando `ConsumoMaterial` y contabilizando `MP -> WIP`."""
     from apps.inventario.models import Producto
     from apps.inventario.services import registrar_movimiento
 
@@ -360,50 +613,59 @@ def consumir_materiales_orden(orden, *, almacen, usuario, fecha_hora=None, inclu
     requerimientos = explotar_lista_materiales(
         orden.lista_materiales, orden.cantidad, incluir_opcionales=incluir_opcionales
     )
-    consumos = []
+    consumos: list[Any] = []
     costo_materiales = Decimal("0")
     for req in requerimientos:
         producto = Producto.objects.get(pk=req.producto_id)
-        registrar_movimiento(
+        mov = registrar_movimiento(
             empresa=orden.empresa,
             fecha_hora_movimiento=fecha,
             tipo_movimiento="CONSUMO_PRODUCCION",
             producto=producto,
             cantidad=req.cantidad,
             almacen_origen=almacen,
-            costo_unitario=producto.costo_promedio,
+            costo_unitario=None,
             documento_origen_id=orden.pk,
             nombre_modelo_origen="manufactura.OrdenProduccion",
             usuario=usuario,
             observaciones=f"Consumo de producción OP {orden.pk}",
+        )
+        cu_real = (
+            _d(mov.costo_unitario_movimiento)
+            if mov.costo_unitario_movimiento is not None
+            else _d(producto.costo_promedio)
         )
         consumos.append(
             ConsumoMaterial.objects.create(
                 orden_produccion=orden,
                 producto=producto,
                 cantidad=req.cantidad,
-                # snapshot del costo del movimiento — base del costeo real (1.I)
-                costo_unitario=_d(producto.costo_promedio),
+                costo_unitario=cu_real,
             )
         )
-        costo_materiales += _d(producto.costo_promedio) * req.cantidad
+        costo_materiales += cu_real * req.cantidad
 
+    costo_materiales_q = costo_materiales.quantize(Decimal("0.0001"))
     orden.estado = "en_proceso"
     orden.save(update_fields=["estado"])
-    return {"consumos": consumos, "costo_materiales": costo_materiales.quantize(Decimal("0.0001"))}
+
+    _contabilizar_wip(orden.empresa, "CONSUMO_WIP", orden, monto=costo_materiales_q, usuario=usuario)
+    return {"consumos": consumos, "costo_materiales": costo_materiales_q}
 
 
 @transaction.atomic
 def registrar_produccion_terminada(
-    orden, *, cantidad, almacen, usuario, fecha_hora=None, mano_obra=None, costos_indirectos=None
-):
-    """Ingresa el producto terminado al inventario al costo real calculado y crea
-    el registro ProduccionTerminada. Cierra la orden si se completó la cantidad.
-
-    1.I — Una OF con etapas NO puede cerrarse con etapas pendientes. Si no se
-    pasa `mano_obra`, se toma de las etapas (horas × tarifa + destajo); si no
-    se pasa `costos_indirectos`, se aplica el overhead configurado de la empresa.
-    """
+    orden: Any,
+    *,
+    cantidad: Any,
+    almacen: Any,
+    usuario: Any,
+    fecha_hora: Any = None,
+    mano_obra: Any = None,
+    costos_indirectos: Any = None,
+) -> dict[str, Any]:
+    """Ingresa el producto terminado al inventario al costo real acumulado, actualiza WIP -> PT,
+    persiste CostoProduccion y genera AnalisisVariacionCosto al finalizar."""
     from apps.inventario.services import registrar_movimiento
 
     from .models import ProduccionTerminada
@@ -435,6 +697,16 @@ def registrar_produccion_terminada(
     )
     terminada = ProduccionTerminada.objects.create(orden_produccion=orden, cantidad=cant)
 
+    # Contabilidad WIP: MOD directa (si no hubo etapas), CIF aplicado y WIP -> PT
+    if mano_obra is not None and not orden.etapas.filter(estado="completada").exists() and costo["mano_obra"] > 0:
+        _contabilizar_wip(orden.empresa, "MOD_WIP", terminada, monto=_d(costo["mano_obra"]), usuario=usuario)
+    if _d(costo["costos_indirectos"]) > Decimal("0"):
+        _contabilizar_wip(orden.empresa, "CIF_WIP", terminada, monto=_d(costo["costos_indirectos"]), usuario=usuario)
+    if _d(costo["costo_total"]) > Decimal("0"):
+        _contabilizar_wip(
+            orden.empresa, "PRODUCCION_TERMINADA_WIP", terminada, monto=_d(costo["costo_total"]), usuario=usuario
+        )
+
     producido = sum(
         (_d(p.cantidad) for p in ProduccionTerminada.objects.filter(orden_produccion=orden)),
         Decimal("0"),
@@ -442,11 +714,16 @@ def registrar_produccion_terminada(
     orden.estado = "finalizada" if producido >= _d(orden.cantidad) else "parcial"
     orden.save(update_fields=["estado"])
 
-    # 1.I — al cerrar la OF, persistir el costeo real como CostoProduccion para
-    # habilitar reporte de costos y análisis de variación (idempotente).
-    costos_persistidos = []
+    costos_persistidos: list[Any] = []
+    variaciones: list[Any] = []
     if orden.estado == "finalizada":
-        from apps.costos.services import persistir_costos_orden
+        from apps.costos.services import generar_analisis_variacion_orden, persistir_costos_orden
 
         costos_persistidos = persistir_costos_orden(orden, fecha_hora=fecha)
-    return {"produccion": terminada, "costo": costo, "costos_persistidos": costos_persistidos}
+        variaciones = generar_analisis_variacion_orden(orden, fecha_hora=fecha, usuario=usuario)
+    return {
+        "produccion": terminada,
+        "costo": costo,
+        "costos_persistidos": costos_persistidos,
+        "variaciones": variaciones,
+    }

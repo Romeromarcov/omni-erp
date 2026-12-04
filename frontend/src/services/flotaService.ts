@@ -193,6 +193,27 @@ export interface MantenimientoVehiculoPayload {
   id_proveedor?: string | null;
 }
 
+export interface RepuestoMantenimientoItem {
+  id_producto: string;
+  id_almacen: string;
+  cantidad: string;
+  observaciones?: string;
+}
+
+export interface DetalleRepuestoMantenimiento {
+  id_detalle_repuesto: string;
+  id_mantenimiento: string;
+  id_producto: string;
+  producto_nombre?: string;
+  id_almacen: string;
+  almacen_nombre?: string;
+  cantidad: string;
+  costo_unitario_usd: string;
+  costo_total_usd: string;
+  id_movimiento_inventario: string | null;
+  observaciones: string;
+}
+
 export interface CompletarMantenimientoPayload {
   fecha_completado?: string;
   odometro_km?: string | null;
@@ -204,6 +225,7 @@ export interface CompletarMantenimientoPayload {
   id_proveedor?: string | null;
   generar_gasto?: boolean;
   aprobar_gasto_auto?: boolean;
+  repuestos?: RepuestoMantenimientoItem[];
   idempotencyKey?: string;
 }
 
@@ -429,6 +451,17 @@ export const flotaService = {
       { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
     );
   },
+
+  consumirRepuestosMantenimiento: async (
+    id: string,
+    repuestos: RepuestoMantenimientoItem[],
+    idempotencyKey?: string,
+  ): Promise<MantenimientoVehiculo> =>
+    post<MantenimientoVehiculo>(
+      `${BASE}/mantenimientos/${id}/consumir-repuestos/`,
+      { repuestos } as unknown as Record<string, unknown>,
+      { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
+    ),
 
   cancelarMantenimiento: async (id: string, idempotencyKey?: string): Promise<MantenimientoVehiculo> =>
     post<MantenimientoVehiculo>(

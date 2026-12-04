@@ -28,6 +28,8 @@ class DetalleDespachoSerializer(serializers.ModelSerializer):
             "id_producto",
             "nombre_producto",
             "cantidad_despachada",
+            "cantidad_entregada",
+            "cantidad_rechazada",
             "id_unidad_medida",
             "unidad_medida",
             "lote",

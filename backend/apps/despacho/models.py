@@ -45,6 +45,7 @@ class Despacho(TenantModel, IntegrationFieldsMixin):
     ESTADO_PENDIENTE = "PENDIENTE"
     ESTADO_EN_RUTA = "EN_RUTA"
     ESTADO_ENTREGADO = "ENTREGADO"
+    ESTADO_ENTREGA_PARCIAL = "ENTREGA_PARCIAL"
     ESTADO_DEVUELTO = "DEVUELTO"
     ESTADO_CANCELADO = "CANCELADO"
 
@@ -52,6 +53,7 @@ class Despacho(TenantModel, IntegrationFieldsMixin):
         (ESTADO_PENDIENTE, "Pendiente"),
         (ESTADO_EN_RUTA, "En ruta"),
         (ESTADO_ENTREGADO, "Entregado"),
+        (ESTADO_ENTREGA_PARCIAL, "Entrega parcial"),
         (ESTADO_DEVUELTO, "Devuelto"),
         (ESTADO_CANCELADO, "Cancelado"),
     ]
@@ -59,15 +61,16 @@ class Despacho(TenantModel, IntegrationFieldsMixin):
     # Máquina de estados: estado actual → estados alcanzables.
     TRANSICIONES = {
         ESTADO_PENDIENTE: frozenset({ESTADO_EN_RUTA, ESTADO_CANCELADO}),
-        ESTADO_EN_RUTA: frozenset({ESTADO_ENTREGADO, ESTADO_DEVUELTO}),
+        ESTADO_EN_RUTA: frozenset({ESTADO_ENTREGADO, ESTADO_ENTREGA_PARCIAL, ESTADO_DEVUELTO}),
         ESTADO_ENTREGADO: frozenset(),
+        ESTADO_ENTREGA_PARCIAL: frozenset(),
         ESTADO_DEVUELTO: frozenset(),
         ESTADO_CANCELADO: frozenset(),
     }
 
     # Estados cuyos detalles consumen el cupo despachable de la nota de venta
     # (CANCELADO y DEVUELTO lo liberan: la mercancía no quedó en el cliente).
-    ESTADOS_CONSUMEN_CUPO = (ESTADO_PENDIENTE, ESTADO_EN_RUTA, ESTADO_ENTREGADO)
+    ESTADOS_CONSUMEN_CUPO = (ESTADO_PENDIENTE, ESTADO_EN_RUTA, ESTADO_ENTREGADO, ESTADO_ENTREGA_PARCIAL)
 
     id_despacho = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="despachos")
@@ -149,6 +152,8 @@ class DetalleDespacho(models.Model):
     id_despacho = models.ForeignKey("Despacho", on_delete=models.CASCADE, related_name="detalles")
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.PROTECT, related_name="detalles_despacho")
     cantidad_despachada = models.DecimalField(max_digits=18, decimal_places=4)
+    cantidad_entregada = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
+    cantidad_rechazada = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     id_unidad_medida = models.ForeignKey(
         "inventario.UnidadMedida", on_delete=models.PROTECT, related_name="detalles_despacho"
     )
@@ -269,6 +274,7 @@ class Vehiculo(OmniBaseModel):
     capacidad_litros = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
     velocidad_promedio_kmh = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("35.00"))
     estado = models.CharField(max_length=20, choices=ESTADOS, default="DISPONIBLE", db_index=True)
+    kilometraje_actual = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     latitud_actual = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitud_actual = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     gps_actualizado_en = models.DateTimeField(null=True, blank=True)
@@ -397,6 +403,7 @@ class RutaDespacho(OmniBaseModel):
     guia_numero_control = models.CharField(max_length=80, blank=True, default="")
     fecha_inicio = models.DateTimeField(null=True, blank=True)
     fecha_fin = models.DateTimeField(null=True, blank=True)
+    kilometraje_final = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     observaciones = models.TextField(blank=True, default="")
 
     class Meta:

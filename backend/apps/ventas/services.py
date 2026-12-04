@@ -31,6 +31,7 @@ from apps.inventario.services import (
     MovimientoInvalidoError,
     ReservaInsuficienteError,
     StockInsuficienteError,
+    convertir_a_unidad_base,
     liberar_reserva,
     registrar_movimiento,
     reservar_stock,
@@ -204,14 +205,20 @@ def confirmar_pedido(
         if getattr(detalle.id_producto, "tipo_producto", None) == "SERVICIO":
             continue
         try:
+            cant_base, _ = convertir_a_unidad_base(
+                pedido.id_empresa,
+                detalle.id_producto,
+                detalle.cantidad,
+                getattr(detalle, "id_unidad_medida", None),
+            )
             stock = reservar_stock(
                 empresa=pedido.id_empresa,
                 producto=detalle.id_producto,
                 variante=None,
                 almacen=almacen,
-                cantidad=detalle.cantidad,
+                cantidad=cant_base,
             )
-        except StockInsuficienteError as exc:
+        except (StockInsuficienteError, MovimientoInvalidoError) as exc:
             raise VentaError(str(exc)) from exc
         reservas.append(stock)
 
@@ -223,7 +230,7 @@ def confirmar_pedido(
                 fecha_hora_movimiento=timezone.now(),
                 tipo_movimiento="RESERVA_VENTA",
                 producto=detalle.id_producto,
-                cantidad=detalle.cantidad,
+                cantidad=cant_base,
                 documento_origen_id=pedido.id_pedido,
                 nombre_modelo_origen="Pedido",
                 usuario=usuario,
@@ -360,6 +367,7 @@ def convertir_pedido_a_nota_venta(pedido, usuario=None):
             DetalleNotaVenta(
                 id_nota_venta=nota,
                 id_producto=detalle.id_producto,
+                id_unidad_medida=getattr(detalle, "id_unidad_medida", None),
                 cantidad=detalle.cantidad,
                 cantidad_entregada=detalle.cantidad_entregada,
                 precio_unitario=detalle.precio_unitario,
@@ -468,6 +476,7 @@ def entregar_nota_venta(
     *,
     permitir_stock_negativo: bool = False,
     lineas_entrega: list | None = None,
+    seriales_por_producto: dict | None = None,
 ) -> dict:
     """
     Despacha la NotaVenta (total o parcial): mueve stock físico, libera reservas,
@@ -566,17 +575,32 @@ def entregar_nota_venta(
     for detalle, cantidad_despacho in a_entregar:
         if getattr(detalle.id_producto, "tipo_producto", None) != "SERVICIO":
             try:
+                cant_base, _ = convertir_a_unidad_base(
+                    nota_venta.id_empresa,
+                    detalle.id_producto,
+                    cantidad_despacho,
+                    getattr(detalle, "id_unidad_medida", None),
+                )
+            except MovimientoInvalidoError as exc:
+                raise VentaError(str(exc)) from exc
+            try:
                 liberar_reserva(
                     empresa=nota_venta.id_empresa,
                     producto=detalle.id_producto,
                     variante=None,
                     almacen=almacen,
-                    cantidad=cantidad_despacho,
+                    cantidad=cant_base,
                 )
             except ReservaInsuficienteError:
                 logger.debug(
                     "entregar_nota_venta: sin reserva previa para producto %s (venta directa).",
                     detalle.id_producto,
+                )
+
+            seriales_item = None
+            if seriales_por_producto:
+                seriales_item = seriales_por_producto.get(str(detalle.id_producto_id)) or seriales_por_producto.get(
+                    detalle.id_producto_id
                 )
 
             try:
@@ -585,13 +609,14 @@ def entregar_nota_venta(
                     fecha_hora_movimiento=timezone.now(),
                     tipo_movimiento="DESPACHO_VENTA",
                     producto=detalle.id_producto,
-                    cantidad=cantidad_despacho,
+                    cantidad=cant_base,
                     almacen_origen=almacen,
                     documento_origen_id=nota_venta.id_nota_venta,
                     nombre_modelo_origen="NotaVenta",
                     usuario=usuario,
                     observaciones=f"Entrega nota {nota_venta.numero_nota}",
                     permitir_negativo=permitir_stock_negativo,
+                    seriales=seriales_item,
                     ambito=nota_venta.ambito,
                 )
             except (StockInsuficienteError, MovimientoInvalidoError) as exc:

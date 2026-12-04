@@ -54,7 +54,9 @@ class ListaMaterialesViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1 — el campo FK a empresa es "empresa" (no "id_empresa")
-        return ListaMateriales.objects.filter(empresa__in=_empresas(self.request))
+        return ListaMateriales.objects.filter(empresa__in=_empresas(self.request)).select_related(
+            "empresa", "producto_final"
+        )
 
     def perform_create(self, serializer):
         # CTF-004: inyectar empresa automáticamente — el cliente no puede elegirla
@@ -114,7 +116,9 @@ class OrdenProduccionViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1 — el campo FK a empresa es "empresa" (no "id_empresa")
-        return OrdenProduccion.objects.filter(empresa__in=_empresas(self.request))
+        return OrdenProduccion.objects.filter(empresa__in=_empresas(self.request)).select_related(
+            "producto", "empresa", "lista_materiales", "ruta_produccion"
+        )
 
     def perform_create(self, serializer):
         # CTF-004: inyectar empresa automáticamente
@@ -232,6 +236,7 @@ class OrdenProduccionViewSet(BaseModelViewSet):
                 "costo": self._costo_json(resultado["costo"]),
                 # 1.I — nº de registros CostoProduccion materializados al cerrar la OF.
                 "costos_persistidos": len(resultado["costos_persistidos"]),
+                "variaciones_costo": len(resultado.get("variaciones", [])),
             }
         )
 
@@ -281,6 +286,8 @@ class OrdenProduccionViewSet(BaseModelViewSet):
                         "producto": f["producto"],
                         "requerido": str(f["requerido"]),
                         "disponible": str(f["disponible"]),
+                        "esperado_oc": str(f.get("esperado_oc", Decimal("0"))),
+                        "comprometido": str(f.get("comprometido", Decimal("0"))),
                         "a_comprar": str(f["a_comprar"]),
                     }
                     for f in faltantes
@@ -295,7 +302,9 @@ class ConsumoMaterialViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1 — ConsumoMaterial llega via orden_produccion→OrdenProduccion
-        return ConsumoMaterial.objects.filter(orden_produccion__empresa__in=_empresas(self.request))
+        return ConsumoMaterial.objects.filter(orden_produccion__empresa__in=_empresas(self.request)).select_related(
+            "orden_produccion", "producto"
+        )
 
 
 class ProduccionTerminadaViewSet(BaseModelViewSet):
@@ -304,7 +313,9 @@ class ProduccionTerminadaViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1 — ProduccionTerminada llega via orden_produccion→OrdenProduccion
-        return ProduccionTerminada.objects.filter(orden_produccion__empresa__in=_empresas(self.request))
+        return ProduccionTerminada.objects.filter(
+            orden_produccion__empresa__in=_empresas(self.request)
+        ).select_related("orden_produccion")
 
 
 class ListaMaterialesDetalleViewSet(BaseModelViewSet):
@@ -313,7 +324,9 @@ class ListaMaterialesDetalleViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         # R-CODE-1 — ListaMaterialesDetalle llega via id_lista_materiales→ListaMateriales
-        return ListaMaterialesDetalle.objects.filter(id_lista_materiales__empresa__in=_empresas(self.request))
+        return ListaMaterialesDetalle.objects.filter(
+            id_lista_materiales__empresa__in=_empresas(self.request)
+        ).select_related("id_lista_materiales", "id_producto", "id_unidad_medida")
 
 
 class CentroTrabajoViewSet(BaseModelViewSet):

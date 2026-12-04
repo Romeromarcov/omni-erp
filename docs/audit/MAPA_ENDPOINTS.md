@@ -517,10 +517,10 @@
 | `^detalles-error-migracion/(?P<pk>[^/.]+)/$` | DetalleErrorMigracionViewSet | DetalleErrorMigracion | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-error-migracion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleErrorMigracionViewSet | DetalleErrorMigracion | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-error-migracion\.(?P<format>[a-z0-9]+)/?$` | DetalleErrorMigracionViewSet | DetalleErrorMigracion | — | ✅ | IsAuthenticated, HasGranularAccess |
-| `^detalles-factura-compra/$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | — | ✅ | IsAuthenticated, HasGranularAccess |
-| `^detalles-factura-compra/(?P<pk>[^/.]+)/$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | — | ✅ | IsAuthenticated, HasGranularAccess |
-| `^detalles-factura-compra/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | — | ✅ | IsAuthenticated, HasGranularAccess |
-| `^detalles-factura-compra\.(?P<format>[a-z0-9]+)/?$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-factura-compra/$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-factura-compra/(?P<pk>[^/.]+)/$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-factura-compra/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^detalles-factura-compra\.(?P<format>[a-z0-9]+)/?$` | DetalleFacturaCompraViewSet | DetalleFacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-factura-fiscal/$` | DetalleFacturaFiscalViewSet | DetalleFacturaFiscal | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-factura-fiscal/(?P<pk>[^/.]+)/$` | DetalleFacturaFiscalViewSet | DetalleFacturaFiscal | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-factura-fiscal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleFacturaFiscalViewSet | DetalleFacturaFiscal | — | ✅ | IsAuthenticated, HasGranularAccess |
@@ -577,6 +577,12 @@
 | `^detalles-solicitud-cotizacion/(?P<pk>[^/.]+)/$` | DetalleSolicitudCotizacionViewSet | DetalleSolicitudCotizacion | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-solicitud-cotizacion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DetalleSolicitudCotizacionViewSet | DetalleSolicitudCotizacion | — | ✅ | IsAuthenticated, HasGranularAccess |
 | `^detalles-solicitud-cotizacion\.(?P<format>[a-z0-9]+)/?$` | DetalleSolicitudCotizacionViewSet | DetalleSolicitudCotizacion | — | ✅ | IsAuthenticated, HasGranularAccess |
+| `^devoluciones-compra/$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^devoluciones-compra/(?P<pk>[^/.]+)/$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^devoluciones-compra/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^devoluciones-compra/registrar/$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^devoluciones-compra/registrar\.(?P<format>[a-z0-9]+)/?$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^devoluciones-compra\.(?P<format>[a-z0-9]+)/?$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^devoluciones-venta/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^devoluciones-venta/(?P<pk>[^/.]+)/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^devoluciones-venta/(?P<pk>[^/.]+)/generar-nota-credito/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -699,6 +705,8 @@
 | `^extractos-bancarios\.(?P<format>[a-z0-9]+)/?$` | ExtractoBancarioArchivoViewSet | ExtractoBancarioArchivo | ✅ | ✅ | IsAuthenticated |
 | `^facturas-compra/$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-compra/(?P<pk>[^/.]+)/$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^facturas-compra/(?P<pk>[^/.]+)/aprobar/$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^facturas-compra/(?P<pk>[^/.]+)/aprobar\.(?P<format>[a-z0-9]+)/?$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-compra/(?P<pk>[^/.]+)/validar-three-way-matching/$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-compra/(?P<pk>[^/.]+)/validar-three-way-matching\.(?P<format>[a-z0-9]+)/?$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^facturas-compra/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | FacturaCompraViewSet | FacturaCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -931,6 +939,8 @@
 | `^mantenimientos/(?P<pk>[^/.]+)/cancelar\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^mantenimientos/(?P<pk>[^/.]+)/completar/$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^mantenimientos/(?P<pk>[^/.]+)/completar\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^mantenimientos/(?P<pk>[^/.]+)/consumir-repuestos/$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^mantenimientos/(?P<pk>[^/.]+)/consumir-repuestos\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^mantenimientos/(?P<pk>[^/.]+)/desactivar/$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^mantenimientos/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^mantenimientos/(?P<pk>[^/.]+)/iniciar/$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1035,6 +1045,10 @@
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)/aplicar\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^notas-credito-fiscal\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^notas-credito-proveedor/$` | NotaCreditoProveedorViewSet | NotaCreditoProveedor | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^notas-credito-proveedor/(?P<pk>[^/.]+)/$` | NotaCreditoProveedorViewSet | NotaCreditoProveedor | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^notas-credito-proveedor/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoProveedorViewSet | NotaCreditoProveedor | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^notas-credito-proveedor\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoProveedorViewSet | NotaCreditoProveedor | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^notas-credito-venta/$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^notas-credito-venta/(?P<pk>[^/.]+)/$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^notas-credito-venta/(?P<pk>[^/.]+)/aplicar/$` | NotaCreditoVentaViewSet | NotaCreditoVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1613,6 +1627,8 @@
 | `^rutas/(?P<pk>[^/.]+)/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^rutas/(?P<pk>[^/.]+)/cancelar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^rutas/(?P<pk>[^/.]+)/cancelar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^rutas/(?P<pk>[^/.]+)/cerrar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^rutas/(?P<pk>[^/.]+)/cerrar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^rutas/(?P<pk>[^/.]+)/emitir-guia-seniat/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^rutas/(?P<pk>[^/.]+)/emitir-guia-seniat\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^rutas/(?P<pk>[^/.]+)/iniciar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1633,6 +1649,10 @@
 | `^secciones/(?P<pk>[0-9a-fA-F-]{36})/$` | SeccionProyectoViewSet | SeccionProyecto | ✅ | ✅ | PermisoTareas |
 | `^secciones/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | SeccionProyectoViewSet | SeccionProyecto | ✅ | ✅ | PermisoTareas |
 | `^secciones\.(?P<format>[a-z0-9]+)/?$` | SeccionProyectoViewSet | SeccionProyecto | ✅ | ✅ | PermisoTareas |
+| `^seriales-producto/$` | SerialProductoViewSet | SerialProducto | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^seriales-producto/(?P<pk>[^/.]+)/$` | SerialProductoViewSet | SerialProducto | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^seriales-producto/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | SerialProductoViewSet | SerialProducto | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
+| `^seriales-producto\.(?P<format>[a-z0-9]+)/?$` | SerialProductoViewSet | SerialProducto | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
 | `^sesiones-caja/(?P<pk>[^/.]+)/cerrar/$` | SesionCajaFisicaViewSet | SesionCajaFisica | ✅ | ✅ | IsAuthenticated, HasGranularAccess |
@@ -1923,4 +1943,4 @@
 | `validar-cuenta-ve/` | ValidarCuentaVeView | — | — | — | IsAuthenticated |
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated |
 
-_Total ViewSets: 330_
+_Total ViewSets: 333_

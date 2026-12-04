@@ -9,12 +9,21 @@ Expone:
 """
 
 import logging
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q, Sum
+from django.utils import timezone
 
-from .models import LoteProducto, MovimientoInventario, MovimientoLote, StockActual
+from .models import (
+    ConversionUnidadMedida,
+    LoteProducto,
+    MovimientoInventario,
+    MovimientoLote,
+    Producto,
+    SerialProducto,
+    StockActual,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +100,14 @@ def _actualizar_stock(
     stock = StockActual.objects.select_for_update().get(pk=stock.pk)
 
     nuevo = stock.cantidad_disponible + delta
+    if delta < 0 and not permitir_negativo:
+        libre = stock.cantidad_disponible - stock.cantidad_comprometida
+        if libre + delta < 0:
+            raise StockInsuficienteError(
+                f"Stock insuficiente (Stock libre insuficiente) en '{almacen}'. "
+                f"Disponible: {stock.cantidad_disponible}, Comprometido: {stock.cantidad_comprometida}, "
+                f"Libre: {libre}, solicitado: {abs(delta)}"
+            )
     if nuevo < 0:
         if not permitir_negativo:
             raise StockInsuficienteError(
@@ -343,6 +360,16 @@ def _descontar_lotes(
             raise MovimientoInvalidoError("Parámetro 'lote' inválido.")
 
         libre = lote_obj.cantidad_disponible - lote_obj.cantidad_reservada
+        hoy = timezone.localdate()
+        if (
+            getattr(producto, "estrategia_salida", "FIFO") == "FEFO"
+            and lote_obj.fecha_vencimiento is not None
+            and lote_obj.fecha_vencimiento < hoy
+        ):
+            raise StockInsuficienteError(
+                f"El lote '{lote_obj.numero_lote}' está vencido ({lote_obj.fecha_vencimiento}) "
+                "y no puede descargarse bajo estrategia FEFO."
+            )
         if libre < cantidad:
             if not permitir_negativo:
                 raise StockInsuficienteError(
@@ -358,7 +385,8 @@ def _descontar_lotes(
         MovimientoLote.objects.create(id_movimiento=movimiento, id_lote=lote_obj, cantidad=toma)
         return [(lote_obj, toma)]
 
-    qs = LoteProducto.objects.select_for_update().filter(
+    hoy = timezone.localdate()
+    qs_base = LoteProducto.objects.select_for_update().filter(
         id_empresa=empresa,
         id_producto=producto,
         id_variante=variante,
@@ -366,13 +394,21 @@ def _descontar_lotes(
         activo=True,
         cantidad_disponible__gt=F("cantidad_reservada"),
     )
-    if getattr(producto, "estrategia_salida", "FIFO") == "FEFO":
-        qs = qs.order_by(F("fecha_vencimiento").asc(nulls_last=True), "fecha_creacion", "pk")
+    es_fefo = getattr(producto, "estrategia_salida", "FIFO") == "FEFO"
+    if es_fefo:
+        qs = qs_base.filter(Q(fecha_vencimiento__isnull=True) | Q(fecha_vencimiento__gte=hoy)).order_by(
+            F("fecha_vencimiento").asc(nulls_last=True), "fecha_creacion", "pk"
+        )
     else:
-        qs = qs.order_by("fecha_creacion", "pk")
+        qs = qs_base.order_by("fecha_creacion", "pk")
     lotes = list(qs)
     total_libre = sum((it.cantidad_disponible - it.cantidad_reservada for it in lotes), Decimal("0"))
     if total_libre < cantidad and not permitir_negativo:
+        if es_fefo and qs_base.filter(fecha_vencimiento__lt=hoy).exists():
+            raise StockInsuficienteError(
+                f"Stock vigente insuficiente en lotes de '{almacen_origen}' "
+                f"(lotes vencidos excluidos por FEFO). Libre vigente: {total_libre}, solicitado: {cantidad}"
+            )
         raise StockInsuficienteError(
             f"Stock insuficiente en lotes de '{almacen_origen}'. Libre: {total_libre}, solicitado: {cantidad}"
         )
@@ -433,6 +469,168 @@ def _acreditar_lote_destino_transferencia(
     return lote_dest
 
 
+def _q4(val: Decimal) -> Decimal:
+    return val.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+
+def convertir_a_unidad_base(
+    empresa,
+    producto,
+    cantidad,
+    unidad_medida=None,
+    costo_unitario=None,
+) -> tuple[Decimal, Decimal | None]:
+    """
+    Convierte `cantidad` (y `costo_unitario` equivalente) desde `unidad_medida`
+    a `producto.id_unidad_medida_base` usando `ConversionUnidadMedida`.
+    """
+    cant = Decimal(str(cantidad))
+    costo = Decimal(str(costo_unitario)) if costo_unitario is not None else None
+    if unidad_medida is None or unidad_medida.pk == producto.id_unidad_medida_base_id:
+        return cant, costo
+
+    conv = ConversionUnidadMedida.objects.filter(
+        id_empresa=empresa,
+        id_producto=producto,
+        id_unidad_origen=unidad_medida,
+        id_unidad_destino_id=producto.id_unidad_medida_base_id,
+        activo=True,
+    ).first()
+    if conv is not None:
+        factor = Decimal(str(conv.factor_conversion))
+    else:
+        conv_inv = ConversionUnidadMedida.objects.filter(
+            id_empresa=empresa,
+            id_producto=producto,
+            id_unidad_origen_id=producto.id_unidad_medida_base_id,
+            id_unidad_destino=unidad_medida,
+            activo=True,
+        ).first()
+        if conv_inv is None:
+            raise MovimientoInvalidoError(
+                f"No existe conversión de unidad de '{unidad_medida}' a unidad base "
+                f"'{producto.id_unidad_medida_base}' para '{producto.nombre_producto}'."
+            )
+        factor_inv = Decimal(str(conv_inv.factor_conversion))
+        if factor_inv <= Decimal("0"):
+            raise MovimientoInvalidoError("Factor de conversión inválido (debe ser > 0).")
+        factor = Decimal("1") / factor_inv
+
+    if factor <= Decimal("0"):
+        raise MovimientoInvalidoError("Factor de conversión inválido (debe ser > 0).")
+
+    cant_base = _q4(cant * factor)
+    costo_base = _q4(costo / factor) if costo is not None else None
+    return cant_base, costo_base
+
+
+def _procesar_seriales_movimiento(
+    *,
+    empresa,
+    producto,
+    tipo: str,
+    cantidad: Decimal,
+    almacen_origen,
+    almacen_destino,
+    movimiento: MovimientoInventario,
+    seriales: list[str] | None,
+    exigir_seriales: bool,
+) -> None:
+    """Registra o transiciona SerialProducto cuando hay seriales o el producto requiere serial."""
+    limpios = [str(s).strip() for s in (seriales or []) if str(s).strip()]
+    if len(limpios) != len(set(limpios)):
+        raise MovimientoInvalidoError("Los números de serie no pueden repetirse.")
+
+    obligatorio = bool(getattr(producto, "requiere_serial", False) or exigir_seriales)
+    if obligatorio and not limpios:
+        raise MovimientoInvalidoError(
+            f"El producto '{producto.nombre_producto}' requiere trazabilidad por número de serie."
+        )
+    if obligatorio:
+        qty_abs = abs(cantidad)
+        if qty_abs != qty_abs.to_integral_value() or len(limpios) != int(qty_abs):
+            raise MovimientoInvalidoError(
+                f"Debe indicar exactamente {int(qty_abs)} número(s) de serie para '{producto.nombre_producto}'."
+            )
+
+    if not limpios:
+        return
+
+    es_entrada = tipo in TIPOS_ENTRADA or (tipo in TIPOS_AJUSTE and cantidad > 0)
+    es_salida = tipo in TIPOS_SALIDA or (tipo in TIPOS_AJUSTE and cantidad < 0)
+
+    if es_entrada:
+        existentes = {
+            s.numero_serie: s
+            for s in SerialProducto.objects.select_for_update().filter(
+                id_empresa=empresa,
+                id_producto=producto,
+                numero_serie__in=limpios,
+            )
+        }
+        rec_id = movimiento.id_documento_origen if movimiento.nombre_modelo_origen == "RecepcionMercancia" else None
+        for sn in limpios:
+            ex = existentes.get(sn)
+            if ex is not None:
+                if ex.estado in ("DISPONIBLE", "RESERVADO"):
+                    raise MovimientoInvalidoError(f"El número de serie '{sn}' ya está registrado y disponible.")
+                ex.estado = "DISPONIBLE"
+                ex.id_almacen = almacen_destino
+                ex.id_lote = movimiento.id_lote
+                if rec_id is not None:
+                    ex.id_recepcion_id = rec_id
+                ex.save(update_fields=["estado", "id_almacen", "id_lote", "id_recepcion", "fecha_actualizacion"])
+            else:
+                SerialProducto.objects.create(
+                    id_empresa=empresa,
+                    id_producto=producto,
+                    id_almacen=almacen_destino,
+                    id_lote=movimiento.id_lote,
+                    numero_serie=sn,
+                    estado="DISPONIBLE",
+                    id_recepcion_id=rec_id,
+                )
+    elif es_salida or tipo in TIPOS_TRANSFERENCIA:
+        alm_check = almacen_destino if tipo in TIPOS_AJUSTE else almacen_origen
+        encontrados = {
+            s.numero_serie: s
+            for s in SerialProducto.objects.select_for_update().filter(
+                id_empresa=empresa,
+                id_producto=producto,
+                numero_serie__in=limpios,
+            )
+        }
+        faltantes = [sn for sn in limpios if sn not in encontrados]
+        if faltantes:
+            raise MovimientoInvalidoError(
+                f"Serial(es) no encontrado(s) para '{producto.nombre_producto}': {', '.join(faltantes)}."
+            )
+        for sn in limpios:
+            ser_obj = encontrados[sn]
+            if ser_obj.estado not in ("DISPONIBLE", "RESERVADO"):
+                raise MovimientoInvalidoError(
+                    f"El serial '{sn}' no está disponible (estado actual: {ser_obj.estado})."
+                )
+            if alm_check is not None and ser_obj.id_almacen_id is not None and ser_obj.id_almacen_id != alm_check.pk:
+                raise MovimientoInvalidoError(
+                    f"El serial '{sn}' pertenece al almacén '{ser_obj.id_almacen}', no a '{alm_check}'."
+                )
+            if tipo in TIPOS_TRANSFERENCIA:
+                ser_obj.id_almacen = almacen_destino
+                ser_obj.estado = "DISPONIBLE"
+                ser_obj.save(update_fields=["id_almacen", "estado", "fecha_actualizacion"])
+            elif tipo == "DESPACHO_VENTA":
+                ser_obj.estado = "VENDIDO"
+                ser_obj.id_almacen = None
+                if movimiento.nombre_modelo_origen == "NotaVenta":
+                    ser_obj.id_venta_id = movimiento.id_documento_origen
+                ser_obj.save(update_fields=["estado", "id_almacen", "id_venta", "fecha_actualizacion"])
+            else:
+                ser_obj.estado = "BAJA"
+                ser_obj.id_almacen = None
+                ser_obj.save(update_fields=["estado", "id_almacen", "fecha_actualizacion"])
+
+
 # ── Función principal ─────────────────────────────────────────────────────────
 
 
@@ -456,6 +654,9 @@ def registrar_movimiento(
     lote=None,
     fecha_fabricacion=None,
     fecha_vencimiento=None,
+    unidad_medida=None,
+    seriales: list[str] | None = None,
+    exigir_seriales: bool = False,
     ambito: str = "FISCAL",
     generar_asiento_cogs: bool = True,
 ) -> MovimientoInventario:
@@ -474,6 +675,9 @@ def registrar_movimiento(
     cantidad = Decimal(str(cantidad))
     if isinstance(lote, str):
         lote = lote.strip() or None
+
+    if unidad_medida is not None and unidad_medida.pk != producto.id_unidad_medida_base_id:
+        cantidad, costo_unitario = convertir_a_unidad_base(empresa, producto, cantidad, unidad_medida, costo_unitario)
 
     # ── Validaciones de presencia de almacén ─────────────────────────────────
     if tipo in TIPOS_ENTRADA:
@@ -568,6 +772,14 @@ def registrar_movimiento(
             cantidad,
         )
 
+    # ── Capturar stock previo para costo promedio ponderado ───────────────────
+    stock_prev_empresa = Decimal("0")
+    if tipo in TIPOS_ENTRADA or (tipo in TIPOS_AJUSTE and cantidad > 0):
+        agg_prev = StockActual.objects.filter(id_empresa=empresa, id_producto=producto).aggregate(
+            t=Sum("cantidad_disponible")
+        )["t"]
+        stock_prev_empresa = max(Decimal("0"), Decimal(str(agg_prev or 0)))
+
     # ── Persistir movimiento ──────────────────────────────────────────────────
     movimiento = MovimientoInventario.objects.create(
         id_empresa=empresa,
@@ -582,6 +794,7 @@ def registrar_movimiento(
         id_documento_origen=documento_origen_id,
         nombre_modelo_origen=nombre_modelo_origen,
         id_usuario_registro=usuario,
+        id_unidad_medida=unidad_medida,
         observaciones=observaciones,
         ambito=ambito,
     )
@@ -718,6 +931,36 @@ def registrar_movimiento(
         if valoracion_salida is not None and movimiento.costo_unitario_movimiento is None:
             movimiento.costo_unitario_movimiento = valoracion_salida.costo_unitario
             movimiento.save(update_fields=["costo_unitario_movimiento"])
+
+    # ── Costo promedio ponderado en entradas ──────────────────────────────────
+    if (tipo in TIPOS_ENTRADA or (tipo in TIPOS_AJUSTE and cantidad > 0)) and cantidad > 0:
+        costo_in = (
+            Decimal(str(movimiento.costo_unitario_movimiento))
+            if movimiento.costo_unitario_movimiento is not None
+            else Decimal(str(producto.costo_promedio or 0))
+        )
+        denom = stock_prev_empresa + cantidad
+        if denom > Decimal("0") and costo_in >= Decimal("0"):
+            prod_locked = Producto.objects.select_for_update().get(pk=producto.pk)
+            costo_prev = Decimal(str(prod_locked.costo_promedio or 0))
+            nuevo_prom = _q4((stock_prev_empresa * costo_prev + cantidad * costo_in) / denom)
+            prod_locked.costo_promedio = nuevo_prom
+            prod_locked.save(update_fields=["costo_promedio", "fecha_actualizacion"])
+            producto.costo_promedio = nuevo_prom
+
+    # ── Trazabilidad por Serial (SerialProducto) ──────────────────────────────
+    if tipo not in TIPOS_INFORMATIVO:
+        _procesar_seriales_movimiento(
+            empresa=empresa,
+            producto=producto,
+            tipo=tipo,
+            cantidad=cantidad,
+            almacen_origen=almacen_origen,
+            almacen_destino=almacen_destino,
+            movimiento=movimiento,
+            seriales=seriales,
+            exigir_seriales=exigir_seriales,
+        )
 
     # ── M5-T4: Asiento contable para ajustes de inventario (R-CODE-11) ──────
     # El monto del asiento = valoración real del movimiento. Para ajustes de

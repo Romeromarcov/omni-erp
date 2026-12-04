@@ -271,6 +271,9 @@ class MapeoContable(models.Model):
         ("NOTA_DEBITO_FISCAL", "Nota de Débito Fiscal"),
         ("NOTA_DEBITO_FISCAL_IVA", "IVA de Nota de Débito Fiscal"),
         ("FACTURA_COMPRA", "Factura de Compra"),
+        ("FACTURA_COMPRA_IVA", "IVA Crédito Fiscal de Compra"),
+        ("DEVOLUCION_COMPRA", "Devolución de Compra"),
+        ("DEVOLUCION_COMPRA_IVA", "IVA de Devolución de Compra"),
         ("GASTO", "Gasto (base)"),
         ("GASTO_IVA", "IVA Crédito Fiscal de Gasto"),
         ("RECEPCION_MERCANCIA", "Recepción de Mercancía"),
@@ -295,6 +298,13 @@ class MapeoContable(models.Model):
         ("RETENCION_ISLR_VENTA", "Retención ISLR en Ventas"),
         ("DEPRECIACION_ACTIVO", "Depreciación de Activos Fijos"),
         ("COSTO_DESTINO", "Costo en Destino (Landed Cost)"),
+        ("COSTO_DESTINO_COGS", "Costo en Destino sobre Unidades Vendidas (COGS)"),
+        ("MERMA_TRANSITO", "Merma de Inventario en Tránsito"),
+        ("CONSUMO_WIP", "Consumo de Materia Prima a WIP"),
+        ("MOD_WIP", "Mano de Obra Directa Aplicada a WIP"),
+        ("CIF_WIP", "Costos Indirectos Aplicados a WIP"),
+        ("PRODUCCION_TERMINADA_WIP", "Transferencia WIP a Producto Terminado"),
+        ("VARIACION_COSTO_WIP", "Variación de Costos de Manufactura"),
         ("AJUSTE_CONTEO", "Ajuste por Conteo Físico"),
     ]
 
