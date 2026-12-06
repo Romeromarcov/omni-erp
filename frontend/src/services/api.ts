@@ -1,3 +1,5 @@
+import { readOfflineSessionMeta } from '../lib/offlineSessionMeta';
+
 // FE-LOW-S2: el default a localhost solo es válido en desarrollo. En un build de
 // producción sin VITE_API_URL configurada apuntaríamos a localhost (bug silente);
 // por eso hacemos fail-fast al cargar el módulo. En dev/test mantenemos el fallback.
@@ -199,6 +201,14 @@ async function request(endpoint: string, options: RequestOptions = {}): Promise<
   let res = await rawFetch(endpoint, options);
 
   if (res.status === 401 && !isAuthEndpoint(endpoint)) {
+    const offlineSessionActive =
+      !accessToken &&
+      typeof navigator !== 'undefined' &&
+      navigator.onLine === false &&
+      readOfflineSessionMeta() !== null;
+    if (offlineSessionActive) {
+      throw new TypeError('Sin conexión — sesión offline activa');
+    }
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       // Retry the original request exactly once with the new token.

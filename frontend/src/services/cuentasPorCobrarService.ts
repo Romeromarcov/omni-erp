@@ -1,6 +1,8 @@
 import { get, post } from './api';
 import type { PaginatedResponse } from '../utils/api';
 import { descargarArchivoAutenticado } from '../utils/descarga';
+import { IDEMPOTENCY_HEADER } from '../lib/idempotency';
+import { getScopedIdempotencyKey } from '../lib/domainOutbox';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -57,6 +59,12 @@ export const cuentasPorCobrarService = {
    * tope de saldo, y actualiza el estado de la CxC de forma atómica.
    */
   crearAbono: async (payload: AbonoCxCPayload): Promise<AbonoCxC> => {
+    const idempotencyKey = getScopedIdempotencyKey('cxc:abono');
+    if (idempotencyKey) {
+      return post<AbonoCxC>('/cxc/abonos-cxc/', payload as unknown as Record<string, unknown>, {
+        headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
+      });
+    }
     return post<AbonoCxC>('/cxc/abonos-cxc/', payload as unknown as Record<string, unknown>);
   },
 

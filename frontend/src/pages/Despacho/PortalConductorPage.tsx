@@ -36,6 +36,8 @@ import { tmsService } from '../../services/tmsService';
 import { tmsKeys } from '../../lib/queryKeys';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { mutationRetry } from '../../lib/queryClient';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { enqueueDomainOutbox, isTransientOfflineError, useDomainOutbox } from '../../lib/domainOutbox';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 
@@ -44,6 +46,11 @@ type ResultadoEPOD = 'ENTREGADA' | 'ENTREGA_PARCIAL' | 'RECHAZADA';
 export default function PortalConductorPage() {
   const empresaId = getEmpresaId();
   const queryClient = useQueryClient();
+  const online = useOnlineStatus();
+  const { pending: conductorPending, conflicts: conductorConflicts } = useDomainOutbox({
+    domain: 'conductor',
+    empresaId: empresaId ?? '',
+  });
 
   const [filtroConductor, setFiltroConductor] = useState('');
   const [feedback, setFeedback] = useState<{ tipo: 'success' | 'error'; msg: string } | null>(null);
@@ -100,17 +107,46 @@ export default function PortalConductorPage() {
   });
 
   const scanMut = useMutation({
+    networkMode: 'always',
     retry: mutationRetry,
-    mutationFn: (idempotencyKey: string) => {
+    mutationFn: async (idempotencyKey: string) => {
       if (!paradaScan) throw new Error('Selecciona una parada.');
-      return portalConductorService.escanearBulto(
-        paradaScan.id_parada,
-        { codigo_bulto: codigoBulto },
-        idempotencyKey,
-      );
+      const payload = { codigo_bulto: codigoBulto };
+      const endpoint = `/despacho/portal-conductor/paradas/${paradaScan.id_parada}/escanear-bulto/`;
+      const encolarOffline = async () => {
+        await enqueueDomainOutbox({
+          idempotencyKey,
+          domain: 'conductor',
+          action: 'conductor_escanear',
+          empresaId: empresaId ?? '',
+          endpoint,
+          payload,
+          label: `Escaneo bulto ${codigoBulto} · Parada #${paradaScan.secuencia}`,
+        });
+        return { offlineQueued: true as const, codigo_bulto: codigoBulto };
+      };
+      if (!online) {
+        return encolarOffline();
+      }
+      try {
+        const res = await portalConductorService.escanearBulto(paradaScan.id_parada, payload, idempotencyKey);
+        return { offlineQueued: false as const, res };
+      } catch (err) {
+        if (isTransientOfflineError(err)) {
+          return encolarOffline();
+        }
+        throw err;
+      }
     },
-    onSuccess: (res) => {
-      setFeedback({ tipo: 'success', msg: `Bulto ${res.codigo_bulto} verificado en parada.` });
+    onSuccess: (outcome) => {
+      if (outcome.offlineQueued) {
+        setFeedback({
+          tipo: 'success',
+          msg: `Bulto ${outcome.codigo_bulto} guardado en cola offline; se sincronizará al recuperar la conexión.`,
+        });
+      } else {
+        setFeedback({ tipo: 'success', msg: `Bulto ${outcome.res.codigo_bulto} verificado en parada.` });
+      }
       setParadaScan(null);
       setCodigoBulto('');
     },
@@ -118,38 +154,68 @@ export default function PortalConductorPage() {
   });
 
   const epodMut = useMutation({
+    networkMode: 'always',
     retry: mutationRetry,
-    mutationFn: (idempotencyKey: string) => {
+    mutationFn: async (idempotencyKey: string) => {
       if (!paradaEpod) throw new Error('Selecciona una parada.');
-      return portalConductorService.registrarEpod(
-        paradaEpod.id_parada,
-        {
-          resultado: resultadoEpod,
-          receptor_nombre: receptorNombre,
-          receptor_cedula: receptorCedula,
-          firma_base64: firmaBase64,
-          foto_url: fotoUrl,
-          latitud: latitud || null,
-          longitud: longitud || null,
-          observaciones,
-          motivo_rechazo: resultadoEpod === 'RECHAZADA' ? motivoRechazo : '',
-          cobro: incluirCobro
-            ? {
-                monto: cobroMonto,
-                id_moneda: cobroMoneda,
-                id_metodo_pago: cobroMetodo,
-                referencia: cobroRef,
-              }
-            : null,
-        },
-        idempotencyKey,
-      );
+      const payload = {
+        resultado: resultadoEpod,
+        receptor_nombre: receptorNombre,
+        receptor_cedula: receptorCedula,
+        firma_base64: firmaBase64,
+        foto_url: fotoUrl,
+        latitud: latitud || null,
+        longitud: longitud || null,
+        observaciones,
+        motivo_rechazo: resultadoEpod === 'RECHAZADA' ? motivoRechazo : '',
+        cobro: incluirCobro
+          ? {
+              monto: cobroMonto,
+              id_moneda: cobroMoneda,
+              id_metodo_pago: cobroMetodo,
+              referencia: cobroRef,
+            }
+          : null,
+      };
+      const endpoint = `/despacho/portal-conductor/paradas/${paradaEpod.id_parada}/epod/`;
+      const encolarOffline = async () => {
+        await enqueueDomainOutbox({
+          idempotencyKey,
+          domain: 'conductor',
+          action: 'conductor_epod',
+          empresaId: empresaId ?? '',
+          endpoint,
+          payload: payload as unknown as Record<string, unknown>,
+          label: `ePOD ${paradaEpod.despacho_numero} (${resultadoEpod})`,
+        });
+        return { offlineQueued: true as const };
+      };
+      if (!online) {
+        return encolarOffline();
+      }
+      try {
+        const res = await portalConductorService.registrarEpod(paradaEpod.id_parada, payload, idempotencyKey);
+        return { offlineQueued: false as const, res };
+      } catch (err) {
+        if (isTransientOfflineError(err)) {
+          return encolarOffline();
+        }
+        throw err;
+      }
     },
-    onSuccess: (res) => {
-      setFeedback({
-        tipo: 'success',
-        msg: `ePOD registrado · Despacho ${res.despacho_estado}${res.pago_id ? ' · Cobro aplicado' : ''}.`,
-      });
+    onSuccess: (outcome) => {
+      if (outcome.offlineQueued) {
+        setFeedback({
+          tipo: 'success',
+          msg: 'ePOD guardado en cola offline; se sincronizará al recuperar la conexión.',
+        });
+      } else {
+        setFeedback({
+          tipo: 'success',
+          msg: `ePOD registrado · Despacho ${outcome.res.despacho_estado}${outcome.res.pago_id ? ' · Cobro aplicado' : ''}.`,
+        });
+        void queryClient.invalidateQueries({ queryKey: ['portal-conductor', 'mis-rutas'] });
+      }
       setParadaEpod(null);
       setResultadoEpod('ENTREGADA');
       setReceptorNombre('');
@@ -165,7 +231,6 @@ export default function PortalConductorPage() {
       setCobroMoneda('');
       setCobroMetodo('');
       setCobroRef('');
-      void queryClient.invalidateQueries({ queryKey: ['portal-conductor', 'mis-rutas'] });
     },
     onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
   });
@@ -253,6 +318,16 @@ export default function PortalConductorPage() {
       {feedback && (
         <Alert severity={feedback.tipo} onClose={() => setFeedback(null)} sx={{ mb: 2 }}>
           {feedback.msg}
+        </Alert>
+      )}
+      {conductorPending.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="conductor-outbox-pending">
+          {`${conductorPending.length} operación(es) de entrega en cola offline pendiente(s) de sincronizar.`}
+        </Alert>
+      )}
+      {conductorConflicts.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="conductor-outbox-conflicts">
+          {`${conductorConflicts.length} operación(es) de entrega requieren revisión o tienen conflicto.`}
         </Alert>
       )}
 

@@ -45,7 +45,8 @@ import { isModuleEnabled } from './config/appProfile';
 const PosPage = lazy(() => import('./pages/Ventas/POS/PosPage'));
 
 export default function AuthenticatedApp() {
-  const { token, isLoading } = useAuth();
+  const { token, isLoading, isOfflineSession } = useAuth();
+  const isAuthenticated = Boolean(token || isOfflineSession);
 
   // While rehydrating the session from the refresh cookie, avoid flashing the
   // login page (which would otherwise win the route race for a logged-in user).
@@ -64,7 +65,7 @@ export default function AuthenticatedApp() {
       <Route path="/" element={<LoginPage />} />
 
       {/* POS de mostrador (sub-fase 1.G): pantalla completa, sin AppLayout. */}
-      {token && isModuleEnabled('ventas') && (
+      {isAuthenticated && isModuleEnabled('ventas') && (
         <Route
           path="/pos"
           element={
@@ -77,7 +78,7 @@ export default function AuthenticatedApp() {
         />
       )}
 
-      {token && (
+      {isAuthenticated && (
         <Route element={<AppLayout />}>
           {coreRoutes()}
           {configuracionRoutes()}

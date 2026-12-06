@@ -53,6 +53,7 @@ import {
   type OutboxSale,
   type SalePoster,
 } from '../../../lib/salesOutbox';
+import { isTransientOfflineError, subscribeDomainOutbox } from '../../../lib/domainOutbox';
 import { mensajeDeError, statusDeError } from '../../../utils/api';
 import PosPagoDialog from './PosPagoDialog';
 import PosSesionDialog from './PosSesionDialog';
@@ -111,23 +112,6 @@ function guardarClienteMostradorLocal(empresaId: string, idCliente: string): voi
   } catch {
     // Storage restringido: se mantiene el caché en memoria / TanStack.
   }
-}
-
-function esFalloConexionO5xx(err: unknown): boolean {
-  if (err instanceof TypeError) return true;
-  if (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') {
-    return true;
-  }
-  const status = statusDeError(err);
-  if (status !== undefined) {
-    return status >= 500;
-  }
-  if (err instanceof Error) {
-    return /failed to fetch|network\s?error|err_network|load failed|fetch failed|econnrefused|offline/i.test(
-      err.message,
-    );
-  }
-  return false;
 }
 
 export default function PosPage() {
@@ -357,6 +341,9 @@ export default function PosPage() {
 
   useEffect(() => {
     void refrescarColaOffline();
+    return subscribeDomainOutbox(() => {
+      void refrescarColaOffline();
+    });
   }, [refrescarColaOffline]);
 
   useEffect(() => {
@@ -423,7 +410,7 @@ export default function PosPage() {
       setModoOffline(false);
       setPagoDialogOpen(true);
     } catch (err) {
-      const falloRed = !navigator.onLine || esFalloConexionO5xx(err);
+      const falloRed = !navigator.onLine || isTransientOfflineError(err);
       if (falloRed) {
         const cachedCliente = idClienteResuelto ?? obtenerClienteOfflineDesdeCache();
         if (!cachedCliente) {
@@ -551,6 +538,7 @@ export default function PosPage() {
         payload: envelope as unknown as Record<string, unknown>,
         createdAt: Date.now(),
         estado: 'PENDIENTE',
+        empresaId,
         folioProvisional,
         totalProvisional: toFixedStr(subtotal),
         codigoIso: codigoIsoDocumento,
@@ -644,7 +632,7 @@ export default function PosPage() {
       });
       setPagoDialogOpen(false);
     } catch (err) {
-      if (!navigator.onLine || esFalloConexionO5xx(err)) {
+      if (!navigator.onLine || isTransientOfflineError(err)) {
         const idCliOff = clienteOnlineId ?? clienteOfflineId ?? obtenerClienteOfflineDesdeCache();
         if (idCliOff && sesion) {
           await encolarVentaOffline(idCliOff);

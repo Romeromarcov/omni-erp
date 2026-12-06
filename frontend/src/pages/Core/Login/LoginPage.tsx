@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import LoginForm from '../../../components/LoginForm';
 import { DeviceActionModal } from '../../../components/DeviceActionModal';
 import { get } from '../../../services/api';
+import { updateOfflineActiveEmpresa } from '../../../lib/offlineSessionMeta';
 import { useAuth } from '../../../contexts/AuthContext';
 import type { DispositivoInfo } from '../../../types/dispositivos';
 import { Alert, Box, Button, FormControl, InputLabel, Select, MenuItem, TextField, Typography } from '@mui/material';
@@ -283,6 +284,7 @@ const LoginPage: React.FC = () => {
                   if (empresaObj) {
                     // Solo la selección de UI (no PII) se persiste.
                     localStorage.setItem('id_empresa', empresaObj.id_empresa);
+                    updateOfflineActiveEmpresa(empresaObj.id_empresa);
                   }
                 }
                 if (sucursal) {

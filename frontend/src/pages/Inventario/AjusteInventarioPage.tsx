@@ -24,6 +24,14 @@ import { almacenesKeys, inventarioKeys } from '../../lib/queryKeys';
 import { getEmpresaId } from '../../utils/empresa';
 import { formatoDecimal } from '../../lib/decimal';
 import { parseDecimalSeguro } from '../../schemas/decimal.schemas';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import {
+  enqueueDomainOutbox,
+  isTransientOfflineError,
+  runWithIdempotencyKey,
+  useDomainOutbox,
+} from '../../lib/domainOutbox';
+import { newIdempotencyKey } from '../../lib/idempotency';
 
 type TipoAjuste = 'ENTRADA' | 'SALIDA';
 type AmbitoAjuste = 'FISCAL' | 'GERENCIAL';
@@ -70,6 +78,11 @@ const AjusteInventarioPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
 
   const empresaActiva = getEmpresaId() || '';
+  const online = useOnlineStatus();
+  const { pending: inventarioPending, conflicts: inventarioConflicts } = useDomainOutbox({
+    domain: 'inventario',
+    empresaId: empresaActiva,
+  });
 
   const { data: productos = [] } = useQuery({
     queryKey: inventarioKeys.productosInventario(),
@@ -113,7 +126,8 @@ const AjusteInventarioPage: React.FC = () => {
     '';
 
   const ajusteMutation = useMutation({
-    mutationFn: () => {
+    networkMode: 'always',
+    mutationFn: async () => {
       const cantidad = parseDecimalSeguro(form.cantidad);
       if (!cantidad || cantidad.lte(0)) throw new Error('La cantidad debe ser mayor a 0.');
       const costoRaw = form.costo_unitario.trim();
@@ -135,11 +149,11 @@ const AjusteInventarioPage: React.FC = () => {
         throw new Error('La fecha de vencimiento no puede ser anterior a la de fabricación.');
       }
 
-      return movimientoService.registrarAjuste({
+      const payload = {
         id_empresa: empresaId,
         id_producto: form.id_producto,
         id_almacen_destino: form.id_almacen,
-        tipo_movimiento: 'AJUSTE',
+        tipo_movimiento: 'AJUSTE' as const,
         cantidad: form.tipo_ajuste === 'SALIDA' ? cantidad.negated().toString() : cantidad.toString(),
         fecha_hora_movimiento: new Date(form.fecha_hora).toISOString(),
         observaciones: form.observaciones || undefined,
@@ -148,12 +162,46 @@ const AjusteInventarioPage: React.FC = () => {
         numero_lote: loteLimpio || undefined,
         fecha_fabricacion: form.fecha_fabricacion || undefined,
         fecha_vencimiento: form.fecha_vencimiento || undefined,
-      });
+      };
+      const idempotencyKey = newIdempotencyKey();
+      const label = `Ajuste ${form.tipo_ajuste} ${productoSeleccionado?.nombre_producto || form.id_producto} (${payload.cantidad})`;
+
+      const encolarOffline = async () => {
+        await enqueueDomainOutbox({
+          idempotencyKey,
+          domain: 'inventario',
+          action: 'inventario_ajuste',
+          empresaId,
+          endpoint: '/inventario/movimientos-inventario/',
+          payload: payload as unknown as Record<string, unknown>,
+          label,
+        });
+        return { offlineQueued: true as const };
+      };
+
+      if (!online) {
+        return encolarOffline();
+      }
+      try {
+        await runWithIdempotencyKey('inventario:ajuste', idempotencyKey, () =>
+          movimientoService.registrarAjuste(payload),
+        );
+        return { offlineQueued: false as const };
+      } catch (err) {
+        if (isTransientOfflineError(err)) {
+          return encolarOffline();
+        }
+        throw err;
+      }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: inventarioKeys.stockActualAll() });
-      queryClient.invalidateQueries({ queryKey: inventarioKeys.kardexAll() });
-      setSuccessMsg('Ajuste registrado correctamente.');
+    onSuccess: (outcome) => {
+      if (outcome.offlineQueued) {
+        setSuccessMsg('Sin conexión — ajuste guardado en cola offline para sincronizar al reconectar.');
+      } else {
+        queryClient.invalidateQueries({ queryKey: inventarioKeys.stockActualAll() });
+        queryClient.invalidateQueries({ queryKey: inventarioKeys.kardexAll() });
+        setSuccessMsg('Ajuste registrado correctamente.');
+      }
       setErrorMsg('');
       setForm((f) => ({
         ...f,
@@ -195,6 +243,16 @@ const AjusteInventarioPage: React.FC = () => {
 
       <Box component="form" onSubmit={handleSubmit}>
         <Stack spacing={2.5}>
+          {inventarioPending.length > 0 && (
+            <Alert severity="info" data-testid="ajuste-outbox-pending">
+              {`${inventarioPending.length} movimiento(s) de inventario en cola offline pendiente(s) de sincronizar.`}
+            </Alert>
+          )}
+          {inventarioConflicts.length > 0 && (
+            <Alert severity="warning" data-testid="ajuste-outbox-conflicts">
+              {`${inventarioConflicts.length} movimiento(s) offline requieren revisión o tienen conflicto.`}
+            </Alert>
+          )}
           {successMsg && <Alert severity="success">{successMsg}</Alert>}
           {errorMsg && <Alert severity="error">{errorMsg}</Alert>}
 
