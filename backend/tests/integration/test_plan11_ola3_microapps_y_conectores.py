@@ -486,7 +486,7 @@ class TestGenericRestConnectorYOutboxUniversal:
 
 class TestWebhooksEntrantesFirmadosYRls:
     def test_webhook_hmac_antireplay_idempotencia_aislamiento_y_rls(
-        self, api_client, client_a, client_b, empresa_a, empresa_b
+        self, api_client, client_a, client_b, empresa_a, empresa_b, rls_test_role
     ):
         prov = _crear_proveedor_rest()
         secret = "wh-secret-ola3-superseguro"
@@ -565,12 +565,18 @@ class TestWebhooksEntrantesFirmadosYRls:
         assert client_b.get(f"/api/integration-hub/webhooks-entrantes/{webhook_id}/").status_code == 404
 
         # Verificación RLS PostgreSQL directa en tabla integration_hub_webhook_entrante
-        with connection.cursor() as cur:
-            cur.execute("SELECT current_setting('app.current_empresa_id', true)")
-        with rls.rls_tenant_context([empresa_b.pk]):
-            assert WebhookEntranteEvento.objects.filter(pk=webhook_id).count() == 0
-        with rls.rls_tenant_context([empresa_a.pk]):
-            assert WebhookEntranteEvento.objects.filter(pk=webhook_id).count() == 1
+        try:
+            if rls_test_role is not None:
+                with connection.cursor() as cur:
+                    cur.execute(f'SET ROLE "{rls_test_role}"')
+            with rls.rls_tenant_context([empresa_b.pk]):
+                assert WebhookEntranteEvento.objects.filter(pk=webhook_id).count() == 0
+            with rls.rls_tenant_context([empresa_a.pk]):
+                assert WebhookEntranteEvento.objects.filter(pk=webhook_id).count() == 1
+        finally:
+            if rls_test_role is not None:
+                with connection.cursor() as cur:
+                    cur.execute("RESET ROLE")
 
 
 class TestAsistenteCutoverGradual:
