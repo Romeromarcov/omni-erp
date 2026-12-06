@@ -20,6 +20,7 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import get_empresa_primaria, get_empresas_visible, validar_uuid_param
 
@@ -62,7 +63,8 @@ def _links_navegacion(lat: Any, lng: Any) -> dict[str, str | None]:
 class PortalConductorViewSet(viewsets.ViewSet):
     """App operativa del Conductor: rutas VRP asignadas, Waze/Maps 1-tap, escaneo de bultos y ePOD."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "despacho"
 
     def _parada_del_conductor(self, request, pk: str) -> ParadaEntrega:
         uid = validar_uuid_param(str(pk), "parada")

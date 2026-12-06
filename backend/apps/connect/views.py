@@ -23,6 +23,7 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
 from apps.core.models import Empresa, Usuarios
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
     ActiveFilterMixin,
     BaseModelViewSet,
@@ -726,7 +727,8 @@ class PerfilViewSet(NulSafeFilterMixin, BaseModelViewSet):
 class ConnectAnaliticasView(NulSafeFilterMixin, APIView):
     """GET /api/connect/analiticas/ — Analíticas agregadas multi-tenant de Omni Connect (S10)."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "connect"
 
     @swagger_auto_schema(
         operation_summary="Analíticas agregadas de toques, leads y conversión de Omni Connect",

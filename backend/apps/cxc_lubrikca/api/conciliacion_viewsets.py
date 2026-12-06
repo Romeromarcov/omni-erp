@@ -9,7 +9,7 @@ Tenant-scoped (mismo patrón que la config de Fase 1 / operación de Fase 3):
 
 from __future__ import annotations
 
-from rest_framework import mixins, status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from apps.core.exceptions import domain_error_response
 from apps.core.viewsets import (
     BaseModelViewSet,
+    BaseReadOnlyViewSet,
     SoftDeleteModelMixin,
     get_empresas_visible,
 )
@@ -42,6 +43,7 @@ from .conciliacion_serializers import (
 class ConfiguracionConciliacionViewSet(SoftDeleteModelMixin, BaseModelViewSet):
     """CRUD de tolerancias del semáforo (scope multi-tenant)."""
 
+    modulo_activo = "cxc-lubrikca"
     model = ConfiguracionConciliacion
     queryset = ConfiguracionConciliacion.objects.all()
     serializer_class = ConfiguracionConciliacionSerializer
@@ -64,13 +66,10 @@ class ConfiguracionConciliacionViewSet(SoftDeleteModelMixin, BaseModelViewSet):
         serializer.save(empresa=self._empresa_usuario())
 
 
-class ConciliacionLubrikcaViewSet(
-    mixins.ListModelMixin,
-    mixins.RetrieveModelMixin,
-    viewsets.GenericViewSet,
-):
+class ConciliacionLubrikcaViewSet(BaseReadOnlyViewSet):
     """Lectura de conciliaciones + acciones ``conciliar`` / ``revisar`` / ``resumen``."""
 
+    modulo_activo = "cxc-lubrikca"
     model = ConciliacionLubrikca
     queryset = ConciliacionLubrikca.objects.all()
     serializer_class = ConciliacionLubrikcaSerializer

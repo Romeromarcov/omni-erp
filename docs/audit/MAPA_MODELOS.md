@@ -194,6 +194,7 @@
 | integration_hub | EventoOutbox | ✅ | ✅ | — |
 | integration_hub | JobSincronizacion | — | ✅ | — |
 | integration_hub | LogDetalleSincronizacion | — | ✅ | — |
+| integration_hub | WebhookEntranteEvento | ✅ | ✅ | — |
 | inventario | CategoriaProducto | ✅ | ✅ | — |
 | inventario | ConteoInventario | ✅ | ✅ | id_empresa+numero |
 | inventario | ConversionUnidadMedida | ✅ | ✅ | id_producto+id_unidad_origen+id_unidad_destino |
@@ -315,4 +316,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 312_
+_Total modelos: 313_

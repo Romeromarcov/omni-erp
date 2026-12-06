@@ -495,3 +495,94 @@ class EventoOutbox(OmniBaseModel):
 
         if errores:
             raise ValidationError(errores)
+
+
+class WebhookEntranteEvento(OmniBaseModel):
+    """Registro idempotente y auditado de webhooks entrantes firmados (HMAC-SHA256)."""
+
+    class Estado(models.TextChoices):
+        RECIBIDO = "RECIBIDO", "Recibido"
+        PROCESADO = "PROCESADO", "Procesado"
+        ERROR = "ERROR", "Error"
+        DUPLICADO = "DUPLICADO", "Duplicado"
+
+    id_webhook = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="webhooks_entrantes",
+    )
+    id_instancia = models.ForeignKey(
+        ConectorInstancia,
+        on_delete=models.CASCADE,
+        related_name="webhooks_entrantes",
+    )
+    delivery_id = models.CharField(max_length=120)
+    tipo_evento = models.CharField(max_length=80)
+    entidad_tipo = models.CharField(max_length=60, blank=True, default="")
+    entidad_externa_id = models.CharField(max_length=120, blank=True, default="")
+    payload = models.JSONField(default=dict, blank=True)
+    firma_valida = models.BooleanField(default=True)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.RECIBIDO)
+    ip_origen = models.CharField(max_length=64, blank=True, default="")
+    procesado_en = models.DateTimeField(null=True, blank=True)
+    id_evento_outbox = models.ForeignKey(
+        EventoOutbox,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="webhooks_origen",
+    )
+    error_detalle = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "integration_hub_webhook_entrante"
+        ordering = ["-fecha_creacion"]
+        verbose_name = "Webhook Entrante"
+        verbose_name_plural = "Webhooks Entrantes"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["id_instancia", "delivery_id"],
+                name="uq_ih_webhook_instancia_delivery",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["id_empresa", "estado", "fecha_creacion"],
+                name="idx_ih_webhook_emp_est",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Webhook {self.tipo_evento} [{self.estado}] ({self.delivery_id})"
+
+    def clean(self) -> None:
+        super().clean()
+        errores: dict[str, str] = {}
+        delivery_raw = "" if self.delivery_id is None else str(self.delivery_id)
+        if "\x00" in delivery_raw or not delivery_raw.strip():
+            errores["delivery_id"] = "delivery_id es obligatorio y no puede contener NUL."
+        else:
+            self.delivery_id = delivery_raw.strip()
+
+        tipo_raw = "" if self.tipo_evento is None else str(self.tipo_evento)
+        if "\x00" in tipo_raw or not tipo_raw.strip():
+            errores["tipo_evento"] = "tipo_evento es obligatorio y no puede contener NUL."
+        else:
+            self.tipo_evento = tipo_raw.strip()
+
+        for campo in ("entidad_tipo", "entidad_externa_id", "ip_origen"):
+            val_campo = "" if getattr(self, campo, None) is None else str(getattr(self, campo))
+            if "\x00" in val_campo:
+                errores[campo] = f"{campo} no puede contener NUL."
+
+        if not isinstance(self.payload, dict):
+            errores["payload"] = "payload debe ser un objeto JSON."
+        else:
+            try:
+                _validar_sin_nul_recursivo(self.payload, "payload")
+            except ValidationError:
+                errores["payload"] = "payload contiene caracteres inválidos."
+
+        if errores:
+            raise ValidationError(errores)

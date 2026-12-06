@@ -144,7 +144,9 @@ def _aplicar_efecto_tipo_cuenta(
 
     cuenta_banco = _resolver_cuenta_banco_tesoreria(empresa, cuenta_locked)
     if cuenta_banco is None:
-        if getattr(empresa, "contabilidad_activa", False):
+        from apps.contabilidad.services import contabilidad_habilitada
+
+        if contabilidad_habilitada(empresa):
             raise DecisionPreconciliacionInvalida(
                 "No existe cuenta contable de bancos (1.1.02 / PAGO_CXC) para contabilizar la partida."
             )

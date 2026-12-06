@@ -35,18 +35,24 @@ def test_helper_falla_si_falta_mapeo_y_contabilidad_activa(empresa_a):
 
 @pytest.mark.django_db
 def test_helper_best_effort_si_contabilidad_inactiva(empresa_a):
+    """ADR-016: si contabilidad está deshabilitada, hace cortocircuito y registra Outbox."""
+    import uuid
+    from types import SimpleNamespace
+
     assert empresa_a.contabilidad_activa is False  # default
-    doc = MagicMock()
-    with patch.object(contab_services, "generar_asiento", side_effect=MapeoContableNoEncontrado("sin mapeo")):
+    doc = SimpleNamespace(pk=uuid.uuid4())
+    with patch.object(contab_services, "generar_asiento") as mock_gen:
         asiento, error = generar_asiento_o_fallar("AJUSTE_INVENTARIO", doc, empresa_a)
+    mock_gen.assert_not_called()
     assert asiento is None
-    assert "sin mapeo" in error
+    assert "CONTABILIDAD_ASIENTO_EXTERNO" in error
 
 
 @pytest.mark.django_db
-def test_helper_propaga_asiento_error_aunque_contabilidad_inactiva(empresa_a):
-    """Un descuadre real (AsientoError no-mapeo) SIEMPRE rompe, exija o no contabilidad."""
-    assert empresa_a.contabilidad_activa is False
+def test_helper_propaga_asiento_error_si_contabilidad_activa(empresa_a):
+    """Un descuadre real (AsientoError) SIEMPRE rompe cuando contabilidad está habilitada."""
+    empresa_a.contabilidad_activa = True
+    empresa_a.save(update_fields=["contabilidad_activa"])
     doc = MagicMock()
     with patch.object(contab_services, "generar_asiento", side_effect=AsientoError("descuadre debe!=haber")):
         with pytest.raises(AsientoError):

@@ -14,6 +14,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import get_empresas_visible
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,8 @@ def _check_rate_limit(empresa_id: str) -> bool:
 
 
 class CobranzaAgenteView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "cobranza"
 
     def post(self, request):
         empresa = get_empresas_visible(request.user).first()

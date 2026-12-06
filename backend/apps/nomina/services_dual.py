@@ -898,7 +898,23 @@ def _contabilizar_documento_laboral(
     usuario=None,
 ) -> tuple[Any | None, str | None]:
     from apps.contabilidad.models import MapeoContable, PlanCuentas
-    from apps.contabilidad.services import AsientoError, crear_asiento_compuesto
+    from apps.contabilidad.services import (
+        AsientoError,
+        _emitir_outbox_asiento_externo,
+        contabilidad_habilitada,
+        crear_asiento_compuesto,
+    )
+
+    if not contabilidad_habilitada(empresa):
+        adv = _emitir_outbox_asiento_externo(
+            empresa=empresa,
+            tipo_asiento="NOMINA",
+            documento=documento,
+            monto=monto_gasto_1 + monto_gasto_2,
+            usuario=usuario,
+            ambito="FISCAL",
+        )
+        return None, adv
 
     mapeo_nom = (
         MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
@@ -909,7 +925,7 @@ def _contabilizar_documento_laboral(
     cta_pas = cuenta_pasivo or (mapeo_nom.cuenta_haber if mapeo_nom else None)
     if cta_g1 is None or cta_pas is None:
         msg = "No hay MapeoContable NOMINA o cuentas configuradas para contabilizar."
-        if getattr(empresa, "contabilidad_activa", False):
+        if contabilidad_habilitada(empresa):
             raise AsientoError(msg)
         return None, msg
 
@@ -1154,66 +1170,78 @@ def pagar_vacacion_individual(
         cta_bco.save(update_fields=["saldo_actual"])
         vac.id_cuenta_bancaria = cta_bco
 
-        mapeo_nom = (
-            MapeoContable.objects.select_related("cuenta_haber")
-            .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
-            .first()
-        )
-        cta_pas = (
-            mapeo_nom.cuenta_haber
-            if mapeo_nom
-            else PlanCuentas.objects.filter(
-                id_empresa=empresa, codigo_cuenta__in=["2.1.04", "2.1.06"], activo=True, es_imputable=True
-            ).first()
-        )
-        mapeo_bco = (
-            MapeoContable.objects.select_related("cuenta_haber")
-            .filter(id_empresa=empresa, tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL"), activo=True)
-            .first()
-        )
-        cta_gl_bco = (
-            mapeo_bco.cuenta_haber
-            if mapeo_bco
-            else PlanCuentas.objects.filter(
-                id_empresa=empresa, codigo_cuenta="1.1.02", activo=True, es_imputable=True
-            ).first()
-        )
-        if cta_pas and cta_gl_bco:
-            en_pais = tiene_doble and vac.moneda_id and moneda_pais and vac.moneda_id == moneda_pais.pk
-            en_base = tiene_doble and not en_pais
-            ld = _construir_linea_trimonetaria(
-                cuenta=cta_pas,
-                lado="DEBE",
-                monto_proceso=monto_tot,
-                descripcion=f"Cancelación vacaciones por pagar {vac.id_empleado.cedula}",
-                en_moneda_pais=bool(en_pais),
-                en_moneda_base_con_pais=bool(en_base),
-                tasa_bcv=tasa_ef,
+        from apps.contabilidad.services import _emitir_outbox_asiento_externo, contabilidad_habilitada
+
+        if not contabilidad_habilitada(empresa):
+            _emitir_outbox_asiento_externo(
+                empresa=empresa,
+                tipo_asiento="PAGO_CXP",
+                documento=vac,
+                monto=monto_tot,
+                usuario=usuario,
+                ambito="FISCAL",
             )
-            lh = _construir_linea_trimonetaria(
-                cuenta=cta_gl_bco,
-                lado="HABER",
-                monto_proceso=monto_tot,
-                descripcion=f"Egreso banco vacaciones {vac.id_empleado.cedula}",
-                en_moneda_pais=bool(en_pais),
-                en_moneda_base_con_pais=bool(en_base),
-                tasa_bcv=tasa_ef,
+        else:
+            mapeo_nom = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
+                .first()
             )
-            if ld and lh:
-                asiento_pago = crear_asiento_compuesto(
-                    empresa=empresa,
-                    fecha_asiento=fecha_ef,
-                    documento=vac,
-                    tipo="PAGO_CXP",
-                    ambito="FISCAL",
-                    usuario=usuario,
-                    descripcion=f"Pago Vacaciones {vac.id_empleado.cedula}",
-                    lineas=[ld, lh],
-                    aprobar=True,
-                    permitir_redondeo_transaccional=True,
+            cta_pas = (
+                mapeo_nom.cuenta_haber
+                if mapeo_nom
+                else PlanCuentas.objects.filter(
+                    id_empresa=empresa, codigo_cuenta__in=["2.1.04", "2.1.06"], activo=True, es_imputable=True
+                ).first()
+            )
+            mapeo_bco = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(id_empresa=empresa, tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL"), activo=True)
+                .first()
+            )
+            cta_gl_bco = (
+                mapeo_bco.cuenta_haber
+                if mapeo_bco
+                else PlanCuentas.objects.filter(
+                    id_empresa=empresa, codigo_cuenta="1.1.02", activo=True, es_imputable=True
+                ).first()
+            )
+            if cta_pas and cta_gl_bco:
+                en_pais = tiene_doble and vac.moneda_id and moneda_pais and vac.moneda_id == moneda_pais.pk
+                en_base = tiene_doble and not en_pais
+                ld = _construir_linea_trimonetaria(
+                    cuenta=cta_pas,
+                    lado="DEBE",
+                    monto_proceso=monto_tot,
+                    descripcion=f"Cancelación vacaciones por pagar {vac.id_empleado.cedula}",
+                    en_moneda_pais=bool(en_pais),
+                    en_moneda_base_con_pais=bool(en_base),
+                    tasa_bcv=tasa_ef,
                 )
-        elif getattr(empresa, "contabilidad_activa", False):
-            raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de pagar vacaciones.")
+                lh = _construir_linea_trimonetaria(
+                    cuenta=cta_gl_bco,
+                    lado="HABER",
+                    monto_proceso=monto_tot,
+                    descripcion=f"Egreso banco vacaciones {vac.id_empleado.cedula}",
+                    en_moneda_pais=bool(en_pais),
+                    en_moneda_base_con_pais=bool(en_base),
+                    tasa_bcv=tasa_ef,
+                )
+                if ld and lh:
+                    asiento_pago = crear_asiento_compuesto(
+                        empresa=empresa,
+                        fecha_asiento=fecha_ef,
+                        documento=vac,
+                        tipo="PAGO_CXP",
+                        ambito="FISCAL",
+                        usuario=usuario,
+                        descripcion=f"Pago Vacaciones {vac.id_empleado.cedula}",
+                        lineas=[ld, lh],
+                        aprobar=True,
+                        permitir_redondeo_transaccional=True,
+                    )
+            else:
+                raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de pagar vacaciones.")
 
     vac.estado = "PAGADA"
     vac.fecha_pago = fecha_ef
@@ -1787,66 +1815,78 @@ def pagar_liquidacion_empleado(
         cta_bco.save(update_fields=["saldo_actual"])
         liq.id_cuenta_bancaria = cta_bco
 
-        mapeo_nom = (
-            MapeoContable.objects.select_related("cuenta_haber")
-            .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
-            .first()
-        )
-        cta_pas = (
-            mapeo_nom.cuenta_haber
-            if mapeo_nom
-            else PlanCuentas.objects.filter(
-                id_empresa=empresa, codigo_cuenta__in=["2.1.04", "2.1.06"], activo=True, es_imputable=True
-            ).first()
-        )
-        mapeo_bco = (
-            MapeoContable.objects.select_related("cuenta_haber")
-            .filter(id_empresa=empresa, tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL"), activo=True)
-            .first()
-        )
-        cta_gl_bco = (
-            mapeo_bco.cuenta_haber
-            if mapeo_bco
-            else PlanCuentas.objects.filter(
-                id_empresa=empresa, codigo_cuenta="1.1.02", activo=True, es_imputable=True
-            ).first()
-        )
-        if cta_pas and cta_gl_bco:
-            en_pais = tiene_doble and liq.moneda_id and moneda_pais and liq.moneda_id == moneda_pais.pk
-            en_base = tiene_doble and not en_pais
-            ld = _construir_linea_trimonetaria(
-                cuenta=cta_pas,
-                lado="DEBE",
-                monto_proceso=neto,
-                descripcion=f"Cancelación liquidación por pagar {liq.id_empleado.cedula}",
-                en_moneda_pais=bool(en_pais),
-                en_moneda_base_con_pais=bool(en_base),
-                tasa_bcv=tasa_ef,
+        from apps.contabilidad.services import _emitir_outbox_asiento_externo, contabilidad_habilitada
+
+        if not contabilidad_habilitada(empresa):
+            _emitir_outbox_asiento_externo(
+                empresa=empresa,
+                tipo_asiento="PAGO_CXP",
+                documento=liq,
+                monto=neto,
+                usuario=usuario,
+                ambito="FISCAL",
             )
-            lh = _construir_linea_trimonetaria(
-                cuenta=cta_gl_bco,
-                lado="HABER",
-                monto_proceso=neto,
-                descripcion=f"Egreso banco liquidación {liq.id_empleado.cedula}",
-                en_moneda_pais=bool(en_pais),
-                en_moneda_base_con_pais=bool(en_base),
-                tasa_bcv=tasa_ef,
+        else:
+            mapeo_nom = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
+                .first()
             )
-            if ld and lh:
-                asiento_pago = crear_asiento_compuesto(
-                    empresa=empresa,
-                    fecha_asiento=fecha_ef,
-                    documento=liq,
-                    tipo="PAGO_CXP",
-                    ambito="FISCAL",
-                    usuario=usuario,
-                    descripcion=f"Pago Liquidación {liq.id_empleado.cedula}",
-                    lineas=[ld, lh],
-                    aprobar=True,
-                    permitir_redondeo_transaccional=True,
+            cta_pas = (
+                mapeo_nom.cuenta_haber
+                if mapeo_nom
+                else PlanCuentas.objects.filter(
+                    id_empresa=empresa, codigo_cuenta__in=["2.1.04", "2.1.06"], activo=True, es_imputable=True
+                ).first()
+            )
+            mapeo_bco = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(id_empresa=empresa, tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL"), activo=True)
+                .first()
+            )
+            cta_gl_bco = (
+                mapeo_bco.cuenta_haber
+                if mapeo_bco
+                else PlanCuentas.objects.filter(
+                    id_empresa=empresa, codigo_cuenta="1.1.02", activo=True, es_imputable=True
+                ).first()
+            )
+            if cta_pas and cta_gl_bco:
+                en_pais = tiene_doble and liq.moneda_id and moneda_pais and liq.moneda_id == moneda_pais.pk
+                en_base = tiene_doble and not en_pais
+                ld = _construir_linea_trimonetaria(
+                    cuenta=cta_pas,
+                    lado="DEBE",
+                    monto_proceso=neto,
+                    descripcion=f"Cancelación liquidación por pagar {liq.id_empleado.cedula}",
+                    en_moneda_pais=bool(en_pais),
+                    en_moneda_base_con_pais=bool(en_base),
+                    tasa_bcv=tasa_ef,
                 )
-        elif getattr(empresa, "contabilidad_activa", False):
-            raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de pagar la liquidación.")
+                lh = _construir_linea_trimonetaria(
+                    cuenta=cta_gl_bco,
+                    lado="HABER",
+                    monto_proceso=neto,
+                    descripcion=f"Egreso banco liquidación {liq.id_empleado.cedula}",
+                    en_moneda_pais=bool(en_pais),
+                    en_moneda_base_con_pais=bool(en_base),
+                    tasa_bcv=tasa_ef,
+                )
+                if ld and lh:
+                    asiento_pago = crear_asiento_compuesto(
+                        empresa=empresa,
+                        fecha_asiento=fecha_ef,
+                        documento=liq,
+                        tipo="PAGO_CXP",
+                        ambito="FISCAL",
+                        usuario=usuario,
+                        descripcion=f"Pago Liquidación {liq.id_empleado.cedula}",
+                        lineas=[ld, lh],
+                        aprobar=True,
+                        permitir_redondeo_transaccional=True,
+                    )
+            else:
+                raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de pagar la liquidación.")
 
     liq.estado = "PAGADA"
     liq.fecha_pago = fecha_ef

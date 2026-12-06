@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import BaseModelViewSet, NulSafeFilterMixin, get_empresas_visible, validar_uuid_param
 from apps.tesoreria.serializers import CajaSerializer
 
@@ -1789,6 +1790,8 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
             if monto_aplicar_pago <= Decimal("0"):
                 return
             try:
+                from apps.contabilidad.services import contabilidad_habilitada
+
                 aplicar_pago_a_documentos(
                     pago,
                     [
@@ -1799,7 +1802,7 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
                         }
                     ],
                     usuario=self.request.user,
-                    generar_asiento=bool(getattr(pago.id_empresa, "contabilidad_activa", False)),
+                    generar_asiento=contabilidad_habilitada(pago.id_empresa),
                 )
             except ConciliacionPagoError as exc:
                 raise serializers.ValidationError({"id_documento": str(exc)}) from exc
@@ -2129,7 +2132,8 @@ def _serializar_tasa_meta_json(meta: dict | None) -> dict | None:
 class EquivalenciasTrimonetariasView(APIView):
     """Calcula equivalencias simultáneas Base + País/Fiscal (BCV) + Referencia."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "finanzas"
 
     @swagger_auto_schema(request_body=EquivalenciasTrimonetariasInputSerializer)
     def post(self, request):

@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     ActiveFilterMixin,
@@ -487,7 +488,8 @@ class LiquidacionEmpleadoViewSet(NulSafeFilterMixin, ActiveFilterMixin, BaseMode
 class SimuladorLiquidacionLOTTTView(APIView):
     """POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 144, Art. 196 y Art. 92."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "rrhh"
     throttle_classes = [*APIView.throttle_classes, EscrituraRateThrottle]
 
     def post(self, request):

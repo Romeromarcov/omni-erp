@@ -205,6 +205,145 @@ def crear_despacho_desde_nota_venta(
 
 
 @transaction.atomic
+def crear_despacho_standalone(
+    almacen,
+    usuario,
+    *,
+    direccion_entrega: str,
+    referencia_externa: str,
+    transportista=None,
+    lineas: list | None = None,
+    items_externos: list[dict] | None = None,
+    origen_externo: dict | None = None,
+    fecha_entrega_estimada=None,
+    observaciones: str | None = None,
+) -> Despacho:
+    """Crea un Despacho PENDIENTE en modo standalone a partir de una orden/documento externo."""
+    from apps.fiscal.services import siguiente_numero
+    from apps.inventario.models import Producto
+
+    empresa = almacen.id_empresa
+    ref_limpia = (referencia_externa or "").strip()
+    if not ref_limpia:
+        raise DespachoError("La referencia externa (orden/documento externo) es obligatoria en modo standalone.")
+    if len(ref_limpia) > 100:
+        raise DespachoError("referencia_externa no puede exceder 100 caracteres.")
+
+    dir_limpia = (direccion_entrega or "").strip()
+    if not dir_limpia:
+        raise DespachoError("La dirección de entrega es obligatoria.")
+
+    if transportista is not None and transportista.empresa_id != empresa.pk:
+        raise DespachoError("El transportista no pertenece a la empresa del almacén.")
+
+    lineas_list = list(lineas or [])
+    items_ext_list = list(items_externos or [])
+    if not lineas_list and not items_ext_list:
+        raise DespachoError("El despacho standalone debe incluir al menos una línea de producto o ítem externo.")
+
+    lineas_validadas: list[tuple[Producto, Decimal, str | None, object, str | None]] = []
+    vistos: set = set()
+    for linea in lineas_list:
+        prod_id = linea["id_producto"]
+        cantidad = Decimal(str(linea["cantidad"]))
+        if prod_id in vistos:
+            raise DespachoError("Hay productos repetidos en las líneas del despacho.")
+        vistos.add(prod_id)
+        if cantidad <= Decimal("0"):
+            raise DespachoError("Las cantidades a despachar deben ser mayores a cero.")
+        producto = (
+            Producto.objects.select_related("id_unidad_medida_base")
+            .filter(pk=prod_id, id_empresa=empresa, activo=True)
+            .first()
+        )
+        if producto is None:
+            raise DespachoError(f"Producto {prod_id} no encontrado en la empresa del almacén.")
+        lineas_validadas.append(
+            (
+                producto,
+                cantidad,
+                (linea.get("lote") or "").strip()[:50] or None,
+                linea.get("fecha_vencimiento"),
+                (linea.get("observaciones") or "").strip() or None,
+            )
+        )
+
+    doc_origen = dict(origen_externo or {})
+    if items_ext_list:
+        doc_origen["items_externos"] = [
+            {
+                "codigo": str(it.get("codigo") or "")[:60],
+                "descripcion": str(it.get("descripcion") or "")[:200],
+                "cantidad": str(Decimal(str(it["cantidad"]))),
+                "unidad": str(it.get("unidad") or "UND")[:30],
+            }
+            for it in items_ext_list
+        ]
+
+    def _tiene_nul_rec(val) -> bool:
+        if isinstance(val, str):
+            return "\x00" in val
+        if isinstance(val, dict):
+            return any((isinstance(k, str) and "\x00" in k) or _tiene_nul_rec(v) for k, v in val.items())
+        if isinstance(val, (list, tuple)):
+            return any(_tiene_nul_rec(it) for it in val)
+        return False
+
+    if (
+        _tiene_nul_rec(ref_limpia)
+        or _tiene_nul_rec(dir_limpia)
+        or _tiene_nul_rec(observaciones)
+        or _tiene_nul_rec(doc_origen)
+        or any(_tiene_nul_rec(lote) or _tiene_nul_rec(obs_l) for _, _, lote, _, obs_l in lineas_validadas)
+    ):
+        raise DespachoError("El despacho contiene caracteres NUL inválidos.")
+
+    despacho = Despacho.objects.create(
+        id_empresa=empresa,
+        numero_despacho=siguiente_numero(empresa, "DESPACHO"),
+        id_nota_venta=None,
+        id_pedido=None,
+        referencia_externa=ref_limpia,
+        fecha_despacho=timezone.now(),
+        id_almacen_origen=almacen,
+        direccion_destino=dir_limpia,
+        id_transportista=transportista,
+        estado_despacho=Despacho.ESTADO_PENDIENTE,
+        fecha_entrega_estimada=fecha_entrega_estimada,
+        observaciones=observaciones,
+        documento_json={
+            "modo_standalone": True,
+            "origen_externo": doc_origen,
+        },
+    )
+
+    if lineas_validadas:
+        DetalleDespacho.objects.bulk_create(
+            [
+                DetalleDespacho(
+                    id_despacho=despacho,
+                    id_producto=prod,
+                    cantidad_despachada=cant,
+                    id_unidad_medida=prod.id_unidad_medida_base,
+                    lote=lote,
+                    fecha_vencimiento=fv,
+                    observaciones=obs,
+                )
+                for prod, cant, lote, fv, obs in lineas_validadas
+            ]
+        )
+
+    logger.info(
+        "despacho standalone creado | empresa=%s | despacho=%s | ref_ext=%s | usuario=%s",
+        empresa.pk,
+        despacho.numero_despacho,
+        ref_limpia,
+        usuario.pk,
+    )
+    return despacho
+
+
+@transaction.atomic
 def transicionar_despacho(
     despacho,
     nuevo_estado: str,

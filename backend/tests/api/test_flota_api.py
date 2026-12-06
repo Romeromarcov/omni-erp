@@ -399,6 +399,7 @@ def test_asignacion_conductor_y_sync_tms_y_cron_documentos_rls(empresa_a, empres
             if rls_test_role:
                 with connection.cursor() as cur:
                     cur.execute("RESET ROLE")
+    rls.apply_system_default()
 
     doc_vencido.refresh_from_db()
     doc_alerta.refresh_from_db()
@@ -479,6 +480,7 @@ def test_mcp_tools_flota_bajo_rls_y_aislamiento(empresa_a, empresa_b, rls_test_r
             if rls_test_role:
                 with connection.cursor() as cur:
                     cur.execute("RESET ROLE")
+    rls.apply_system_default()
 
 
 def test_flota_endpoints_adicionales_y_validaciones(empresa_a, empresa_b, user_a, moneda_usd):

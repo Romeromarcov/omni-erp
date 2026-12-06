@@ -25,7 +25,12 @@ from typing import Any
 from django.db import models, transaction
 from django.utils import timezone
 
-from apps.contabilidad.services import AsientoError, MapeoContableNoEncontrado, generar_asiento
+from apps.contabilidad.services import (
+    AsientoError,
+    _emitir_outbox_asiento_externo,
+    contabilidad_habilitada,
+    generar_asiento_o_fallar,
+)
 from apps.core.services import FlujoError as FlujoError, verificar_paso_flujo  # re-export explícito para callers
 from apps.inventario.services import (
     MovimientoInvalidoError,
@@ -725,7 +730,7 @@ def confirmar_nota_venta(
     asiento_error = None
     try:
         subtotal = _neto_nota_venta(nota_venta, solo_entregado=(nota_venta.estado == "PARCIALMENTE_ENTREGADA"))
-        asiento = generar_asiento(
+        asiento, asiento_error = generar_asiento_o_fallar(
             "NOTA_VENTA",
             nota_venta,
             nota_venta.id_empresa,
@@ -733,10 +738,8 @@ def confirmar_nota_venta(
             usuario=usuario,
             ambito=nota_venta.ambito,
         )
-    except (MapeoContableNoEncontrado, AsientoError) as exc:
-        if getattr(nota_venta.id_empresa, "contabilidad_activa", False):
-            raise VentaError(f"Configure el Mapeo Contable antes de confirmar (contabilidad activa): {exc}") from exc
-        asiento_error = str(exc)
+    except AsientoError as exc:
+        raise VentaError(f"Configure el Mapeo Contable antes de confirmar (contabilidad activa): {exc}") from exc
 
     resultado["asiento"] = asiento
     resultado["asiento_error"] = asiento_error
@@ -847,16 +850,30 @@ def _contabilizar_factura_compuesta(
     if total_contable <= Decimal("0"):
         return None, None, None
 
+    if not contabilidad_habilitada(empresa):
+        adv = _emitir_outbox_asiento_externo(
+            empresa=empresa,
+            tipo_asiento="FACTURA_VENTA",
+            documento=factura,
+            monto=total_contable,
+            usuario=usuario,
+            ambito="FISCAL",
+            detalles=[
+                {"concepto": "base_imponible", "monto": str(base_imponible)},
+                {"concepto": "monto_iva", "monto": str(monto_iva)},
+                {"concepto": "monto_igtf", "monto": str(monto_igtf)},
+            ],
+        )
+        return None, None, adv
+
     mapeo_venta = (
         MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
         .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA", activo=True)
         .first()
     )
     if mapeo_venta is None:
-        if es_directa and not getattr(empresa, "contabilidad_activa", False):
-            return None, None, "Sin MapeoContable FACTURA_VENTA en emisión directa sin contabilidad activa."
         try:
-            asiento_simple = generar_asiento(
+            asiento_simple, _ = generar_asiento_o_fallar(
                 "FACTURA_VENTA",
                 factura,
                 empresa,
@@ -864,7 +881,7 @@ def _contabilizar_factura_compuesta(
                 usuario=usuario,
                 ambito="FISCAL",
             )
-        except (MapeoContableNoEncontrado, AsientoError) as exc:
+        except AsientoError as exc:
             raise VentaError(f"Error generando asiento contable: {exc}") from exc
 
         asiento_iva_simple = None
@@ -873,7 +890,7 @@ def _contabilizar_factura_compuesta(
             config_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
             iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva)
             try:
-                asiento_iva_simple = generar_asiento(
+                asiento_iva_simple, asiento_iva_err = generar_asiento_o_fallar(
                     "FACTURA_VENTA_IVA",
                     factura,
                     empresa,
@@ -881,7 +898,7 @@ def _contabilizar_factura_compuesta(
                     usuario=usuario,
                     ambito="FISCAL",
                 )
-            except (MapeoContableNoEncontrado, AsientoError) as exc:
+            except AsientoError as exc:
                 if iva_obligatorio:
                     raise VentaError(
                         f"Configure el Mapeo Contable de IVA antes de emitir facturas como contribuyente: {exc}"
@@ -1522,6 +1539,16 @@ def _revertir_costo_venta_devolucion(
     monto_q = Decimal(str(monto_costo or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if monto_q <= Decimal("0"):
         return None
+    if not contabilidad_habilitada(empresa):
+        _emitir_outbox_asiento_externo(
+            empresa=empresa,
+            tipo_asiento="COSTO_VENTA",
+            documento=documento,
+            monto=monto_q,
+            usuario=usuario,
+            ambito=ambito,
+        )
+        return None
     from apps.contabilidad.models import MapeoContable
     from apps.contabilidad.services import AsientoError, crear_asiento_compuesto
 
@@ -1531,7 +1558,7 @@ def _revertir_costo_venta_devolucion(
         .first()
     )
     if mapeo_cogs is None:
-        if getattr(empresa, "contabilidad_activa", False):
+        if contabilidad_habilitada(empresa):
             raise VentaError("Configure el Mapeo Contable COSTO_VENTA para revertir costo de devolución.")
         return None
     try:
@@ -1957,18 +1984,15 @@ def registrar_devolucion_pos(
     asiento_iva = None
     asiento_iva_error = None
     if iva_devuelto > Decimal("0"):
-        # Espejo de la política H-BUG-2 de emitir_factura_fiscal: si la empresa
-        # es contribuyente de IVA el asiento de IVA es OBLIGATORIO; si no,
-        # best-effort.
         from apps.fiscal.models import ConfiguracionFiscalEmpresa
 
         config_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
-        iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva)
+        iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva and contabilidad_habilitada(empresa))
         try:
-            asiento_iva = generar_asiento(
+            asiento_iva, asiento_iva_error = generar_asiento_o_fallar(
                 "DEVOLUCION_VENTA_IVA", devolucion, empresa, monto=iva_devuelto, usuario=usuario, ambito=ambito_nota
             )
-        except (MapeoContableNoEncontrado, AsientoError) as exc:
+        except AsientoError as exc:
             if iva_obligatorio:
                 raise VentaError(
                     "Configure el Mapeo Contable de IVA de devoluciones antes de "
@@ -3153,146 +3177,168 @@ def cobrar_venta_pos(
 
     # 7. Un único asiento compuesto cuadrado (Caja ↔ Ingresos + IVA + IGTF + COGS/Inventario)
     asiento_pos = None
-    mapeo_pago = (
-        MapeoContable.objects.select_related("cuenta_debe", "id_diario")
-        .filter(id_empresa=empresa, tipo_asiento="PAGO_CXC", activo=True)
-        .first()
-    )
-    mapeo_venta = (
-        MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
-        .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA" if factura is not None else "NOTA_VENTA", activo=True)
-        .first()
-    )
-    if mapeo_venta is None:
+    if not contabilidad_habilitada(empresa):
+        _emitir_outbox_asiento_externo(
+            empresa=empresa,
+            tipo_asiento="FACTURA_VENTA" if factura is not None else "NOTA_VENTA",
+            documento=doc_origen,
+            monto=monto_total,
+            usuario=vendedor_obj,
+            ambito=ambito_norm,
+            detalles=[
+                {"concepto": "base_imponible", "monto": str(base_imponible)},
+                {"concepto": "monto_iva", "monto": str(monto_iva)},
+                {"concepto": "monto_igtf", "monto": str(monto_igtf)},
+                {"concepto": "total_cogs", "monto": str(total_cogs)},
+            ],
+        )
+    else:
+        mapeo_pago = (
+            MapeoContable.objects.select_related("cuenta_debe", "id_diario")
+            .filter(id_empresa=empresa, tipo_asiento="PAGO_CXC", activo=True)
+            .first()
+        )
         mapeo_venta = (
             MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
-            .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA", activo=True)
+            .filter(
+                id_empresa=empresa,
+                tipo_asiento="FACTURA_VENTA" if factura is not None else "NOTA_VENTA",
+                activo=True,
+            )
             .first()
         )
-
-    cuenta_caja = (
-        mapeo_pago.cuenta_debe
-        if mapeo_pago is not None
-        else PlanCuentas.objects.filter(
-            id_empresa=empresa, codigo_cuenta="1.1.01", activo=True, es_imputable=True
-        ).first()
-    )
-    cuenta_ing = mapeo_venta.cuenta_haber if mapeo_venta is not None else None
-    if cuenta_caja is not None and cuenta_ing is not None:
-        lineas_asiento: list[dict[str, Any]] = []
-        mapeo_iva = (
-            MapeoContable.objects.select_related("cuenta_haber")
-            .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA_IVA", activo=True)
-            .first()
-        )
-        if monto_iva > Decimal("0") and mapeo_iva is None and contribuyente_iva and factura is not None:
-            raise VentaError(
-                "Configure el Mapeo Contable FACTURA_VENTA_IVA antes de cobrar en POS como contribuyente."
-            )
-
-        mapeo_igtf = (
-            MapeoContable.objects.select_related("cuenta_haber")
-            .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA_IGTF", activo=True)
-            .first()
-        )
-        cuenta_igtf = (
-            mapeo_igtf.cuenta_haber
-            if mapeo_igtf is not None
-            else PlanCuentas.objects.filter(
-                id_empresa=empresa, codigo_cuenta="2.1.09", activo=True, es_imputable=True
-            ).first()
-        )
-        iva_q = (
-            monto_iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if mapeo_iva is not None else Decimal("0.00")
-        )
-        igtf_q = (
-            monto_igtf.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            if cuenta_igtf is not None
-            else Decimal("0.00")
-        )
-        base_q = base_imponible.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        debe_caja = (base_q + iva_q + igtf_q).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-        if debe_caja > Decimal("0"):
-            lineas_asiento.append(
-                {
-                    "cuenta": cuenta_caja,
-                    "debe": debe_caja,
-                    "haber": Decimal("0.00"),
-                    "descripcion_detalle": f"Cobro POS {doc_origen}",
-                }
-            )
-            lineas_asiento.append(
-                {
-                    "cuenta": cuenta_ing,
-                    "debe": Decimal("0.00"),
-                    "haber": base_q,
-                    "descripcion_detalle": f"Ingresos POS {doc_origen}",
-                }
-            )
-            if iva_q > Decimal("0") and mapeo_iva is not None:
-                lineas_asiento.append(
-                    {
-                        "cuenta": mapeo_iva.cuenta_haber,
-                        "debe": Decimal("0.00"),
-                        "haber": iva_q,
-                        "descripcion_detalle": f"IVA Débito POS {doc_origen}",
-                    }
-                )
-            if igtf_q > Decimal("0") and cuenta_igtf is not None:
-                lineas_asiento.append(
-                    {
-                        "cuenta": cuenta_igtf,
-                        "debe": Decimal("0.00"),
-                        "haber": igtf_q,
-                        "descripcion_detalle": f"IGTF POS {doc_origen}",
-                    }
-                )
-
-        cogs_q = total_cogs.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if cogs_q > Decimal("0"):
-            mapeo_cogs = (
-                MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber")
-                .filter(id_empresa=empresa, tipo_asiento="COSTO_VENTA", activo=True)
+        if mapeo_venta is None:
+            mapeo_venta = (
+                MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
+                .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA", activo=True)
                 .first()
             )
-            if mapeo_cogs is not None:
-                lineas_asiento.append(
-                    {
-                        "cuenta": mapeo_cogs.cuenta_debe,
-                        "debe": cogs_q,
-                        "haber": Decimal("0.00"),
-                        "descripcion_detalle": f"Costo de Ventas POS {doc_origen}",
-                    }
-                )
-                lineas_asiento.append(
-                    {
-                        "cuenta": mapeo_cogs.cuenta_haber,
-                        "debe": Decimal("0.00"),
-                        "haber": cogs_q,
-                        "descripcion_detalle": f"Salida Inventario POS {doc_origen}",
-                    }
-                )
-            elif getattr(empresa, "contabilidad_activa", False):
-                raise VentaError("Configure el Mapeo Contable COSTO_VENTA para registrar COGS en POS.")
 
-        if len(lineas_asiento) >= 2:
-            try:
-                asiento_pos = crear_asiento_compuesto(
-                    empresa=empresa,
-                    fecha_asiento=hoy,
-                    documento=doc_origen,
-                    tipo="FACTURA_VENTA" if factura is not None else "NOTA_VENTA",
-                    diario=mapeo_venta.id_diario if mapeo_venta is not None else None,
-                    ambito=ambito_norm,
-                    usuario=vendedor_obj,
-                    descripcion=f"Venta POS {doc_origen}",
-                    lineas=lineas_asiento,
+        cuenta_caja = (
+            mapeo_pago.cuenta_debe
+            if mapeo_pago is not None
+            else PlanCuentas.objects.filter(
+                id_empresa=empresa, codigo_cuenta="1.1.01", activo=True, es_imputable=True
+            ).first()
+        )
+        cuenta_ing = mapeo_venta.cuenta_haber if mapeo_venta is not None else None
+        if cuenta_caja is not None and cuenta_ing is not None:
+            lineas_asiento: list[dict[str, Any]] = []
+            mapeo_iva = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA_IVA", activo=True)
+                .first()
+            )
+            if monto_iva > Decimal("0") and mapeo_iva is None and contribuyente_iva and factura is not None:
+                raise VentaError(
+                    "Configure el Mapeo Contable FACTURA_VENTA_IVA antes de cobrar en POS como contribuyente."
                 )
-            except AsientoError as exc:
-                raise VentaError(f"Error generando asiento POS: {exc}") from exc
-    elif getattr(empresa, "contabilidad_activa", False):
-        raise VentaError("Configure los mapeos contables de ventas/caja antes de cobrar en POS.")
+
+            mapeo_igtf = (
+                MapeoContable.objects.select_related("cuenta_haber")
+                .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA_IGTF", activo=True)
+                .first()
+            )
+            cuenta_igtf = (
+                mapeo_igtf.cuenta_haber
+                if mapeo_igtf is not None
+                else PlanCuentas.objects.filter(
+                    id_empresa=empresa, codigo_cuenta="2.1.09", activo=True, es_imputable=True
+                ).first()
+            )
+            iva_q = (
+                monto_iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                if mapeo_iva is not None
+                else Decimal("0.00")
+            )
+            igtf_q = (
+                monto_igtf.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                if cuenta_igtf is not None
+                else Decimal("0.00")
+            )
+            base_q = base_imponible.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            debe_caja = (base_q + iva_q + igtf_q).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+            if debe_caja > Decimal("0"):
+                lineas_asiento.append(
+                    {
+                        "cuenta": cuenta_caja,
+                        "debe": debe_caja,
+                        "haber": Decimal("0.00"),
+                        "descripcion_detalle": f"Cobro POS {doc_origen}",
+                    }
+                )
+                lineas_asiento.append(
+                    {
+                        "cuenta": cuenta_ing,
+                        "debe": Decimal("0.00"),
+                        "haber": base_q,
+                        "descripcion_detalle": f"Ingresos POS {doc_origen}",
+                    }
+                )
+                if iva_q > Decimal("0") and mapeo_iva is not None:
+                    lineas_asiento.append(
+                        {
+                            "cuenta": mapeo_iva.cuenta_haber,
+                            "debe": Decimal("0.00"),
+                            "haber": iva_q,
+                            "descripcion_detalle": f"IVA Débito POS {doc_origen}",
+                        }
+                    )
+                if igtf_q > Decimal("0") and cuenta_igtf is not None:
+                    lineas_asiento.append(
+                        {
+                            "cuenta": cuenta_igtf,
+                            "debe": Decimal("0.00"),
+                            "haber": igtf_q,
+                            "descripcion_detalle": f"IGTF POS {doc_origen}",
+                        }
+                    )
+
+            cogs_q = total_cogs.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if cogs_q > Decimal("0"):
+                mapeo_cogs = (
+                    MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber")
+                    .filter(id_empresa=empresa, tipo_asiento="COSTO_VENTA", activo=True)
+                    .first()
+                )
+                if mapeo_cogs is not None:
+                    lineas_asiento.append(
+                        {
+                            "cuenta": mapeo_cogs.cuenta_debe,
+                            "debe": cogs_q,
+                            "haber": Decimal("0.00"),
+                            "descripcion_detalle": f"Costo de Ventas POS {doc_origen}",
+                        }
+                    )
+                    lineas_asiento.append(
+                        {
+                            "cuenta": mapeo_cogs.cuenta_haber,
+                            "debe": Decimal("0.00"),
+                            "haber": cogs_q,
+                            "descripcion_detalle": f"Salida Inventario POS {doc_origen}",
+                        }
+                    )
+                else:
+                    raise VentaError("Configure el Mapeo Contable COSTO_VENTA para registrar COGS en POS.")
+
+            if len(lineas_asiento) >= 2:
+                try:
+                    asiento_pos = crear_asiento_compuesto(
+                        empresa=empresa,
+                        fecha_asiento=hoy,
+                        documento=doc_origen,
+                        tipo="FACTURA_VENTA" if factura is not None else "NOTA_VENTA",
+                        diario=mapeo_venta.id_diario if mapeo_venta is not None else None,
+                        ambito=ambito_norm,
+                        usuario=vendedor_obj,
+                        descripcion=f"Venta POS {doc_origen}",
+                        lineas=lineas_asiento,
+                    )
+                except AsientoError as exc:
+                    raise VentaError(f"Error generando asiento POS: {exc}") from exc
+        else:
+            raise VentaError("Configure los mapeos contables de ventas/caja antes de cobrar en POS.")
 
     comision = devengar_comision_venta(nota)
 

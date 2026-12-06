@@ -317,10 +317,13 @@ def aplicar_costo_destino(costo_destino: CostoDestino, usuario) -> dict[str, Any
                 )
             except AsientoError as exc:
                 raise SupplyChainCompraError(f"Error generando asiento de costo en destino: {exc}") from exc
-        elif getattr(empresa, "contabilidad_activa", False):
-            raise SupplyChainCompraError(
-                "Configure el Mapeo Contable COSTO_DESTINO y COSTO_VENTA antes de aplicar costos en destino."
-            )
+        else:
+            from apps.contabilidad.services import contabilidad_habilitada
+
+            if contabilidad_habilitada(empresa):
+                raise SupplyChainCompraError(
+                    "Configure el Mapeo Contable COSTO_DESTINO y COSTO_VENTA antes de aplicar costos en destino."
+                )
 
     costo_locked.monto_total = monto_total
     costo_locked.estado = "APLICADO"

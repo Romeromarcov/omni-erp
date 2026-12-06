@@ -323,12 +323,17 @@ class MovimientoInternoFondoSerializer(serializers.ModelSerializer):
                     movimiento.asiento_contable = asiento
                     movimiento.save(update_fields=["asiento_contable"])
                 except AsientoError:
-                    if getattr(empresa, "contabilidad_activa", False):
+                    from apps.contabilidad.services import contabilidad_habilitada
+
+                    if contabilidad_habilitada(empresa):
                         raise
-            elif getattr(empresa, "contabilidad_activa", False):
-                raise AsientoError(
-                    "Contabilidad activa requiere cuentas contables (1.1.01/1.1.02) configuradas para transferencias internas."
-                )
+            else:
+                from apps.contabilidad.services import contabilidad_habilitada
+
+                if contabilidad_habilitada(empresa):
+                    raise AsientoError(
+                        "Contabilidad activa requiere cuentas contables (1.1.01/1.1.02) configuradas para transferencias internas."
+                    )
 
         return movimiento
 

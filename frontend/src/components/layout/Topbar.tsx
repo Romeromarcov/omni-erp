@@ -28,6 +28,7 @@ import SwitchAccountOutlined from '@mui/icons-material/SwitchAccountOutlined';
 import { buildNavigation } from '../../config/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAssistant } from '../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import NotificationBell from '../NotificationBell';
 import { TOPBAR_HEIGHT } from './constants';
 
@@ -47,24 +48,22 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { toggle: toggleAssistant } = useAssistant();
+  const { empresaId, empresaNombre, modulosActivos, esSuperusuarioOmni, isModuloActivo } = useEmpresaActiva();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
-  const empresa = user?.empresas?.[0];
-  const empresaId = empresa?.id_empresa || '';
-  const empresaNombre = empresa?.nombre_comercial || empresa?.nombre_legal || empresa?.nombre || 'Sin empresa';
   const nombre = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'Usuario';
   const iniciales = nombre.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
   const searchOptions = useMemo<SearchOption[]>(() => {
     const opts: SearchOption[] = [];
-    for (const section of buildNavigation(empresaId)) {
+    for (const section of buildNavigation(empresaId, { esSuperusuarioOmni, modulosActivos })) {
       if (section.path) opts.push({ label: section.label, group: 'General', path: section.path });
       for (const it of section.items || []) {
         opts.push({ label: it.label, group: section.label, path: it.path });
       }
     }
     return opts;
-  }, [empresaId]);
+  }, [empresaId, esSuperusuarioOmni, modulosActivos]);
 
   const handleProfile = () => {
     setAnchorEl(null);
@@ -143,11 +142,13 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="Escáner">
-          <IconButton onClick={() => navigate('/escaner')} aria-label="Escáner">
-            <QrCodeScannerOutlined />
-          </IconButton>
-        </Tooltip>
+        {isModuloActivo('escaner') && (
+          <Tooltip title="Escáner">
+            <IconButton onClick={() => navigate('/escaner')} aria-label="Escáner">
+              <QrCodeScannerOutlined />
+            </IconButton>
+          </Tooltip>
+        )}
 
         <Tooltip title="Asistente IA">
           <IconButton color="primary" onClick={toggleAssistant} aria-label="Asistente IA">

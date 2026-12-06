@@ -414,6 +414,7 @@ RLS_TABLES = {
     # integration_hub
     "integration_hub_conectorinstancia": "id_empresa",
     "integration_hub_evento_outbox": "id_empresa_id",
+    "integration_hub_webhook_entrante": "id_empresa_id",
     # inventario
     "inventario_categoria_producto": "id_empresa_id",
     "inventario_conteo": "id_empresa_id",

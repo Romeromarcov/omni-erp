@@ -25,6 +25,8 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from apps.core.permissions import HasActiveModulePermission
+
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
 from apps.core.throttling import EscrituraRateThrottle
@@ -154,7 +156,8 @@ class CobroVendedorInputSerializer(serializers.Serializer):
 class PortalVendedorViewSet(viewsets.ViewSet):
     """Portal operativo de Vendedores (SFA): cartera, catálogo trimonetario, check-in GPS, pedidos, cobros y metas."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "ventas"
 
     def _cartera_clientes_qs(self, request, empresa):
         qs = Cliente.objects.filter(id_empresa=empresa, activo=True)

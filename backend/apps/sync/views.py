@@ -28,6 +28,7 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import get_empresa_primaria, get_empresas_visible
 
 from .registry import SYNC_ENTITIES
@@ -60,7 +61,8 @@ def _jsonificar(valor):
 class SyncPullView(APIView):
     """Pull incremental de una entidad de catálogo para la réplica local."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "ventas"
 
     def get(self, request):
         nombre = request.query_params.get("entity")
@@ -136,7 +138,8 @@ class SyncPushVentasView(APIView):
     (misma clave) devuelve la misma respuesta sin duplicar la venta.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "ventas"
 
     @idempotent("sync:push-venta")
     def post(self, request):
@@ -183,7 +186,8 @@ class SyncPushView(APIView):
     divergencia retorna HTTP 409 ``CONFLICTO_VERSION`` con ``registro_servidor``.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "ventas"
 
     @swagger_auto_schema(request_body=SyncPushInputSerializer)
     @idempotent("sync:push-ediciones")

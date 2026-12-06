@@ -291,6 +291,9 @@ def _cuenta(empresa, codigo, nombre, tipo, naturaleza):
 def _mapeo_pago_cxp(empresa):
     from apps.contabilidad.models import MapeoContable
 
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
     debe = _cuenta(empresa, "2101", "CxP Proveedores", "PASIVO", "ACREEDORA")
     haber = _cuenta(empresa, "1101", "Banco", "ACTIVO", "DEUDORA")
     return MapeoContable.objects.create(

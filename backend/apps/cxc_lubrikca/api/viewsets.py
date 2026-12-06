@@ -39,6 +39,7 @@ from .serializers import (
 class _CxcLubrikcaConfigViewSet(SoftDeleteModelMixin, BaseModelViewSet):
     """Base común: scope multi-tenant + exclusión de soft-deleted + inyección de empresa."""
 
+    modulo_activo = "cxc-lubrikca"
     model = None  # subclases lo fijan
 
     def get_queryset(self):

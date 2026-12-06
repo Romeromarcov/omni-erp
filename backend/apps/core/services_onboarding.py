@@ -37,6 +37,7 @@ CATALOGO_MICRO_APPS: tuple[dict[str, str], ...] = (
     {"id": "crm", "nombre": "Clientes (CRM)", "categoria": "Comercial"},
     {"id": "connect", "nombre": "Omni Connect (NFC/QR)", "categoria": "Comercial"},
     {"id": "cobranza", "nombre": "Cobranza (CxC)", "categoria": "Finanzas"},
+    {"id": "cxc-lubrikca", "nombre": "Motor CxC Lubrikca (Vertical L4)", "categoria": "Vertical L4"},
     {"id": "compras", "nombre": "Compras y CxP", "categoria": "Operaciones"},
     {"id": "proveedores", "nombre": "Proveedores", "categoria": "Operaciones"},
     {"id": "inventario", "nombre": "Inventario y Almacenes", "categoria": "Operaciones"},
@@ -65,6 +66,13 @@ CATALOGO_MICRO_APPS: tuple[dict[str, str], ...] = (
 )
 
 MICRO_APPS_IDS: frozenset[str] = frozenset(m["id"] for m in CATALOGO_MICRO_APPS)
+OPT_IN_MICRO_APPS: frozenset[str] = frozenset({"cxc-lubrikca"})
+
+
+def normalizar_slug_modulo(raw: Any) -> str:
+    """Normaliza un identificador de micro-app (ej. ``cxc_lubrikca`` -> ``cxc-lubrikca``)."""
+    return str(raw or "").strip().lower().replace("_", "-")
+
 
 # ── Plan de Cuentas Base VEN-NIF (~36 cuentas esenciales) ─────────────────────
 # Tupla: (codigo, nombre, tipo_cuenta, naturaleza, nivel, codigo_padre)
@@ -189,7 +197,7 @@ def validar_modulos_activos(modulos: Any) -> list[str]:
     for raw in modulos:
         if not isinstance(raw, str):
             raise OnboardingError("Cada identificador en modulos_activos debe ser texto.")
-        slug = raw.strip().lower()
+        slug = normalizar_slug_modulo(raw)
         if not slug:
             continue
         if slug not in MICRO_APPS_IDS:
@@ -201,15 +209,37 @@ def validar_modulos_activos(modulos: Any) -> list[str]:
     return limpios
 
 
+def validar_modulos_contra_plan(empresa: Any, modulos: list[str] | None) -> list[str]:
+    """Valida que los módulos solicitados estén cubiertos por el plan SaaS activo de la empresa."""
+    normalizados = validar_modulos_activos(modulos)
+    if not normalizados or empresa is None:
+        return normalizados
+    from apps.saas.models import suscripcion_activa
+
+    sus = suscripcion_activa(empresa)
+    if sus is None:
+        return normalizados
+    permitidos_raw = getattr(sus.id_plan, "modulos_permitidos", None) or []
+    if not permitidos_raw:
+        return normalizados
+    permitidos = {normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()}
+    no_cubiertos = [m for m in normalizados if m not in permitidos]
+    if no_cubiertos:
+        raise OnboardingError(
+            f"El plan '{sus.id_plan.nombre}' no cubre los módulos solicitados: {', '.join(no_cubiertos)}."
+        )
+    return normalizados
+
+
 def _codigo_sucursal_unico(empresa: Any) -> str:
     """Genera un código único global ≤ 10 chars para Sucursal sin colisionar entre empresas."""
     from apps.core.models import Sucursal
 
     base = "".join(c for c in (empresa.identificador_fiscal or "") if c.isalnum()).upper()
-    candidato = ("S" + base)[:10] if base else f"S{empresa.pk.hex[:9].upper()}"
+    candidato = ("S" + base)[:10] if base else f"S{empresa.pk.hex[-9:].upper()}"
     if not Sucursal.objects.filter(codigo_sucursal=candidato).exclude(id_empresa=empresa).exists():
         return candidato
-    return f"S{empresa.pk.hex[:9].upper()}"
+    return f"S{empresa.pk.hex[-9:].upper()}"
 
 
 def obtener_estado_onboarding(empresa: Any) -> dict[str, Any]:
@@ -322,7 +352,7 @@ def inicializar_empresa_operativa(
 
     modulos_validados: list[str] | None = None
     if modulos_activos is not None:
-        modulos_validados = validar_modulos_activos(modulos_activos)
+        modulos_validados = validar_modulos_contra_plan(empresa, modulos_activos)
 
     sembrar_catalogo_monedas()
 
@@ -476,6 +506,14 @@ def inicializar_empresa_operativa(
                 },
             )
 
+        hoy_contable = timezone.localdate()
+        PeriodoContable.objects.get_or_create(
+            id_empresa=empresa,
+            anio=hoy_contable.year,
+            mes=hoy_contable.month,
+            defaults={"estado": "ABIERTO"},
+        )
+
     CentroCosto.objects.get_or_create(
         id_empresa=empresa,
         codigo="CC-GEN",
@@ -513,12 +551,6 @@ def inicializar_empresa_operativa(
         año=hoy.year,
         mes=hoy.month,
         defaults={"cerrado": False},
-    )
-    PeriodoContable.objects.get_or_create(
-        id_empresa=empresa,
-        anio=hoy.year,
-        mes=hoy.month,
-        defaults={"estado": "ABIERTO"},
     )
 
     return obtener_estado_onboarding(empresa)
@@ -585,15 +617,22 @@ def _interpretar_onboarding_deterministico(texto: str, propuesta: dict[str, Any]
     if any(w in msg for w in ("solo cobranza", "cuentas por cobrar", "odoo")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_COBRANZA"])
         propuesta["activar_contabilidad"] = False
+        propuesta["crear_plan_cuentas"] = False
         notas.append("Activadas micro-apps de Cobranza (CxC), CRM, Finanzas e Integración B2B.")
     elif any(w in msg for w in ("solo flota", "vehiculo", "vehículo", "combustible", "camiones")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_FLOTA"])
+        propuesta["activar_contabilidad"] = False
+        propuesta["crear_plan_cuentas"] = False
         notas.append("Activadas micro-apps de Flota Patrimonial, Despacho, Gastos e Integración B2B.")
     elif any(w in msg for w in ("solo pos", "solo ventas", "tienda", "mostrador")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_VENTAS_POS"])
+        propuesta["activar_contabilidad"] = False
+        propuesta["crear_plan_cuentas"] = False
         notas.append("Activadas micro-apps de Ventas/POS, Inventario, Escáner, Finanzas y Cobranza.")
     elif any(w in msg for w in ("solo nomina", "solo nómina", "rrhh")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_NOMINA"])
+        propuesta["activar_contabilidad"] = False
+        propuesta["crear_plan_cuentas"] = False
         notas.append("Activadas micro-apps de RRHH/Nómina Dual, Control Asistencia, Fiscal y Banca VE.")
     elif any(w in msg for w in ("distribuidora", "completa", "todo", "erp completo", "mayorista")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["COMPLETA_VE"])

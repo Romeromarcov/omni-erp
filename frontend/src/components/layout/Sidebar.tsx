@@ -16,8 +16,8 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import { buildNavigation } from '../../config/navigation';
 import type { NavSection } from '../../config/navigation';
-import { useAuth } from '../../contexts/AuthContext';
 import { useAssistant } from '../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import { BRAND_NAME } from './constants';
 
 interface SidebarProps {
@@ -33,15 +33,11 @@ function sectionMatchesPath(section: NavSection, pathname: string): boolean {
 export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
-  const storedId = typeof window !== 'undefined' ? window.localStorage.getItem('id_empresa') : null;
-  const empresaActiva =
-    user?.empresas?.find((e) => e.id_empresa === storedId) ?? user?.empresas?.[0];
-  const empresaId = empresaActiva?.id_empresa || '';
+  const { empresaId, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
   const sections = buildNavigation(empresaId, {
-    esSuperusuarioOmni: user?.es_superusuario_omni ?? false,
-    modulosActivos: empresaActiva?.modulos_activos ?? null,
+    esSuperusuarioOmni,
+    modulosActivos,
   });
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});

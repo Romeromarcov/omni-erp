@@ -21,6 +21,7 @@ from apps.core.capability_auth import (
     tiene_scope_capacidad,
 )
 from apps.core.models import Usuarios
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
     BaseModelViewSet,
     EmpresaInjectMixin,
@@ -133,7 +134,8 @@ def _genera_ciclo_subtarea(empresa_id, tarea_id, nuevo_padre: Tarea | None) -> b
 
 class _BaseTareasViewSet(EmpresaInjectMixin, BaseModelViewSet):
     authentication_classes = _AUTH_HUMANO_Y_CAPACIDAD
-    permission_classes = [PermisoTareas]
+    permission_classes = [PermisoTareas, HasActiveModulePermission]
+    modulo_activo = "tareas"
     model = None
     search_fields: list[str] = []
     lookup_value_regex = r"[0-9a-fA-F-]{36}"
@@ -579,7 +581,8 @@ class MinutaReunionViewSet(_BaseTareasViewSet):
 
 class ConfiguracionSeguimientoView(APIView):
     authentication_classes = _AUTH_HUMANO_Y_CAPACIDAD
-    permission_classes = [PermisoTareas]
+    permission_classes = [PermisoTareas, HasActiveModulePermission]
+    modulo_activo = "tareas"
 
     def get(self, request):
         empresa = _empresa_activa_o_403(request)
@@ -606,7 +609,8 @@ class ConfiguracionSeguimientoView(APIView):
 
 class ResumenEjecutivoTareasView(APIView):
     authentication_classes = _AUTH_HUMANO_Y_CAPACIDAD
-    permission_classes = [PermisoTareas]
+    permission_classes = [PermisoTareas, HasActiveModulePermission]
+    modulo_activo = "tareas"
 
     def get(self, request):
         empresa = _empresa_activa_o_403(request)
@@ -616,7 +620,8 @@ class ResumenEjecutivoTareasView(APIView):
 
 class EjecutarSeguimientoView(APIView):
     authentication_classes = _AUTH_HUMANO_Y_CAPACIDAD
-    permission_classes = [PermisoTareas]
+    permission_classes = [PermisoTareas, HasActiveModulePermission]
+    modulo_activo = "tareas"
 
     def post(self, request):
         empresa = _empresa_activa_o_403(request)

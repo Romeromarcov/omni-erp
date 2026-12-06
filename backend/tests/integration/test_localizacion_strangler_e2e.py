@@ -54,6 +54,9 @@ pytestmark = [pytest.mark.django_db, pytest.mark.integration]
 
 def _setup_contabilidad_basica(empresa) -> None:
     """Configura plan de cuentas y mapeos contables mínimos para ventas/CxC/nómina."""
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
     activo = PlanCuentas.objects.create(
         id_empresa=empresa,
         codigo_cuenta="1101",
@@ -99,6 +102,8 @@ def _setup_contabilidad_basica(empresa) -> None:
         ("NOTA_VENTA", activo, ingreso),
         ("FACTURA_VENTA", activo, ingreso),
         ("FACTURA_VENTA_IVA", activo, iva_pasivo),
+        ("COSTO_VENTA", gasto_nom, activo),
+        ("PAGO_CXC", activo, ingreso),
         ("NOMINA", gasto_nom, nom_pagar),
     ):
         MapeoContable.objects.create(

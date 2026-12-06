@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from apps.compras.models import FacturaCompra
 from apps.contabilidad.services import AsientoError
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.idempotency import idempotent
 from apps.core.models import Contacto
 from apps.core.throttling import EscrituraRateThrottle
@@ -94,7 +95,7 @@ class ConceptoRetencionISLRViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelVie
 
     queryset = ConceptoRetencionISLR.objects.filter(activo=True).order_by("codigo")
     serializer_class = ConceptoRetencionISLRSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["codigo", "nombre", "tipo_persona_fiscal"]
@@ -114,7 +115,7 @@ class ComprobanteRetencionIVAViewSet(NulSafeFilterMixin, ActiveFilterMixin, view
 
     queryset = ComprobanteRetencionIVA.objects.all()
     serializer_class = ComprobanteRetencionIVASerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["numero_comprobante", "numero_documento", "contacto__nombre", "contacto__rif"]
@@ -232,7 +233,7 @@ class ComprobanteRetencionISLRViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
 
     queryset = ComprobanteRetencionISLR.objects.all()
     serializer_class = ComprobanteRetencionISLRSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["numero_comprobante", "numero_factura", "contacto__nombre", "concepto__codigo"]
@@ -350,7 +351,7 @@ class DocumentoImprentaDigitalViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
 
     queryset = DocumentoImprentaDigital.objects.all()
     serializer_class = DocumentoImprentaDigitalSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["referencia_documento", "numero_control_asignado", "codigo_validacion"]
@@ -403,7 +404,7 @@ class DocumentoImprentaDigitalViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
 class LibroInventarioArt177View(APIView):
     """GET /api/fiscal/libro-inventario-art177/?empresa=<uuid>&periodo=YYYY-MM."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -422,7 +423,7 @@ class LibroInventarioArt177View(APIView):
 class CalcularIGTFITFView(APIView):
     """POST /api/fiscal/calcular-igtf-itf/ — desglosa IGTF 3% (divisa) e ITF bancario 2% (SPE)."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
 
     def post(self, request):
         inp = CalcularIGTFITFInputSerializer(data=request.data)
