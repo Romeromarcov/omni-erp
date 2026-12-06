@@ -48,6 +48,73 @@ APP_LABEL_TO_RBAC_MODULO: dict[str, str] = {
     "sync": "ventas",
 }
 
+APP_LABEL_TO_MICRO_APP: dict[str, str] = {
+    "core": "core",
+    "configuracion_motor": "core",
+    "localizacion": "core",
+    "auditoria": "core",
+    "notificaciones": "core",
+    "saas": "core",
+    "integration_hub": "core",
+    "eventos": "core",
+    "ventas": "ventas",
+    "sync": "ventas",
+    "crm": "crm",
+    "connect": "connect",
+    "cuentas_por_cobrar": "cobranza",
+    "cxc": "cobranza",
+    "cxc_lubrikca": "cxc-lubrikca",
+    "compras": "compras",
+    "cuentas_por_pagar": "compras",
+    "proveedores": "proveedores",
+    "inventario": "inventario",
+    "almacenes": "inventario",
+    "gastos": "gastos",
+    "finanzas": "finanzas",
+    "tesoreria": "tesoreria",
+    "banca_electronica": "banca-electronica",
+    "contabilidad": "contabilidad",
+    "fiscal": "fiscal",
+    "localizacion_ve": "fiscal",
+    "rrhh": "rrhh",
+    "nomina": "rrhh",
+    "control_asistencia": "control-asistencia",
+    "despacho": "despacho",
+    "flota": "flota",
+    "manufactura": "manufactura",
+    "costos": "costos",
+    "servicio_cliente": "servicio-cliente",
+    "gestion_documental": "gestion-documental",
+    "gestion_aprobaciones": "gestion-aprobaciones",
+    "migracion_datos": "migracion-datos",
+    "integracion_b2b": "integracion-b2b",
+    "agentes": "agentes",
+    "activaciones": "activaciones",
+    "bots_ingest": "activaciones",
+    "tareas": "tareas",
+    "personalizacion": "personalizacion",
+}
+
+_CORE_MICRO_APPS = frozenset({"", "core", "onboarding", "integraciones", "configuracion"})
+
+
+def empresa_tiene_modulo_activo(empresa, modulo: str) -> bool:
+    """True si la empresa tiene habilitado el módulo (vacío = estándar activos; opt-in requiere mención explícita)."""
+    from apps.core.services_onboarding import OPT_IN_MICRO_APPS, normalizar_slug_modulo
+
+    mod = normalizar_slug_modulo(modulo)
+    if mod in _CORE_MICRO_APPS:
+        return True
+    if empresa is None:
+        return False
+    activos = {normalizar_slug_modulo(m) for m in (getattr(empresa, "modulos_activos", None) or []) if str(m).strip()}
+    if mod in OPT_IN_MICRO_APPS:
+        return mod in activos
+    if not activos:
+        return True
+    return mod in activos
+
+
 _ADMIN_ROLE_NAMES = ("admin", "administrador", "administrador general")
 
 
@@ -439,3 +506,117 @@ class HasGranularAccess(permissions.BasePermission):
         if not res["permitido"]:
             self.message = f"Acceso denegado ({res['codigo']})."
         return bool(res["permitido"])
+
+
+class HasActiveModulePermission(permissions.BasePermission):
+    """Bloquea con HTTP 403 (MODULO_NO_ACTIVO) si la micro-app no está activa para la empresa."""
+
+    code = "MODULO_NO_ACTIVO"
+    message = "El módulo solicitado no está activado para esta empresa."
+
+    @staticmethod
+    def _resolver_modulo(view) -> str | None:
+        from apps.core.services_onboarding import normalizar_slug_modulo
+
+        if getattr(view, "module_exempt", False):
+            return None
+        explicit = getattr(view, "modulo_activo", None) or getattr(view, "micro_app_modulo", None)
+        if explicit:
+            return normalizar_slug_modulo(explicit)
+        qs = getattr(view, "queryset", None)
+        model = qs.model if qs is not None else None
+        if model is None:
+            ser = getattr(view, "serializer_class", None)
+            model = getattr(getattr(ser, "Meta", None), "model", None)
+        if model is not None and model._meta.app_label in APP_LABEL_TO_MICRO_APP:
+            return APP_LABEL_TO_MICRO_APP[model._meta.app_label]
+        view_mod = getattr(view, "__module__", "")
+        if view_mod.startswith("apps."):
+            parts = view_mod.split(".")
+            if len(parts) >= 2 and parts[1] in APP_LABEL_TO_MICRO_APP:
+                return APP_LABEL_TO_MICRO_APP[parts[1]]
+        rbac_mod = getattr(view, "rbac_modulo", None)
+        if rbac_mod:
+            return normalizar_slug_modulo(rbac_mod)
+        return None
+
+    @staticmethod
+    def _resolver_empresas_request(request) -> list:
+        import uuid
+        from collections.abc import Mapping
+        from typing import Any
+
+        from apps.core.views import get_empresas_visible
+
+        user = getattr(request, "user", None)
+        if user is None or not getattr(user, "is_authenticated", False):
+            return []
+        cap_token = getattr(user, "capability_token", None)
+        if cap_token is not None and getattr(cap_token, "empresa", None) is not None:
+            return [cap_token.empresa]
+
+        empresas = get_empresas_visible(user)
+        headers = getattr(request, "headers", {}) or {}
+        query_params = getattr(request, "query_params", getattr(request, "GET", {})) or {}
+        req_data = getattr(request, "data", None)
+        header_empresa = headers.get("X-Empresa-ID")
+        qp_empresa = query_params.get("id_empresa")
+        body_empresa = req_data.get("id_empresa") if isinstance(req_data, Mapping) else None
+
+        encontradas: list[Any] = []
+        for raw_id in (header_empresa, qp_empresa, body_empresa):
+            if raw_id in (None, ""):
+                continue
+            try:
+                emp_uuid = str(uuid.UUID(str(raw_id).strip()))
+            except (ValueError, TypeError):
+                continue
+            emp = empresas.filter(pk=emp_uuid).first()
+            if emp is not None and all(e.pk != emp.pk for e in encontradas):
+                encontradas.append(emp)
+        if not encontradas:
+            primera = empresas.first()
+            if primera is not None:
+                encontradas.append(primera)
+        return encontradas
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        if not user or not getattr(user, "is_authenticated", False):
+            return False
+
+        modulo = self._resolver_modulo(view)
+        if not modulo or modulo in _CORE_MICRO_APPS:
+            return True
+
+        from apps.core.services_onboarding import OPT_IN_MICRO_APPS
+
+        empresas_a_validar = self._resolver_empresas_request(request)
+        if not empresas_a_validar:
+            if modulo in OPT_IN_MICRO_APPS:
+                self.message = f"El módulo '{modulo}' requiere activación explícita para una empresa."
+                return False
+            return True
+
+        for emp in empresas_a_validar:
+            if not empresa_tiene_modulo_activo(emp, modulo):
+                self.message = f"El módulo '{modulo}' no está activado para la empresa '{emp}'."
+                return False
+        return True
+
+    def has_object_permission(self, request, view, obj):
+        user = getattr(request, "user", None)
+        if not user or not getattr(user, "is_authenticated", False):
+            return False
+
+        modulo = self._resolver_modulo(view)
+        if not modulo or modulo in _CORE_MICRO_APPS:
+            return True
+
+        empresa_obj = HasGranularAccess._resolver_empresa_objeto(obj)
+        if empresa_obj is None:
+            return True
+        if not empresa_tiene_modulo_activo(empresa_obj, modulo):
+            self.message = f"El módulo '{modulo}' no está activado para la empresa '{empresa_obj}'."
+            return False
+        return True

@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import DomainError, domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
     BaseModelViewSet,
     BaseReadOnlyViewSet,
@@ -1403,7 +1404,8 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ComisionVenta.objects.all()
     serializer_class = ComisionVentaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "ventas"
 
     def get_queryset(self):
         from rest_framework.fields import DateField
@@ -1624,9 +1626,9 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
 class PosCobrarView(APIView):
     """POST /api/ventas/pos/cobrar/ — Cobro POS minorista atómico, idempotente y protegido por RBAC."""
 
-    from apps.core.permissions import HasGranularAccess
+    from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 
-    permission_classes = [IsAuthenticated, HasGranularAccess]
+    permission_classes = [IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
     rbac_modulo = "ventas"
     rbac_accion = "CREAR"
 

@@ -24041,6 +24041,34 @@
             },
             "parameters": []
         },
+        "/despacho/despachos/standalone/": {
+            "post": {
+                "operationId": "despacho_despachos_standalone",
+                "description": "POST /api/despacho/despachos/standalone/\nCrea un despacho PENDIENTE sin requerir NotaVenta interna, usando\n``referencia_externa`` y líneas/ítems de una orden de otro ERP.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Despacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/Despacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
         "/despacho/despachos/{id_despacho}/": {
             "get": {
                 "operationId": "despacho_despachos_read",
@@ -39196,6 +39224,49 @@
                 }
             ]
         },
+        "/integration-hub/cutover/": {
+            "get": {
+                "operationId": "integration-hub_cutover_list",
+                "summary": "Evalúa la preparación para cutover gradual por micro-app",
+                "description": "Checklist de preparación y transición gradual por módulo desde ERP externo.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "integration-hub"
+                ]
+            },
+            "post": {
+                "operationId": "integration-hub_cutover_create",
+                "summary": "Ejecuta la transición gradual activando módulos validados",
+                "description": "Checklist de preparación y transición gradual por módulo desde ERP externo.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CutoverTransicion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CutoverTransicion"
+                        }
+                    }
+                },
+                "tags": [
+                    "integration-hub"
+                ]
+            },
+            "parameters": []
+        },
         "/integration-hub/instancias/": {
             "get": {
                 "operationId": "integration-hub_instancias_list",
@@ -40059,6 +40130,128 @@
                 ]
             },
             "parameters": []
+        },
+        "/integration-hub/webhooks-entrantes/": {
+            "get": {
+                "operationId": "integration-hub_webhooks-entrantes_list",
+                "description": "Consulta multi-tenant de webhooks entrantes recibidos.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/WebhookEntranteEvento"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "integration-hub"
+                ]
+            },
+            "parameters": []
+        },
+        "/integration-hub/webhooks-entrantes/{id_webhook}/": {
+            "get": {
+                "operationId": "integration-hub_webhooks-entrantes_read",
+                "description": "Consulta multi-tenant de webhooks entrantes recibidos.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/WebhookEntranteEvento"
+                        }
+                    }
+                },
+                "tags": [
+                    "integration-hub"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_webhook",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
+        "/integration-hub/webhooks/{id_instancia}/entrante/": {
+            "post": {
+                "operationId": "integration-hub_webhooks_entrante_create",
+                "summary": "Recibe un webhook firmado HMAC-SHA256 para un conector de empresa",
+                "description": "Receptor público firmado HMAC-SHA256 con protección anti-replay e idempotencia.",
+                "parameters": [],
+                "responses": {
+                    "202": {
+                        "description": "Webhook aceptado y procesado"
+                    },
+                    "200": {
+                        "description": "Duplicado idempotente"
+                    },
+                    "401": {
+                        "description": "Firma inválida"
+                    }
+                },
+                "tags": [
+                    "integration-hub"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_instancia",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
         },
         "/inventario/categorias-producto/": {
             "get": {
@@ -76817,7 +77010,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-03T23:10:30.225550-04:00"
+                    "default": "2026-12-04T20:13:39.167130-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -84522,6 +84715,34 @@
                 }
             }
         },
+        "CutoverTransicion": {
+            "required": [
+                "modulos_activar"
+            ],
+            "type": "object",
+            "properties": {
+                "modulos_activar": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 1
+                    },
+                    "maxItems": 50,
+                    "minItems": 1
+                },
+                "forzar_sin_conector": {
+                    "title": "Forzar sin conector",
+                    "type": "boolean",
+                    "default": false
+                },
+                "crear_plan_cuentas_si_falta": {
+                    "title": "Crear plan cuentas si falta",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
         "ConectorInstancia": {
             "required": [
                 "id_proveedor",
@@ -85123,6 +85344,107 @@
                     "type": "integer",
                     "maximum": 32767,
                     "minimum": 0
+                }
+            }
+        },
+        "WebhookEntranteEvento": {
+            "type": "object",
+            "properties": {
+                "id_webhook": {
+                    "title": "Id webhook",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_instancia": {
+                    "title": "Id instancia",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "delivery_id": {
+                    "title": "Delivery id",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "tipo_evento": {
+                    "title": "Tipo evento",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "entidad_tipo": {
+                    "title": "Entidad tipo",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "entidad_externa_id": {
+                    "title": "Entidad externa id",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "payload": {
+                    "title": "Payload",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "firma_valida": {
+                    "title": "Firma valida",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "RECIBIDO",
+                        "PROCESADO",
+                        "ERROR",
+                        "DUPLICADO"
+                    ],
+                    "readOnly": true
+                },
+                "ip_origen": {
+                    "title": "Ip origen",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "procesado_en": {
+                    "title": "Procesado en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "id_evento_outbox": {
+                    "title": "Id evento outbox",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "error_detalle": {
+                    "title": "Error detalle",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
                 }
             }
         },

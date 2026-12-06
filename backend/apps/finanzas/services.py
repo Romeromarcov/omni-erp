@@ -559,7 +559,7 @@ def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
                 fecha_movimiento=fecha_limite,
                 hora_movimiento=hora_limite,
             )
-            from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+            from apps.contabilidad.services import AsientoError, contabilidad_habilitada, generar_asiento_o_fallar
 
             tipo_asiento_descuadre = "SOBRANTE_CAJA" if descuadre > 0 else "FALTANTE_CAJA"
             try:
@@ -572,7 +572,7 @@ def realizar_cierre_caja(caja, saldo_real, usuario=None, hasta=None):
                     ambito="FISCAL",
                 )
             except AsientoError:
-                if getattr(caja.empresa, "contabilidad_activa", False):
+                if contabilidad_habilitada(caja.empresa):
                     raise
                 asiento_descuadre = None
         # Registrar movimiento de cierre (corte persistente: saldo_nuevo y

@@ -40,6 +40,10 @@ def _crear_cuenta(empresa, codigo, nombre, tipo="ACTIVO", naturaleza="DEUDORA"):
 def _crear_mapeo(empresa, tipo_asiento, debe, haber):
     from apps.contabilidad.models import MapeoContable
 
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
+
     return MapeoContable.objects.create(
         id_empresa=empresa,
         tipo_asiento=tipo_asiento,

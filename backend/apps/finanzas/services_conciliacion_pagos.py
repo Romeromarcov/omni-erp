@@ -1226,12 +1226,14 @@ def _resolver_monto_asiento_moneda_base(
             fecha=fecha_ref,
         )
     except TasaCambioError as exc:
+        from apps.contabilidad.services import contabilidad_habilitada
+
         tiene_mapeo = MapeoContable.objects.filter(
             id_empresa=empresa,
             tipo_asiento=tipo_asiento,
             activo=True,
         ).exists()
-        if getattr(empresa, "contabilidad_activa", False) or tiene_mapeo:
+        if contabilidad_habilitada(empresa) or tiene_mapeo:
             raise ConciliacionContableError(
                 f"No se pudo convertir el monto del asiento {tipo_asiento} a moneda base "
                 f"{moneda_base.codigo_iso}: {exc}"

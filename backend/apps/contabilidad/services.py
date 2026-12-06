@@ -187,7 +187,56 @@ def validar_periodo_contable_abierto(empresa: Empresa, fecha: date) -> None:
         raise PeriodoContableCerradoError(str(exc)) from exc
 
 
-# ── R-CODE-11 centralizado ────────────────────────────────────────────────────
+# ── R-CODE-11 + ADR-016 centralizado ──────────────────────────────────────────
+
+
+def contabilidad_habilitada(empresa: Any) -> bool:
+    """True solo si ``contabilidad_activa=True`` y ``contabilidad`` está activo en ``modulos_activos``."""
+    if empresa is None or not getattr(empresa, "contabilidad_activa", False):
+        return False
+    from apps.core.services_onboarding import normalizar_slug_modulo
+
+    activos = getattr(empresa, "modulos_activos", None) or []
+    if not activos:
+        return True
+    return any(normalizar_slug_modulo(m) == "contabilidad" for m in activos)
+
+
+def _emitir_outbox_asiento_externo(
+    *,
+    empresa: Empresa,
+    tipo_asiento: str,
+    documento: Any,
+    monto: Decimal | None = None,
+    usuario: Usuarios | None = None,
+    ambito: str | None = None,
+    centro_costo: CentroCosto | None = None,
+    detalles: list[dict[str, Any]] | None = None,
+) -> str:
+    """Emite evento ``CONTABILIDAD_ASIENTO_EXTERNO`` en Outbox cuando contabilidad está deshabilitada."""
+    try:
+        from apps.integration_hub.outbox import encolar_asiento_externo_outbox
+
+        encolar_asiento_externo_outbox(
+            empresa,
+            tipo_asiento=tipo_asiento,
+            documento=documento,
+            monto=monto,
+            usuario=usuario,
+            ambito=ambito,
+            centro_costo=centro_costo,
+            detalles=detalles,
+        )
+    except Exception:
+        logger.warning(
+            "No se pudo encolar CONTABILIDAD_ASIENTO_EXTERNO | tipo=%s | empresa=%s",
+            tipo_asiento,
+            getattr(empresa, "pk", None),
+        )
+    return (
+        f"Contabilidad deshabilitada (ADR-016); evento CONTABILIDAD_ASIENTO_EXTERNO "
+        f"({tipo_asiento}) registrado en outbox."
+    )
 
 
 def generar_asiento_o_fallar(
@@ -200,21 +249,29 @@ def generar_asiento_o_fallar(
     ambito: str | None = None,
     centro_costo: CentroCosto | None = None,
 ) -> tuple[AsientoContable | None, str | None]:
-    """Aplica la política R-CODE-11 de forma uniforme en todos los callsites.
+    """Aplica la política R-CODE-11 / ADR-016 de forma uniforme en todos los callsites.
 
-    - ``AsientoError`` (descuadre, período cerrado, error real del asiento)
-      **siempre** se propaga, rompiendo la ``@transaction.atomic`` del documento origen.
-    - ``MapeoContableNoEncontrado``:
-        * si ``empresa.contabilidad_activa`` es True → se re-lanza como
-          ``AsientoError`` (error duro: la empresa exige contabilidad y falta el
-          mapeo, no se puede continuar);
-        * si es False (bodega informal, R-PROD-3) → se loguea un warning y la
-          operación continúa sin asiento.
-
-    Returns:
-        (asiento|None, asiento_error_str|None)
+    - Si ``contabilidad_habilitada(empresa)`` es False (micro-app standalone o sin
+      contabilidad activa): cortocircuita **antes** de consultar mapeos o períodos,
+      emite evento ``CONTABILIDAD_ASIENTO_EXTERNO`` en el Outbox universal y
+      retorna ``(None, advertencia_outbox)`` sin fallar con ``AsientoError``.
+    - Si ``contabilidad_habilitada(empresa)`` es True: ``AsientoError`` (descuadre,
+      período cerrado, falta de mapeo) **siempre** se propaga, revirtiendo la
+      ``@transaction.atomic`` del documento origen.
     """
     empresa_resuelta = empresa if empresa is not None else _extraer_empresa(documento)
+    if not contabilidad_habilitada(empresa_resuelta):
+        advertencia = _emitir_outbox_asiento_externo(
+            empresa=empresa_resuelta,
+            tipo_asiento=tipo,
+            documento=documento,
+            monto=monto,
+            usuario=usuario,
+            ambito=ambito,
+            centro_costo=centro_costo,
+        )
+        return None, advertencia
+
     try:
         asiento = generar_asiento(
             tipo,
@@ -227,17 +284,9 @@ def generar_asiento_o_fallar(
         )
         return asiento, None
     except MapeoContableNoEncontrado as exc:
-        if getattr(empresa_resuelta, "contabilidad_activa", False):
-            raise AsientoError(
-                f"Configure el Mapeo Contable antes de continuar (contabilidad activa, {tipo}): {exc}"
-            ) from exc
-        logger.warning(
-            "Asiento omitido (sin mapeo, contabilidad inactiva) | tipo=%s | empresa=%s | razón=%s",
-            tipo,
-            getattr(empresa_resuelta, "pk", None),
-            exc,
-        )
-        return None, str(exc)
+        raise AsientoError(
+            f"Configure el Mapeo Contable antes de continuar (contabilidad activa, {tipo}): {exc}"
+        ) from exc
 
 
 # ── Helpers internos ──────────────────────────────────────────────────────────

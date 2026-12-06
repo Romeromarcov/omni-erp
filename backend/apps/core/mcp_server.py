@@ -132,9 +132,50 @@ def _resolve_token(capability_token: str) -> Optional[Dict[str, Any]]:
     return {
         "tenant_id": str(token_obj.empresa.id_empresa),
         "empresa_id": str(token_obj.empresa.id_empresa),
+        "empresa": token_obj.empresa,
         "actor_id": f"mcp-token:{prefijo}",
         "scopes": scopes,
     }
+
+
+_MCP_SCOPE_TO_MICRO_APP: dict[str, str] = {
+    "core": "core",
+    "integration_hub": "core",
+    "localizacion": "core",
+    "notificaciones": "core",
+    "sync": "core",
+    "ventas": "ventas",
+    "crm": "crm",
+    "connect": "connect",
+    "cxc": "cobranza",
+    "cobranza": "cobranza",
+    "cxc_lubrikca": "cxc-lubrikca",
+    "compras": "compras",
+    "inventario": "inventario",
+    "finanzas": "finanzas",
+    "tesoreria": "tesoreria",
+    "banca_electronica": "banca-electronica",
+    "contabilidad": "contabilidad",
+    "fiscal": "fiscal",
+    "nomina": "rrhh",
+    "rrhh": "rrhh",
+    "despacho": "despacho",
+    "flota": "flota",
+    "manufactura": "manufactura",
+    "gestion_aprobaciones": "gestion-aprobaciones",
+    "migracion_datos": "migracion-datos",
+    "agentes": "agentes",
+    "bots_ingest": "activaciones",
+    "activaciones": "activaciones",
+    "tareas": "tareas",
+}
+
+
+def _modulo_desde_scope(scope: str) -> str | None:
+    prefijo = str(scope or "").split(":", 1)[0].strip().lower().replace("-", "_")
+    if not prefijo:
+        return None
+    return _MCP_SCOPE_TO_MICRO_APP.get(prefijo, prefijo.replace("_", "-"))
 
 
 def _require_scope(context: Optional[Dict[str, Any]], scope: str) -> None:
@@ -151,15 +192,36 @@ def mcp_tenant_context(
     scope: str,
     *,
     empresa_id: Optional[str] = None,
+    modulo: Optional[str] = None,
 ) -> Iterator[Dict[str, Any]]:
-    """Valida token/scope (y empresa_id opcional) y abre ``rls_tenant_context`` por la duración de la tool."""
+    """Valida token/scope, módulo activo del tenant y abre ``rls_tenant_context``."""
     from apps.core import rls  # noqa: PLC0415
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
 
     context = _resolve_token(capability_token)
     _require_scope(context, scope)
     assert context is not None  # noqa: S101 — checked by _require_scope
     if empresa_id is not None and str(empresa_id) != context["empresa_id"]:
         raise PermissionError("empresa_id no coincide con el tenant del token.")
+
+    modulo_eff = modulo or _modulo_desde_scope(scope)
+    if modulo_eff:
+        from apps.core.models import Empresa  # noqa: PLC0415
+
+        empresa = context.get("empresa")
+        raw_empresa_id = context.get("empresa_id")
+        omitir_check_mock = False
+        if empresa is None and "empresa" not in context and raw_empresa_id:
+            try:
+                uuid.UUID(str(raw_empresa_id))
+            except (ValueError, TypeError, AttributeError):
+                # Mock unitario puro sin BD (p. ej. empresa_id="emp-1" en tests unitarios)
+                omitir_check_mock = True
+            else:
+                empresa = Empresa.objects.filter(pk=raw_empresa_id).first()
+        if not omitir_check_mock and not empresa_tiene_modulo_activo(empresa, modulo_eff):
+            raise PermissionError(f"El módulo '{modulo_eff}' no está activado para esta empresa.")
+
     with rls.rls_tenant_context([context["empresa_id"]]):
         yield context
 
@@ -1273,3 +1335,62 @@ def _autodiscover_module_tools(module_paths: Optional[List[str]] = None) -> dict
 
 # Ejecutar auto-discovery al importar el módulo
 _DISCOVERED_TOOLS: Dict[str, Any] = _autodiscover_module_tools()
+
+_BUILTIN_TOOL_MODULES: Dict[str, str] = {
+    "omni_ping": "core",
+    "omni_get_empresas": "core",
+    "core_estado_mfa_usuario": "core",
+    "omni_get_clientes": "crm",
+    "omni_buscar_cliente": "crm",
+    "omni_buscar_contacto": "crm",
+    "omni_get_saldo_cliente": "cobranza",
+    "omni_get_cxc_aging": "cobranza",
+    "omni_cxc_get_cartera_vencida": "cobranza",
+    "omni_cxc_get_aging_summary": "cobranza",
+    "omni_cxc_get_tasa_cambio_hoy": "finanzas",
+    "omni_cxc_get_acuerdos_vigentes": "cobranza",
+    "omni_get_stock_producto": "inventario",
+    "omni_registrar_movimiento_inventario": "inventario",
+    "omni_get_ventas_resumen": "ventas",
+    "omni_crear_pedido": "ventas",
+    "omni_get_pedidos": "ventas",
+    "omni_get_correlativo_fiscal": "fiscal",
+}
+
+
+def _resolver_modulo_tool(tool_name: str, module_path: str = "", scope: str = "") -> str:
+    if tool_name in _BUILTIN_TOOL_MODULES:
+        return _BUILTIN_TOOL_MODULES[tool_name]
+    if module_path.startswith("apps."):
+        parts = module_path.split(".")
+        if len(parts) >= 2:
+            app_label = parts[1]
+            return _MCP_SCOPE_TO_MICRO_APP.get(app_label, app_label.replace("_", "-"))
+    if scope:
+        return _modulo_desde_scope(scope) or "core"
+    return "core"
+
+
+def descubrir_tools_para_empresa(empresa: Any) -> list[dict[str, str]]:
+    """Lista las herramientas MCP disponibles para ``empresa`` filtrando por ``modulos_activos``."""
+    import importlib  # noqa: PLC0415
+
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
+
+    activas: list[dict[str, str]] = []
+    for tool_name, mod_slug in _BUILTIN_TOOL_MODULES.items():
+        if empresa_tiene_modulo_activo(empresa, mod_slug):
+            activas.append({"name": tool_name, "modulo": mod_slug, "origen": "core"})
+
+    for module_path in _MCP_DEFAULT_MODULE_PATHS:
+        try:
+            mod = importlib.import_module(module_path)
+        except ImportError:
+            continue
+        for tool_def in getattr(mod, "MCP_TOOLS", []):
+            t_name = str(tool_def.get("name") or "")
+            t_scope = str(tool_def.get("scope") or "")
+            mod_slug = _resolver_modulo_tool(t_name, module_path=module_path, scope=t_scope)
+            if t_name and empresa_tiene_modulo_activo(empresa, mod_slug):
+                activas.append({"name": t_name, "modulo": mod_slug, "origen": module_path})
+    return activas

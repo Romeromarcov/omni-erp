@@ -94,6 +94,9 @@ def _cuenta(empresa, codigo, nombre, tipo="ACTIVO", nat="DEUDORA"):
 
 
 def _mapeo(empresa, tipo, debe, haber):
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
     return MapeoContable.objects.create(
         id_empresa=empresa,
         tipo_asiento=tipo,

@@ -64,6 +64,9 @@ def _cuenta(empresa, codigo, nombre, tipo="ACTIVO", naturaleza="DEUDORA"):
 
 
 def _mapeo(empresa, tipo_asiento, debe, haber):
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
     return MapeoContable.objects.create(
         id_empresa=empresa,
         tipo_asiento=tipo_asiento,
@@ -608,6 +611,8 @@ class TestDevolucionAtomicidad:
         _mapeo(empresa_a, "NOTA_VENTA", cxc, ingresos)
         _stock_inicial(empresa_a, producto, almacen, 10, user_a)
         nota = _venta_entregada(empresa_a, cliente, producto, almacen, user_a)
+        empresa_a.contabilidad_activa = False
+        empresa_a.save(update_fields=["contabilidad_activa"])
 
         resultado = registrar_devolucion_pos(
             nota_venta=nota,

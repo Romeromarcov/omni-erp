@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from .models import Departamento, Dispositivo, Empresa, Permisos, Roles, Sucursal, UsuarioRoles, Usuarios
 from .net_security import get_client_ip
-from .permissions import HasGranularAccess, tiene_permiso_admin_empresa
+from .permissions import HasActiveModulePermission, HasGranularAccess, tiene_permiso_admin_empresa
 from .serializer_mixins import TenantFKScopeMixin
 from .serializers import (
     DepartamentoSerializer,
@@ -79,7 +79,7 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     - SEC-M1: FKs writable acotadas a empresas visibles (TenantFKScopeMixin)
     """
 
-    permission_classes = [permissions.IsAuthenticated, HasGranularAccess]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
     pagination_class: type[PageNumberPagination] | None = PageNumberPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     # Cada ViewSet declara sus propios campos reales de búsqueda; lista vacía evita FieldError 500.
@@ -100,7 +100,7 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 class BaseReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet base de solo lectura (sin POST/PUT/PATCH/DELETE) con RBAC estándar."""
 
-    permission_classes = [permissions.IsAuthenticated, HasGranularAccess]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
     pagination_class: type[PageNumberPagination] | None = PageNumberPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     search_fields: list[str] = []

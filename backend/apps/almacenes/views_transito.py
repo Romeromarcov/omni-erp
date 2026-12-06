@@ -6,10 +6,12 @@ from drf_yasg.utils import no_body, swagger_auto_schema
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     ActiveFilterMixin,
@@ -36,6 +38,8 @@ from .services_transito import (
 
 
 class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "inventario"
     queryset = TransferenciaTransito.objects.all()
     serializer_class = TransferenciaTransitoSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]

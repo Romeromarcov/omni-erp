@@ -27,6 +27,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import BaseModelViewSet, NulSafeFilterMixin, get_empresas_visible, validar_uuid_param
 
@@ -626,7 +627,8 @@ class EjecucionAgenteViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelViewSet):
 
     queryset = EjecucionAgente.objects.all()
     serializer_class = EjecucionAgenteSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "agentes"
     pagination_class = PageNumberPagination
     lookup_value_regex = r"[0-9a-fA-F-]{36}"
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -721,7 +723,8 @@ class ConsumoLLMViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelViewSet):
 
     queryset = ConsumoLLM.objects.all()
     serializer_class = ConsumoLLMSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "agentes"
     pagination_class = PageNumberPagination
     lookup_value_regex = r"[0-9a-fA-F-]{36}"
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -808,7 +811,8 @@ class ConsumoLLMViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelViewSet):
 class AgentesOperativosViewSet(viewsets.ViewSet):
     """Catálogo y ejecución síncrona/determinista + LLM de los 5 Agentes IA Operativos (Plan 09 Fase 8.2)."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "agentes"
     throttle_classes = [*viewsets.ViewSet.throttle_classes, EscrituraRateThrottle]
 
     @swagger_auto_schema(manual_parameters=[_EMPRESA_ID_QUERY_PARAM])

@@ -539,12 +539,31 @@ def contabilizar_proceso_nomina_compuesto(
 ) -> tuple[Any | None, str | None]:
     """Genera un asiento contable compuesto balanceado (con conversión VES <-> USD exacta)."""
     from apps.contabilidad.models import AsientoContable, MapeoContable  # noqa: PLC0415
-    from apps.contabilidad.services import AsientoError, crear_asiento_compuesto  # noqa: PLC0415
+    from apps.contabilidad.services import (  # noqa: PLC0415
+        AsientoError,
+        _emitir_outbox_asiento_externo,
+        contabilidad_habilitada,
+        crear_asiento_compuesto,
+    )
 
     from .models import DetalleNomina, Nomina  # noqa: PLC0415
 
     empresa = proceso.id_empresa
     tipo_pref = "NOMINA_GERENCIAL" if proceso.ambito == "GERENCIAL" else "NOMINA"
+    if not contabilidad_habilitada(empresa):
+        total_neto_nom = sum(
+            (Decimal(str(n.total_neto or 0)) for n in Nomina.objects.filter(id_proceso_nomina=proceso)),
+            Decimal("0.00"),
+        )
+        msg_outbox = _emitir_outbox_asiento_externo(
+            empresa=empresa,
+            tipo_asiento=tipo_pref,
+            documento=proceso,
+            monto=total_neto_nom,
+            usuario=usuario,
+            ambito=proceso.ambito,
+        )
+        return None, msg_outbox
     mapeo = (
         MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
         .filter(id_empresa=empresa, tipo_asiento=tipo_pref, activo=True)
@@ -555,11 +574,7 @@ def contabilizar_proceso_nomina_compuesto(
     )
     if mapeo is None:
         msg = f"No hay MapeoContable activo para tipo={tipo_pref!r} en empresa={empresa.pk!s:.8}."
-        if getattr(empresa, "contabilidad_activa", False):
-            raise AsientoError(
-                f"Configure el Mapeo Contable antes de continuar (contabilidad activa, {tipo_pref}): {msg}"
-            )
-        return None, msg
+        raise AsientoError(f"Configure el Mapeo Contable antes de continuar (contabilidad activa, {tipo_pref}): {msg}")
 
     cta_gasto = mapeo.cuenta_debe
     cta_nomina_pagar = mapeo.cuenta_haber
@@ -953,70 +968,82 @@ def ejecutar_pago_proceso_nomina(
         cuenta_locked.save(update_fields=["saldo_actual"])
         proceso.id_cuenta_bancaria_pago = cuenta_locked
 
-        # Asiento de pago: Pasivo Nómina por Pagar (2.1.04/2.1.06) DEBE -> Banco (1.1.02) HABER
-        tipo_pref = "NOMINA_GERENCIAL" if proceso.ambito == "GERENCIAL" else "NOMINA"
-        mapeo_nom = (
-            MapeoContable.objects.select_related("cuenta_haber", "id_diario")
-            .filter(id_empresa=empresa, tipo_asiento=tipo_pref, activo=True)
-            .first()
-            or MapeoContable.objects.select_related("cuenta_haber", "id_diario")
-            .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
-            .first()
-        )
-        cta_pasivo_nom = (
-            mapeo_nom.cuenta_haber
-            if mapeo_nom is not None
-            else _buscar_cuenta_imputable(empresa, ("2.1.04", "2.1.06"))
-        )
-        cta_banco = cuenta_contable_banco
-        if cta_banco is None:
-            mapeo_bco = (
-                MapeoContable.objects.select_related("cuenta_haber")
-                .filter(
-                    id_empresa=empresa, tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL", "PAGO_TERCERO"), activo=True
-                )
+        from apps.contabilidad.services import _emitir_outbox_asiento_externo, contabilidad_habilitada
+
+        if not contabilidad_habilitada(empresa):
+            advertencia = _emitir_outbox_asiento_externo(
+                empresa=empresa,
+                tipo_asiento="PAGO_NOMINA",
+                documento=proceso,
+                monto=total_neto,
+                usuario=usuario,
+                ambito=proceso.ambito,
+            )
+        else:
+            # Asiento de pago: Pasivo Nómina por Pagar (2.1.04/2.1.06) DEBE -> Banco (1.1.02) HABER
+            tipo_pref = "NOMINA_GERENCIAL" if proceso.ambito == "GERENCIAL" else "NOMINA"
+            mapeo_nom = (
+                MapeoContable.objects.select_related("cuenta_haber", "id_diario")
+                .filter(id_empresa=empresa, tipo_asiento=tipo_pref, activo=True)
+                .first()
+                or MapeoContable.objects.select_related("cuenta_haber", "id_diario")
+                .filter(id_empresa=empresa, tipo_asiento="NOMINA", activo=True)
                 .first()
             )
-            cta_banco = (
-                mapeo_bco.cuenta_haber if mapeo_bco is not None else _buscar_cuenta_imputable(empresa, ("1.1.02",))
+            cta_pasivo_nom = (
+                mapeo_nom.cuenta_haber
+                if mapeo_nom is not None
+                else _buscar_cuenta_imputable(empresa, ("2.1.04", "2.1.06"))
             )
-
-        if cta_pasivo_nom is not None and cta_banco is not None:
-            linea_d = _construir_linea_trimonetaria(
-                cuenta=cta_pasivo_nom,
-                lado="DEBE",
-                monto_proceso=total_neto,
-                descripcion=f"Cancelación nómina por pagar {proceso.numero_proceso}",
-                en_moneda_pais=en_moneda_pais,
-                en_moneda_base_con_pais=en_moneda_base_con_pais,
-                tasa_bcv=tasa_ef,
-            )
-            linea_h = _construir_linea_trimonetaria(
-                cuenta=cta_banco,
-                lado="HABER",
-                monto_proceso=total_neto,
-                descripcion=f"Egreso banco pago nómina {proceso.numero_proceso}",
-                en_moneda_pais=en_moneda_pais,
-                en_moneda_base_con_pais=en_moneda_base_con_pais,
-                tasa_bcv=tasa_ef,
-            )
-            if linea_d is not None and linea_h is not None:
-                asiento_pago = crear_asiento_compuesto(
-                    empresa=empresa,
-                    fecha_asiento=fecha_ef,
-                    documento=proceso,
-                    tipo="PAGO_CXP",
-                    ambito=proceso.ambito,
-                    usuario=usuario,
-                    descripcion=f"Pago Nómina {proceso.numero_proceso}",
-                    lineas=[linea_d, linea_h],
-                    aprobar=True,
-                    permitir_redondeo_transaccional=True,
+            cta_banco = cuenta_contable_banco
+            if cta_banco is None:
+                mapeo_bco = (
+                    MapeoContable.objects.select_related("cuenta_haber")
+                    .filter(
+                        id_empresa=empresa,
+                        tipo_asiento__in=("PAGO_CXP", "PAGO_PARAFISCAL", "PAGO_TERCERO"),
+                        activo=True,
+                    )
+                    .first()
                 )
-        elif getattr(empresa, "contabilidad_activa", False):
-            raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de ejecutar el pago.")
-        else:
-            advertencia = "Pago ejecutado sin asiento contable (contabilidad inactiva / cuentas no mapeadas)."
+                cta_banco = (
+                    mapeo_bco.cuenta_haber if mapeo_bco is not None else _buscar_cuenta_imputable(empresa, ("1.1.02",))
+                )
+
+            if cta_pasivo_nom is not None and cta_banco is not None:
+                linea_d = _construir_linea_trimonetaria(
+                    cuenta=cta_pasivo_nom,
+                    lado="DEBE",
+                    monto_proceso=total_neto,
+                    descripcion=f"Cancelación nómina por pagar {proceso.numero_proceso}",
+                    en_moneda_pais=en_moneda_pais,
+                    en_moneda_base_con_pais=en_moneda_base_con_pais,
+                    tasa_bcv=tasa_ef,
+                )
+                linea_h = _construir_linea_trimonetaria(
+                    cuenta=cta_banco,
+                    lado="HABER",
+                    monto_proceso=total_neto,
+                    descripcion=f"Egreso banco pago nómina {proceso.numero_proceso}",
+                    en_moneda_pais=en_moneda_pais,
+                    en_moneda_base_con_pais=en_moneda_base_con_pais,
+                    tasa_bcv=tasa_ef,
+                )
+                if linea_d is not None and linea_h is not None:
+                    asiento_pago = crear_asiento_compuesto(
+                        empresa=empresa,
+                        fecha_asiento=fecha_ef,
+                        documento=proceso,
+                        tipo="PAGO_CXP",
+                        ambito=proceso.ambito,
+                        usuario=usuario,
+                        descripcion=f"Pago Nómina {proceso.numero_proceso}",
+                        lineas=[linea_d, linea_h],
+                        aprobar=True,
+                        permitir_redondeo_transaccional=True,
+                    )
+            else:
+                raise AsientoError("Configure las cuentas de Nómina por Pagar y Banco antes de ejecutar el pago.")
 
     proceso.estado = "PAGADO"
     proceso.fecha_pago_real = fecha_ef

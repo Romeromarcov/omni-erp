@@ -168,6 +168,15 @@ _TOOL_DISPATCH = {
     "usar_empresa": _tool_usar_empresa,
 }
 
+_TOOL_MODULES = {
+    "tasa_bcv_hoy": "finanzas",
+    "aging_cartera": "cobranza",
+    "buscar_cliente": "crm",
+    "saldo_cliente": "cobranza",
+    "listar_empresas": "core",
+    "usar_empresa": "core",
+}
+
 TOOLS = [
     {
         "name": "tasa_bcv_hoy",
@@ -214,10 +223,23 @@ TOOLS = [
 ]
 
 
+def _tools_para_empresa(empresa) -> list[dict]:
+    from apps.core.permissions import empresa_tiene_modulo_activo
+
+    if empresa is None:
+        return [t for t in TOOLS if _TOOL_MODULES.get(t["name"], "core") == "core"]
+    return [t for t in TOOLS if empresa_tiene_modulo_activo(empresa, _TOOL_MODULES.get(t["name"], "core"))]
+
+
 def _dispatch_tool(name, tool_input, ctx):
+    from apps.core.permissions import empresa_tiene_modulo_activo
+
     fn = _TOOL_DISPATCH.get(name)
     if not fn:
         return {"error": f"Herramienta desconocida: {name}"}
+    modulo = _TOOL_MODULES.get(name, "core")
+    if modulo != "core" and not empresa_tiene_modulo_activo(ctx.empresa, modulo):
+        return {"error": f"El módulo '{modulo}' no está activado para la empresa actual."}
     try:
         return fn(ctx, **(tool_input or {}))
     except Exception as e:  # noqa: BLE001 - se reporta al modelo, no debe tumbar el stream
@@ -324,7 +346,7 @@ class AsistenteChatView(APIView):
                     with gateway.stream(
                         messages=conversation,
                         system=system_prompt,
-                        tools=TOOLS,
+                        tools=_tools_para_empresa(ctx.empresa),
                         max_tokens=MAX_TOKENS,
                         uso=llm_gateway.USO_CHAT,
                         empresa=ctx.empresa,

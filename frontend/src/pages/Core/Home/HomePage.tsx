@@ -8,6 +8,7 @@ import { PageContainer, AppTile, BrandMark, SectionTitle } from '../../../compon
 import { buildNavigation } from '../../../config/navigation';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useAssistant } from '../../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../../hooks/useEmpresaActiva';
 
 /** Acento por dominio para los tiles del lanzador. */
 const TINTS: Record<string, string> = {
@@ -29,20 +30,16 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
-
-  const storedId = typeof window !== 'undefined' ? window.localStorage.getItem('id_empresa') : null;
-  const empresa = user?.empresas?.find((e) => e.id_empresa === storedId) ?? user?.empresas?.[0];
-  const empresaId = empresa?.id_empresa || '';
-  const empresaNombre = empresa?.nombre_comercial || empresa?.nombre_legal || empresa?.nombre || 'tu empresa';
+  const { empresaId, empresaNombre, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
   const nombre = user?.first_name || user?.username || 'de nuevo';
 
   const sections = useMemo(
     () =>
       buildNavigation(empresaId, {
-        esSuperusuarioOmni: user?.es_superusuario_omni ?? false,
-        modulosActivos: empresa?.modulos_activos ?? null,
+        esSuperusuarioOmni,
+        modulosActivos,
       }),
-    [empresaId, user?.es_superusuario_omni, empresa?.modulos_activos],
+    [empresaId, esSuperusuarioOmni, modulosActivos],
   );
 
   const go = (target?: string) => {

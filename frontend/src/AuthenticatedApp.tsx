@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './pages/Core/Login/LoginPage';
 import SignupPage from './pages/Core/Signup/SignupPage';
 import AppLayout from './components/layout/AppLayout';
+import ModuleGuard from './components/ModuleGuard';
 import { useAuth } from './contexts/AuthContext';
 import { ventasRoutes } from './routes/ventasRoutes';
 import { finanzasRoutes } from './routes/finanzasRoutes';
@@ -39,18 +40,12 @@ import { agentesRoutes } from './routes/agentesRoutes';
 import { activacionesRoutes } from './routes/activacionesRoutes';
 import { tareasRoutes } from './routes/tareasRoutes';
 import { personalizacionRoutes } from './routes/personalizacionRoutes';
-import { isModuleEnabled, isCxcLubrikcaVisible } from './config/appProfile';
-import { getEmpresaId } from './utils/empresa';
+import { isModuleEnabled } from './config/appProfile';
 
 const PosPage = lazy(() => import('./pages/Ventas/POS/PosPage'));
 
 export default function AuthenticatedApp() {
-  const { token, isLoading, user } = useAuth();
-  // CxC Lubrikca solo se monta para empresas habilitadas o el admin del sistema
-  // (además del gate de build). Evita el acceso por URL directa desde otras empresas.
-  const cxcLubrikcaOn =
-    isModuleEnabled('cxc-lubrikca') &&
-    isCxcLubrikcaVisible(getEmpresaId(), user?.es_superusuario_omni ?? false);
+  const { token, isLoading } = useAuth();
 
   // While rehydrating the session from the refresh cookie, avoid flashing the
   // login page (which would otherwise win the route race for a logged-in user).
@@ -73,9 +68,11 @@ export default function AuthenticatedApp() {
         <Route
           path="/pos"
           element={
-            <Suspense fallback={<div>Cargando…</div>}>
-              <PosPage />
-            </Suspense>
+            <ModuleGuard modulo="ventas" nombreModulo="Ventas y POS">
+              <Suspense fallback={<div>Cargando…</div>}>
+                <PosPage />
+              </Suspense>
+            </ModuleGuard>
           }
         />
       )}
@@ -83,40 +80,129 @@ export default function AuthenticatedApp() {
       {token && (
         <Route element={<AppLayout />}>
           {coreRoutes()}
-          {isModuleEnabled('ventas') ? ventasRoutes() : null}
-          {finanzasRoutes()}
           {configuracionRoutes()}
           {integracionesRoutes()}
-          {isModuleEnabled('inventario') ? inventarioRoutes() : null}
-          {isModuleEnabled('fiscal') ? fiscalRoutes() : null}
-          {cxcRoutes()}
-          {cxcLubrikcaOn ? cxcLubrikcaRoutes() : null}
-          {crmRoutes()}
-          {isModuleEnabled('connect') ? connectRoutes() : null}
-          {servicioClienteRoutes()}
-          {gestionDocumentalRoutes()}
-          {proveedoresRoutes()}
-          {gastosRoutes()}
-          {despachoRoutes()}
-          {isModuleEnabled('flota') ? flotaRoutes() : null}
-          {isModuleEnabled('manufactura') ? manufacturaRoutes() : null}
-          {costosRoutes()}
-          {isModuleEnabled('compras') ? comprasRoutes() : null}
-          {isModuleEnabled('rrhh') ? rrhhRoutes() : null}
-          {controlAsistenciaRoutes()}
-          {isModuleEnabled('contabilidad') ? contabilidadRoutes() : null}
-          {isModuleEnabled('tesoreria') ? tesoreriaRoutes() : null}
-          {isModuleEnabled('escaner') ? escanerRoutes() : null}
           {saasRoutes()}
-          {aprobacionesRoutes()}
           {notificacionesRoutes()}
-          {bancaElectronicaRoutes()}
-          {migracionDatosRoutes()}
-          {integracionB2bRoutes()}
-          {agentesRoutes()}
-          {isModuleEnabled('activaciones') ? activacionesRoutes() : null}
-          {isModuleEnabled('tareas') ? tareasRoutes() : null}
-          {personalizacionRoutes()}
+
+          {isModuleEnabled('ventas') ? (
+            <Route element={<ModuleGuard modulo="ventas" nombreModulo="Ventas y POS" />}>
+              {ventasRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="finanzas" nombreModulo="Finanzas y Cajas" />}>
+            {finanzasRoutes()}
+          </Route>
+          {isModuleEnabled('inventario') ? (
+            <Route element={<ModuleGuard modulo="inventario" nombreModulo="Inventario y Almacenes" />}>
+              {inventarioRoutes()}
+            </Route>
+          ) : null}
+          {isModuleEnabled('fiscal') ? (
+            <Route element={<ModuleGuard modulo="fiscal" nombreModulo="Fiscal y SENIAT" />}>
+              {fiscalRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="cobranza" nombreModulo="Cobranza (CxC)" />}>
+            {cxcRoutes()}
+          </Route>
+          {isModuleEnabled('cxc-lubrikca') ? (
+            <Route element={<ModuleGuard modulo="cxc-lubrikca" nombreModulo="CxC Lubrikca" />}>
+              {cxcLubrikcaRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="crm" nombreModulo="CRM" />}>
+            {crmRoutes()}
+          </Route>
+          {isModuleEnabled('connect') ? (
+            <Route element={<ModuleGuard modulo="connect" nombreModulo="Omni Connect" />}>
+              {connectRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="servicio-cliente" nombreModulo="Servicio al Cliente" />}>
+            {servicioClienteRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="gestion-documental" nombreModulo="Gestión Documental" />}>
+            {gestionDocumentalRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="proveedores" nombreModulo="Proveedores" />}>
+            {proveedoresRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="gastos" nombreModulo="Gastos" />}>
+            {gastosRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="despacho" nombreModulo="Logística y Despacho" />}>
+            {despachoRoutes()}
+          </Route>
+          {isModuleEnabled('flota') ? (
+            <Route element={<ModuleGuard modulo="flota" nombreModulo="Flota Patrimonial" />}>
+              {flotaRoutes()}
+            </Route>
+          ) : null}
+          {isModuleEnabled('manufactura') ? (
+            <Route element={<ModuleGuard modulo="manufactura" nombreModulo="Manufactura" />}>
+              {manufacturaRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="costos" nombreModulo="Costos" />}>
+            {costosRoutes()}
+          </Route>
+          {isModuleEnabled('compras') ? (
+            <Route element={<ModuleGuard modulo="compras" nombreModulo="Compras y CxP" />}>
+              {comprasRoutes()}
+            </Route>
+          ) : null}
+          {isModuleEnabled('rrhh') ? (
+            <Route element={<ModuleGuard modulo="rrhh" nombreModulo="RRHH y Nómina" />}>
+              {rrhhRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="control-asistencia" nombreModulo="Control de Asistencia" />}>
+            {controlAsistenciaRoutes()}
+          </Route>
+          {isModuleEnabled('contabilidad') ? (
+            <Route element={<ModuleGuard modulo="contabilidad" nombreModulo="Contabilidad Dual" />}>
+              {contabilidadRoutes()}
+            </Route>
+          ) : null}
+          {isModuleEnabled('tesoreria') ? (
+            <Route element={<ModuleGuard modulo="tesoreria" nombreModulo="Tesorería" />}>
+              {tesoreriaRoutes()}
+            </Route>
+          ) : null}
+          {isModuleEnabled('escaner') ? (
+            <Route element={<ModuleGuard modulo="escaner" nombreModulo="Escáner QR/Códigos" />}>
+              {escanerRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="gestion-aprobaciones" nombreModulo="Aprobaciones" />}>
+            {aprobacionesRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="banca-electronica" nombreModulo="Banca Electrónica VE" />}>
+            {bancaElectronicaRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="migracion-datos" nombreModulo="Migración de Datos" />}>
+            {migracionDatosRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="integracion-b2b" nombreModulo="Integración B2B" />}>
+            {integracionB2bRoutes()}
+          </Route>
+          <Route element={<ModuleGuard modulo="agentes" nombreModulo="Agentes IA" />}>
+            {agentesRoutes()}
+          </Route>
+          {isModuleEnabled('activaciones') ? (
+            <Route element={<ModuleGuard modulo="activaciones" nombreModulo="Activaciones y Bots" />}>
+              {activacionesRoutes()}
+            </Route>
+          ) : null}
+          {isModuleEnabled('tareas') ? (
+            <Route element={<ModuleGuard modulo="tareas" nombreModulo="Tareas y Proyectos" />}>
+              {tareasRoutes()}
+            </Route>
+          ) : null}
+          <Route element={<ModuleGuard modulo="personalizacion" nombreModulo="Personalización" />}>
+            {personalizacionRoutes()}
+          </Route>
         </Route>
       )}
 

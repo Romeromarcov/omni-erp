@@ -17,7 +17,13 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
-from apps.contabilidad.services import AsientoError, crear_asiento_compuesto, generar_asiento_o_fallar
+from apps.contabilidad.services import (
+    AsientoError,
+    _emitir_outbox_asiento_externo,
+    contabilidad_habilitada,
+    crear_asiento_compuesto,
+    generar_asiento_o_fallar,
+)
 from apps.core.base_models import resolver_ambito_documento
 from apps.inventario.services import (
     MovimientoInvalidoError,
@@ -143,6 +149,17 @@ def _contabilizar_factura_compra(factura, empresa, usuario, ambito_eff: str):
         asiento, _ = generar_asiento_o_fallar("FACTURA_COMPRA", factura, empresa, usuario=usuario, ambito=ambito_eff)
         return asiento
 
+    if not contabilidad_habilitada(empresa):
+        _emitir_outbox_asiento_externo(
+            empresa=empresa,
+            tipo_asiento="FACTURA_COMPRA",
+            documento=factura,
+            monto=total,
+            usuario=usuario,
+            ambito=ambito_eff,
+        )
+        return None
+
     mapeo_fc = (
         MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
         .filter(id_empresa=empresa, tipo_asiento="FACTURA_COMPRA", activo=True)
@@ -150,7 +167,7 @@ def _contabilizar_factura_compra(factura, empresa, usuario, ambito_eff: str):
     )
     cuenta_iva = _resolver_cuenta_iva_credito(empresa)
     if mapeo_fc is None or cuenta_iva is None:
-        if getattr(empresa, "contabilidad_activa", False):
+        if contabilidad_habilitada(empresa):
             raise CompraError(
                 "Configure el Mapeo Contable FACTURA_COMPRA e IVA Crédito Fiscal antes de contabilizar factura con IVA."
             )
@@ -1162,7 +1179,7 @@ def registrar_devolucion_compra(
                 )
             except AsientoError as exc:
                 raise CompraError(f"Error generando asiento de devolución: {exc}") from exc
-    elif getattr(empresa, "contabilidad_activa", False):
+    elif contabilidad_habilitada(empresa):
         raise CompraError("Configure el Mapeo Contable DEVOLUCION_COMPRA antes de registrar devoluciones de compra.")
 
     devolucion.id_asiento = asiento

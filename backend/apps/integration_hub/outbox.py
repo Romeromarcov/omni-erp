@@ -6,7 +6,8 @@ import hashlib
 import logging
 import uuid
 from collections.abc import Iterable, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -30,6 +31,8 @@ EVENTO_CRM_LEAD_ACTUALIZADO = "crm.lead.actualizado"
 EVENTO_CRM_LEAD_ETAPA_CAMBIADA = "crm.lead.etapa_cambiada"
 EVENTO_CRM_LEAD_CONVERTIDO = "crm.lead.convertido"
 EVENTO_CRM_LEAD_ANONIMIZADO = "crm.lead.anonimizado"
+EVENTO_CONTABILIDAD_ASIENTO_EXTERNO = "contabilidad.asiento_externo"
+CODIGO_EVENTO_ASIENTO_EXTERNO = "CONTABILIDAD_ASIENTO_EXTERNO"
 
 EVENTOS_CRM_LEAD = frozenset(
     {
@@ -43,7 +46,7 @@ EVENTOS_CRM_LEAD = frozenset(
 
 OUTBOX_BACKOFF_BASE_SEGUNDOS = 60
 OUTBOX_BACKOFF_MAX_SEGUNDOS = 3600
-_SECRET_CONFIG_KEYS = ("api_key", "write_api_key", "password", "token", "secret")
+_SECRET_CONFIG_KEYS = ("api_key", "write_api_key", "password", "token", "secret", "hmac_secret", "webhook_secret")
 
 
 class OutboxError(DomainError):
@@ -225,17 +228,125 @@ def _try_advisory_lock_entidad(
     return bool(row and row[0])
 
 
+def _resolver_entidad_uuid_seguro(documento: Any) -> uuid.UUID:
+    raw_pk = getattr(documento, "pk", None)
+    if isinstance(raw_pk, uuid.UUID):
+        return raw_pk
+    if isinstance(raw_pk, int) and not isinstance(raw_pk, bool) and raw_pk >= 0:
+        return uuid.UUID(int=raw_pk)
+    if isinstance(raw_pk, str) and raw_pk.strip():
+        try:
+            return uuid.UUID(raw_pk.strip())
+        except ValueError:
+            return uuid.uuid5(uuid.NAMESPACE_OID, f"{documento.__class__.__name__}:{raw_pk.strip()}")
+    return uuid7()
+
+
+def encolar_asiento_externo_outbox(
+    empresa: Empresa,
+    *,
+    tipo_asiento: str,
+    documento: Any,
+    monto: Any = None,
+    usuario: Any = None,
+    ambito: str | None = None,
+    centro_costo: Any = None,
+    detalles: Sequence[dict[str, Any]] | None = None,
+) -> EventoOutbox | None:
+    """Registra en Outbox un asiento contable pendiente de contabilizar en ERP externo (ADR-016)."""
+    if empresa is None or not getattr(empresa, "pk", None):
+        return None
+    entidad_uuid = _resolver_entidad_uuid_seguro(documento)
+    modelo_nombre = str(getattr(documento.__class__, "__name__", "Documento"))[:60]
+    numero_doc = ""
+    for attr in (
+        "numero_factura",
+        "numero_nota",
+        "numero_pedido",
+        "numero_orden",
+        "numero_despacho",
+        "referencia",
+        "codigo",
+    ):
+        val = getattr(documento, attr, None)
+        if isinstance(val, str) and val.strip():
+            numero_doc = val.strip()[:80]
+            break
+
+    monto_str: str | None = None
+    if monto is not None and isinstance(monto, (Decimal, int, float, str)):
+        monto_str = str(monto)
+    else:
+        for attr in ("monto_total", "total", "monto", "subtotal", "base_imponible"):
+            val = getattr(documento, attr, None)
+            if val is not None and isinstance(val, (Decimal, int, float, str)):
+                monto_str = str(val)
+                break
+
+    moneda_obj = getattr(documento, "id_moneda", None) or getattr(empresa, "id_moneda_base", None)
+    raw_iso = getattr(moneda_obj, "codigo_iso", None)
+    moneda_iso = raw_iso if isinstance(raw_iso, str) and raw_iso.strip() else "USD"
+    fecha_raw = None
+    for f_attr in ("fecha_emision", "fecha_documento", "fecha_nota", "fecha"):
+        cand = getattr(documento, f_attr, None)
+        if isinstance(cand, (date, datetime, str)):
+            fecha_raw = cand
+            break
+    if fecha_raw is None:
+        fecha_raw = timezone.localdate()
+    fecha_str = fecha_raw.isoformat() if isinstance(fecha_raw, (date, datetime)) else str(fecha_raw)
+
+    payload: dict[str, Any] = {
+        "evento": CODIGO_EVENTO_ASIENTO_EXTERNO,
+        "tipo_asiento": str(tipo_asiento),
+        "documento_modelo": modelo_nombre,
+        "documento_id": str(entidad_uuid),
+        "numero_documento": numero_doc,
+        "monto": monto_str,
+        "moneda": str(moneda_iso),
+        "fecha": fecha_str,
+        "ambito": str(ambito or "FISCAL").upper(),
+        "centro_costo_id": str(getattr(centro_costo, "pk", "")) if centro_costo is not None else None,
+        "usuario_id": str(getattr(usuario, "pk", "")) if getattr(usuario, "pk", None) is not None else None,
+    }
+    if detalles:
+        payload["detalles"] = list(detalles)
+
+    clave = f"asiento-ext:{str(tipo_asiento).lower()}:{entidad_uuid.hex}"[:120]
+    return encolar_evento_outbox(
+        empresa,
+        tipo_evento=EVENTO_CONTABILIDAD_ASIENTO_EXTERNO,
+        entidad_tipo=modelo_nombre,
+        entidad_id=entidad_uuid,
+        payload=payload,
+        clave_idempotencia=clave,
+    )
+
+
+def _evento_coincide_suscripcion(tipo_evento: str, patrones: Any) -> bool:
+    if not patrones:
+        return True
+    if not isinstance(patrones, (list, tuple, set)):
+        return False
+    for patron in patrones:
+        p = str(patron or "").strip()
+        if not p:
+            continue
+        if p == "*" or p == tipo_evento:
+            return True
+        if p.endswith(".*") and tipo_evento.startswith(p[:-1]):
+            return True
+    return False
+
+
 def _destinos_opt_in_evento(evento: EventoOutbox) -> list[ConectorInstancia]:
     """Retorna conectores activos de la empresa con opt-in explícito para el tipo de evento."""
-    if evento.tipo_evento not in EVENTOS_CRM_LEAD and evento.entidad_tipo != ENTIDAD_CRM_LEAD:
-        return []
-
+    es_crm_lead = evento.tipo_evento in EVENTOS_CRM_LEAD or evento.entidad_tipo == ENTIDAD_CRM_LEAD
     instancias = list(
         ConectorInstancia.objects.select_related("id_proveedor")
         .filter(
             id_empresa_id=evento.id_empresa_id,
             activo=True,
-            id_proveedor__codigo="odoo",
         )
         .exclude(estado="inactivo")
         .order_by("fecha_creacion", "id_conector")
@@ -245,7 +356,13 @@ def _destinos_opt_in_evento(evento: EventoOutbox) -> list[ConectorInstancia]:
         cfg = inst.get_config()
         if not isinstance(cfg, dict):
             raise OutboxError(f"Configuración inválida o indescifrable en el conector '{inst.nombre}'.")
-        if cfg.get("empujar_connect_leads") is True:
+        codigo = getattr(inst.id_proveedor, "codigo", "")
+        if es_crm_lead and codigo == "odoo" and cfg.get("empujar_connect_leads") is True:
+            destinos.append(inst)
+            continue
+        if cfg.get("outbox_habilitado") is True and _evento_coincide_suscripcion(
+            evento.tipo_evento, cfg.get("outbox_eventos")
+        ):
             destinos.append(inst)
     return destinos
 
@@ -334,10 +451,16 @@ def despachar_lote_outbox(
                         continue
 
                     secretos = _secretos_instancias(destinos)
+                    es_crm_lead = evento.tipo_evento in EVENTOS_CRM_LEAD or evento.entidad_tipo == ENTIDAD_CRM_LEAD
                     for instancia in destinos:
                         with transaction.atomic():
                             conector = registry.get_connector(instancia)
-                            conector.push_lead(evento)
+                            if es_crm_lead and getattr(instancia.id_proveedor, "codigo", "") == "odoo":
+                                conector.push_lead(evento)
+                            elif hasattr(conector, "push_evento_outbox"):
+                                conector.push_evento_outbox(evento)
+                            else:
+                                conector.push_lead(evento)
                 except Exception as exc:  # noqa: BLE001 — fallos transitorios o de configuración pasan a backoff/DLQ
                     evento.intentos = int(evento.intentos) + 1
                     evento.ultimo_error = sanitizar_error_outbox(exc, secrets=secretos)

@@ -7866,6 +7866,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/despachos/standalone/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/despacho/despachos/standalone/
+         *     Crea un despacho PENDIENTE sin requerir NotaVenta interna, usando
+         *     ``referencia_externa`` y líneas/ítems de una orden de otro ERP.
+         */
+        post: operations["despacho_despachos_standalone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/despacho/despachos/{id_despacho}/": {
         parameters: {
             query?: never;
@@ -12522,6 +12543,30 @@ export interface paths {
         patch: operations["integracion-b2b_mapeo-campos_partial_update"];
         trace?: never;
     };
+    "/integration-hub/cutover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evalúa la preparación para cutover gradual por micro-app
+         * @description Checklist de preparación y transición gradual por módulo desde ERP externo.
+         */
+        get: operations["integration-hub_cutover_list"];
+        put?: never;
+        /**
+         * Ejecuta la transición gradual activando módulos validados
+         * @description Checklist de preparación y transición gradual por módulo desde ERP externo.
+         */
+        post: operations["integration-hub_cutover_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integration-hub/instancias/": {
         parameters: {
             query?: never;
@@ -12968,6 +13013,64 @@ export interface paths {
         get: operations["integration-hub_status_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration-hub/webhooks-entrantes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta multi-tenant de webhooks entrantes recibidos. */
+        get: operations["integration-hub_webhooks-entrantes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration-hub/webhooks-entrantes/{id_webhook}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_webhook: string;
+            };
+            cookie?: never;
+        };
+        /** @description Consulta multi-tenant de webhooks entrantes recibidos. */
+        get: operations["integration-hub_webhooks-entrantes_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration-hub/webhooks/{id_instancia}/entrante/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recibe un webhook firmado HMAC-SHA256 para un conector de empresa
+         * @description Receptor público firmado HMAC-SHA256 con protección anti-replay e idempotencia.
+         */
+        post: operations["integration-hub_webhooks_entrante_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28073,7 +28176,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-03T23:10:30.225550-04:00
+             * @default 2026-12-04T20:13:39.167130-04:00
              */
             fecha_despacho: string;
             /**
@@ -32861,6 +32964,19 @@ export interface components {
              */
             id_configuracion_integracion: string;
         };
+        CutoverTransicion: {
+            modulos_activar: string[];
+            /**
+             * Forzar sin conector
+             * @default false
+             */
+            forzar_sin_conector: boolean;
+            /**
+             * Crear plan cuentas si falta
+             * @default false
+             */
+            crear_plan_cuentas_si_falta: boolean;
+        };
         ConectorInstancia: {
             /**
              * Id conector
@@ -33196,6 +33312,60 @@ export interface components {
             activo?: boolean;
             /** Orden */
             orden?: number;
+        };
+        WebhookEntranteEvento: {
+            /**
+             * Id webhook
+             * Format: uuid
+             */
+            readonly id_webhook?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id instancia
+             * Format: uuid
+             */
+            readonly id_instancia?: string;
+            /** Delivery id */
+            readonly delivery_id?: string;
+            /** Tipo evento */
+            readonly tipo_evento?: string;
+            /** Entidad tipo */
+            readonly entidad_tipo?: string;
+            /** Entidad externa id */
+            readonly entidad_externa_id?: string;
+            /** Payload */
+            readonly payload?: Record<string, never>;
+            /** Firma valida */
+            readonly firma_valida?: boolean;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "RECIBIDO" | "PROCESADO" | "ERROR" | "DUPLICADO";
+            /** Ip origen */
+            readonly ip_origen?: string;
+            /**
+             * Procesado en
+             * Format: date-time
+             */
+            readonly procesado_en?: string | null;
+            /**
+             * Id evento outbox
+             * Format: uuid
+             */
+            readonly id_evento_outbox?: string | null;
+            /** Error detalle */
+            readonly error_detalle?: string;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
         };
         CategoriaProducto: {
             /**
@@ -59309,6 +59479,25 @@ export interface operations {
             };
         };
     };
+    despacho_despachos_standalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Despacho"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Despacho"];
+                };
+            };
+        };
+    };
     despacho_despachos_read: {
         parameters: {
             query?: never;
@@ -69989,6 +70178,46 @@ export interface operations {
             };
         };
     };
+    "integration-hub_cutover_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "integration-hub_cutover_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutoverTransicion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CutoverTransicion"];
+                };
+            };
+        };
+    };
     "integration-hub_instancias_list": {
         parameters: {
             query?: {
@@ -70608,6 +70837,94 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "integration-hub_webhooks-entrantes_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["WebhookEntranteEvento"][];
+                    };
+                };
+            };
+        };
+    };
+    "integration-hub_webhooks-entrantes_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEntranteEvento"];
+                };
+            };
+        };
+    };
+    "integration-hub_webhooks_entrante_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Duplicado idempotente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Webhook aceptado y procesado */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Firma inválida */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -102,6 +102,9 @@ def mapeo_ajuste(db, empresa_a):
     """MapeoContable para AJUSTE_INVENTARIO — necesario para que generar_asiento no falle."""
     from apps.contabilidad.models import MapeoContable, PlanCuentas
 
+    empresa_a.contabilidad_activa = True
+    empresa_a.save(update_fields=["contabilidad_activa"])
+
     debe = PlanCuentas.objects.create(
         id_empresa=empresa_a,
         codigo_cuenta="1105",

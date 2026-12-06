@@ -10,11 +10,13 @@ from django.core.cache import cache
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import get_empresas_visible
 
 
 class CarteraDashboardView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "cobranza"
 
     def get(self, request):
         empresa = get_empresas_visible(request.user).first()

@@ -13,6 +13,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.viewsets import ActiveFilterMixin, BaseModelViewSet, get_empresas_visible
 
@@ -139,7 +140,7 @@ class ExtractoBancarioArchivoViewSet(
 
     queryset = ExtractoBancarioArchivo.objects.all()
     serializer_class = ExtractoBancarioArchivoSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["nombre_archivo", "formato_banco", "observaciones"]
@@ -714,7 +715,7 @@ class PropuestaConciliacionBancariaViewSet(
 
     queryset = PropuestaConciliacionBancaria.objects.all()
     serializer_class = PropuestaConciliacionBancariaSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = [

@@ -1,8 +1,10 @@
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.models import Empresa, Usuarios
+from apps.core.permissions import HasActiveModulePermission
 from apps.finanzas.ajustes import crear_ajuste_caja_banco
 from apps.finanzas.models import Caja, CuentaBancariaEmpresa, Moneda
 
@@ -71,6 +73,9 @@ class AjusteCajaBancoSerializer(serializers.Serializer):
 
 
 class AjusteCajaBancoViewSet(viewsets.ViewSet):
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "finanzas"
+
     @action(detail=False, methods=["post"])
     def crear_ajuste(self, request):
         serializer = AjusteCajaBancoSerializer(data=request.data, context={"request": request})

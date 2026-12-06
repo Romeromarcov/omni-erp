@@ -337,6 +337,8 @@ class TestFlujoDualNotaVentaGerencial:
         from apps.ventas.services import confirmar_nota_venta
 
         hoy = timezone.localdate()
+        empresa_a.contabilidad_activa = True
+        empresa_a.save(update_fields=["contabilidad_activa"])
         cta_cxc = PlanCuentas.objects.create(
             id_empresa=empresa_a,
             codigo_cuenta="1.1.02.99",
@@ -356,6 +358,9 @@ class TestFlujoDualNotaVentaGerencial:
         PeriodoContable.objects.create(id_empresa=empresa_a, anio=hoy.year, mes=hoy.month, estado="ABIERTO")
         MapeoContable.objects.create(
             id_empresa=empresa_a, tipo_asiento="NOTA_VENTA", cuenta_debe=cta_cxc, cuenta_haber=cta_ing
+        )
+        MapeoContable.objects.create(
+            id_empresa=empresa_a, tipo_asiento="COSTO_VENTA", cuenta_debe=cta_cxc, cuenta_haber=cta_ing
         )
 
         almacen = AlmacenFactory(id_empresa=empresa_a)

@@ -126,6 +126,8 @@ def monedas_trimonetarias(db, empresa_a, moneda_usd):
 
 @pytest.fixture
 def plan_dual(empresa_a):
+    empresa_a.contabilidad_activa = True
+    empresa_a.save(update_fields=["contabilidad_activa"])
     return {
         "caja": _cuenta(empresa_a, "1.1.01", "Caja General", "ACTIVO", "DEUDORA"),
         "ingreso": _cuenta(empresa_a, "4.1.01", "Ingresos Ventas", "INGRESO", "ACREEDORA"),

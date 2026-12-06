@@ -60,7 +60,8 @@ export interface NavOptions {
 }
 
 /** Secciones base del shell que nunca se ocultan por configuración modular. */
-const CORE_SHELL_MODULES = new Set([
+export const CORE_SHELL_MODULES = new Set([
+  'core',
   'inicio',
   'dashboard',
   'empresas',
@@ -454,15 +455,15 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
   // imprescindibles (ventas, inventario, fiscal, escáner). En 'full' pasa todo.
   // Además, CxC Lubrikca (subproyecto de un cliente) solo se ve para las empresas
   // habilitadas o el admin del sistema (no para toda empresa en el build 'full').
-  const activos =
-    options.modulosActivos && options.modulosActivos.length > 0
-      ? new Set(options.modulosActivos)
-      : null;
+  const activosList = (options.modulosActivos ?? [])
+    .map((m) => String(m ?? '').trim().toLowerCase().replace(/_/g, '-'))
+    .filter(Boolean);
+  const activos = activosList.length > 0 ? new Set(activosList) : null;
 
   return sections.filter((s) => {
     if (!isModuleEnabled(s.id)) return false;
     if (s.id === 'cxc-lubrikca') {
-      return isCxcLubrikcaVisible(empresaId, options.esSuperusuarioOmni ?? false);
+      return isCxcLubrikcaVisible(empresaId, options.esSuperusuarioOmni ?? false, options.modulosActivos);
     }
     if (activos && !CORE_SHELL_MODULES.has(s.id) && !activos.has(s.id)) {
       return false;

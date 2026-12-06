@@ -30,6 +30,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.permissions import HasActiveModulePermission
+
 from apps.core.exceptions import domain_error_response
 from apps.core.viewsets import get_empresas_visible
 
@@ -262,7 +264,8 @@ def _resolver_filtros_dual(request: Request) -> tuple[str, str, uuid.UUID | None
 class ReporteContableBaseView(APIView):
     """Base común para reportes contables con soporte JSON/CSV/PDF sin 406."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "contabilidad"
 
     def perform_content_negotiation(self, request: Request, force: bool = False) -> tuple[Any, str]:
         try:

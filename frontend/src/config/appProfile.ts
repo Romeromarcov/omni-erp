@@ -70,8 +70,14 @@ export function getCxcLubrikcaEmpresas(): ReadonlySet<string> {
 export function isCxcLubrikcaVisible(
   empresaId: string | null | undefined,
   esSuperusuarioOmni: boolean,
+  modulosActivos?: string[] | null,
 ): boolean {
   if (getAppProfile() === 'cobranza') return true;
+  const norm = (modulosActivos ?? [])
+    .map((m) => String(m ?? '').trim().toLowerCase().replace(/_/g, '-'))
+    .filter(Boolean);
+  if (norm.includes('cxc-lubrikca')) return true;
+  if (norm.length > 0) return false;
   if (esSuperusuarioOmni) return true;
   if (!empresaId) return false;
   return getCxcLubrikcaEmpresas().has(empresaId);

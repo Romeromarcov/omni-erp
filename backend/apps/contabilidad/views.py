@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
 from apps.core.models import Contacto
-from apps.core.permissions import HasGranularAccess
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 from apps.core.viewsets import (
     BaseModelViewSet,
     BaseReadOnlyViewSet,
@@ -678,7 +678,7 @@ class RevaluacionNIC21View(APIView):
     """POST /api/contabilidad/revaluacion-nic21/ — Revaluación cambiaria mensual NIC 21."""
 
     rbac_modulo = "contabilidad"
-    permission_classes = [permissions.IsAuthenticated, HasGranularAccess]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
 
     @property
     def rbac_accion(self) -> str:

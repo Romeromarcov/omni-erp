@@ -12,6 +12,7 @@ from apps.core.capability_auth import (
     tiene_scope_capacidad,
 )
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
     BaseModelViewSet,
     EmpresaInjectMixin,
@@ -113,7 +114,8 @@ class IngestaBotViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
 
     authentication_classes = _AUTH_MAQUINA_Y_HUMANO
     serializer_class = IngestaSerializer
-    permission_classes = [PuedeIngestar]
+    permission_classes = [PuedeIngestar, HasActiveModulePermission]
+    modulo_activo = "activaciones"
     filterset_fields = ["estado", "kind"]
 
     def get_queryset(self):
@@ -185,7 +187,8 @@ class BotUsuarioViewSet(EmpresaInjectMixin, BaseModelViewSet):
     """Administración multi-tenant de usuarios de Telegram autorizados por empresa."""
 
     serializer_class = BotUsuarioSerializer
-    permission_classes = [PuedePanelBots]
+    permission_classes = [PuedePanelBots, HasActiveModulePermission]
+    modulo_activo = "activaciones"
     search_fields = ["nombre"]
 
     def get_queryset(self):
@@ -265,7 +268,8 @@ class BotHeartbeatView(APIView):
     """``POST /api/bots/heartbeat/`` — recibe latido del bot y devuelve su configuración vigente."""
 
     authentication_classes = _AUTH_MAQUINA_Y_HUMANO
-    permission_classes = [PuedeEnviarLatido]
+    permission_classes = [PuedeEnviarLatido, HasActiveModulePermission]
+    modulo_activo = "activaciones"
 
     def post(self, request):
         empresa = _empresa_requerida(request.user)
@@ -286,7 +290,8 @@ class BotControlViewSet(viewsets.ViewSet):
     """Plano de control multi-tenant de bots (flota, detalle y configuración auditada)."""
 
     authentication_classes = _AUTH_MAQUINA_Y_HUMANO
-    permission_classes = [PuedePanelBots]
+    permission_classes = [PuedePanelBots, HasActiveModulePermission]
+    modulo_activo = "activaciones"
     lookup_field = "codigo"
 
     def list(self, request):
@@ -320,7 +325,8 @@ class BotDestinosView(APIView):
     """``GET /api/bots/destinos/`` — resumen de salud de Omni, CxC, Gemini y cola por empresa."""
 
     authentication_classes = _AUTH_MAQUINA_Y_HUMANO
-    permission_classes = [PuedePanelBots]
+    permission_classes = [PuedePanelBots, HasActiveModulePermission]
+    modulo_activo = "activaciones"
 
     def get(self, request):
         empresa = _empresa_requerida(request.user)
@@ -331,7 +337,8 @@ class BotBitacoraView(APIView):
     """``GET /api/bots/bitacora/`` — historial auditable de cambios del panel de bots."""
 
     authentication_classes = _AUTH_MAQUINA_Y_HUMANO
-    permission_classes = [PuedePanelBots]
+    permission_classes = [PuedePanelBots, HasActiveModulePermission]
+    modulo_activo = "activaciones"
 
     def get(self, request):
         empresa = _empresa_requerida(request.user)

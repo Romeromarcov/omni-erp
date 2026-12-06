@@ -365,10 +365,13 @@ def recibir_transferencia_transito(
                         )
                     except AsientoError as exc:
                         raise TransferenciaTransitoError(f"Error contabilizando merma en tránsito: {exc}") from exc
-            elif getattr(empresa, "contabilidad_activa", False):
-                raise TransferenciaTransitoError(
-                    "Configure el Mapeo Contable MERMA_TRANSITO antes de recibir transferencias con merma."
-                )
+            else:
+                from apps.contabilidad.services import contabilidad_habilitada
+
+                if contabilidad_habilitada(empresa):
+                    raise TransferenciaTransitoError(
+                        "Configure el Mapeo Contable MERMA_TRANSITO antes de recibir transferencias con merma."
+                    )
 
     trans_locked.estado = "RECIBIDA"
     trans_locked.fecha_recepcion = ahora

@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from apps.almacenes.models import Almacen
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.rls import rls_bypass
 from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
@@ -440,6 +441,8 @@ class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
 
 
 class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterMixin, viewsets.ReadOnlyModelViewSet):
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "despacho"
     queryset = ParadaEntrega.objects.all()
     serializer_class = ParadaEntregaSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]

@@ -88,9 +88,11 @@ class EmpresaSerializer(BaseModelSerializer):
         return empresa
 
     def validate_modulos_activos(self, value):
-        from .services_onboarding import OnboardingError, validar_modulos_activos
+        from .services_onboarding import OnboardingError, validar_modulos_activos, validar_modulos_contra_plan
 
         try:
+            if getattr(self, "instance", None) is not None:
+                return validar_modulos_contra_plan(self.instance, value)
             return validar_modulos_activos(value)
         except OnboardingError as exc:
             raise serializers.ValidationError(str(exc)) from exc
