@@ -25,6 +25,9 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import SwitchAccountOutlined from '@mui/icons-material/SwitchAccountOutlined';
+import SyncOutlined from '@mui/icons-material/SyncOutlined';
+import CloudOffOutlined from '@mui/icons-material/CloudOffOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import { buildNavigation } from '../../config/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAssistant } from '../../contexts/AssistantContext';
@@ -32,10 +35,21 @@ import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import NotificationBell from '../NotificationBell';
 import { TOPBAR_HEIGHT } from './constants';
 
+export interface TopbarSyncState {
+  online: boolean;
+  isOfflineSession: boolean;
+  syncing: boolean;
+  pendingCount: number;
+  conflictCount: number;
+  onSyncNow: () => void;
+  onOpenConflicts: () => void;
+}
+
 interface TopbarProps {
   onMenuClick: () => void;
   sidebarWidth: number;
   isMobile: boolean;
+  syncState?: TopbarSyncState;
 }
 
 interface SearchOption {
@@ -44,7 +58,7 @@ interface SearchOption {
   path: string;
 }
 
-export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarProps) {
+export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState }: TopbarProps) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { toggle: toggleAssistant } = useAssistant();
@@ -127,6 +141,62 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
         />
 
         <Box flexGrow={1} />
+
+        {syncState && syncState.conflictCount > 0 && (
+          <Tooltip title="Resolver conflictos de sincronización">
+            <Chip
+              data-testid="global-sync-conflicts-btn"
+              icon={<WarningAmberOutlined />}
+              label={`Conflictos (${syncState.conflictCount})`}
+              color="error"
+              size="small"
+              onClick={syncState.onOpenConflicts}
+              sx={{ cursor: 'pointer' }}
+            />
+          </Tooltip>
+        )}
+
+        {syncState && (
+          <Tooltip
+            title={
+              !syncState.online || syncState.isOfflineSession
+                ? 'Modo offline — operaciones pendientes se sincronizarán al reconectar'
+                : syncState.syncing
+                  ? 'Sincronizando cola y catálogo…'
+                  : 'Sincronizar ahora (cola pendiente y catálogo)'
+            }
+          >
+            <span>
+              <Chip
+                data-testid="global-sync-indicator"
+                icon={!syncState.online || syncState.isOfflineSession ? <CloudOffOutlined /> : <SyncOutlined />}
+                label={
+                  !syncState.online || syncState.isOfflineSession
+                    ? syncState.pendingCount > 0
+                      ? `Offline (${syncState.pendingCount})`
+                      : 'Offline'
+                    : syncState.syncing
+                      ? 'Sincronizando…'
+                      : syncState.pendingCount > 0
+                        ? `Pendiente (${syncState.pendingCount})`
+                        : 'Sincronizar'
+                }
+                color={
+                  !syncState.online || syncState.isOfflineSession
+                    ? 'warning'
+                    : syncState.pendingCount > 0
+                      ? 'info'
+                      : 'default'
+                }
+                variant="outlined"
+                size="small"
+                disabled={!syncState.online || syncState.syncing || syncState.isOfflineSession}
+                onClick={syncState.onSyncNow}
+                sx={{ display: { xs: 'none', sm: 'flex' } }}
+              />
+            </span>
+          </Tooltip>
+        )}
 
         <Chip
           icon={<BusinessOutlined />}

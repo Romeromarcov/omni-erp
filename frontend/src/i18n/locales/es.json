@@ -468,7 +468,10 @@
     "pending_one": "1 cambio pendiente se enviará al volver la conexión",
     "pending_other": "{{count}} cambios pendientes se enviarán al volver la conexión",
     "restored": "Conexión restablecida — sincronizando…",
-    "stale": "Datos sin actualizar"
+    "stale": "Datos sin actualizar",
+    "resolveConflicts": "Resolver conflictos",
+    "conflictsDetected_one": "1 operación offline requiere revisión o resolución de conflicto.",
+    "conflictsDetected_other": "{{count}} operaciones offline requieren revisión o resolución de conflictos."
   },
   "contabilidad": {
     "plan": {

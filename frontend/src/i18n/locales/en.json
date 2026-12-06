@@ -449,7 +449,10 @@
     "pending_one": "1 pending change will be sent when back online",
     "pending_other": "{{count}} pending changes will be sent when back online",
     "restored": "Connection restored — syncing…",
-    "stale": "Data may be outdated"
+    "stale": "Data may be outdated",
+    "resolveConflicts": "Resolve conflicts",
+    "conflictsDetected_one": "1 offline operation needs review or conflict resolution.",
+    "conflictsDetected_other": "{{count}} offline operations need review or conflict resolution."
   },
   "contabilidad": {
     "plan": {

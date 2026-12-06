@@ -3,6 +3,7 @@
  * Resuelve códigos reales contra inventario, documentos de ventas y CRM.
  */
 import { D, sumDecimals, toFixedStr } from '../lib/decimal';
+import { listSyncedCatalogRecords } from '../lib/syncCatalogStore';
 import { getEmpresaId } from '../utils/empresa';
 import { get } from './api';
 import { buscarClientes } from './clientesService';
@@ -90,7 +91,30 @@ async function buscarProductoScan(codigo: string): Promise<ScanResult | null> {
       route: `/inventario/kardex/${prod.id_producto}`,
     };
   } catch {
-    return null;
+    const empresaId = getEmpresaId() || '';
+    const offlineProds = listSyncedCatalogRecords(empresaId, 'productos');
+    const q = codigo.trim().toLowerCase();
+    const match = offlineProds.find(
+      (p) =>
+        String(p.sku ?? '').toLowerCase() === q ||
+        String(p.id_producto ?? '').toLowerCase() === q ||
+        String(p.nombre_producto ?? '').toLowerCase() === q,
+    );
+    if (!match) return null;
+    return {
+      code: String(match.sku || codigo),
+      kind: 'Catálogo offline · Producto',
+      title: String(match.nombre_producto ?? codigo),
+      sub: `${String(match.sku || 'Sin SKU')} · Caché local`,
+      rows: [
+        ['Precio sugerido', toFixedStr(String(match.precio_venta_sugerido ?? '0'))],
+        ['Costo promedio', toFixedStr(String(match.costo_promedio ?? '0'))],
+      ],
+      action: 'Ver Kardex del Producto',
+      entity: 'producto',
+      entityId: String(match.id_producto),
+      route: `/inventario/kardex/${String(match.id_producto)}`,
+    };
   }
 }
 
@@ -198,7 +222,26 @@ async function buscarClienteScan(codigo: string): Promise<ScanResult | null> {
       route: '/crm/clientes',
     };
   } catch {
-    return null;
+    const empresaId = getEmpresaId() || '';
+    const offlineClientes = listSyncedCatalogRecords(empresaId, 'clientes');
+    const q = codigo.trim().toLowerCase();
+    const match = offlineClientes.find(
+      (c) =>
+        String(c.rif ?? '').toLowerCase() === q ||
+        String(c.razon_social ?? '').toLowerCase().includes(q),
+    );
+    if (!match) return null;
+    return {
+      code: codigo,
+      kind: 'Catálogo offline · Cliente',
+      title: String(match.razon_social ?? codigo),
+      sub: `RIF: ${String(match.rif ?? '—')} · Caché local`,
+      rows: [['RIF', String(match.rif ?? '—')]],
+      action: 'Ir a Clientes / Cartera',
+      entity: 'cliente',
+      entityId: String(match.id_cliente),
+      route: '/crm/clientes',
+    };
   }
 }
 

@@ -40,11 +40,24 @@ import {
 } from '../../services/supplyChainService';
 import { mensajeDeError } from '../../utils/api';
 import { getEmpresaId } from '../../utils/empresa';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import {
+  enqueueDomainOutbox,
+  isTransientOfflineError,
+  runWithIdempotencyKey,
+  useDomainOutbox,
+} from '../../lib/domainOutbox';
+import { newIdempotencyKey } from '../../lib/idempotency';
 
 export default function ConteosInventarioPage() {
   const feedback = useContext(FeedbackContext);
   const queryClient = useQueryClient();
   const empresaId = getEmpresaId() || '';
+  const online = useOnlineStatus();
+  const { pending: conteoPending, conflicts: conteoConflicts } = useDomainOutbox({
+    domain: 'inventario',
+    empresaId,
+  });
 
   const [estadoFiltro, setEstadoFiltro] = useState('');
   const [ambitoFiltro, setAmbitoFiltro] = useState('');
@@ -113,19 +126,53 @@ export default function ConteosInventarioPage() {
   });
 
   const escanearMutation = useMutation({
-    mutationFn: () => {
+    networkMode: 'always',
+    mutationFn: async () => {
       if (!seleccionado) throw new Error('Sin conteo activo.');
       if (!codigoScan.trim()) throw new Error('Ingrese código de barras, SKU o ID de producto.');
       if (D(cantidadScan).lt(D(0))) throw new Error('Cantidad inválida.');
-      return conteosInventarioService.escanear(seleccionado.id_conteo, {
+      const payload = {
         codigo: codigoScan.trim(),
         cantidad: D(cantidadScan).toFixed(4),
         modo: modoScan,
-      });
+      };
+      const idempotencyKey = newIdempotencyKey();
+      const endpoint = `/inventario/conteos-inventario/${seleccionado.id_conteo}/escanear/`;
+      const encolarOffline = async () => {
+        await enqueueDomainOutbox({
+          idempotencyKey,
+          domain: 'inventario',
+          action: 'inventario_conteo_escanear',
+          empresaId,
+          endpoint,
+          payload,
+          label: `Conteo ${seleccionado.numero} · ${payload.codigo} (${payload.cantidad})`,
+        });
+        return { offlineQueued: true as const, codigo: payload.codigo };
+      };
+      if (!online) {
+        return encolarOffline();
+      }
+      try {
+        const linea = await runWithIdempotencyKey('inventario:conteo-escanear', idempotencyKey, () =>
+          conteosInventarioService.escanear(seleccionado.id_conteo, payload),
+        );
+        return { offlineQueued: false as const, linea };
+      } catch (err) {
+        if (isTransientOfflineError(err)) {
+          return encolarOffline();
+        }
+        throw err;
+      }
     },
-    onSuccess: (linea) => {
+    onSuccess: (outcome) => {
       setCodigoScan('');
       setDetalleErr('');
+      if (outcome.offlineQueued) {
+        feedback?.snackbar.info(`Escaneo ${outcome.codigo} guardado en cola offline para sincronizar al reconectar.`);
+        return;
+      }
+      const { linea } = outcome;
       if (seleccionado) {
         const idx = seleccionado.lineas.findIndex((l) => l.id_linea_conteo === linea.id_linea_conteo);
         const lineas =
@@ -218,6 +265,16 @@ export default function ConteosInventarioPage() {
       {bannerErr && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setBannerErr('')}>
           {bannerErr}
+        </Alert>
+      )}
+      {conteoPending.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="conteo-outbox-pending">
+          {`${conteoPending.length} escaneo(s) / movimiento(s) en cola offline pendiente(s) de sincronizar.`}
+        </Alert>
+      )}
+      {conteoConflicts.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="conteo-outbox-conflicts">
+          {`${conteoConflicts.length} operación(es) offline requieren revisión o tienen conflicto.`}
         </Alert>
       )}
 

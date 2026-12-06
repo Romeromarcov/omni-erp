@@ -121,6 +121,7 @@ class ConteoInventarioViewSet(NulSafeFilterMixin, ActiveFilterMixin, BaseModelVi
         )
 
     @swagger_auto_schema(request_body=EscanearConteoInputSerializer)
+    @idempotent(scope="inventario:conteo_escanear")
     @action(
         detail=True,
         methods=["post"],

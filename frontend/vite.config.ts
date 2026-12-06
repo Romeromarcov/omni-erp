@@ -40,6 +40,7 @@ export default defineConfig({
       workbox: {
         // Precache del shell completo (JS/CSS/HTML/iconos/fuentes).
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         // SPA: cualquier navegación sin red sirve el shell precacheado.
         // Las rutas de API/admin nunca deben caer al shell.

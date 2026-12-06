@@ -1,5 +1,6 @@
 import { del, get, patch, post } from './api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
+import { resolveIdempotencyKey } from '../lib/domainOutbox';
 import { toList, type PaginatedResponse } from '../utils/api';
 import type { AmbitoCompra, FacturaCompra, RecepcionMercancia } from './comprasService';
 
@@ -397,6 +398,7 @@ export const conteosInventarioService = {
     return post<LineaConteoInventario>(
       `/inventario/conteos-inventario/${id}/escanear/`,
       payload as unknown as Record<string, unknown>,
+      { headers: { [IDEMPOTENCY_HEADER]: resolveIdempotencyKey('inventario:conteo-escanear') } },
     );
   },
 

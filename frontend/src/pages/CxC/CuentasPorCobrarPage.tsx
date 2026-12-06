@@ -31,6 +31,15 @@ import { abonoCxcSchema, type AbonoCxcInput } from '../../schemas/cxc.schemas';
 import { mensajeDeError } from '../../utils/api';
 import { cxcKeys } from '../../lib/queryKeys';
 import { useSnackbar } from '../../contexts/feedbackTypes';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import {
+  enqueueDomainOutbox,
+  isTransientOfflineError,
+  runWithIdempotencyKey,
+  useDomainOutbox,
+} from '../../lib/domainOutbox';
+import { newIdempotencyKey } from '../../lib/idempotency';
+import { getEmpresaId } from '../../utils/empresa';
 import Pagination from '../../components/Pagination';
 import { PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
@@ -43,6 +52,12 @@ const money = (v: DecimalInput) => `$${formatoDecimal(v, 2, 2)}`;
 export default function CuentasPorCobrarPage() {
   const queryClient = useQueryClient();
   const snackbar = useSnackbar();
+  const online = useOnlineStatus();
+  const empresaId = getEmpresaId() || '';
+  const { pending: cxcPending, conflicts: cxcConflicts } = useDomainOutbox({
+    domain: 'cxc',
+    empresaId,
+  });
   const [page, setPage] = useState(1);
   const [cxcSeleccionada, setCxcSeleccionada] = useState<CuentaPorCobrar | null>(null);
   const [contactoConciliar, setContactoConciliar] = useState<string | null>(null);
@@ -68,13 +83,52 @@ export default function CuentasPorCobrarPage() {
   });
 
   const abonoMutation = useMutation({
-    mutationFn: (input: AbonoCxcInput) =>
-      cuentasPorCobrarService.crearAbono({
-        cuenta_por_cobrar: cxcSeleccionada!.id,
+    networkMode: 'always',
+    mutationFn: async (input: AbonoCxcInput) => {
+      const cxcActual = cxcSeleccionada!;
+      const payload = {
+        cuenta_por_cobrar: cxcActual.id,
         monto: input.monto,
         descripcion: input.descripcion || '',
-      }),
-    onSuccess: () => {
+      };
+      const idempotencyKey = newIdempotencyKey();
+      const label = `Abono CxC #${cxcActual.id} (${cxcActual.cliente_nombre || cxcActual.cliente_ref || 'Cliente'}) — $${input.monto}`;
+
+      const encolarOffline = async () => {
+        await enqueueDomainOutbox({
+          idempotencyKey,
+          domain: 'cxc',
+          action: 'cxc_abono',
+          empresaId,
+          endpoint: '/cxc/abonos-cxc/',
+          payload,
+          label,
+        });
+        return { offlineQueued: true as const };
+      };
+
+      if (!online) {
+        return encolarOffline();
+      }
+
+      try {
+        const res = await runWithIdempotencyKey('cxc:abono', idempotencyKey, () =>
+          cuentasPorCobrarService.crearAbono(payload),
+        );
+        return { offlineQueued: false as const, res };
+      } catch (err) {
+        if (isTransientOfflineError(err)) {
+          return encolarOffline();
+        }
+        throw err;
+      }
+    },
+    onSuccess: (outcome) => {
+      if (outcome.offlineQueued) {
+        snackbar.info('Sin conexión — abono guardado en cola offline para sincronizar al reconectar.');
+        cerrarModal();
+        return;
+      }
       snackbar.success('Abono registrado correctamente.');
       cerrarModal();
       // El saldo de la CxC y el dashboard de cartera cambian con el abono.
@@ -188,6 +242,16 @@ export default function CuentasPorCobrarPage() {
         title="Cuentas por Cobrar"
         subtitle="Listado de CxC y registro de abonos"
       />
+      {cxcPending.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="cxc-outbox-pending">
+          {`${cxcPending.length} abono(s) en cola offline pendiente(s) de sincronizar.`}
+        </Alert>
+      )}
+      {cxcConflicts.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="cxc-outbox-conflicts">
+          {`${cxcConflicts.length} abono(s) offline requieren revisión o tienen conflicto.`}
+        </Alert>
+      )}
       <DataTable
         columns={columns}
         rows={cuentas}

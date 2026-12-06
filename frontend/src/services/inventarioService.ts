@@ -1,6 +1,7 @@
 import { get, post, patch, del } from './api';
 import { D } from '../lib/decimal';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
+import { getScopedIdempotencyKey } from '../lib/domainOutbox';
 import { toList, type PaginatedResponse } from '../utils/api';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -309,6 +310,12 @@ export const unidadesMedidaService = {
 
 export const movimientoService = {
   registrarAjuste: async (payload: AjusteInventarioPayload): Promise<MovimientoInventario> => {
+    const idempotencyKey = getScopedIdempotencyKey('inventario:ajuste');
+    if (idempotencyKey) {
+      return post<MovimientoInventario>('/inventario/movimientos-inventario/', payload as unknown as Record<string, unknown>, {
+        headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
+      });
+    }
     return post<MovimientoInventario>('/inventario/movimientos-inventario/', payload as unknown as Record<string, unknown>);
   },
 };

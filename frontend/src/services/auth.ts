@@ -10,6 +10,27 @@ import {
   setSessionPermisos,
   clearSession,
 } from './session';
+import {
+  OFFLINE_SESSION_META_KEY,
+  OFFLINE_SESSION_TTL_MS,
+  clearOfflineSessionMeta,
+  updateOfflineActiveEmpresa,
+  saveOfflineSessionMeta,
+  readOfflineSessionMeta,
+  offlineMetaToUsuario,
+  type OfflineSessionMeta,
+} from '../lib/offlineSessionMeta';
+
+export {
+  OFFLINE_SESSION_META_KEY,
+  OFFLINE_SESSION_TTL_MS,
+  clearOfflineSessionMeta,
+  updateOfflineActiveEmpresa,
+  saveOfflineSessionMeta,
+  readOfflineSessionMeta,
+  offlineMetaToUsuario,
+  type OfflineSessionMeta,
+};
 
 export class MfaChallengeError extends Error {
   readonly mfaToken: string;
@@ -76,6 +97,7 @@ async function finalizarAutenticacion(res: LoginResponse): Promise<{
 
   const usuario = await fetchMe();
   setSessionUser(usuario);
+  saveOfflineSessionMeta(usuario);
 
   await loadRolesYPermisos(usuario.id);
 
@@ -123,6 +145,12 @@ export type HydrateSessionResult =
   | { status: 'rejected' }
   | { status: 'transient_error' };
 
+export type HydrateSessionDetailedResult =
+  | { status: 'ok'; usuario: Usuario }
+  | { status: 'rejected' }
+  | { status: 'network_error' }
+  | { status: 'server_error' };
+
 function esRechazoAutenticacion(err: unknown, aceptar400: boolean): boolean {
   const status = statusDeError(err);
   if (status === 401 || status === 403 || (aceptar400 && status === 400)) {
@@ -131,13 +159,20 @@ function esRechazoAutenticacion(err: unknown, aceptar400: boolean): boolean {
   return err instanceof Error && err.message.startsWith('Sesión expirada');
 }
 
+function esErrorDeRed(err: unknown): boolean {
+  if (err instanceof TypeError) return true;
+  if (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') {
+    return true;
+  }
+  return statusDeError(err) === undefined && !(err instanceof Error && err.message.startsWith('Sesión expirada'));
+}
+
 /**
  * Rebuilds the session after a full page reload distinguishing confirmed auth
  * rejections (401/403, 400 on refresh without cookie, or 200 without access
- * token) from transient network/offline/5xx errors so offline outbox sales
- * survive F5 reloads while disconnected.
+ * token) from strict network errors (TypeError / AbortError) vs 5xx server errors.
  */
-export async function hydrateSessionResult(): Promise<HydrateSessionResult> {
+export async function hydrateSessionDetailed(): Promise<HydrateSessionDetailedResult> {
   try {
     const refresh = await fetcher<{ access?: string }>('/auth/token/refresh/', {
       method: 'POST',
@@ -147,25 +182,49 @@ export async function hydrateSessionResult(): Promise<HydrateSessionResult> {
     if (!refresh.access) {
       clearAccessToken();
       clearSession();
+      clearOfflineSessionMeta();
       return { status: 'rejected' };
     }
     setAccessToken(refresh.access);
   } catch (err) {
     clearAccessToken();
     clearSession();
-    return { status: esRechazoAutenticacion(err, true) ? 'rejected' : 'transient_error' };
+    if (esRechazoAutenticacion(err, true)) {
+      clearOfflineSessionMeta();
+      return { status: 'rejected' };
+    }
+    return { status: esErrorDeRed(err) ? 'network_error' : 'server_error' };
   }
 
   try {
     const usuario = await get<Usuario>('/auth/profile/');
     setSessionUser(usuario);
+    saveOfflineSessionMeta(usuario);
     await loadRolesYPermisos(usuario.id);
     return { status: 'ok', usuario };
   } catch (err) {
     clearAccessToken();
     clearSession();
-    return { status: esRechazoAutenticacion(err, false) ? 'rejected' : 'transient_error' };
+    if (esRechazoAutenticacion(err, false)) {
+      clearOfflineSessionMeta();
+      return { status: 'rejected' };
+    }
+    return { status: esErrorDeRed(err) ? 'network_error' : 'server_error' };
   }
+}
+
+/**
+ * Rebuilds the session after a full page reload distinguishing confirmed auth
+ * rejections (401/403, 400 on refresh without cookie, or 200 without access
+ * token) from transient network/offline/5xx errors so offline outbox sales
+ * survive F5 reloads while disconnected.
+ */
+export async function hydrateSessionResult(): Promise<HydrateSessionResult> {
+  const res = await hydrateSessionDetailed();
+  if (res.status === 'network_error' || res.status === 'server_error') {
+    return { status: 'transient_error' };
+  }
+  return res;
 }
 
 /**
@@ -180,19 +239,23 @@ export async function hydrateSession(): Promise<Usuario | null> {
 }
 
 /**
+ * Purga caches de Service Worker (Workbox `api-cache`, `img-cache`) para evitar
+ * fugas entre sesiones/tenants tras logout o revocación confirmada (`401`/`403`).
+ */
+export function clearServiceWorkerCaches(): void {
+  if (typeof caches !== 'undefined') {
+    void caches.delete('api-cache').catch(() => undefined);
+    void caches.delete('img-cache').catch(() => undefined);
+  }
+}
+
+/**
  * Clears all in-memory auth state. The httpOnly refresh cookie is left to the
  * backend / its own expiry; there is no client-side logout endpoint.
  */
 export function logoutSession(): void {
   clearAccessToken();
   clearSession();
-  // Offline Nivel 1: el SW cachea respuestas GET de la API (Workbox
-  // 'api-cache'). Al cerrar sesión se purga para que otro usuario del mismo
-  // navegador no pueda ver datos del tenant anterior estando offline.
-  // Best-effort: si la Cache API no existe (tests/jsdom) no hace nada.
-  if (typeof caches !== 'undefined') {
-    void caches.delete('api-cache').catch(() => undefined);
-    // img-cache puede contener logos/adjuntos del tenant: también se purga.
-    void caches.delete('img-cache').catch(() => undefined);
-  }
+  clearOfflineSessionMeta();
+  clearServiceWorkerCaches();
 }

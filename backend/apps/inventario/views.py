@@ -11,7 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
-from apps.core.idempotency import idempotent
+from apps.core.idempotency import IdempotentCreateMixin, idempotent
 from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
@@ -261,7 +261,8 @@ class StockActualViewSet(BaseReadOnlyViewSet):
 # ── Movimientos ───────────────────────────────────────────────────────────────
 
 
-class MovimientoInventarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
+class MovimientoInventarioViewSet(IdempotentCreateMixin, NulSafeFilterMixin, BaseModelViewSet):
+    idempotency_scope = "inventario:movimiento_create"
     queryset = MovimientoInventario.objects.all()
     serializer_class = MovimientoInventarioSerializer
     http_method_names = ["get", "post", "head", "options"]

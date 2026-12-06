@@ -8,6 +8,8 @@ import Sidebar from './Sidebar';
 import AppBreadcrumbs from './AppBreadcrumbs';
 import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
+import SyncConflictDialog from '../sync/SyncConflictDialog';
+import { useGlobalSync } from '../../hooks/useGlobalSync';
 import { SUBSCRIPTION_REQUIRED_EVENT, resetSubscriptionWarningGuard } from '../../services/api';
 import { DRAWER_WIDTH, MOBILE_NAV_HEIGHT, RAIL_WIDTH, TOPBAR_HEIGHT } from './constants';
 
@@ -25,6 +27,7 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(localStorage.getItem('sidebar_collapsed') === '1');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [subscriptionWarning, setSubscriptionWarning] = useState(false);
+  const globalSync = useGlobalSync();
 
   useEffect(() => {
     const handler = () => setSubscriptionWarning(true);
@@ -48,7 +51,22 @@ export default function AppLayout() {
   return (
     <AssistantProvider>
       <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-        <Topbar onMenuClick={handleMenuClick} sidebarWidth={sidebarWidth} isMobile={isMobile} />
+        <Topbar
+          onMenuClick={handleMenuClick}
+          sidebarWidth={sidebarWidth}
+          isMobile={isMobile}
+          syncState={{
+            online: globalSync.online,
+            isOfflineSession: globalSync.isOfflineSession,
+            syncing: globalSync.syncing,
+            pendingCount: globalSync.pendingCount,
+            conflictCount: globalSync.conflictCount,
+            onSyncNow: () => {
+              void globalSync.syncNow();
+            },
+            onOpenConflicts: globalSync.openDialog,
+          }}
+        />
 
         {/* Sidebar permanente (desktop) */}
         <Drawer
@@ -91,7 +109,7 @@ export default function AppLayout() {
         {/* Contenido principal */}
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Toolbar sx={{ minHeight: `${TOPBAR_HEIGHT}px !important` }} />
-          <OfflineBanner />
+          <OfflineBanner onOpenConflicts={globalSync.openDialog} />
           {subscriptionWarning && (
             <Alert
               severity="warning"
@@ -130,6 +148,18 @@ export default function AppLayout() {
 
         <AssistantDrawer />
         <MobileBottomNav onMore={() => setMobileOpen(true)} />
+        <SyncConflictDialog
+          open={globalSync.dialogOpen}
+          conflicts={globalSync.optimisticConflicts}
+          outboxConflicts={globalSync.outboxConflicts}
+          retryingKey={globalSync.retryingKey}
+          errorMessage={globalSync.dialogError}
+          onClose={globalSync.closeDialog}
+          onRetryWithServerCursor={globalSync.handleRetryOptimistic}
+          onAcceptServerVersion={globalSync.handleAcceptServer}
+          onRetryOutboxItem={globalSync.handleRetryOutbox}
+          onDiscardOutboxItem={globalSync.handleDiscardOutbox}
+        />
       </Box>
     </AssistantProvider>
   );
