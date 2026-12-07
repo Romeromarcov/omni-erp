@@ -108,23 +108,58 @@ def _matriz_modelos() -> str:
     return out.getvalue()
 
 
-def _matriz_mcp_celery_commands() -> str:
+def _collect_mcp_tools() -> list[tuple[str, str]]:
+    """Recolecta tools MCP reales (built-in + ``_DISCOVERED_TOOLS`` + FastMCP)."""
+    import importlib
     import inspect
 
+    try:
+        mcp_mod = importlib.import_module("apps.core.mcp_server")
+    except Exception:  # noqa: BLE001 — introspección best-effort
+        return []
+
+    encontradas: dict[str, str] = {}
+
+    catalogo_fn = getattr(mcp_mod, "_catalogo_tools_completo", None)
+    if callable(catalogo_fn):
+        for item in catalogo_fn():
+            nombre = str(item.get("name") or "")
+            if not nombre:
+                continue
+            origen = str(item.get("origen") or "apps.core.mcp_server")
+            encontradas[nombre] = "apps.core.mcp_server" if origen == "core" else origen
+
+    discovered = getattr(mcp_mod, "_DISCOVERED_TOOLS", None)
+    if isinstance(discovered, dict):
+        for nombre, fn in discovered.items():
+            encontradas.setdefault(str(nombre), getattr(fn, "__module__", "apps.core.mcp_server"))
+
+    tool_manager = getattr(getattr(mcp_mod, "mcp", None), "_tool_manager", None)
+    list_tools = getattr(tool_manager, "list_tools", None)
+    if callable(list_tools):
+        for tool_obj in list_tools():
+            nombre = str(getattr(tool_obj, "name", "") or "")
+            if not nombre:
+                continue
+            fn = getattr(tool_obj, "fn", None)
+            encontradas.setdefault(nombre, getattr(fn, "__module__", "apps.core.mcp_server"))
+
+    for nombre, obj in vars(mcp_mod).items():
+        if nombre.startswith(("omni_", "core_")) and inspect.isfunction(obj):
+            encontradas.setdefault(nombre, "apps.core.mcp_server")
+
+    return sorted(encontradas.items())
+
+
+def _matriz_mcp_celery_commands() -> str:
     out = io.StringIO()
     out.write("# Mapa MCP / Celery / Commands (A1 — generado por `manage.py mapa_superficie`)\n\n")
 
     # ── Herramientas MCP ──────────────────────────────────────────────────────
     out.write("## Herramientas MCP\n\n| Tool | Módulo |\n|---|---|\n")
-    tools = []
-    try:
-        import apps.core.mcp_server as mcp_mod
-
-        tools = sorted(n for n, o in vars(mcp_mod).items() if n.startswith("omni_") and inspect.isfunction(o))
-    except Exception:  # noqa: BLE001 — introspección best-effort
-        pass
-    for t in tools:
-        out.write(f"| `{t}` | apps.core.mcp_server |\n")
+    tools = _collect_mcp_tools()
+    for name, mod in tools:
+        out.write(f"| `{name}` | {mod} |\n")
     out.write(f"\n_Total tools MCP: {len(tools)}_\n\n")
 
     # ── Tareas Celery ─────────────────────────────────────────────────────────
