@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Collapse,
@@ -31,13 +32,16 @@ function sectionMatchesPath(section: NavSection, pathname: string): boolean {
 }
 
 export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { setOpen: setAssistantOpen } = useAssistant();
-  const { empresaId, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
+  const { empresaId, paisCodigo, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
   const sections = buildNavigation(empresaId, {
     esSuperusuarioOmni,
     modulosActivos,
+    paisCodigo,
+    t,
   });
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -189,7 +193,7 @@ export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
       {/* Assistant CTA */}
       <Divider />
       <Box sx={{ p: 1 }}>
-        <Tooltip title={collapsed ? 'Asistente IA' : ''} placement="right">
+        <Tooltip title={collapsed ? t('nav.asistenteIa', 'Asistente IA') : ''} placement="right">
           <ListItemButton
             onClick={() => {
               setAssistantOpen(true);
@@ -207,7 +211,7 @@ export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
             </ListItemIcon>
             {!collapsed && (
               <ListItemText
-                primary="Asistente IA"
+                primary={t('nav.asistenteIa', 'Asistente IA')}
                 primaryTypographyProps={{ fontWeight: 600, color: 'primary.main' }}
               />
             )}

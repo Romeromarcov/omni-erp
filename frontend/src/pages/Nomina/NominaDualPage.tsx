@@ -66,6 +66,8 @@ import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 import { toFixedStr } from '../../lib/decimal';
 import { useSnackbar } from '../../contexts/feedbackTypes';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 
 const CANALES_PAGO: { value: CanalPagoNomina; label: string }[] = [
   { value: 'EFECTIVO_USD', label: 'Efectivo USD (Arqueo)' },
@@ -145,7 +147,8 @@ const prestamoVacio = (): PrestamoForm => ({
 });
 
 export default function NominaDualPage() {
-  const empresaId = getEmpresaId() || '';
+  const { empresaId: activeEmpresaId, esVenezuela } = useEmpresaActiva();
+  const empresaId = activeEmpresaId || getEmpresaId() || '';
   const queryClient = useQueryClient();
   const snackbar = useSnackbar();
   const [tab, setTab] = useState(0);
@@ -155,15 +158,17 @@ export default function NominaDualPage() {
   const { data: empleados = [] } = useQuery({
     queryKey: rrhhKeys.empleadosDeEmpresa(empresaId),
     queryFn: () => rrhhService.getEmpleadosDeEmpresa(empresaId),
-    enabled: Boolean(empresaId),
+    enabled: esVenezuela && Boolean(empresaId),
   });
   const { data: periodos = [] } = useQuery({
     queryKey: nominaKeys.periodos(),
     queryFn: () => nominaService.getPeriodos(),
+    enabled: esVenezuela,
   });
   const { data: procesosResp } = useQuery({
     queryKey: nominaKeys.procesos(1),
     queryFn: () => nominaService.getProcesosPaginated(1),
+    enabled: esVenezuela,
   });
   const procesos = procesosResp?.results ?? [];
 
@@ -182,6 +187,7 @@ export default function NominaDualPage() {
         canal_pago_gerencial: canalFichaFiltro || undefined,
         search: searchFicha.trim() || undefined,
       }),
+    enabled: esVenezuela,
   });
 
   const guardarFicha = useMutation({
@@ -228,6 +234,7 @@ export default function NominaDualPage() {
         estado: estadoPrestamoFiltro || undefined,
         ambito_descuento: ambitoPrestamoFiltro || undefined,
       }),
+    enabled: esVenezuela,
   });
 
   const crearPrestamo = useMutation({
@@ -310,11 +317,13 @@ export default function NominaDualPage() {
         canal_pago: dispCanal || undefined,
         estado: dispEstado || undefined,
       }),
+    enabled: esVenezuela,
   });
 
   const { data: arqueo } = useQuery<ArqueoEfectivoResponse>({
     queryKey: nominaDualKeys.arqueo(dispProcesoId),
     queryFn: () => nominaDualService.obtenerArqueoEfectivo(dispProcesoId || undefined),
+    enabled: esVenezuela,
   });
 
   const marcarDispPagada = useMutation({
@@ -367,19 +376,19 @@ export default function NominaDualPage() {
   const { data: vacaciones = [], isLoading: cargandoVac } = useQuery({
     queryKey: nominaDualKeys.vacacionesAll(),
     queryFn: () => vacacionesIndividualesService.list(),
-    enabled: tab === 5,
+    enabled: esVenezuela && tab === 5,
   });
 
   const { data: liquidaciones = [], isLoading: cargandoLiq } = useQuery({
     queryKey: nominaDualKeys.liquidacionesAll(),
     queryFn: () => liquidacionesEmpleadosService.list(),
-    enabled: tab === 6,
+    enabled: esVenezuela && tab === 6,
   });
 
   const { data: cuentasBancariasDoc = [] } = useQuery({
     queryKey: ['finanzas', 'cuentas-bancarias', empresaId],
     queryFn: () => cuentasBancariasEmpresaService.getAll(),
-    enabled: (tab === 5 || tab === 6) && Boolean(empresaId),
+    enabled: esVenezuela && (tab === 5 || tab === 6) && Boolean(empresaId),
   });
 
   const crearVacacion = useMutation({
@@ -627,6 +636,10 @@ export default function NominaDualPage() {
     }
     return m;
   }, [arqueo]);
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>

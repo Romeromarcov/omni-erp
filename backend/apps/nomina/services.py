@@ -70,26 +70,28 @@ class ConfigNominaEmpresa:
 
 
 def config_nomina_de_empresa(empresa) -> ConfigNominaEmpresa:
-    """Construye los parámetros LOTTT de la empresa desde ``ParametroSistema``."""
-    defaults = ParametrosLOTTT()
+    """Construye los parámetros laborales de la empresa vía ``get_localizacion`` + ``ParametroSistema``."""
+    from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+    perfil = get_localizacion(empresa, default_pais="VE")["CalculadoraNomina"].perfil_reglas()
+    defaults = ParametrosLOTTT.desde_perfil(perfil)
     valor_ut = _parametro_decimal(empresa, PARAM_VALOR_UT, defaults.valor_ut)
     dias_ut_dec = _parametro_decimal(empresa, PARAM_DIAS_UTILIDADES, Decimal(defaults.dias_utilidades_anuales))
-    dias_ut = max(15, min(120, int(dias_ut_dec)))
+    min_ut = 15 if perfil.es_lottt else 0
+    dias_ut = max(min_ut, min(120, int(dias_ut_dec)))
     aplica_islr_raw = _leer_parametro(empresa, PARAM_APLICA_ISLR)
     aplica_islr = (
         defaults.aplica_islr
         if aplica_islr_raw is None
         else aplica_islr_raw.lower() in ("true", "1", "si", "sí", "yes")
     )
-    legal_activa = bool(getattr(empresa, "localizacion_legal_activa", True))
-    pais = str(getattr(empresa, "pais_codigo_iso", "") or "").strip().upper()
-    incluir_alic = legal_activa and (pais in ("", "VE"))
     return ConfigNominaEmpresa(
-        parametros=ParametrosLOTTT(
+        parametros=ParametrosLOTTT.desde_perfil(
+            perfil,
             valor_ut=valor_ut,
             aplica_islr=aplica_islr,
             dias_utilidades_anuales=dias_ut,
-            incluir_alicuotas_salario_integral=incluir_alic,
+            incluir_alicuotas_salario_integral=perfil.incluir_alicuotas_salario_integral,
         ),
         salario_minimo=_parametro_decimal(empresa, PARAM_SALARIO_MINIMO, Decimal("0")),
         cestaticket_mensual=_parametro_decimal(empresa, PARAM_CESTATICKET, Decimal("0")),

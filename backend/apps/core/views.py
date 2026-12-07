@@ -21,6 +21,7 @@ from decimal import Decimal
 from django.db.models import DecimalField, F, Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
@@ -28,7 +29,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from .models import UsuarioRoles, Usuarios
-from .serializers import UsuarioRolesSerializer, UsuariosSerializer
+from .serializers import I18nEstadoResponseSerializer, UsuarioRolesSerializer, UsuariosSerializer
 from .viewsets import get_empresas_visible, validar_uuid_param
 
 logger = logging.getLogger(__name__)
@@ -306,3 +307,31 @@ def dashboard_stats_view(request):
         "efectivo_disponible": _q2(m["efectivo_disponible"]),
     }
     return Response(stats, status=status.HTTP_200_OK)
+
+
+@swagger_auto_schema(
+    method="get",
+    operation_summary="Estado del idioma activo (ES/EN) y etiquetas localizadas",
+    responses={200: I18nEstadoResponseSerializer},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def i18n_estado_view(request):
+    """GET /api/core/i18n/estado/ — Estado del idioma activo y etiquetas localizadas."""
+    from .i18n import SUPPORTED_LANGUAGES, idioma_activo, msg_i18n
+
+    lang = idioma_activo()
+    return Response(
+        {
+            "idioma": lang,
+            "idiomas_soportados": list(SUPPORTED_LANGUAGES),
+            "saludo": msg_i18n("Idioma español activo.", "English language active.", idioma=lang),
+            "etiquetas": {
+                "guardar": msg_i18n("Guardar", "Save", idioma=lang),
+                "cancelar": msg_i18n("Cancelar", "Cancel", idioma=lang),
+                "empresa": msg_i18n("Empresa", "Company", idioma=lang),
+                "cerrar_sesion": msg_i18n("Cerrar sesión", "Log out", idioma=lang),
+            },
+        },
+        status=status.HTTP_200_OK,
+    )

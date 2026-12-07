@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isPaisVE } from '../utils/localizacion';
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined';
 import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
@@ -57,6 +58,10 @@ export interface NavOptions {
   esSuperusuarioOmni?: boolean;
   /** Lista de micro-apps activas en la empresa (vacío/null = todas habilitadas). */
   modulosActivos?: string[] | null;
+  /** Código ISO del país de la empresa activa (por defecto 'VE'). */
+  paisCodigo?: string | null;
+  /** Función de traducción opcional (i18next). */
+  t?: (key: string, defaultValue: string) => string;
 }
 
 /** Secciones base del shell que nunca se ocultan por configuración modular. */
@@ -79,22 +84,24 @@ export const CORE_SHELL_MODULES = new Set([
  */
 export function buildNavigation(empresaId: string, options: NavOptions = {}): NavSection[] {
   const emp = empresaId || '_';
+  const esVE = isPaisVE(options.paisCodigo);
+  const tr = options.t ?? ((_key: string, defaultValue: string) => defaultValue);
   const sections: NavSection[] = [
     {
       id: 'inicio',
-      label: 'Aplicaciones',
+      label: tr('topbar.aplicaciones', 'Aplicaciones'),
       icon: <AppsOutlined />,
       path: '/inicio',
     },
     {
       id: 'dashboard',
-      label: 'Inicio',
+      label: tr('nav.inicio', 'Inicio'),
       icon: <SpaceDashboardOutlined />,
       path: '/dashboard',
     },
     {
       id: 'ventas',
-      label: 'Ventas',
+      label: tr('nav.ventas', 'Ventas'),
       icon: <PointOfSaleOutlined />,
       items: [
         { label: 'Punto de Venta (POS)', path: '/pos' },
@@ -261,12 +268,14 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'tesoreria',
-      label: 'Tesorería',
+      label: tr('nav.finanzasTesoreria', 'Tesorería'),
       icon: <SavingsOutlined />,
       items: [
         { label: 'Movimientos Bancarios', path: '/tesoreria/movimientos-bancarios' },
         { label: 'Conciliación Bancaria', path: '/tesoreria/conciliaciones' },
-        { label: 'Extractos VE y Pre-conciliación', path: '/tesoreria/extractos-preconciliacion' },
+        ...(esVE
+          ? [{ label: 'Extractos VE y Pre-conciliación', path: '/tesoreria/extractos-preconciliacion' }]
+          : []),
         { label: 'Cambio de Divisa', path: '/tesoreria/cambio-divisa' },
         { label: 'Movimientos Internos', path: '/tesoreria/movimientos-internos' },
       ],
@@ -304,13 +313,13 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'rrhh',
-      label: 'RRHH',
+      label: tr('nav.rrhh', 'RRHH'),
       icon: <BadgeOutlined />,
       items: [
         { label: 'Empleados', path: '/rrhh/empleados' },
         { label: 'Beneficios y Licencias', path: '/rrhh/beneficios' },
         { label: 'Nómina', path: '/nomina/procesos' },
-        { label: 'Nómina Dual VE', path: '/nomina/dual' },
+        ...(esVE ? [{ label: 'Nómina Dual VE', path: '/nomina/dual' }] : []),
         { label: 'Conceptos de Nómina', path: '/nomina/conceptos' },
         { label: 'Nómina Extrasalarial', path: '/nomina/extrasalarial' },
       ],
@@ -323,32 +332,40 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'fiscal',
-      label: 'Fiscal',
+      label: tr('nav.fiscal', 'Fiscal'),
       icon: <ReceiptLongOutlined />,
       items: [
-        { label: 'Configuración', path: '/configuracion/fiscal' },
-        { label: 'Libro de Ventas', path: '/fiscal/libro-ventas' },
-        { label: 'Libro de Compras', path: '/fiscal/libro-compras' },
-        { label: 'Libro Inventario Art. 177', path: '/fiscal/libro-inventario-art177' },
-        { label: 'Retenciones IVA / ISLR', path: '/fiscal/retenciones' },
+        { label: tr('nav.configuracion', 'Configuración'), path: '/configuracion/fiscal' },
+        ...(esVE
+          ? [
+              { label: 'Libro de Ventas', path: '/fiscal/libro-ventas' },
+              { label: 'Libro de Compras', path: '/fiscal/libro-compras' },
+              { label: 'Libro Inventario Art. 177', path: '/fiscal/libro-inventario-art177' },
+              { label: 'Retenciones IVA / ISLR', path: '/fiscal/retenciones' },
+            ]
+          : []),
         { label: 'Períodos Fiscales', path: '/fiscal/periodos' },
-        { label: 'Imprenta Digital SENIAT', path: '/fiscal/imprenta-digital' },
-        { label: 'Pagos Parafiscales', path: '/fiscal/pagos-parafiscales' },
+        ...(esVE
+          ? [
+              { label: 'Imprenta Digital SENIAT', path: '/fiscal/imprenta-digital' },
+              { label: 'Pagos Parafiscales', path: '/fiscal/pagos-parafiscales' },
+            ]
+          : []),
       ],
     },
     {
       id: 'empresas',
-      label: 'Empresas',
+      label: tr('nav.empresas', 'Empresas'),
       icon: <BusinessOutlined />,
       items: [
         { label: 'Listado de Empresas', path: '/empresas' },
-        { label: 'Sucursales', path: `/empresas/${emp}/sucursales` },
+        { label: tr('nav.sucursales', 'Sucursales'), path: `/empresas/${emp}/sucursales` },
         { label: 'Departamentos', path: '/departamentos' },
       ],
     },
     {
       id: 'usuarios',
-      label: 'Usuarios',
+      label: tr('nav.usuarios', 'Usuarios'),
       icon: <GroupOutlined />,
       items: [
         { label: 'Listado de Usuarios', path: `/empresas/${emp}/usuarios` },
@@ -374,10 +391,10 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'configuracion',
-      label: 'Configuración',
+      label: tr('nav.configuracion', 'Configuración'),
       icon: <SettingsOutlined />,
       items: [
-        { label: 'Asistente IA (Día 1)', path: '/onboarding' },
+        { label: tr('nav.onboardingIa', 'Asistente IA (Día 1)'), path: '/onboarding' },
         { label: 'Tipos de Documento', path: '/configuracion/tipos-documento' },
         { label: 'Parámetros del Sistema', path: '/configuracion/parametros-sistema' },
         { label: 'Catálogos de Valor', path: '/configuracion/catalogos-valor' },

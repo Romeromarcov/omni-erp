@@ -23,7 +23,21 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from apps.localizacion.planes_cuentas import DIARIOS_IFRS_GENERICO, PLAN_CUENTAS_IFRS_GENERICO
+from apps.localizacion.registry import normalizar_codigo_pais
+
 logger = logging.getLogger("omni.onboarding")
+
+_VE_ONLY_MAPEOS: frozenset[str] = frozenset(
+    {
+        "FACTURA_VENTA_IGTF",
+        "PAGO_PARAFISCAL",
+        "RETENCION_IVA_COMPRA",
+        "RETENCION_IVA_VENTA",
+        "RETENCION_ISLR",
+        "RETENCION_ISLR_VENTA",
+    }
+)
 
 
 class OnboardingError(Exception):
@@ -251,7 +265,8 @@ def obtener_estado_onboarding(empresa: Any) -> dict[str, Any]:
     from apps.fiscal.models import ConfiguracionFiscalEmpresa, PeriodoFiscal, TasaIVAEmpresa
 
     hoy = timezone.localdate()
-    total_tipos = len(MapeoContable.TIPOS_ASIENTO)
+    es_ve = (normalizar_codigo_pais(empresa.pais_codigo_iso or "VE") or "VE") == "VE"
+    total_tipos = len([t for t, _ in MapeoContable.TIPOS_ASIENTO if es_ve or t not in _VE_ONLY_MAPEOS])
     mapeos_ok = MapeoContable.objects.filter(id_empresa=empresa, activo=True).count()
     monedas_count = MonedaEmpresaActiva.objects.filter(empresa=empresa, activa=True).count()
     sucursales_count = Sucursal.objects.filter(id_empresa=empresa, activo=True).count()
@@ -346,7 +361,8 @@ def inicializar_empresa_operativa(
     from apps.fiscal.models import ConfiguracionFiscalEmpresa, PeriodoFiscal, TasaIVAEmpresa
 
     pais = (pais_codigo_iso or "VE").strip().upper()[:3] or "VE"
-    es_ve = pais == "VE"
+    pais_norm = normalizar_codigo_pais(pais) or "VE"
+    es_ve = pais_norm == "VE"
     legal_on = es_ve if localizacion_legal_activa is None else bool(localizacion_legal_activa)
     mercado_on = es_ve if localizacion_mercado_activa is None else bool(localizacion_mercado_activa)
 
@@ -455,11 +471,13 @@ def inicializar_empresa_operativa(
         )
 
     if crear_plan_cuentas:
-        codigos_padre = {cod_padre for *_, cod_padre in PLAN_CUENTAS_VE_ESTANDAR if cod_padre}
+        plan_spec = PLAN_CUENTAS_VE_ESTANDAR if es_ve else PLAN_CUENTAS_IFRS_GENERICO
+        diarios_spec = DIARIOS_ESTANDAR if es_ve else DIARIOS_IFRS_GENERICO
+        codigos_padre = {cod_padre for *_, cod_padre in plan_spec if cod_padre}
         cuentas_por_codigo: dict[str, PlanCuentas] = {
             c.codigo_cuenta: c for c in PlanCuentas.objects.filter(id_empresa=empresa)
         }
-        for codigo, nombre, tipo, nat, nivel, cod_padre in PLAN_CUENTAS_VE_ESTANDAR:
+        for codigo, nombre, tipo, nat, nivel, cod_padre in plan_spec:
             if codigo in cuentas_por_codigo:
                 continue
             padre = cuentas_por_codigo.get(cod_padre) if cod_padre else None
@@ -477,7 +495,7 @@ def inicializar_empresa_operativa(
             cuentas_por_codigo[codigo] = cuenta
 
         diarios_por_codigo: dict[str, DiarioContable] = {}
-        for cod_d, nom_d, tipo_d, amb_d, pref_d in DIARIOS_ESTANDAR:
+        for cod_d, nom_d, tipo_d, amb_d, pref_d in diarios_spec:
             diario, _ = DiarioContable.objects.get_or_create(
                 id_empresa=empresa,
                 codigo=cod_d,
@@ -491,6 +509,8 @@ def inicializar_empresa_operativa(
             diarios_por_codigo[cod_d] = diario
 
         for tipo_asiento, (cod_debe, cod_haber, cod_diario) in MAPEOS_CONTABLES_ESTANDAR.items():
+            if not es_ve and tipo_asiento in _VE_ONLY_MAPEOS:
+                continue
             cta_debe = cuentas_por_codigo.get(cod_debe)
             cta_haber = cuentas_por_codigo.get(cod_haber)
             if cta_debe is None or cta_haber is None:
@@ -655,6 +675,30 @@ def _interpretar_onboarding_deterministico(texto: str, propuesta: dict[str, Any]
         propuesta["contribuyente_iva"] = False
         propuesta["aplica_igtf"] = False
         notas.append("Configuración internacional US/USD sin localización VE.")
+    elif "colombia" in msg:
+        propuesta["pais_codigo_iso"] = "CO"
+        propuesta["moneda_pais_iso"] = "COP"
+        propuesta["contribuyente_iva"] = True
+        propuesta["aplica_igtf"] = False
+        notas.append("Configuración Colombia (CO/COP) con plan de cuentas IFRS.")
+    elif any(w in msg for w in ("mexico", "méxico")):
+        propuesta["pais_codigo_iso"] = "MX"
+        propuesta["moneda_pais_iso"] = "MXN"
+        propuesta["contribuyente_iva"] = True
+        propuesta["aplica_igtf"] = False
+        notas.append("Configuración México (MX/MXN) con plan de cuentas IFRS.")
+    elif any(w in msg for w in ("espana", "españa")):
+        propuesta["pais_codigo_iso"] = "ES"
+        propuesta["moneda_pais_iso"] = "EUR"
+        propuesta["contribuyente_iva"] = True
+        propuesta["aplica_igtf"] = False
+        notas.append("Configuración España (ES/EUR) con plan de cuentas IFRS.")
+    elif any(w in msg for w in ("generico", "genérico", "internacional")):
+        propuesta["pais_codigo_iso"] = "GEN"
+        propuesta["moneda_pais_iso"] = "USD"
+        propuesta["contribuyente_iva"] = True
+        propuesta["aplica_igtf"] = False
+        notas.append("Configuración multi-país genérica (IFRS) sin localización VE.")
     elif any(w in msg for w in ("venezuela", "bcv", "seniat", "bolivares", "bolívares", "ves")):
         propuesta["pais_codigo_iso"] = "VE"
         propuesta["moneda_pais_iso"] = "VES"

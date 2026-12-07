@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Box,
@@ -24,6 +25,7 @@ import SendOutlined from '@mui/icons-material/SendOutlined';
 import RocketLaunchOutlined from '@mui/icons-material/RocketLaunchOutlined';
 import { PageContainer, SectionTitle } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
+import { isPaisVE } from '../../utils/localizacion';
 import {
   enviarOnboardingChat,
   getEstadoOnboarding,
@@ -94,7 +96,20 @@ function groupCatalogByCategory(
   return Array.from(map.entries()).map(([categoria, items]) => ({ categoria, items }));
 }
 
+function getChecklistLabel(key: string, defaultLabel: string, esVe: boolean, t: (k: string, d: string) => string): string {
+  if (key === 'plan_cuentas_creado') {
+    return esVe
+      ? t('onboarding.planCuentasVe', 'Plan de cuentas VEN-NIF')
+      : t('onboarding.planCuentasGenerico', 'Plan de cuentas contables (IFRS)');
+  }
+  if (key === 'mapeos_completos' && !esVe) {
+    return 'Mapeos contables automáticos';
+  }
+  return defaultLabel;
+}
+
 export default function OnboardingIAPage() {
+  const { t } = useTranslation();
   const { user, refreshUser } = useAuth();
   const storedId = typeof window !== 'undefined' ? window.localStorage.getItem('id_empresa') : null;
   const empresa = user?.empresas?.find((e) => e.id_empresa === storedId) ?? user?.empresas?.[0];
@@ -231,10 +246,13 @@ export default function OnboardingIAPage() {
         <Box>
           <Stack direction="row" alignItems="center" gap={1}>
             <AutoAwesomeOutlined color="primary" />
-            <Typography variant="h5">Asistente IA de Onboarding · Día 1</Typography>
+            <Typography variant="h5">{t('onboarding.titulo', 'Asistente IA de Onboarding · Día 1')}</Typography>
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Configura monedas, contabilidad VEN-NIF, sucursal/almacén/caja y micro-apps activas mediante chat o manualmente.
+            {t(
+              'onboarding.subtitulo',
+              'Configura monedas, contabilidad, sucursal/almacén/caja y micro-apps activas mediante chat o manualmente.',
+            )}
           </Typography>
         </Box>
         {estado && (
@@ -269,6 +287,7 @@ export default function OnboardingIAPage() {
             <Stack direction="row" flexWrap="wrap" gap={1}>
               {CHECKLIST_LABELS.map((item) => {
                 const ok = Boolean(checklistMap.get(item.key));
+                const draftEsVe = isPaisVE(draft.pais_codigo_iso || empresa?.pais_codigo_iso);
                 return (
                   <Chip
                     key={item.key}
@@ -276,7 +295,7 @@ export default function OnboardingIAPage() {
                     icon={ok ? <CheckCircleOutlined /> : <RadioButtonUncheckedOutlined />}
                     color={ok ? 'success' : 'default'}
                     variant={ok ? 'filled' : 'outlined'}
-                    label={item.label}
+                    label={getChecklistLabel(item.key, item.label, draftEsVe, t)}
                   />
                 );
               })}
@@ -490,7 +509,11 @@ export default function OnboardingIAPage() {
                       onChange={(e) => setDraft((p) => ({ ...p, crear_plan_cuentas: e.target.checked }))}
                     />
                   }
-                  label="Crear plan VEN-NIF + 27 mapeos"
+                  label={
+                    isPaisVE(draft.pais_codigo_iso || empresa?.pais_codigo_iso)
+                      ? 'Crear plan VEN-NIF + 27 mapeos'
+                      : 'Crear plan IFRS + mapeos automáticos'
+                  }
                 />
                 <FormControlLabel
                   control={
@@ -499,17 +522,19 @@ export default function OnboardingIAPage() {
                       onChange={(e) => setDraft((p) => ({ ...p, contribuyente_iva: e.target.checked }))}
                     />
                   }
-                  label="Contribuyente IVA"
+                  label="Contribuyente IVA / Tax"
                 />
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={Boolean(draft.aplica_igtf)}
-                      onChange={(e) => setDraft((p) => ({ ...p, aplica_igtf: e.target.checked }))}
-                    />
-                  }
-                  label="Aplica IGTF 3%"
-                />
+                {isPaisVE(draft.pais_codigo_iso || empresa?.pais_codigo_iso) && (
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={Boolean(draft.aplica_igtf)}
+                        onChange={(e) => setDraft((p) => ({ ...p, aplica_igtf: e.target.checked }))}
+                      />
+                    }
+                    label="Aplica IGTF 3%"
+                  />
+                )}
               </Stack>
 
               <Divider />

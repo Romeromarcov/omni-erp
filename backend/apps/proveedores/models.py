@@ -16,7 +16,7 @@ class Proveedor(OmniBaseModel):
     documento_json = models.JSONField(null=True, blank=True)
     razon_social = models.CharField(max_length=255)
     nombre_comercial = models.CharField(max_length=255, null=True, blank=True)
-    rif = models.CharField(max_length=20)
+    rif = models.CharField(max_length=32)
     direccion = models.TextField(null=True, blank=True)
     telefono = models.CharField(max_length=50, null=True, blank=True)
     email = models.EmailField(null=True, blank=True)

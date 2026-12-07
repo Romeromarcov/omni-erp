@@ -16,6 +16,8 @@ import CurrencyExchangeOutlined from '@mui/icons-material/CurrencyExchangeOutlin
 import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import { useAuth } from '../../contexts/AuthContext';
 import { getEmpresaId } from '../../utils/empresa';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 import { mensajeDeError } from '../../utils/api';
 import { formatoDecimal } from '../../lib/decimal';
 import { fiscalKeys } from '../../lib/queryKeys';
@@ -36,7 +38,8 @@ function csvSafeCell(raw: string): string {
 
 export default function LibroInventarioArt177Page() {
   const { user } = useAuth();
-  const empresaId = getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
+  const { empresaId: activeEmpresaId, esVenezuela } = useEmpresaActiva();
+  const empresaId = activeEmpresaId || getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
 
   const [usarRango, setUsarRango] = useState(false);
   const [periodo, setPeriodo] = useState(currentPeriodo());
@@ -49,7 +52,7 @@ export default function LibroInventarioArt177Page() {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: fiscalKeys.libroArt177(empresaId, consulta.periodo, consulta.desde, consulta.hasta),
     queryFn: () => libroInventarioArt177Service.consultar(empresaId, consulta),
-    enabled: Boolean(empresaId && (consulta.periodo || (consulta.desde && consulta.hasta))),
+    enabled: esVenezuela && Boolean(empresaId && (consulta.periodo || (consulta.desde && consulta.hasta))),
   });
 
   function handleConsultar() {
@@ -109,6 +112,10 @@ export default function LibroInventarioArt177Page() {
       ),
     },
   ];
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>

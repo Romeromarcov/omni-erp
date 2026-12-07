@@ -1946,6 +1946,7 @@
 | `equivalencias-trimonetarias/` | EquivalenciasTrimonetariasView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `estado/` | EstadoLocalizacionView | — | — | — | IsAuthenticated |
 | `heartbeat/` | BotHeartbeatView | — | — | — | PuedeEnviarLatido, HasActiveModulePermission |
+| `i18n/estado/` | i18n_estado_view | — | — | — | IsAuthenticated |
 | `libro-compras-pdf/` | LibroComprasPDFView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `libro-compras/` | LibroComprasView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `libro-inventario-art177/` | LibroInventarioArt177View | — | — | — | IsAuthenticated, HasActiveModulePermission |
@@ -1985,4 +1986,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 340_
+_Total ViewSets: 341_

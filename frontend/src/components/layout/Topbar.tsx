@@ -28,11 +28,13 @@ import SwitchAccountOutlined from '@mui/icons-material/SwitchAccountOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import CloudOffOutlined from '@mui/icons-material/CloudOffOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import { useTranslation } from 'react-i18next';
 import { buildNavigation } from '../../config/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAssistant } from '../../contexts/AssistantContext';
 import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import NotificationBell from '../NotificationBell';
+import LanguageSwitcher from '../LanguageSwitcher';
 import { TOPBAR_HEIGHT } from './constants';
 
 export interface TopbarSyncState {
@@ -59,10 +61,11 @@ interface SearchOption {
 }
 
 export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState }: TopbarProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { toggle: toggleAssistant } = useAssistant();
-  const { empresaId, empresaNombre, modulosActivos, esSuperusuarioOmni, isModuloActivo } = useEmpresaActiva();
+  const { empresaId, empresaNombre, paisCodigo, modulosActivos, esSuperusuarioOmni, isModuloActivo } = useEmpresaActiva();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   const nombre = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'Usuario';
@@ -70,14 +73,19 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState 
 
   const searchOptions = useMemo<SearchOption[]>(() => {
     const opts: SearchOption[] = [];
-    for (const section of buildNavigation(empresaId, { esSuperusuarioOmni, modulosActivos })) {
+    for (const section of buildNavigation(empresaId, {
+      esSuperusuarioOmni,
+      modulosActivos,
+      paisCodigo,
+      t,
+    })) {
       if (section.path) opts.push({ label: section.label, group: 'General', path: section.path });
       for (const it of section.items || []) {
         opts.push({ label: it.label, group: section.label, path: it.path });
       }
     }
     return opts;
-  }, [empresaId, esSuperusuarioOmni, modulosActivos]);
+  }, [empresaId, esSuperusuarioOmni, modulosActivos, paisCodigo, t]);
 
   const handleProfile = () => {
     setAnchorEl(null);
@@ -113,7 +121,7 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState 
       }}
     >
       <Toolbar sx={{ minHeight: `${TOPBAR_HEIGHT}px !important`, gap: 1 }}>
-        <IconButton edge="start" onClick={onMenuClick} aria-label="Menú">
+        <IconButton edge="start" onClick={onMenuClick} aria-label={t('topbar.menu', 'Menú')}>
           <MenuIcon />
         </IconButton>
 
@@ -130,7 +138,7 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState 
           renderInput={(params) => (
             <TextField
               {...params}
-              placeholder="Buscar módulo…"
+              placeholder={t('topbar.buscarModulo', 'Buscar módulo…')}
               variant="outlined"
               InputProps={{
                 ...params.InputProps,
@@ -206,25 +214,27 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState 
           sx={{ display: { xs: 'none', md: 'flex' }, maxWidth: 220 }}
         />
 
-        <Tooltip title="Aplicaciones">
-          <IconButton onClick={() => navigate('/inicio')} aria-label="Aplicaciones" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+        <Tooltip title={t('topbar.aplicaciones', 'Aplicaciones')}>
+          <IconButton onClick={() => navigate('/inicio')} aria-label={t('topbar.aplicaciones', 'Aplicaciones')} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
             <AppsOutlined />
           </IconButton>
         </Tooltip>
 
         {isModuloActivo('escaner') && (
-          <Tooltip title="Escáner">
-            <IconButton onClick={() => navigate('/escaner')} aria-label="Escáner">
+          <Tooltip title={t('topbar.escaner', 'Escáner')}>
+            <IconButton onClick={() => navigate('/escaner')} aria-label={t('topbar.escaner', 'Escáner')}>
               <QrCodeScannerOutlined />
             </IconButton>
           </Tooltip>
         )}
 
-        <Tooltip title="Asistente IA">
-          <IconButton color="primary" onClick={toggleAssistant} aria-label="Asistente IA">
+        <Tooltip title={t('topbar.asistenteIa', 'Asistente IA')}>
+          <IconButton color="primary" onClick={toggleAssistant} aria-label={t('topbar.asistenteIa', 'Asistente IA')}>
             <AutoAwesomeOutlined />
           </IconButton>
         </Tooltip>
+
+        <LanguageSwitcher />
 
         <NotificationBell />
 
@@ -247,18 +257,25 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState 
             <Typography variant="caption" color="text.secondary" noWrap>{user?.email}</Typography>
           </Box>
           <Divider />
+          <Box sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Typography variant="caption" color="text.secondary">
+              {t('topbar.cambiarIdioma', 'Idioma (ES / EN)')}
+            </Typography>
+            <LanguageSwitcher compact />
+          </Box>
+          <Divider />
           <MenuItem onClick={handleProfile}>
             <ListItemIcon><AccountCircleOutlined fontSize="small" /></ListItemIcon>
-            Mi perfil
+            {t('topbar.miPerfil', 'Mi perfil')}
           </MenuItem>
           <MenuItem onClick={handleSwitch}>
             <ListItemIcon><SwitchAccountOutlined fontSize="small" /></ListItemIcon>
-            Cambiar empresa/sucursal
+            {t('topbar.cambiarEmpresa', 'Cambiar empresa/sucursal')}
           </MenuItem>
           <Divider />
           <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
             <ListItemIcon><LogoutOutlined fontSize="small" color="error" /></ListItemIcon>
-            Cerrar sesión
+            {t('topbar.cerrarSesion', 'Cerrar sesión')}
           </MenuItem>
         </Menu>
       </Toolbar>

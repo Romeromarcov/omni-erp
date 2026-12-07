@@ -9,8 +9,13 @@ import esLegacy from './locales/es.json';
 import esModulos from './i18n/locales/es.json';
 import enModulos from './i18n/locales/en.json';
 
+import { normalizeLanguage, syncDocumentLanguage } from './i18n/language';
+
 const es = { ...esLegacy, ...esModulos };
 const en = { ...enModulos };
+const initialLng = normalizeLanguage(
+  typeof window !== 'undefined' ? window.localStorage.getItem('lang') : 'es',
+);
 
 i18n
   .use(initReactI18next)
@@ -23,11 +28,16 @@ i18n
         translation: en,
       },
     },
-    lng: localStorage.getItem('lang') || 'es',
+    lng: initialLng,
     fallbackLng: 'es',
     interpolation: {
       escapeValue: false, // React already does XSS escaping
     },
   });
+
+syncDocumentLanguage(initialLng);
+i18n.on('languageChanged', (lng) => {
+  syncDocumentLanguage(normalizeLanguage(lng));
+});
 
 export default i18n;

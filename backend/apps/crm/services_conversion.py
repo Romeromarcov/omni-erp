@@ -27,7 +27,7 @@ from apps.integration_hub.outbox import (
     encolar_evento_outbox,
 )
 
-from .models import Cliente, Etapa, Lead, validar_rif
+from .models import Cliente, Etapa, Lead
 from .services import CrmError, validar_sin_nul_recursivo
 from .services_dedup import _advisory_lock_contacto_empresa, resolver_o_vincular_contacto
 
@@ -626,13 +626,17 @@ def convertir_lead_a_cliente(
     if not razon_social:
         raise CrmError("La razón social del cliente es obligatoria.")
 
-    rif = str(datos.get("rif") or "").strip().upper()
-    if not rif:
-        raise CrmError("El RIF del cliente es obligatorio.")
-    try:
-        validar_rif(rif)
-    except DjangoValidationError as exc:
-        raise CrmError(_mensaje_validation_error(exc)) from exc
+    empresa = lead.id_empresa
+    from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+    validador = get_localizacion(empresa, default_pais="VE")["ValidadorFiscal"]
+    etiqueta = validador.etiqueta()
+    rif_raw = str(datos.get("rif") or "").strip()
+    if not rif_raw:
+        raise CrmError(f"El {etiqueta} del cliente es obligatorio.")
+    if not validador.validar(rif_raw, estricto=False):
+        raise CrmError(validador.mensaje_error())
+    rif = validador.normalizar(rif_raw, estricto=False)
 
     nombre_comercial_raw = str(
         datos.get("nombre_comercial") if datos.get("nombre_comercial") is not None else lead.empresa_nombre or ""
@@ -651,7 +655,6 @@ def convertir_lead_a_cliente(
     reutilizar_cliente = bool(datos.get("reutilizar_cliente_existente", True))
     crear_cotizacion = bool(datos.get("crear_cotizacion", False))
 
-    empresa = lead.id_empresa
     _advisory_lock_contacto_empresa(empresa.pk)
 
     contacto = _resolver_contacto_para_conversion(

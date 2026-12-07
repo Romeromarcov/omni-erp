@@ -32,6 +32,7 @@ def _build_documento_venta_pdf(
         from apps.core.pdf_membrete import (
             construir_membrete_pdf,
             construir_pie_pdf,
+            etiqueta_fiscal_empresa,
             resolver_color_empresa,
         )
     except ImportError as exc:
@@ -69,10 +70,11 @@ def _build_documento_venta_pdf(
         str(getattr(cliente, "razon_social", None) or getattr(cliente, "nombre", None) or cliente or "N/A")
     )
     rif_cli = html.escape(str(getattr(cliente, "rif", None) or "N/A"))
+    etiqueta_fiscal = html.escape(etiqueta_fiscal_empresa(empresa))
     t_cli = Table(
         [
             ["Razón Social / Nombre:", Paragraph(nombre_cli, styles["Normal"])],
-            ["RIF / Doc.:", Paragraph(rif_cli, styles["Normal"])],
+            [f"{etiqueta_fiscal} / Doc.:", Paragraph(rif_cli, styles["Normal"])],
         ],
         colWidths=[4.5 * cm, 12 * cm],
     )

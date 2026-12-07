@@ -42,6 +42,7 @@ import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../../../lib/idempotency'
 import { pagosService } from '../../../services/pagosService';
 import { almacenesService, type Almacen } from '../../../services/almacenesService';
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
+import { useEmpresaActiva } from '../../../hooks/useEmpresaActiva';
 import { useOutboxFlush } from '../../../hooks/useOutboxFlush';
 import { buildVentaOfflineEnvelope } from '../../../lib/ventaOffline';
 import {
@@ -117,6 +118,7 @@ function guardarClienteMostradorLocal(empresaId: string, idCliente: string): voi
 export default function PosPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { esVenezuela } = useEmpresaActiva();
   const queryClient = useQueryClient();
   const online = useOnlineStatus();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -889,6 +891,7 @@ export default function PosPage() {
         tasaBcv={tasaBcv}
         procesando={procesandoPagos}
         modoOffline={modoOffline}
+        aplicaIgtf={esVenezuela}
         error={errorVenta}
         onConfirm={(pagos, vueltoCalculado, vueltos) => void confirmarPagos(pagos, vueltoCalculado, vueltos)}
         onClose={() => setPagoDialogOpen(false)}

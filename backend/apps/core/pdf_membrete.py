@@ -14,6 +14,13 @@ DEFAULT_PDF_COLOR_HEX = "#1B365D"
 _HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
+def etiqueta_fiscal_empresa(empresa) -> str:
+    """Devuelve la etiqueta fiscal localizada de la empresa (RIF, NIT, RFC, NIF/CIF, EIN/Tax ID, ID Fiscal)."""
+    from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+    return get_localizacion(empresa, default_pais="VE")["ValidadorFiscal"].etiqueta()
+
+
 def resolver_color_hex_empresa(empresa, default: str = DEFAULT_PDF_COLOR_HEX) -> str:
     """Devuelve el color hexadecimal válido (#RRGGBB) de la empresa o el respaldo."""
     raw = str(getattr(empresa, "color_primario_pdf", "") or "").strip()
@@ -95,8 +102,9 @@ def construir_membrete_pdf(
     if slogan_esc:
         lineas_info.append(f"<i><font size='8.5' color='#4B5563'>{slogan_esc}</font></i>")
 
+    etiqueta_fiscal = html.escape(etiqueta_fiscal_empresa(empresa))
     linea_fiscal_dir = " — ".join(
-        p for p in ([f"RIF: {rif_esc}"] if rif_esc else []) + ([direccion_esc] if direccion_esc else [])
+        p for p in ([f"{etiqueta_fiscal}: {rif_esc}"] if rif_esc else []) + ([direccion_esc] if direccion_esc else [])
     )
     info_secundaria = []
     if linea_fiscal_dir:
@@ -216,10 +224,14 @@ def generar_pdf_prueba_membrete(empresa) -> bytes:
         )
     )
     story.append(Spacer(1, 0.5 * cm))
+    from apps.localizacion.registry import normalizar_codigo_pais
+
+    pais_norm = normalizar_codigo_pais(getattr(empresa, "pais_codigo_iso", None)) or "VE"
+    desc_factura = "Operaciones comerciales y SENIAT" if pais_norm == "VE" else "Operaciones comerciales y fiscales"
     sample_table = Table(
         [
             ["Documento compatible", "Uso principal"],
-            ["Factura Fiscal / Cotización / Pedido", "Operaciones comerciales y SENIAT"],
+            ["Factura Fiscal / Cotización / Pedido", desc_factura],
             ["Orden de Compra / Nota de Entrega", "Abastecimiento, inventario y despacho"],
             ["Recibo de Pago / Estado de Cuenta", "Tesorería y cuentas por cobrar"],
         ],

@@ -15,10 +15,48 @@ import logging
 
 from django.conf import settings
 from django.core.exceptions import MiddlewareNotUsed
+from django.utils import translation
+from django.utils.cache import patch_vary_headers
 
 from . import rls
+from .i18n import DEFAULT_LANGUAGE, normalizar_idioma, parse_accept_language
 
 logger = logging.getLogger("apps")
+
+
+class LocaleMiddleware:
+    """Activa el idioma de Django (``es`` / ``en``) por request según ``Accept-Language`` o usuario/empresa."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    @staticmethod
+    def _resolver_idioma(request) -> str:
+        header = request.META.get("HTTP_ACCEPT_LANGUAGE", "")
+        lang = parse_accept_language(header)
+        if lang:
+            return lang
+
+        user = getattr(request, "user", None)
+        if user is not None and getattr(user, "is_authenticated", False):
+            pref_user = normalizar_idioma(getattr(user, "idioma", None))
+            if pref_user:
+                return pref_user
+
+        return normalizar_idioma(getattr(settings, "LANGUAGE_CODE", DEFAULT_LANGUAGE)) or DEFAULT_LANGUAGE
+
+    def __call__(self, request):
+        lang = self._resolver_idioma(request)
+        translation.activate(lang)
+        request.LANGUAGE_CODE = lang
+        try:
+            response = self.get_response(request)
+        finally:
+            translation.deactivate()
+        if response is not None:
+            response.setdefault("Content-Language", lang)
+            patch_vary_headers(response, ("Accept-Language",))
+        return response
 
 
 class RLSContextMiddleware:

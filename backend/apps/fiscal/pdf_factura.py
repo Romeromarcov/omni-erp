@@ -74,7 +74,7 @@ def generar_pdf_factura(factura) -> bytes:
     styles = getSampleStyleSheet()
     import html
 
-    from apps.core.pdf_membrete import construir_pie_pdf, resolver_color_empresa
+    from apps.core.pdf_membrete import construir_pie_pdf, etiqueta_fiscal_empresa, resolver_color_empresa
 
     AZUL_OSCURO = resolver_color_empresa(empresa, default="#003366")
     GRIS_CLARO = colors.HexColor("#f5f5f5")
@@ -106,8 +106,9 @@ def generar_pdf_factura(factura) -> bytes:
         )
         if v and str(v).strip()
     )
-    etiqueta_fiscal_emisor = "RIF" if requiere_pie_seniat else "ID Fiscal"
-    etiqueta_fiscal_receptor = "RIF Receptor:" if requiere_pie_seniat else "ID Fiscal Receptor:"
+    etiqueta_fiscal = html.escape(etiqueta_fiscal_empresa(empresa))
+    etiqueta_fiscal_emisor = etiqueta_fiscal
+    etiqueta_fiscal_receptor = f"{etiqueta_fiscal} Receptor:"
 
     # ── Datos del cliente ─────────────────────────────────────────────────────
     cliente = factura.id_cliente

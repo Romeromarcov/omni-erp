@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, Button, TextField } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginInput } from '../schemas/auth.schemas';
@@ -12,6 +13,7 @@ interface LoginFormProps {
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading, error }) => {
+  const { t } = useTranslation();
   const {
     register,
     handleSubmit,
@@ -30,7 +32,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading, error }) => {
     <PageLayout maxWidth={350}>
       <form onSubmit={handleSubmit(submit)} style={{ display: 'flex', flexDirection: 'column', gap: 18 }} noValidate>
         <TextField
-          label="Usuario"
+          label={t('auth.username', 'Usuario')}
           {...register('username')}
           error={!!errors.username}
           helperText={errors.username?.message}
@@ -38,7 +40,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading, error }) => {
           fullWidth
         />
         <TextField
-          label="Contraseña"
+          label={t('auth.password', 'Contraseña')}
           type="password"
           {...register('password')}
           error={!!errors.password}
@@ -48,7 +50,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading, error }) => {
         />
         {error && <Alert severity="error">{error}</Alert>}
         <Button type="submit" variant="contained" disabled={loading} fullWidth>
-          {loading ? 'Ingresando...' : 'Ingresar'}
+          {loading ? t('auth.ingresando', 'Ingresando...') : t('auth.ingresar', 'Ingresar')}
         </Button>
       </form>
     </PageLayout>

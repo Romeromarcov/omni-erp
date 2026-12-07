@@ -25,6 +25,7 @@ _ALIAS_PAIS_ISO: dict[str, str] = {
     "BRA": "BR",
     "DOM": "DO",
     "PRI": "PR",
+    "GENERIC": "GEN",
 }
 
 # pais_codigo_iso normalizado (mayúsculas, alpha-2) -> {nombre_puerto: instancia/clase}
@@ -62,12 +63,27 @@ def paises_registrados() -> list[str]:
 
 def _registrar_localizaciones_bundled() -> None:
     """
-    Registra las localizaciones incluidas con el producto (GAP-2 / PR-25).
+    Registra las localizaciones incluidas con el producto (GAP-2 / PR-25 / Plan 11 Ola 5).
 
-    Venezuela: registra los 6 puertos de ADR-007 en ``apps.localizacion_ve.adapters``.
-    Los adaptadores importan ``fiscal``/``nomina``/``finanzas`` de forma perezosa,
-    por lo que instanciarlos durante el arranque es seguro.
+    - Venezuela (``VE``): registra los 6 puertos de ADR-007 + ``ValidadorFiscalVE``.
+    - Multi-país (``CO``, ``MX``, ``ES``, ``US``, ``GEN``): registra su
+      ``ValidadorFiscal`` específico; los 6 puertos legales/mercado quedan en ``NoOp``.
     """
+    from apps.localizacion.validadores import (
+        ValidadorFiscalCO,
+        ValidadorFiscalES,
+        ValidadorFiscalGeneric,
+        ValidadorFiscalMX,
+        ValidadorFiscalUS,
+        ValidadorFiscalVE,
+    )
+
+    register("CO", {"ValidadorFiscal": ValidadorFiscalCO()})
+    register("MX", {"ValidadorFiscal": ValidadorFiscalMX()})
+    register("ES", {"ValidadorFiscal": ValidadorFiscalES()})
+    register("US", {"ValidadorFiscal": ValidadorFiscalUS()})
+    register("GEN", {"ValidadorFiscal": ValidadorFiscalGeneric()})
+
     try:
         from apps.localizacion_ve.adapters import (
             CalculadoraNominaVE,
@@ -87,10 +103,11 @@ def _registrar_localizaciones_bundled() -> None:
                 "LibroLegal": LibroLegalVE(),
                 "ProveedorTasas": ProveedorTasasVE(),
                 "MetodosPagoLocales": MetodosPagoLocalesVE(),
+                "ValidadorFiscal": ValidadorFiscalVE(),
             },
         )
     except Exception:  # noqa: BLE001 — no romper el arranque si VE no está disponible
-        pass
+        register("VE", {"ValidadorFiscal": ValidadorFiscalVE()})
 
 
 _registrar_localizaciones_bundled()

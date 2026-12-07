@@ -27,6 +27,8 @@ import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import AttachMoneyOutlined from '@mui/icons-material/AttachMoneyOutlined';
 import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import { useAuth } from '../../contexts/AuthContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 import { FeedbackContext } from '../../contexts/feedbackTypes';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
@@ -52,9 +54,10 @@ function currentYYYYMM(): string {
 
 export default function RetencionesPage() {
   const { user } = useAuth();
+  const { empresaId: activeEmpresaId, esVenezuela } = useEmpresaActiva();
   const feedback = useContext(FeedbackContext);
   const queryClient = useQueryClient();
-  const empresaId = getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
+  const empresaId = activeEmpresaId || getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
 
   const [tab, setTab] = useState<'IVA' | 'ISLR'>('IVA');
   const [pageIva, setPageIva] = useState(1);
@@ -386,6 +389,10 @@ export default function RetencionesPage() {
       ),
     },
   ];
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>

@@ -15033,6 +15033,26 @@
                 }
             ]
         },
+        "/core/i18n/estado/": {
+            "get": {
+                "operationId": "core_i18n_estado_list",
+                "summary": "Estado del idioma activo (ES/EN) y etiquetas localizadas",
+                "description": "GET /api/core/i18n/estado/ — Estado del idioma activo y etiquetas localizadas.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/I18nEstadoResponse"
+                        }
+                    }
+                },
+                "tags": [
+                    "core"
+                ]
+            },
+            "parameters": []
+        },
         "/core/notificaciones/": {
             "get": {
                 "operationId": "core_notificaciones_list",
@@ -72966,7 +72986,7 @@
                 "rif": {
                     "title": "Rif",
                     "type": "string",
-                    "maxLength": 20
+                    "maxLength": 32
                 },
                 "cedula": {
                     "title": "Cedula",
@@ -73392,7 +73412,7 @@
                 "identificador_fiscal": {
                     "title": "Identificador fiscal",
                     "type": "string",
-                    "maxLength": 20,
+                    "maxLength": 32,
                     "x-nullable": true
                 },
                 "direccion_fiscal": {
@@ -73589,6 +73609,71 @@
                     "type": "string",
                     "format": "date-time",
                     "readOnly": true
+                }
+            }
+        },
+        "I18nEstadoEtiquetas": {
+            "required": [
+                "guardar",
+                "cancelar",
+                "empresa",
+                "cerrar_sesion"
+            ],
+            "type": "object",
+            "properties": {
+                "guardar": {
+                    "title": "Guardar",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "cancelar": {
+                    "title": "Cancelar",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "empresa": {
+                    "title": "Empresa",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "cerrar_sesion": {
+                    "title": "Cerrar sesion",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "I18nEstadoResponse": {
+            "required": [
+                "idioma",
+                "idiomas_soportados",
+                "saludo",
+                "etiquetas"
+            ],
+            "type": "object",
+            "properties": {
+                "idioma": {
+                    "title": "Idioma",
+                    "type": "string",
+                    "enum": [
+                        "es",
+                        "en"
+                    ]
+                },
+                "idiomas_soportados": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "saludo": {
+                    "title": "Saludo",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "etiquetas": {
+                    "$ref": "#/definitions/I18nEstadoEtiquetas"
                 }
             }
         },
@@ -74608,7 +74693,7 @@
                 "rif": {
                     "title": "Rif",
                     "type": "string",
-                    "maxLength": 20,
+                    "maxLength": 32,
                     "minLength": 1
                 },
                 "direccion": {
@@ -75243,7 +75328,7 @@
                 "rif": {
                     "title": "Rif",
                     "type": "string",
-                    "maxLength": 20
+                    "maxLength": 32
                 },
                 "email": {
                     "title": "Email",
@@ -77010,7 +77095,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-04T20:13:39.167130-04:00"
+                    "default": "2026-12-06T20:55:22.454869-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -87901,6 +87986,18 @@
                     "type": "boolean",
                     "readOnly": true
                 },
+                "etiqueta_fiscal": {
+                    "title": "Etiqueta fiscal",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "idioma": {
+                    "title": "Idioma",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
                 "puertos": {
                     "title": "Puertos",
                     "type": "object",
@@ -91299,7 +91396,7 @@
                 "rif": {
                     "title": "Rif",
                     "type": "string",
-                    "maxLength": 20,
+                    "maxLength": 32,
                     "minLength": 1
                 },
                 "direccion": {

@@ -24,6 +24,8 @@ import AttachMoneyOutlined from '@mui/icons-material/AttachMoneyOutlined';
 import PercentOutlined from '@mui/icons-material/PercentOutlined';
 import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import { useAuth } from '../../contexts/AuthContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 import { PageContainer, PageHeader, KpiCard } from '../../components/ui';
 import { libroService, type LibroEntry } from '../../services/fiscalService';
 
@@ -34,7 +36,8 @@ function currentPeriodo(): string {
 
 const LibroComprasPage: React.FC = () => {
   const { user } = useAuth();
-  const empresaId = user?.empresas?.[0]?.id_empresa ?? '';
+  const { empresaId: activeEmpresaId, esVenezuela, etiquetaFiscal } = useEmpresaActiva();
+  const empresaId = activeEmpresaId || user?.empresas?.[0]?.id_empresa || '';
 
   const [periodo, setPeriodo] = useState(currentPeriodo());
   const [queryPeriodo, setQueryPeriodo] = useState('');
@@ -44,7 +47,7 @@ const LibroComprasPage: React.FC = () => {
   const { data: entries = [], isLoading, isError, error } = useQuery<LibroEntry[]>({
     queryKey: ['libro-compras', empresaId, queryPeriodo],
     queryFn: () => libroService.fetchLibroComprasTxt(empresaId, queryPeriodo),
-    enabled: !!empresaId && !!queryPeriodo,
+    enabled: esVenezuela && !!empresaId && !!queryPeriodo,
   });
 
   function handleConsultar() {
@@ -80,6 +83,10 @@ const LibroComprasPage: React.FC = () => {
   const totalTotal = sumDecimals(entries.map((e) => e.total));
 
   const fmt = (v: DecimalInput) => formatoDecimal(v, 2, 2);
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>
@@ -151,8 +158,8 @@ const LibroComprasPage: React.FC = () => {
             <Table size="small" sx={{ minWidth: 700 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell>RIF Emisor</TableCell>
-                  <TableCell>RIF Receptor</TableCell>
+                  <TableCell>{etiquetaFiscal} Emisor</TableCell>
+                  <TableCell>{etiquetaFiscal} Receptor</TableCell>
                   <TableCell>Fecha</TableCell>
                   <TableCell align="right">Nro. Control</TableCell>
                   <TableCell align="right">Nro. Factura</TableCell>

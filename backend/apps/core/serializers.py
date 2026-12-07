@@ -54,6 +54,24 @@ class EmpresaSerializer(BaseModelSerializer):
                     }
                 )
 
+        # Validación: identificador fiscal según el país de la empresa (Plan 11 Ola 5)
+        if "identificador_fiscal" in data and data["identificador_fiscal"]:
+            from types import SimpleNamespace
+
+            from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+            id_fisc = str(data["identificador_fiscal"]).strip()
+            if "\x00" in id_fisc:
+                raise serializers.ValidationError({"identificador_fiscal": "Identificador fiscal inválido."})
+            pais_objetivo = data.get("pais_codigo_iso", getattr(self.instance, "pais_codigo_iso", None))
+            validador = get_localizacion(
+                SimpleNamespace(pais_codigo_iso=pais_objetivo),
+                default_pais="VE",
+            )["ValidadorFiscal"]
+            if not validador.validar(id_fisc, estricto=False):
+                raise serializers.ValidationError({"identificador_fiscal": validador.mensaje_error()})
+            data["identificador_fiscal"] = validador.normalizar(id_fisc, estricto=False)
+
         # Validación: la moneda país debe coincidir con el país de la empresa y el país de la moneda
         id_moneda_pais = data.get("id_moneda_pais", getattr(self.instance, "id_moneda_pais", None))
         pais_empresa = data.get("pais_codigo_iso", getattr(self.instance, "pais_codigo_iso", None))
@@ -585,6 +603,29 @@ class ContactoSerializer(BaseModelSerializer):
             raise serializers.ValidationError("El porcentaje de retención IVA debe estar entre 0 y 100.")
         return value
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        rif_val = attrs.get("rif")
+        if rif_val:
+            if isinstance(rif_val, str) and "\x00" in rif_val:
+                raise serializers.ValidationError({"rif": "Identificador fiscal inválido."})
+            inst = self.instance
+            empresa = getattr(inst, "id_empresa", None) if inst is not None else None
+            if empresa is None and hasattr(self, "context"):
+                request = self.context.get("request")
+                user = getattr(request, "user", None)
+                if user is not None and getattr(user, "is_authenticated", False):
+                    from .viewsets import get_empresas_visible  # noqa: PLC0415
+
+                    empresa = get_empresas_visible(user).first()
+            from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+            validador = get_localizacion(empresa, default_pais="VE")["ValidadorFiscal"]
+            if not validador.validar(str(rif_val), estricto=False):
+                raise serializers.ValidationError({"rif": validador.mensaje_error()})
+            attrs["rif"] = validador.normalizar(str(rif_val), estricto=False)
+        return attrs
+
 
 from .models import Notificacion  # noqa: E402
 
@@ -731,3 +772,17 @@ class OnboardingMensajeSerializer(serializers.Serializer):
 class OnboardingChatInputSerializer(serializers.Serializer):
     mensajes = OnboardingMensajeSerializer(many=True)
     borrador_actual = serializers.DictField(required=False, allow_null=True)
+
+
+class I18nEstadoEtiquetasSerializer(serializers.Serializer):
+    guardar = serializers.CharField()
+    cancelar = serializers.CharField()
+    empresa = serializers.CharField()
+    cerrar_sesion = serializers.CharField()
+
+
+class I18nEstadoResponseSerializer(serializers.Serializer):
+    idioma = serializers.ChoiceField(choices=[("es", "es"), ("en", "en")])
+    idiomas_soportados = serializers.ListField(child=serializers.CharField())
+    saludo = serializers.CharField()
+    etiquetas = I18nEstadoEtiquetasSerializer()

@@ -25,6 +25,7 @@ def generar_pdf_orden_compra(orden) -> bytes:
     from apps.core.pdf_membrete import (
         construir_membrete_pdf,
         construir_pie_pdf,
+        etiqueta_fiscal_empresa,
         resolver_color_empresa,
     )
 
@@ -67,10 +68,11 @@ def generar_pdf_orden_compra(orden) -> bytes:
         str(getattr(proveedor, "razon_social", None) or getattr(proveedor, "nombre", None) or proveedor)
     )
     rif_prov = html.escape(str(getattr(proveedor, "rif", None) or "N/A"))
+    etiqueta_fiscal = html.escape(etiqueta_fiscal_empresa(empresa))
     t_prov = Table(
         [
             ["Razón Social:", Paragraph(nombre_prov, styles["Normal"])],
-            ["RIF:", Paragraph(rif_prov, styles["Normal"])],
+            [f"{etiqueta_fiscal}:", Paragraph(rif_prov, styles["Normal"])],
         ],
         colWidths=[4.5 * cm, 12 * cm],
     )

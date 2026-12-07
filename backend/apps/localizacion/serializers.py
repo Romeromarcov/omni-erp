@@ -21,6 +21,8 @@ class EstadoLocalizacionResponseSerializer(serializers.Serializer):
     pais_normalizado = serializers.CharField(allow_null=True, allow_blank=True, read_only=True)
     localizacion_legal_activa = serializers.BooleanField(read_only=True)
     localizacion_mercado_activa = serializers.BooleanField(read_only=True)
+    etiqueta_fiscal = serializers.CharField(read_only=True)
+    idioma = serializers.CharField(read_only=True)
     puertos = serializers.DictField(
         child=PuertoLocalizacionEstadoSerializer(),
         read_only=True,

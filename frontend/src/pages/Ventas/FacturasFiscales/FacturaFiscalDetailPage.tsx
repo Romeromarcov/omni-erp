@@ -14,6 +14,7 @@ import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
 import { resolverEmpresaId, resolverEmpresaNombre, type EmpresaRef } from '../../../services/ventas';
+import { useEmpresaActiva } from '../../../hooks/useEmpresaActiva';
 import { ChatterDocumentoPanel, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface FacturaFiscalDetalle {
@@ -58,6 +59,7 @@ interface FacturaFiscal {
 
 const FacturaFiscalDetailPage: React.FC = () => {
   const { id_factura } = useParams();
+  const { etiquetaFiscal } = useEmpresaActiva();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [descuentoGeneral, setDescuentoGeneral] = useState<string>('');
@@ -101,7 +103,7 @@ const FacturaFiscalDetailPage: React.FC = () => {
   function getClienteInfo(cliente: ClienteInfoFactura | null | undefined) {
     if (!cliente) return '-';
     const nombre = cliente.razon_social || cliente.nombre || '-';
-    const rif = cliente.rif ? ` | RIF: ${cliente.rif}` : '';
+    const rif = cliente.rif ? ` | ${etiquetaFiscal}: ${cliente.rif}` : '';
     const telefono = cliente.telefono ? ` | Tel: ${cliente.telefono}` : '';
     return `${nombre}${rif}${telefono}`;
   }

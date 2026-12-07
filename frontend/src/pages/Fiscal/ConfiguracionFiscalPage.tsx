@@ -25,7 +25,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useAuth } from '../../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import { D } from '../../lib/decimal';
 import { mensajeDeError } from '../../utils/api';
 import { PageContainer, PageHeader } from '../../components/ui';
@@ -45,9 +46,9 @@ interface FiscalForm {
 const TIPOS_IVA = ['GENERAL', 'REDUCIDO', 'EXENTO', 'ADICIONAL'] as const;
 
 const ConfiguracionFiscalPage: React.FC = () => {
-  const { user } = useAuth();
+  const { t } = useTranslation();
+  const { empresaId, esVenezuela } = useEmpresaActiva();
   const queryClient = useQueryClient();
-  const empresaId = user?.empresas?.[0]?.id_empresa ?? '';
 
   const [form, setForm] = useState<FiscalForm>({
     contribuyente_iva: true,
@@ -194,8 +195,12 @@ const ConfiguracionFiscalPage: React.FC = () => {
   return (
     <PageContainer maxWidth={700}>
       <PageHeader
-        title="Configuración Fiscal"
-        subtitle="Parámetros de IVA e IGTF para la empresa."
+        title={t('fiscal.titulo', 'Configuración Fiscal')}
+        subtitle={
+          esVenezuela
+            ? 'Parámetros de IVA e IGTF para la empresa.'
+            : t('fiscal.subtitulo', 'Parámetros fiscales, impuestos y opciones tributarias de la empresa')
+        }
       />
 
       {successMsg && <Alert severity="success" sx={{ mb: 2 }}>{successMsg}</Alert>}
@@ -218,53 +223,65 @@ const ConfiguracionFiscalPage: React.FC = () => {
                 }
                 label={
                   <Box>
-                    <Typography component="span" fontWeight={600}>Contribuyente ordinario de IVA</Typography>
+                    <Typography component="span" fontWeight={600}>
+                      {t('fiscal.contribuyenteIva', 'Contribuyente ordinario de IVA')}
+                    </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      La empresa está inscrita como contribuyente del IVA ante el SENIAT.
+                      {esVenezuela
+                        ? t(
+                            'fiscal.contribuyenteIvaVeDesc',
+                            'La empresa está inscrita como contribuyente del IVA ante el SENIAT.',
+                          )
+                        : t(
+                            'fiscal.contribuyenteIvaIntlDesc',
+                            'La empresa opera como contribuyente de impuestos indirectos (IVA/VAT/Tax) según su país.',
+                          )}
                     </Typography>
                   </Box>
                 }
               />
             </Paper>
 
-            {/* Section: IGTF */}
-            <Paper variant="outlined" sx={{ p: 2.5 }}>
-              <Typography variant="h6" sx={{ color: 'warning.dark' }} mb={2}>
-                Impuesto a las Grandes Transacciones Financieras (IGTF)
-              </Typography>
-              <FormControlLabel
-                sx={{ mb: 2 }}
-                control={
-                  <Checkbox
-                    checked={form.aplica_igtf}
-                    onChange={(e) => setForm((f) => ({ ...f, aplica_igtf: e.target.checked }))}
-                  />
-                }
-                label={
-                  <Box>
-                    <Typography component="span" fontWeight={600}>Aplicar IGTF en pagos en divisas/crypto</Typography>
+            {/* Section: IGTF (VE-only) */}
+            {esVenezuela && (
+              <Paper variant="outlined" sx={{ p: 2.5 }} data-testid="fiscal-igtf-section">
+                <Typography variant="h6" sx={{ color: 'warning.dark' }} mb={2}>
+                  {t('fiscal.igtfTitulo', 'Impuesto a las Grandes Transacciones Financieras (IGTF)')}
+                </Typography>
+                <FormControlLabel
+                  sx={{ mb: 2 }}
+                  control={
+                    <Checkbox
+                      checked={form.aplica_igtf}
+                      onChange={(e) => setForm((f) => ({ ...f, aplica_igtf: e.target.checked }))}
+                    />
+                  }
+                  label={
+                    <Box>
+                      <Typography component="span" fontWeight={600}>Aplicar IGTF en pagos en divisas/crypto</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Se aplica IGTF cuando el cliente paga en moneda extranjera o criptomoneda.
+                      </Typography>
+                    </Box>
+                  }
+                />
+                {form.aplica_igtf && (
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <TextField
+                      label="Alícuota IGTF (decimal, ej: 0.03 = 3%)"
+                      type="number"
+                      inputProps={{ min: 0, max: 1, step: 0.001 }}
+                      value={form.tasa_igtf}
+                      onChange={(e) => setForm((f) => ({ ...f, tasa_igtf: e.target.value }))}
+                      sx={{ maxWidth: 280 }}
+                    />
                     <Typography variant="body2" color="text.secondary">
-                      Se aplica IGTF cuando el cliente paga en moneda extranjera o criptomoneda.
+                      = {D(form.tasa_igtf || '0').times(100).toFixed(1)}%
                     </Typography>
-                  </Box>
-                }
-              />
-              {form.aplica_igtf && (
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <TextField
-                    label="Alícuota IGTF (decimal, ej: 0.03 = 3%)"
-                    type="number"
-                    inputProps={{ min: 0, max: 1, step: 0.001 }}
-                    value={form.tasa_igtf}
-                    onChange={(e) => setForm((f) => ({ ...f, tasa_igtf: e.target.value }))}
-                    sx={{ maxWidth: 280 }}
-                  />
-                  <Typography variant="body2" color="text.secondary">
-                    = {D(form.tasa_igtf || '0').times(100).toFixed(1)}%
-                  </Typography>
-                </Stack>
-              )}
-            </Paper>
+                  </Stack>
+                )}
+              </Paper>
+            )}
 
             {/* Section: Tasas IVA (CRUD completo) */}
             <Paper variant="outlined" sx={{ p: 2.5 }}>

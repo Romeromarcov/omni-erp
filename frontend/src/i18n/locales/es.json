@@ -20,6 +20,7 @@
     "errorSave": "Error al guardar"
   },
   "nav": {
+    "inicio": "Inicio",
     "dashboard": "Panel Principal",
     "empresas": "Empresas",
     "sucursales": "Sucursales",
@@ -29,13 +30,97 @@
     "configuracion": "Configuración",
     "logout": "Cerrar sesión",
     "manufactura": "Manufactura",
-    "compras": "Compras"
+    "compras": "Compras",
+    "ventasFacturacion": "Ventas & Facturación",
+    "comprasProveedores": "Compras & Proveedores",
+    "inventarioLogistica": "Inventario & Logística",
+    "crm": "CRM",
+    "finanzasTesoreria": "Finanzas & Tesorería",
+    "rrhh": "RRHH & Nómina",
+    "fiscal": "Fiscal",
+    "contabilidad": "Contabilidad",
+    "manufacturaCalidad": "Manufactura & Calidad",
+    "administracion": "Administración",
+    "asistenteIa": "Asistente IA",
+    "onboardingIa": "Asistente IA (Día 1)"
+  },
+  "topbar": {
+    "menu": "Menú",
+    "buscarModulo": "Buscar módulo…",
+    "buscarModuloLabel": "Buscar módulo",
+    "aplicaciones": "Aplicaciones",
+    "escaner": "Escáner",
+    "asistenteIa": "Asistente IA",
+    "cambiarIdioma": "Idioma (ES / EN)",
+    "miPerfil": "Mi perfil",
+    "cambiarEmpresa": "Cambiar empresa/sucursal",
+    "cerrarSesion": "Cerrar sesión"
   },
   "auth": {
     "login": "Iniciar sesión",
+    "subtitulo": "Gestión empresarial integral · multimoneda",
     "username": "Usuario",
     "password": "Contraseña",
-    "loginError": "Credenciales incorrectas"
+    "loginError": "Credenciales incorrectas",
+    "ingresar": "Ingresar",
+    "ingresando": "Ingresando...",
+    "noTienesCuenta": "¿No tienes cuenta?",
+    "registrateGratis": "Regístrate gratis",
+    "verificacionMfa": "Verificación en dos pasos (MFA)",
+    "codigoAutenticacion": "Código 2FA o respaldo",
+    "codigoMfaHelper": "Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.",
+    "verificar": "Verificar y continuar",
+    "verificando": "Verificando...",
+    "volver": "Volver al inicio de sesión",
+    "seleccionarEmpresa": "Selecciona empresa y sucursal",
+    "seleccionarEmpresaDesc": "Tu sesión se abrirá en este contexto",
+    "empresa": "Empresa",
+    "sucursal": "Sucursal",
+    "todasSucursales": "Todas las sucursales",
+    "continuar": "Continuar",
+    "cambiarCuenta": "Cambiar de cuenta",
+    "errorIniciarSesion": "Error al iniciar sesión.",
+    "errorMfa": "Código MFA inválido.",
+    "errorSeleccionarEmpresa": "Error al seleccionar empresa."
+  },
+  "onboarding": {
+    "titulo": "Asistente IA de Onboarding Día 1",
+    "subtitulo": "Describe tu operación y activa las micro-apps, monedas y plan de cuentas de tu empresa.",
+    "aplicar": "Aplicar configuración",
+    "planCuentasVe": "Plan de cuentas VEN-NIF",
+    "planCuentasGenerico": "Plan de cuentas contables (IFRS)",
+    "pais": "País / Localización"
+  },
+  "fiscal": {
+    "titulo": "Configuración Fiscal",
+    "subtitulo": "Parámetros fiscales, impuestos y opciones tributarias de la empresa",
+    "soloVenezuelaTitle": "Módulo exclusivo para localización Venezuela (VE)",
+    "soloVenezuelaDesc": "Esta vista tributaria SENIAT / Art. 72 / Art. 177 / IGTF VE aplica únicamente a empresas con localización Venezuela (VE).",
+    "contribuyenteIva": "Contribuyente de IVA",
+    "contribuyenteIvaVeDesc": "La empresa está inscrita como contribuyente del IVA ante el SENIAT.",
+    "contribuyenteIvaIntlDesc": "La empresa opera como contribuyente de impuestos indirectos (IVA/VAT/Tax) según su país.",
+    "igtfTitulo": "Impuesto a las Grandes Transacciones Financieras (IGTF)",
+    "guardarConfig": "Guardar Configuración",
+    "volverConfig": "Ir a Configuración Fiscal"
+  },
+  "crm": {
+    "clientesTitulo": "Clientes",
+    "nuevoCliente": "Nuevo cliente",
+    "editarCliente": "Editar cliente"
+  },
+  "proveedores": {
+    "titulo": "Proveedores",
+    "nuevoProveedor": "Nuevo proveedor",
+    "editarProveedor": "Editar proveedor"
+  },
+  "empresas": {
+    "identificadorFiscal": "Identificador fiscal",
+    "paisLocalizacion": "País / Localización"
+  },
+  "errors": {
+    "generic": "Ocurrió un error inesperado. Intenta nuevamente.",
+    "unauthorized": "Tu sesión expiró o no tienes permisos suficientes.",
+    "network": "No se pudo conectar con el servidor."
   },
   "ventas": {
     "tabla": {
