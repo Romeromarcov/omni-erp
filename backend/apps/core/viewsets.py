@@ -552,33 +552,35 @@ class EmpresaViewSet(BaseModelViewSet):
         return response
 
 
+def get_all_subsucursales_ids(raiz_ids) -> set[uuid.UUID]:
+    """Retorna los UUIDs de todas las subsucursales descendientes vía BFS por niveles."""
+    visitados: set[uuid.UUID] = set(raiz_ids)
+    frontera: set[uuid.UUID] = set(raiz_ids)
+    subsucursales: set[uuid.UUID] = set()
+    while frontera:
+        hijas = set(Sucursal.objects.filter(sucursal_matriz_id__in=frontera).values_list("id_sucursal", flat=True))
+        nuevas = hijas - visitados
+        if not nuevas:
+            break
+        subsucursales.update(nuevas)
+        visitados.update(nuevas)
+        frontera = nuevas
+    return subsucursales
+
+
 def get_all_subsucursales(sucursal):
-    ids = set()
-
-    def collect(s):
-        for sub in s.subsucursales.all():
-            if sub.id_sucursal not in ids:
-                ids.add(sub.id_sucursal)
-                collect(sub)
-
-    collect(sucursal)
-    return ids
+    return get_all_subsucursales_ids([sucursal.id_sucursal])
 
 
 def get_sucursales_visible(user):
     if getattr(user, "es_superusuario_omni", False):
         return Sucursal.objects.all()
-    sucursales = user.sucursales.all()
     empresas = get_empresas_visible(user)
-    ids = set(sucursales.values_list("id_sucursal", flat=True))
-    for suc in sucursales:
-        ids.update(get_all_subsucursales(suc))
-    # Sucursales de empresas visibles (recursivo)
-    for empresa in empresas:
-        for suc in empresa.sucursales.all():
-            ids.add(suc.id_sucursal)
-            ids.update(get_all_subsucursales(suc))
-    return Sucursal.objects.filter(id_sucursal__in=ids)
+    ids = set(user.sucursales.values_list("id_sucursal", flat=True))
+    ids.update(Sucursal.objects.filter(id_empresa__in=empresas).values_list("id_sucursal", flat=True))
+    if ids:
+        ids.update(get_all_subsucursales_ids(ids))
+    return Sucursal.objects.filter(id_sucursal__in=ids) if ids else Sucursal.objects.none()
 
 
 class SucursalViewSet(BaseModelViewSet):

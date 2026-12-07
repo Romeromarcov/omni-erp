@@ -188,9 +188,6 @@
 | gestion_documental | Documento | ✅ | ✅ | — |
 | gestion_documental | PermisoDocumento | — | ✅ | — |
 | gestion_documental | VinculoDocumento | — | ✅ | — |
-| integracion_b2b | ConfiguracionIntegracion | ✅ | ✅ | — |
-| integracion_b2b | LogIntegracion | — | ✅ | — |
-| integracion_b2b | MapeoCampo | — | ✅ | — |
 | integration_hub | ConectorInstancia | ✅ | ✅ | id_empresa+nombre |
 | integration_hub | ConectorProveedor | — | ✅ | — |
 | integration_hub | EntidadSincronizada | — | ✅ | id_instancia+tipo_entidad+id_externo |
@@ -320,4 +317,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 317_
+_Total modelos: 314_

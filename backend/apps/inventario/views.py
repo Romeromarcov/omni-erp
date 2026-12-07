@@ -360,7 +360,7 @@ class _OperacionInventarioBaseViewSet(BaseModelViewSet):
     """Base de recepciones/entregas con stepper. Las subclases fijan `tipo_operacion`."""
 
     serializer_class = OperacionInventarioSerializer
-    tipo_operacion = None  # "RECEPCION" | "ENTREGA"
+    tipo_operacion: str | None = None  # "RECEPCION" | "ENTREGA"
 
     def get_queryset(self):
         # R-CODE-1

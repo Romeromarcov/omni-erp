@@ -56,7 +56,7 @@ class TestEstadoEInicializacionOnboarding:
         data = resp.json()
         assert data["empresa_id"] == str(empresa_a.pk)
         assert set(data["checklist"].keys()) == EXPECTED_CHECKLIST_KEYS
-        assert len(data["catalogo_micro_apps"]) == 30
+        assert len(data["catalogo_micro_apps"]) == 29
         assert data["porcentaje_completado"] < 100
         assert data["onboarding_completado"] is False
 

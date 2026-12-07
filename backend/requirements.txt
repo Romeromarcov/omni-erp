@@ -36,7 +36,8 @@ reportlab==4.5.1
 
 # ── AI-nativas: MCP + Event Store ───────────────────────────────────────────
 mcp==1.30.0  # CVE GHSA-9h52-p55h-vw2f (validación de sesiones) — fix en 1.23.0; fijado en 1.30.0 (2.x cambia fastmcp)
-confluent-kafka==2.16.1
+# confluent-kafka vive en requirements-dev.txt (opcional en dev/Redpanda;
+# apps.core.events y apps.eventos degradan gracefully a modo log si no está).
 django-ratelimit==4.1.0
 # pytest/pytest-django/pytest-cov son deps de TEST → viven en requirements-dev.txt
 # (sacarlas de prod elimina el CVE de pytest del scope de pip-audit sin un upgrade
@@ -53,7 +54,7 @@ google-auth==2.53.0
 # BCV scraping (bcv_scrape.py en integration_hub/connectors/tasas_ve/)
 beautifulsoup4==4.13.4
 lxml==6.1.0  # PYSEC-2026-87 — fix en 6.1.0
-# Agente IA de cobranza (CobranzaAgent en apps/cxc/agents/)
+# Agente IA de cobranza (CobranzaEstrategaAgent en apps/agentes/cobranza.py)
 anthropic==2.9.0
 
 # ── Calidad de código (dev) ─────────────────────────────────────────────────
@@ -71,5 +72,4 @@ opentelemetry-instrumentation-asgi==0.66b2
 opentelemetry-instrumentation-celery==0.66b2
 opentelemetry-instrumentation-requests==0.66b2
 
-pre-commit==4.6.0
 cryptography==50.0.0  # GHSA-537c-gmf6-5ccf (fix 48.0.1); prev 46.0.7 (GHSA-r6ph-v2qm-q3c2)

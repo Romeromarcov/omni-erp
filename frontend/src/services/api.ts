@@ -351,37 +351,47 @@ export async function get<T>(endpoint: string, options?: RequestOptions): Promis
   return fetcher<T>(endpoint, options);
 }
 
-export async function post<T>(
+export async function post<T, TBody = unknown>(
   endpoint: string,
-  data: Record<string, unknown>,
+  data?: TBody,
   options?: RequestOptions,
 ): Promise<T> {
   return fetcher<T>(endpoint, {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
-    body: JSON.stringify(data),
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
 
-export async function patch<T>(endpoint: string, data: Record<string, unknown>): Promise<T> {
+export async function patch<T, TBody = unknown>(
+  endpoint: string,
+  data?: TBody,
+  options?: RequestOptions,
+): Promise<T> {
   return fetcher<T>(endpoint, {
+    ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
 
-export async function put<T>(endpoint: string, data: Record<string, unknown>): Promise<T> {
+export async function put<T, TBody = unknown>(
+  endpoint: string,
+  data?: TBody,
+  options?: RequestOptions,
+): Promise<T> {
   return fetcher<T>(endpoint, {
+    ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
 
-export async function del<T>(endpoint: string): Promise<T> {
-  return fetcher<T>(endpoint, { method: 'DELETE' });
+export async function del<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+  return fetcher<T>(endpoint, { ...options, method: 'DELETE' });
 }
 
 /**

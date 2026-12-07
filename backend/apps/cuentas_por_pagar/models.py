@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from apps.core.uuid import uuid7
 
 from django.db import models
@@ -57,6 +59,20 @@ class CuentaPorPagar(models.Model):
     fecha_cierre_estimada = models.DateField(null=True, blank=True)
     monto_total = models.DecimalField(max_digits=18, decimal_places=4)
     monto_pendiente = models.DecimalField(max_digits=18, decimal_places=4)
+    id_moneda = models.ForeignKey(
+        "finanzas.Moneda",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cuentas_por_pagar",
+    )
+    tasa_cambio = models.DecimalField(
+        max_digits=18,
+        decimal_places=6,
+        default=Decimal("1.000000"),
+        null=True,
+        blank=True,
+    )
     fecha_emision = models.DateField()
     fecha_vencimiento = models.DateField()
     estado = models.CharField(

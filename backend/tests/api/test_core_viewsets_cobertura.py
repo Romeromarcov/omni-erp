@@ -109,14 +109,20 @@ class TestVisibilidad:
         assert get_empresas_visible(superuser).count() == Empresa.objects.count()
 
     def test_sucursales_visible_recursivo_y_por_empresa(self, user_a, empresa_a, empresa_b, sucursal_a):
+        from apps.core.viewsets import get_all_subsucursales
+
         sub = Sucursal.objects.create(
             id_empresa=empresa_a, nombre="Sub", codigo_sucursal="VS-A2", sucursal_matriz=sucursal_a
+        )
+        nieto = Sucursal.objects.create(
+            id_empresa=empresa_a, nombre="Nieto", codigo_sucursal="VS-A3", sucursal_matriz=sub
         )
         ajena = Sucursal.objects.create(id_empresa=empresa_b, nombre="Ajena", codigo_sucursal="VS-B1")
         user_a.sucursales.add(sucursal_a)
         visibles = set(get_sucursales_visible(user_a).values_list("nombre", flat=True))
-        assert visibles == {"Matriz", "Sub"}
+        assert visibles == {"Matriz", "Sub", "Nieto"}
         assert ajena.nombre not in visibles
+        assert {sub.id_sucursal, nieto.id_sucursal}.issubset(get_all_subsucursales(sucursal_a))
 
     def test_sucursales_visible_superusuario(self, superuser, sucursal_a):
         assert get_sucursales_visible(superuser).count() == Sucursal.objects.count()

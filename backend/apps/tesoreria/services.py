@@ -109,14 +109,19 @@ def importar_extracto_csv(
     Returns:
         dict con claves: importados, errores, lineas_error.
     """
+    from .models import MovimientoBancario
+
+    if str(cuenta_bancaria.id_empresa_id) != str(empresa.pk):
+        raise ConciliacionError("La cuenta bancaria no pertenece a la empresa indicada.")
+
     contenido = archivo_csv.read()
     if isinstance(contenido, bytes):
         contenido = contenido.decode("utf-8")
 
     reader = csv.DictReader(io.StringIO(contenido))
-    importados = 0
     errores = 0
     lineas_error = []
+    por_crear: list[MovimientoBancario] = []
 
     for i, fila in enumerate(reader, start=2):  # fila 1 = cabecera
         try:
@@ -131,24 +136,33 @@ def importar_extracto_csv(
 
             fecha = date.fromisoformat(fecha_str)
             monto = Decimal(monto_str)
+            if tipo not in ("DEBITO", "CREDITO"):
+                raise ConciliacionError(f"Tipo inválido: '{tipo}'. Use 'DEBITO' o 'CREDITO'.")
+            if monto <= 0:
+                raise ConciliacionError(f"El monto debe ser mayor que cero. Recibido: {monto}.")
 
-            registrar_movimiento_bancario(
-                empresa=empresa,
-                cuenta_bancaria=cuenta_bancaria,
-                fecha_mov=fecha,
-                descripcion=descripcion or "Sin descripción",
-                tipo=tipo,
-                monto=monto,
-                referencia=referencia,
-                origen="CSV",
+            por_crear.append(
+                MovimientoBancario(
+                    id_empresa=empresa,
+                    id_cuenta_bancaria=cuenta_bancaria,
+                    fecha_mov=fecha,
+                    descripcion=(descripcion or "Sin descripción")[:300],
+                    tipo=tipo,
+                    monto=monto,
+                    referencia=referencia[:100] if referencia else "",
+                    estado="PENDIENTE",
+                    origen="CSV",
+                )
             )
-            importados += 1
 
         except (ConciliacionError, ValueError, InvalidOperation, KeyError) as exc:
             errores += 1
             lineas_error.append({"linea": i, "error": str(exc)})
 
-    return {"importados": importados, "errores": errores, "lineas_error": lineas_error}
+    if por_crear:
+        MovimientoBancario.objects.bulk_create(por_crear)
+
+    return {"importados": len(por_crear), "errores": errores, "lineas_error": lineas_error}
 
 
 # ── conciliar_automatico ───────────────────────────────────────────────────────

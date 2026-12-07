@@ -106,7 +106,7 @@ def crear_operacion(
     # Numeración resiliente a carreras: si dos creaciones concurrentes calculan el
     # mismo numero, la unique_together(id_empresa, numero) hace fallar a una; se
     # reintenta dentro de un savepoint sin romper la transacción externa.
-    operacion = None
+    operacion: OperacionInventario | None = None
     for intento in range(5):
         try:
             with transaction.atomic():
@@ -127,6 +127,7 @@ def crear_operacion(
             if intento == 4:
                 raise
             continue
+    assert operacion is not None
 
     for paso in pasos_config:
         OperacionInventarioPaso.objects.create(

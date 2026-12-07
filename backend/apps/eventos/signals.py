@@ -6,6 +6,7 @@ Los imports se hacen con try/except porque algunos modelos pueden no existir
 en todas las configuraciones del proyecto.
 """
 
+from decimal import Decimal, InvalidOperation
 import logging
 
 from django.db.models.signals import post_save
@@ -36,11 +37,13 @@ def _safe_str(value) -> str | None:
     return str(value) if value is not None else None
 
 
-def _safe_float(value) -> float | None:
-    """Convierte Decimal/int a float o retorna None."""
+def _safe_decimal_str(value) -> str | None:
+    """Convierte Decimal/int/str numerico a string decimal exacto o retorna None."""
+    if value is None:
+        return None
     try:
-        return float(value) if value is not None else None
-    except (TypeError, ValueError):
+        return str(Decimal(str(value)))
+    except (InvalidOperation, TypeError, ValueError):
         return None
 
 
@@ -102,7 +105,7 @@ try:
                 "numero_factura": _safe_str(getattr(instance, "numero_factura", None)),
                 "numero_control": _safe_str(getattr(instance, "numero_control", None)),
                 "cliente_id": _safe_pk(getattr(instance, "id_cliente", None)),
-                "monto_total": _safe_float(getattr(instance, "monto_total", None)),
+                "monto_total": _safe_decimal_str(getattr(instance, "monto_total", None)),
                 "moneda_id": _safe_pk(getattr(instance, "id_moneda", None)),
                 "estado": _safe_str(getattr(instance, "estado", None)),
                 "fecha_emision": _safe_str(getattr(instance, "fecha_emision", None)),
@@ -139,7 +142,7 @@ try:
                 "movimiento_id": instance.pk,
                 "tipo_movimiento": _safe_str(getattr(instance, "tipo_movimiento", None)),
                 "producto_id": _safe_pk(getattr(instance, "id_producto", None)),
-                "cantidad": _safe_float(getattr(instance, "cantidad", None)),
+                "cantidad": _safe_decimal_str(getattr(instance, "cantidad", None)),
                 "almacen_id": _safe_pk(almacen_origen),
                 "fecha_hora_movimiento": _safe_str(getattr(instance, "fecha_hora_movimiento", None)),
             }
@@ -172,7 +175,7 @@ try:
             empresa_id = _empresa_id(instance)
             payload = {
                 "pago_id": instance.pk,
-                "monto": _safe_float(getattr(instance, "monto", None)),
+                "monto": _safe_decimal_str(getattr(instance, "monto", None)),
                 "moneda_id": _safe_pk(getattr(instance, "id_moneda", None)),
                 "metodo_pago_id": _safe_pk(getattr(instance, "id_metodo_pago", None)),
                 "referencia": _safe_str(getattr(instance, "referencia", None)),

@@ -479,6 +479,58 @@ class TestImprentaDigitalYLibroInventarioArt177:
         with pytest.raises(ImprentaDigitalError):
             obtener_proveedor_imprenta_digital(empresa_a, proveedor_override="THE_FACTORY_HKA")
 
+    @pytest.mark.django_db(transaction=True)
+    def test_imprenta_digital_sin_lock_en_llamada_externa_y_anulacion(self, empresa_a):
+        from apps.localizacion_ve.imprenta_digital import (
+            ImprentaDigitalError,
+            anular_en_imprenta_digital,
+            emitir_en_imprenta_digital,
+        )
+
+        # Simulado permite validar ciclo completo emitir -> anular sin socket externo
+        doc = emitir_en_imprenta_digital(
+            empresa=empresa_a,
+            tipo_documento="FACTURA",
+            referencia_documento="FAC-NOLOCK-1",
+            payload={"monto": "100.00"},
+        )
+        assert doc.estado == "EMITIDO"
+        anulado = anular_en_imprenta_digital(doc, motivo="Anulación de prueba")
+        assert anulado.estado == "ANULADO"
+        with pytest.raises(ImprentaDigitalError, match="ya está anulado"):
+            anular_en_imprenta_digital(anulado, motivo="Repetido")
+
+        # Carrera TOCTOU: si otro proceso anula el registro mientras corre la llamada externa
+        from apps.fiscal.models import DocumentoImprentaDigital
+        from apps.localizacion_ve import imprenta_digital as imp_mod
+
+        doc2 = emitir_en_imprenta_digital(
+            empresa=empresa_a,
+            tipo_documento="FACTURA",
+            referencia_documento="FAC-NOLOCK-2",
+            payload={"monto": "50.00"},
+        )
+        orig_factory = imp_mod.obtener_proveedor_imprenta_digital
+
+        def _fake_factory(empresa, proveedor_override=None, transport=None):
+            adapter = orig_factory(empresa, proveedor_override=proveedor_override, transport=transport)
+            orig_anular = adapter.anular_documento
+
+            def _anular_con_carrera(**kw):
+                DocumentoImprentaDigital.objects.filter(pk=doc2.pk).update(estado="ANULADO")
+                return orig_anular(**kw)
+
+            adapter.anular_documento = _anular_con_carrera
+            return adapter
+
+        orig_global = imp_mod.obtener_proveedor_imprenta_digital
+        try:
+            imp_mod.obtener_proveedor_imprenta_digital = _fake_factory
+            with pytest.raises(ImprentaDigitalError, match="ya está anulado"):
+                anular_en_imprenta_digital(doc2, motivo="Carrera")
+        finally:
+            imp_mod.obtener_proveedor_imprenta_digital = orig_global
+
     def test_libro_inventario_art177_excluye_gerencial_y_convierte_moneda_pais(
         self, client_a, empresa_a, user_a, moneda_usd
     ):

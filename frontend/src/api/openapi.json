@@ -20728,31 +20728,6 @@
                     "cuentas-por-pagar"
                 ]
             },
-            "post": {
-                "operationId": "cuentas-por-pagar_cuentas-por-pagar_create",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/CuentaPorPagar"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/CuentaPorPagar"
-                        }
-                    }
-                },
-                "tags": [
-                    "cuentas-por-pagar"
-                ]
-            },
             "parameters": []
         },
         "/cuentas-por-pagar/cuentas-por-pagar/aging/": {
@@ -24535,31 +24510,6 @@
                                     }
                                 }
                             }
-                        }
-                    }
-                },
-                "tags": [
-                    "cxc"
-                ]
-            },
-            "post": {
-                "operationId": "cxc_cuentas-por-cobrar_create",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/CuentaPorCobrar"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/CuentaPorCobrar"
                         }
                     }
                 },
@@ -33093,15 +33043,44 @@
                         "description": "Qué campo usar para ordenar los resultados.",
                         "required": false,
                         "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/TransaccionFinanciera"
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/TransaccionFinanciera"
+                                    }
+                                }
                             }
                         }
                     }
@@ -39710,552 +39689,6 @@
                 ]
             },
             "parameters": []
-        },
-        "/integracion-b2b/configuracion-integracion/": {
-            "get": {
-                "operationId": "integracion-b2b_configuracion-integracion_list",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "description": "Un término de búsqueda.",
-                        "required": false,
-                        "type": "string"
-                    },
-                    {
-                        "name": "ordering",
-                        "in": "query",
-                        "description": "Qué campo usar para ordenar los resultados.",
-                        "required": false,
-                        "type": "string"
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "description": "Un número de página dentro del conjunto de resultados paginado.",
-                        "required": false,
-                        "type": "integer"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "required": [
-                                "count",
-                                "results"
-                            ],
-                            "type": "object",
-                            "properties": {
-                                "count": {
-                                    "type": "integer"
-                                },
-                                "next": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "x-nullable": true
-                                },
-                                "previous": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "x-nullable": true
-                                },
-                                "results": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/definitions/ConfiguracionIntegracion"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "post": {
-                "operationId": "integracion-b2b_configuracion-integracion_create",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "parameters": []
-        },
-        "/integracion-b2b/configuracion-integracion/{id_configuracion}/": {
-            "get": {
-                "operationId": "integracion-b2b_configuracion-integracion_read",
-                "description": "",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "put": {
-                "operationId": "integracion-b2b_configuracion-integracion_update",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "patch": {
-                "operationId": "integracion-b2b_configuracion-integracion_partial_update",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/ConfiguracionIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "delete": {
-                "operationId": "integracion-b2b_configuracion-integracion_delete",
-                "description": "",
-                "parameters": [],
-                "responses": {
-                    "204": {
-                        "description": ""
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "parameters": [
-                {
-                    "name": "id_configuracion",
-                    "in": "path",
-                    "description": "Un Cadena UUID que identifique este configuracion integracion.",
-                    "required": true,
-                    "type": "string",
-                    "format": "uuid"
-                }
-            ]
-        },
-        "/integracion-b2b/logs-integracion/": {
-            "get": {
-                "operationId": "integracion-b2b_logs-integracion_list",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "description": "Un término de búsqueda.",
-                        "required": false,
-                        "type": "string"
-                    },
-                    {
-                        "name": "ordering",
-                        "in": "query",
-                        "description": "Qué campo usar para ordenar los resultados.",
-                        "required": false,
-                        "type": "string"
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "description": "Un número de página dentro del conjunto de resultados paginado.",
-                        "required": false,
-                        "type": "integer"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "required": [
-                                "count",
-                                "results"
-                            ],
-                            "type": "object",
-                            "properties": {
-                                "count": {
-                                    "type": "integer"
-                                },
-                                "next": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "x-nullable": true
-                                },
-                                "previous": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "x-nullable": true
-                                },
-                                "results": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/definitions/LogIntegracion"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "post": {
-                "operationId": "integracion-b2b_logs-integracion_create",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "parameters": []
-        },
-        "/integracion-b2b/logs-integracion/{id_log_integracion}/": {
-            "get": {
-                "operationId": "integracion-b2b_logs-integracion_read",
-                "description": "",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "put": {
-                "operationId": "integracion-b2b_logs-integracion_update",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "patch": {
-                "operationId": "integracion-b2b_logs-integracion_partial_update",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/LogIntegracion"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "delete": {
-                "operationId": "integracion-b2b_logs-integracion_delete",
-                "description": "",
-                "parameters": [],
-                "responses": {
-                    "204": {
-                        "description": ""
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "parameters": [
-                {
-                    "name": "id_log_integracion",
-                    "in": "path",
-                    "description": "Un Cadena UUID que identifique este log integracion.",
-                    "required": true,
-                    "type": "string",
-                    "format": "uuid"
-                }
-            ]
-        },
-        "/integracion-b2b/mapeo-campos/": {
-            "get": {
-                "operationId": "integracion-b2b_mapeo-campos_list",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "description": "Un término de búsqueda.",
-                        "required": false,
-                        "type": "string"
-                    },
-                    {
-                        "name": "ordering",
-                        "in": "query",
-                        "description": "Qué campo usar para ordenar los resultados.",
-                        "required": false,
-                        "type": "string"
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "description": "Un número de página dentro del conjunto de resultados paginado.",
-                        "required": false,
-                        "type": "integer"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "required": [
-                                "count",
-                                "results"
-                            ],
-                            "type": "object",
-                            "properties": {
-                                "count": {
-                                    "type": "integer"
-                                },
-                                "next": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "x-nullable": true
-                                },
-                                "previous": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "x-nullable": true
-                                },
-                                "results": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/definitions/MapeoCampo"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "post": {
-                "operationId": "integracion-b2b_mapeo-campos_create",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "parameters": []
-        },
-        "/integracion-b2b/mapeo-campos/{id_mapeo_campo}/": {
-            "get": {
-                "operationId": "integracion-b2b_mapeo-campos_read",
-                "description": "",
-                "parameters": [],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "put": {
-                "operationId": "integracion-b2b_mapeo-campos_update",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "patch": {
-                "operationId": "integracion-b2b_mapeo-campos_partial_update",
-                "description": "",
-                "parameters": [
-                    {
-                        "name": "data",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/MapeoCampo"
-                        }
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "delete": {
-                "operationId": "integracion-b2b_mapeo-campos_delete",
-                "description": "",
-                "parameters": [],
-                "responses": {
-                    "204": {
-                        "description": ""
-                    }
-                },
-                "tags": [
-                    "integracion-b2b"
-                ]
-            },
-            "parameters": [
-                {
-                    "name": "id_mapeo_campo",
-                    "in": "path",
-                    "description": "Un Cadena UUID que identifique este mapeo campo.",
-                    "required": true,
-                    "type": "string",
-                    "format": "uuid"
-                }
-            ]
         },
         "/integration-hub/cutover/": {
             "get": {
@@ -77674,6 +77107,18 @@
                     "type": "string",
                     "format": "decimal"
                 },
+                "id_moneda": {
+                    "title": "Id moneda",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "tasa_cambio": {
+                    "title": "Tasa cambio",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
                 "fecha_emision": {
                     "title": "Fecha emision",
                     "type": "string",
@@ -79144,7 +78589,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-06T23:29:52.760311-04:00"
+                    "default": "2026-12-07T02:04:16.546253-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -86672,178 +86117,6 @@
                 },
                 "id_documento": {
                     "title": "Id documento",
-                    "type": "string",
-                    "format": "uuid"
-                }
-            }
-        },
-        "ConfiguracionIntegracion": {
-            "required": [
-                "nombre_integracion",
-                "tipo_integracion",
-                "formato_datos",
-                "id_empresa"
-            ],
-            "type": "object",
-            "properties": {
-                "id_configuracion": {
-                    "title": "Id configuracion",
-                    "type": "string",
-                    "format": "uuid",
-                    "readOnly": true
-                },
-                "nombre_integracion": {
-                    "title": "Nombre integracion",
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 1
-                },
-                "tipo_integracion": {
-                    "title": "Tipo integracion",
-                    "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
-                },
-                "url_endpoint": {
-                    "title": "Url endpoint",
-                    "type": "string",
-                    "format": "uri",
-                    "maxLength": 200,
-                    "x-nullable": true
-                },
-                "credenciales_json": {
-                    "title": "Credenciales json",
-                    "type": "object",
-                    "x-nullable": true
-                },
-                "formato_datos": {
-                    "title": "Formato datos",
-                    "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
-                },
-                "activo": {
-                    "title": "Activo",
-                    "type": "boolean"
-                },
-                "fecha_creacion": {
-                    "title": "Fecha creacion",
-                    "type": "string",
-                    "format": "date-time",
-                    "readOnly": true
-                },
-                "id_empresa": {
-                    "title": "Id empresa",
-                    "type": "string",
-                    "format": "uuid"
-                }
-            }
-        },
-        "LogIntegracion": {
-            "required": [
-                "tipo_transaccion",
-                "estado_integracion",
-                "id_configuracion"
-            ],
-            "type": "object",
-            "properties": {
-                "id_log_integracion": {
-                    "title": "Id log integracion",
-                    "type": "string",
-                    "format": "uuid",
-                    "readOnly": true
-                },
-                "fecha_hora": {
-                    "title": "Fecha hora",
-                    "type": "string",
-                    "format": "date-time",
-                    "readOnly": true
-                },
-                "tipo_transaccion": {
-                    "title": "Tipo transaccion",
-                    "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
-                },
-                "id_entidad_origen": {
-                    "title": "Id entidad origen",
-                    "type": "string",
-                    "format": "uuid",
-                    "x-nullable": true
-                },
-                "nombre_modelo_origen": {
-                    "title": "Nombre modelo origen",
-                    "type": "string",
-                    "maxLength": 100,
-                    "x-nullable": true
-                },
-                "request_payload_json": {
-                    "title": "Request payload json",
-                    "type": "object",
-                    "x-nullable": true
-                },
-                "response_payload_json": {
-                    "title": "Response payload json",
-                    "type": "object",
-                    "x-nullable": true
-                },
-                "estado_integracion": {
-                    "title": "Estado integracion",
-                    "type": "string",
-                    "maxLength": 50,
-                    "minLength": 1
-                },
-                "mensaje_error": {
-                    "title": "Mensaje error",
-                    "type": "string",
-                    "x-nullable": true
-                },
-                "duracion_ms": {
-                    "title": "Duracion ms",
-                    "type": "integer",
-                    "maximum": 2147483647,
-                    "minimum": -2147483648,
-                    "x-nullable": true
-                },
-                "id_configuracion": {
-                    "title": "Id configuracion",
-                    "type": "string",
-                    "format": "uuid"
-                }
-            }
-        },
-        "MapeoCampo": {
-            "required": [
-                "nombre_campo_interno",
-                "nombre_campo_externo",
-                "id_configuracion_integracion"
-            ],
-            "type": "object",
-            "properties": {
-                "id_mapeo_campo": {
-                    "title": "Id mapeo campo",
-                    "type": "string",
-                    "format": "uuid",
-                    "readOnly": true
-                },
-                "nombre_campo_interno": {
-                    "title": "Nombre campo interno",
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 1
-                },
-                "nombre_campo_externo": {
-                    "title": "Nombre campo externo",
-                    "type": "string",
-                    "maxLength": 100,
-                    "minLength": 1
-                },
-                "activo": {
-                    "title": "Activo",
-                    "type": "boolean"
-                },
-                "id_configuracion_integracion": {
-                    "title": "Id configuracion integracion",
                     "type": "string",
                     "format": "uuid"
                 }

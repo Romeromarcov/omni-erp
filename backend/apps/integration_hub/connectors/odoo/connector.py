@@ -842,7 +842,7 @@ class OdooConnector(BaseConnector):
         for campo in ("partner_id", "monto", "journal_id"):
             if not datos.get(campo):
                 raise ConnectorDataError(f"push_pago requiere {campo}")
-        if float(datos["monto"]) <= 0:
+        if Decimal(str(datos["monto"])) <= 0:
             raise ConnectorDataError("push_pago: el monto debe ser mayor que cero")
         es_cliente = datos.get("tipo", "cliente") == "cliente"
         vals = {
@@ -1028,13 +1028,13 @@ class OdooConnector(BaseConnector):
         factura_id = datos.get("factura_odoo_id")
         partner_id = datos.get("partner_id")
 
-        if factura_id not in (None, "", False) and not isinstance(factura_id, bool):
+        if factura_id is not None and factura_id != "" and not isinstance(factura_id, bool):
             try:
                 res_id = int(factura_id)
             except (TypeError, ValueError) as exc:
                 raise ConnectorDataError("push_gestion_cobranza: factura_odoo_id inválido.") from exc
             model = "account.move"
-        elif partner_id not in (None, "", False) and not isinstance(partner_id, bool):
+        elif partner_id is not None and partner_id != "" and not isinstance(partner_id, bool):
             try:
                 res_id = int(partner_id)
             except (TypeError, ValueError) as exc:
@@ -1474,7 +1474,7 @@ class OdooConnector(BaseConnector):
 
             models_proxy = xmlrpc.client.ServerProxy(f"{url}/xmlrpc/2/object")
 
-            domain = [["state", "in", ["sale", "done"]]]
+            domain: list[Any] = [["state", "in", ["sale", "done"]]]
             if solo_vencidas:
                 domain.append(["payment_term_id", "!=", False])
 
@@ -1491,8 +1491,9 @@ class OdooConnector(BaseConnector):
             ]
 
             # Intentar con account.move (facturas) primero, luego sale.order
+            records: list[dict[str, Any]]
             try:
-                records = models_proxy.execute_kw(
+                raw_records = models_proxy.execute_kw(
                     db,
                     uid,
                     password,
@@ -1501,6 +1502,7 @@ class OdooConnector(BaseConnector):
                     [domain],
                     {"fields": fields, "limit": 500},
                 )
+                records = [r for r in raw_records if isinstance(r, dict)] if isinstance(raw_records, list) else []
             except Exception:
                 records = []
 
@@ -1563,7 +1565,7 @@ class OdooConnector(BaseConnector):
 
             models_proxy = xmlrpc.client.ServerProxy(f"{url}/xmlrpc/2/object")
 
-            records = models_proxy.execute_kw(
+            raw_pagos = models_proxy.execute_kw(
                 db,
                 uid,
                 password,
@@ -1582,6 +1584,7 @@ class OdooConnector(BaseConnector):
                     "limit": 100,
                 },
             )
+            pagos_records = [r for r in raw_pagos if isinstance(r, dict)] if isinstance(raw_pagos, list) else []
 
             return [
                 {
@@ -1593,7 +1596,7 @@ class OdooConnector(BaseConnector):
                     "tipo": self._safe_str(rec.get("payment_type")),
                     "nota": self._safe_str(rec.get("ref")),
                 }
-                for rec in records
+                for rec in pagos_records
             ]
 
         except Exception as exc:

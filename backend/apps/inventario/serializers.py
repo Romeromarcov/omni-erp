@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
@@ -596,7 +597,7 @@ class ReglaReabastecimientoSerializer(serializers.ModelSerializer):
             "fecha_actualizacion",
         ]
         read_only_fields = ["id_regla", "id_empresa", "fecha_creacion", "fecha_actualizacion"]
-        validators = []
+        validators: list[Any] = []
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -702,7 +703,7 @@ class LoteProductoSerializer(serializers.ModelSerializer):
             "fecha_creacion",
             "fecha_actualizacion",
         ]
-        validators = []
+        validators: list[Any] = []
 
     def get_cantidad_libre(self, obj: LoteProducto) -> str:
         libre = (obj.cantidad_disponible or Decimal("0")) - (obj.cantidad_reservada or Decimal("0"))

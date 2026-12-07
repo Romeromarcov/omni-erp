@@ -15,9 +15,10 @@ cxc/
 ├── models/        acuerdos.py, cobranza.py, fraccionamiento.py, base.py
 ├── api/           router.py, cartera.py, cobranza.py, acuerdos.py, fraccionamiento.py, agente.py, serializers.py
 ├── services/      cuotas.py (cálculo de cuotas)
-├── agents/        cobranza_agent.py (agente IA de cobranza)
 └── mcp/           exposición MCP
 ```
+
+> El agente IA de cobranza vive unificado en `apps.agentes.cobranza.CobranzaEstrategaAgent` (`/api/cobranza/agente/` delega en él).
 
 ## Modelos
 

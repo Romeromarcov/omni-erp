@@ -42,7 +42,7 @@ def formatear_bolivares(monto: Numero, decimales: int = 2, incluir_simbolo: bool
     """
     valor = _a_decimal(monto)
     # Formatear con separadores internacionales primero
-    formato = f"{{:,.{decimales}f}}".format(float(valor))
+    formato = f"{valor:,.{decimales}f}"
     # Intercambiar separadores: coma ↔ punto (estilo venezolano)
     # "1,234,567.89" → "1.234.567,89"
     resultado = formato.replace(",", "TEMP").replace(".", ",").replace("TEMP", ".")
@@ -66,7 +66,7 @@ def formatear_usd(monto: Numero, decimales: int = 2, incluir_simbolo: bool = Tru
         String formateado.
     """
     valor = _a_decimal(monto)
-    resultado = f"{{:,.{decimales}f}}".format(float(valor))
+    resultado = f"{valor:,.{decimales}f}"
     return f"$ {resultado}" if incluir_simbolo else resultado
 
 
@@ -89,10 +89,10 @@ def formatear_monto(monto: Numero, codigo_moneda: str = "USD", decimales: int = 
         return formatear_usd(monto, decimales)
     elif codigo == "EUR":
         valor = _a_decimal(monto)
-        return f"€ {float(valor):,.{decimales}f}"
+        return f"€ {valor:,.{decimales}f}"
     else:
         valor = _a_decimal(monto)
-        return f"{codigo} {float(valor):,.{decimales}f}"
+        return f"{codigo} {valor:,.{decimales}f}"
 
 
 def monto_a_letras(monto: Numero, moneda: str = "DOLARES") -> str:

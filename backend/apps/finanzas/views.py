@@ -733,7 +733,6 @@ class MetodoPagoViewSet(_CatalogoTenantGuardMixin, BaseModelViewSet):
 class TransaccionFinancieraViewSet(BaseModelViewSet):
     queryset = TransaccionFinanciera.objects.all()
     serializer_class = TransaccionFinancieraSerializer
-    pagination_class = None  # Deshabilitar paginación para ver todas las transacciones
 
     def perform_create(self, serializer):
         # FE-HIGH-12: la empresa se deriva del usuario, no del payload. Si el

@@ -274,10 +274,6 @@ vi.mock('../routes/migracionDatosRoutes', async () => {
   const { Route } = await import('react-router-dom');
   return { migracionDatosRoutes: () => <Route path="/migracion-datos" element={<div data-testid="route-migracion-datos" />} /> };
 });
-vi.mock('../routes/integracionB2bRoutes', async () => {
-  const { Route } = await import('react-router-dom');
-  return { integracionB2bRoutes: () => <Route path="/integracion-b2b" element={<div data-testid="route-integracion-b2b" />} /> };
-});
 vi.mock('../routes/agentesRoutes', async () => {
   const { Route } = await import('react-router-dom');
   return { agentesRoutes: () => <Route path="/agentes" element={<div data-testid="route-agentes" />} /> };

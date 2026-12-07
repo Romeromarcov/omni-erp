@@ -7,7 +7,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.core.idempotency import idempotent
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.throttling import EscrituraRateThrottle
+from apps.core.viewsets import BaseReadOnlyViewSet, get_empresas_visible
 
 from .models import CuentaPorCobrar
 from .serializers import CuentaPorCobrarSerializer
@@ -19,19 +20,15 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class CuentaPorCobrarViewSet(BaseModelViewSet):
+class CuentaPorCobrarViewSet(BaseReadOnlyViewSet):
     queryset = CuentaPorCobrar.objects.all()
     serializer_class = CuentaPorCobrarSerializer
 
-    # Integridad financiera (hallazgo BAJO, auditoría integral 2026-06-10): el
-    # `monto`/`estado` de una CxC NO se editan por CRUD directo. El saldo y el
-    # estado solo los mueve el flujo de abono atómico (`registrar_abono`, vía la
-    # acción `abonar`). Sin esto, un PATCH/PUT directo podía marcar
-    # `estado='pagada'` sin abonos o alterar `monto`, saltándose el lock, el tope
-    # de saldo y el asiento contable. Se bloquean PUT/PATCH/DELETE (405); quedan
-    # los GET (list/retrieve/aging/estado-cuenta), la acción POST `abonar` y el
-    # POST de creación (lo usan los flujos de venta/integración y el seed E2E).
-    http_method_names = ["get", "post", "head", "options"]
+    # Integridad financiera (hallazgo BAJO, auditoría integral 2026-06-10 + Ola 7):
+    # la CxC solo nace por flujos de dominio (venta/confirmación/migración) y
+    # el saldo solo lo mueve la acción atómica ``abonar``. Se hereda de
+    # ``BaseReadOnlyViewSet`` para bloquear POST/PUT/PATCH/DELETE crudos (405)
+    # manteniendo los GET (list/retrieve/aging/estado-cuenta) y ``POST abonar``.
 
     def get_queryset(self):
         from django.db.models import DecimalField, Sum
@@ -163,7 +160,12 @@ class CuentaPorCobrarViewSet(BaseModelViewSet):
         return response
 
     @idempotent("cxc:abonar")
-    @action(detail=True, methods=["post"], url_path="abonar")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="abonar",
+        throttle_classes=[*BaseReadOnlyViewSet.throttle_classes, EscrituraRateThrottle],
+    )
     def abonar(self, request, pk=None):
         """
         POST /api/cxc/cuentas-por-cobrar/{pk}/abonar/

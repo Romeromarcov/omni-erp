@@ -6,7 +6,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.core.idempotency import idempotent
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.throttling import EscrituraRateThrottle
+from apps.core.viewsets import BaseReadOnlyViewSet, get_empresas_visible
 
 from .models import CuentaPorPagar
 from .serializers import CuentaPorPagarSerializer
@@ -29,21 +30,15 @@ def _parse_tasa(raw, campo):
     return tasa
 
 
-class CuentaPorPagarViewSet(BaseModelViewSet):
+class CuentaPorPagarViewSet(BaseReadOnlyViewSet):
     queryset = CuentaPorPagar.objects.all()
     serializer_class = CuentaPorPagarSerializer
 
-    # Integridad financiera (deuda nueva, auditoría 2026-06-21; espejo del fix
-    # aplicado a CxC en la auditoría 2026-06-10): el `monto_pendiente`/`estado`
-    # de una CxP NO se editan por CRUD directo. El saldo y el estado solo los
-    # mueve el flujo de abono atómico (`registrar_abono_cxp`, vía la acción
-    # `abonar`). Sin esto, un PATCH/PUT directo podía marcar `estado='PAGADA'`
-    # sin abonos o alterar `monto_pendiente`, saltándose el lock, el tope de
-    # saldo y el asiento contable; un DELETE podía borrar la cuenta. Se bloquean
-    # PUT/PATCH/DELETE (405); quedan los GET (list/retrieve/aging), la acción
-    # POST `abonar` y el POST de creación (lo usan los flujos de compra/recepción
-    # e integración).
-    http_method_names = ["get", "post", "head", "options"]
+    # Integridad financiera (deuda nueva, auditoría 2026-06-21 + Ola 7; espejo
+    # del blindaje en CxC): la CxP nace únicamente en flujos de compra/recepción
+    # e integración, y el saldo solo lo mueve ``registrar_abono_cxp`` vía la
+    # acción ``abonar``. Se hereda de ``BaseReadOnlyViewSet`` para bloquear
+    # POST/PUT/PATCH/DELETE crudos (405) conservando GET y ``POST abonar``.
 
     def get_queryset(self):
         qs = (
@@ -72,9 +67,10 @@ class CuentaPorPagarViewSet(BaseModelViewSet):
 
         Devuelve el reporte de antigüedad de saldos CxP por empresa.
         """
-        from .services import calcular_aging_cxp
+        from .services import AbonoCxPError, calcular_aging_cxp
 
         empresa_id = request.query_params.get("empresa")
+        moneda_reporte = request.query_params.get("moneda")
         if not empresa_id:
             return Response(
                 {"error": "Parámetro 'empresa' requerido."},
@@ -87,7 +83,10 @@ class CuentaPorPagarViewSet(BaseModelViewSet):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        resultado = calcular_aging_cxp(empresa_id)
+        try:
+            resultado = calcular_aging_cxp(empresa_id, moneda_reporte=moneda_reporte)
+        except AbonoCxPError as exc:
+            raise ValidationError({"moneda": str(exc)}) from exc
 
         def fmt(d):
             return {k: str(v) if isinstance(v, Decimal) else v for k, v in d.items()}
@@ -95,17 +94,24 @@ class CuentaPorPagarViewSet(BaseModelViewSet):
         return Response(
             {
                 "empresa_id": empresa_id,
+                "moneda_reporte": resultado.get("moneda_reporte"),
                 "corriente": fmt(resultado["corriente"]),
                 "dias_1_30": fmt(resultado["dias_1_30"]),
                 "dias_31_60": fmt(resultado["dias_31_60"]),
                 "dias_61_90": fmt(resultado["dias_61_90"]),
                 "dias_90_mas": fmt(resultado["dias_90_mas"]),
                 "total_general": str(resultado["total_general"]),
+                "por_moneda": {k: str(v) for k, v in (resultado.get("por_moneda") or {}).items()},
             }
         )
 
     @idempotent("cxp:abonar")
-    @action(detail=True, methods=["post"], url_path="abonar")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="abonar",
+        throttle_classes=[*BaseReadOnlyViewSet.throttle_classes, EscrituraRateThrottle],
+    )
     def abonar(self, request, pk=None):
         """
         POST /api/cuentas-por-pagar/cuentas-por-pagar/{pk}/abonar/
