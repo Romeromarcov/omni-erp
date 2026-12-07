@@ -45,6 +45,10 @@ def _cuenta(empresa, codigo, nombre, tipo="ACTIVO", naturaleza="DEUDORA"):
 def _mapeo(empresa, tipo_asiento, debe, haber, plantilla=None):
     from apps.contabilidad.models import MapeoContable
 
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
+
     return MapeoContable.objects.create(
         id_empresa=empresa,
         tipo_asiento=tipo_asiento,
@@ -195,6 +199,10 @@ def mapeos_contables(db, empresa_a):
     debe_iva = _cuenta(empresa_a, "E2E-1203", "IVA Debito E2E", "ACTIVO", "DEUDORA")
     haber_iva = _cuenta(empresa_a, "E2E-2101", "IVA por Pagar E2E", "PASIVO", "ACREEDORA")
     _mapeo(empresa_a, "FACTURA_VENTA_IVA", debe_iva, haber_iva, "IVA {numero}")
+
+    debe_cogs = _cuenta(empresa_a, "E2E-5101", "Costo de Ventas E2E", "GASTO", "DEUDORA")
+    haber_cogs = _cuenta(empresa_a, "E2E-1105", "Inventario Mercancia E2E", "ACTIVO", "DEUDORA")
+    _mapeo(empresa_a, "COSTO_VENTA", debe_cogs, haber_cogs, "COGS {numero}")
 
 
 # ── TEST-03a: Ciclo completo (confirmar + emitir) ─────────────────────────────
@@ -373,7 +381,7 @@ class TestAsientoContableCreado:
         assert asiento.nombre_modelo_origen == "FacturaFiscal"
 
         detalles = DetalleAsiento.objects.filter(id_asiento=asiento)
-        assert detalles.count() == 2, "El asiento debe tener exactamente 2 líneas (debe/haber)"
+        assert detalles.count() >= 2, "El asiento compuesto debe tener al menos 2 líneas (debe/haber)"
 
         total_debe = sum(d.debe for d in detalles)
         total_haber = sum(d.haber for d in detalles)
@@ -387,11 +395,15 @@ class TestAsientoContableCreado:
         moneda_usd,
     ):
         """
-        Sin MapeoContable para FACTURA_VENTA, emitir_factura_fiscal() levanta
-        VentaError (el asiento de factura es obligatorio, no best-effort).
+        Sin MapeoContable para FACTURA_VENTA (con contabilidad habilitada), emitir_factura_fiscal()
+        levanta VentaError (el asiento de factura es obligatorio, no best-effort).
         La transacción hace rollback por el @transaction.atomic.
         """
         from apps.ventas.services import emitir_factura_fiscal, VentaError
+
+        empresa = nota_entregada_e2e.id_empresa
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
 
         with pytest.raises(VentaError, match="asiento contable"):
             emitir_factura_fiscal(

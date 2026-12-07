@@ -60,6 +60,250 @@ def _generar_correlativo_comprobante(empresa, tipo_seq: str, periodo: str) -> st
     return f"{periodo}{sec:08d}"
 
 
+def _buscar_cxp_para_factura(empresa, factura_compra):
+    from apps.cuentas_por_pagar.models import CuentaPorPagar
+
+    cxp = (
+        CuentaPorPagar.objects.select_for_update().filter(id_empresa=empresa, id_factura_compra=factura_compra).first()
+    )
+    if cxp is None and getattr(factura_compra, "id_recepcion_id", None):
+        cxp = (
+            CuentaPorPagar.objects.select_for_update()
+            .filter(id_empresa=empresa, id_recepcion=factura_compra.id_recepcion)
+            .first()
+        )
+    return cxp
+
+
+def _reducir_cxp_por_retencion(
+    *,
+    empresa,
+    factura_compra,
+    monto_retenido: Decimal,
+    numero_comprobante: str,
+    etiqueta: str,
+    usuario=None,
+) -> None:
+    from apps.cuentas_por_pagar.models import AbonoCxP
+
+    monto_2d = Decimal(str(monto_retenido)).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    if factura_compra is None or monto_2d <= Decimal("0.00"):
+        return
+
+    cxp = _buscar_cxp_para_factura(empresa, factura_compra)
+    if cxp is None:
+        return
+    if cxp.estado == "ANULADA":
+        raise RetencionFiscalError("No se puede aplicar retención sobre una Cuenta por Pagar anulada.")
+    if monto_2d > Decimal(str(cxp.monto_pendiente)):
+        raise RetencionFiscalError(
+            f"La retención {etiqueta} ({monto_2d}) excede el saldo pendiente de la Cuenta por Pagar ({cxp.monto_pendiente})."
+        )
+
+    nuevo_pendiente = (Decimal(str(cxp.monto_pendiente)) - monto_2d).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    cxp.monto_pendiente = nuevo_pendiente
+    cxp.estado = "PAGADA" if nuevo_pendiente == Decimal("0.00") else "PARCIAL"
+    cxp.save(update_fields=["monto_pendiente", "estado"])
+
+    usuario_abono = usuario if (usuario is not None and getattr(usuario, "is_authenticated", False)) else None
+    AbonoCxP.objects.create(
+        cuenta_por_pagar=cxp,
+        monto=monto_2d,
+        usuario=usuario_abono,
+        descripcion=f"Retención {etiqueta} {numero_comprobante}",
+    )
+
+
+def _restaurar_cxp_por_anulacion(
+    *,
+    empresa,
+    factura_compra,
+    monto_retenido: Decimal,
+    numero_comprobante: str,
+    etiqueta: str,
+) -> None:
+    from apps.cuentas_por_pagar.models import AbonoCxP
+
+    monto_2d = Decimal(str(monto_retenido)).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    if factura_compra is None or monto_2d <= Decimal("0.00"):
+        return
+    cxp = _buscar_cxp_para_factura(empresa, factura_compra)
+    if cxp is None:
+        return
+
+    abono = AbonoCxP.objects.filter(
+        cuenta_por_pagar=cxp,
+        descripcion=f"Retención {etiqueta} {numero_comprobante}",
+    ).first()
+    if abono is not None:
+        abono.delete()
+
+    nuevo_pend = min(
+        Decimal(str(cxp.monto_total)),
+        (Decimal(str(cxp.monto_pendiente)) + monto_2d).quantize(_DOS_DEC, rounding=ROUND_HALF_UP),
+    )
+    cxp.monto_pendiente = nuevo_pend
+    if nuevo_pend >= Decimal(str(cxp.monto_total)):
+        cxp.estado = "PENDIENTE"
+    elif nuevo_pend > Decimal("0.00"):
+        cxp.estado = "PARCIAL"
+    cxp.save(update_fields=["monto_pendiente", "estado"])
+
+
+def _buscar_cxc_para_factura(empresa, factura_venta):
+    from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+
+    cxc = (
+        CuentaPorCobrar.objects.select_for_update()
+        .filter(empresa=empresa, documento_json__id_factura=str(factura_venta.id_factura))
+        .first()
+    )
+    if cxc is None and getattr(factura_venta, "id_nota_venta_origen_id", None):
+        cxc = (
+            CuentaPorCobrar.objects.select_for_update()
+            .filter(empresa=empresa, documento_json__id_nota_venta=str(factura_venta.id_nota_venta_origen_id))
+            .first()
+        )
+    return cxc
+
+
+def _reducir_cxc_por_retencion(
+    *,
+    empresa,
+    factura_venta,
+    monto_retenido: Decimal,
+    numero_comprobante: str,
+    etiqueta: str,
+    usuario=None,
+) -> None:
+    from django.db import models as dj_models
+
+    from apps.cuentas_por_cobrar.models import AbonoCxC
+
+    monto_2d = Decimal(str(monto_retenido)).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    if factura_venta is None or monto_2d <= Decimal("0.00"):
+        return
+
+    cxc = _buscar_cxc_para_factura(empresa, factura_venta)
+    if cxc is None:
+        return
+    if cxc.estado == "pagada":
+        raise RetencionFiscalError("La Cuenta por Cobrar de la factura ya está pagada.")
+
+    abonado = cxc.abonos.aggregate(total=dj_models.Sum("monto"))["total"] or Decimal("0.00")
+    saldo_restante = (Decimal(str(cxc.monto)) - Decimal(str(abonado))).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    if monto_2d > saldo_restante:
+        raise RetencionFiscalError(
+            f"La retención {etiqueta} ({monto_2d}) excede el saldo pendiente de la Cuenta por Cobrar ({saldo_restante})."
+        )
+
+    usuario_abono = usuario if (usuario is not None and getattr(usuario, "is_authenticated", False)) else None
+    AbonoCxC.objects.create(
+        cuenta_por_cobrar=cxc,
+        monto=monto_2d,
+        usuario=usuario_abono,
+        referencia_externa=numero_comprobante,
+        descripcion=f"Retención {etiqueta} Cliente {numero_comprobante}",
+    )
+    nuevo_abonado = (Decimal(str(abonado)) + monto_2d).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    cxc.estado = "pagada" if nuevo_abonado >= Decimal(str(cxc.monto)) else "parcial"
+    cxc.save(update_fields=["estado"])
+
+
+def _restaurar_cxc_por_anulacion(
+    *,
+    empresa,
+    factura_venta,
+    numero_comprobante: str,
+    etiqueta: str,
+) -> None:
+    from django.db import models as dj_models
+
+    from apps.cuentas_por_cobrar.models import AbonoCxC
+
+    if factura_venta is None:
+        return
+    cxc = _buscar_cxc_para_factura(empresa, factura_venta)
+    if cxc is None:
+        return
+
+    abono = AbonoCxC.objects.filter(
+        cuenta_por_cobrar=cxc,
+        referencia_externa=numero_comprobante,
+        descripcion=f"Retención {etiqueta} Cliente {numero_comprobante}",
+    ).first()
+    if abono is not None:
+        abono.delete()
+
+    abonado = cxc.abonos.aggregate(total=dj_models.Sum("monto"))["total"] or Decimal("0.00")
+    abonado_d = Decimal(str(abonado)).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    if abonado_d >= Decimal(str(cxc.monto)):
+        cxc.estado = "pagada"
+    elif abonado_d > Decimal("0.00"):
+        cxc.estado = "parcial"
+    else:
+        cxc.estado = "pendiente"
+    cxc.save(update_fields=["estado"])
+
+
+def _contabilizar_retencion_islr_venta(comp, empresa, monto: Decimal, usuario=None):
+    from apps.contabilidad.models import MapeoContable, PlanCuentas
+    from apps.contabilidad.services import crear_asiento_compuesto, generar_asiento_o_fallar
+
+    if MapeoContable.objects.filter(id_empresa=empresa, tipo_asiento="RETENCION_ISLR_VENTA", activo=True).exists():
+        asiento, _err = generar_asiento_o_fallar(
+            "RETENCION_ISLR_VENTA",
+            comp,
+            empresa=empresa,
+            monto=monto,
+            usuario=usuario,
+            ambito="FISCAL",
+        )
+        return asiento
+
+    cta_anticipo = PlanCuentas.objects.filter(
+        id_empresa=empresa, codigo_cuenta__in=["1.1.06", "1.1.05"], activo=True, es_imputable=True
+    ).first()
+    cta_cxc = PlanCuentas.objects.filter(
+        id_empresa=empresa, codigo_cuenta="1.1.03", activo=True, es_imputable=True
+    ).first()
+    if cta_anticipo is not None and cta_cxc is not None:
+        return crear_asiento_compuesto(
+            empresa=empresa,
+            descripcion=f"Retención ISLR Cliente {comp.numero_comprobante}",
+            lineas=[
+                {
+                    "cuenta": cta_anticipo,
+                    "debe": monto,
+                    "haber": Decimal("0.00"),
+                    "descripcion_detalle": f"Anticipo ISLR retenido por cliente {comp.numero_comprobante}",
+                },
+                {
+                    "cuenta": cta_cxc,
+                    "debe": Decimal("0.00"),
+                    "haber": monto,
+                    "descripcion_detalle": f"Rebaja CxC por Retención ISLR {comp.numero_comprobante}",
+                },
+            ],
+            fecha_asiento=comp.fecha_emision,
+            documento=comp,
+            tipo="RETENCION_ISLR_VENTA",
+            usuario=usuario,
+            ambito="FISCAL",
+            aprobar=True,
+        )
+
+    asiento, _err = generar_asiento_o_fallar(
+        "RETENCION_ISLR_VENTA",
+        comp,
+        empresa=empresa,
+        monto=monto,
+        usuario=usuario,
+        ambito="FISCAL",
+    )
+    return asiento
+
+
 @transaction.atomic
 def emitir_retencion_iva(
     *,
@@ -79,9 +323,10 @@ def emitir_retencion_iva(
     tipo_transaccion: str = "01",
     factura_compra=None,
     factura_venta=None,
+    numero_comprobante: str | None = None,
     usuario=None,
 ):
-    """Emite atómicamente un Comprobante de Retención de IVA con numeración AAAAMM00000001."""
+    """Emite atómicamente un Comprobante de Retención de IVA con afectación a CxP/CxC e idempotencia por documento."""
     from apps.contabilidad.services import generar_asiento_o_fallar
 
     from .models import ComprobanteRetencionIVA
@@ -93,6 +338,10 @@ def emitir_retencion_iva(
         raise RetencionFiscalError("La factura de compra no pertenece a la empresa.")
     if factura_venta is not None and factura_venta.id_empresa_id != empresa.pk:
         raise RetencionFiscalError("La factura de venta no pertenece a la empresa.")
+
+    tipo_op = str(tipo_operacion or "COMPRA").strip().upper()
+    if tipo_op not in ("COMPRA", "VENTA"):
+        raise RetencionFiscalError("El tipo de operación debe ser COMPRA o VENTA.")
 
     try:
         validar_periodo_abierto(empresa, fecha_emision)
@@ -121,13 +370,42 @@ def emitir_retencion_iva(
     ret_d = (iva_d * pct_d / _CIEN).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)
     total_d = _q4(monto_total_documento) if monto_total_documento is not None else (base_d + exento_d + iva_d)
 
+    # Guardia de duplicidad por documento
+    if tipo_op == "COMPRA" and factura_compra is not None:
+        if ComprobanteRetencionIVA.objects.filter(
+            id_empresa=empresa,
+            factura_compra=factura_compra,
+            tipo_operacion="COMPRA",
+            estado="EMITIDO",
+            activo=True,
+        ).exists():
+            raise RetencionFiscalError(
+                f"La factura de compra '{factura_compra.numero_factura}' ya posee una retención de IVA emitida."
+            )
+    if tipo_op == "VENTA" and factura_venta is not None:
+        if ComprobanteRetencionIVA.objects.filter(
+            id_empresa=empresa,
+            factura_venta=factura_venta,
+            tipo_operacion="VENTA",
+            estado="EMITIDO",
+            activo=True,
+        ).exists():
+            raise RetencionFiscalError(
+                f"La factura de venta '{factura_venta.numero_factura}' ya posee una retención de IVA emitida."
+            )
+
     periodo = f"{fecha_emision:%Y%m}"
-    numero_comprobante = _generar_correlativo_comprobante(empresa, "RETENCION_IVA", periodo)
-    tipo_op = str(tipo_operacion or "COMPRA").strip().upper()
+    comp_num_limpio = str(numero_comprobante or "").strip()
+    if comp_num_limpio:
+        if ComprobanteRetencionIVA.objects.filter(id_empresa=empresa, numero_comprobante=comp_num_limpio).exists():
+            raise RetencionFiscalError(f"Ya existe un comprobante de retención IVA con número '{comp_num_limpio}'.")
+        numero_comp_final = comp_num_limpio[:20]
+    else:
+        numero_comp_final = _generar_correlativo_comprobante(empresa, "RETENCION_IVA", periodo)
 
     comp = ComprobanteRetencionIVA(
         id_empresa=empresa,
-        numero_comprobante=numero_comprobante,
+        numero_comprobante=numero_comp_final,
         tipo_operacion=tipo_op,
         contacto=contacto,
         factura_compra=factura_compra,
@@ -149,6 +427,25 @@ def emitir_retencion_iva(
     )
     comp.full_clean()
     comp.save()
+
+    if tipo_op == "COMPRA" and factura_compra is not None and ret_d > 0:
+        _reducir_cxp_por_retencion(
+            empresa=empresa,
+            factura_compra=factura_compra,
+            monto_retenido=ret_d,
+            numero_comprobante=numero_comp_final,
+            etiqueta="IVA",
+            usuario=usuario,
+        )
+    elif tipo_op == "VENTA" and factura_venta is not None and ret_d > 0:
+        _reducir_cxc_por_retencion(
+            empresa=empresa,
+            factura_venta=factura_venta,
+            monto_retenido=ret_d,
+            numero_comprobante=numero_comp_final,
+            etiqueta="IVA",
+            usuario=usuario,
+        )
 
     if ret_d > 0:
         tipo_asiento = "RETENCION_IVA_COMPRA" if tipo_op == "COMPRA" else "RETENCION_IVA_VENTA"
@@ -192,6 +489,25 @@ def _anular_comprobante_y_asiento(model_cls, comprobante, *, etiqueta: str, usua
                 motivo=f"Anulación comprobante {locked.numero_comprobante}",
             )
 
+    if getattr(locked, "tipo_operacion", "COMPRA") == "COMPRA" and locked.factura_compra_id is not None:
+        _restaurar_cxp_por_anulacion(
+            empresa=locked.id_empresa,
+            factura_compra=locked.factura_compra,
+            monto_retenido=locked.monto_retenido,
+            numero_comprobante=locked.numero_comprobante,
+            etiqueta=etiqueta,
+        )
+    elif (
+        getattr(locked, "tipo_operacion", "COMPRA") == "VENTA"
+        and getattr(locked, "factura_venta_id", None) is not None
+    ):
+        _restaurar_cxc_por_anulacion(
+            empresa=locked.id_empresa,
+            factura_venta=locked.factura_venta,
+            numero_comprobante=locked.numero_comprobante,
+            etiqueta=etiqueta,
+        )
+
     locked.estado = "ANULADO"
     locked.save(update_fields=["estado", "fecha_actualizacion"])
     return locked
@@ -205,7 +521,7 @@ def anular_retencion_iva(comprobante, *, usuario=None):
 
 
 def generar_txt_retenciones_iva_seniat(empresa, periodo_yyyymm: str) -> str:
-    """Exporta archivo TXT SENIAT de 16 columnas separadas por tabulador."""
+    """Exporta archivo TXT SENIAT de 16 columnas separadas por tabulador (solo agente en COMPRA)."""
     from .models import ComprobanteRetencionIVA
 
     periodo = _validar_periodo_yyyymm(periodo_yyyymm)
@@ -214,6 +530,7 @@ def generar_txt_retenciones_iva_seniat(empresa, periodo_yyyymm: str) -> str:
         ComprobanteRetencionIVA.objects.filter(
             id_empresa=empresa,
             periodo_impositivo=periodo,
+            tipo_operacion="COMPRA",
             estado="EMITIDO",
             activo=True,
         )
@@ -257,12 +574,15 @@ def emitir_retencion_islr(
     numero_factura: str,
     monto_operacion: Decimal,
     numero_control: str = "",
+    tipo_operacion: str = "COMPRA",
     factura_compra=None,
+    factura_venta=None,
+    numero_comprobante: str | None = None,
     valor_ut: Decimal | None = None,
     omitir_exencion: bool = False,
     usuario=None,
 ):
-    """Emite atómicamente Comprobante de Retención ISLR con porcentaje/sustraendo Decreto 1808."""
+    """Emite atómicamente Comprobante de Retención ISLR (COMPRA o VENTA) con rebaja a CxP/CxC."""
     from apps.contabilidad.services import generar_asiento_o_fallar
 
     from .models import ComprobanteRetencionISLR, ConfiguracionFiscalEmpresa
@@ -272,7 +592,14 @@ def emitir_retencion_islr(
         raise RetencionFiscalError("El contacto no pertenece a la empresa.")
     if factura_compra is not None and factura_compra.id_empresa_id != empresa.pk:
         raise RetencionFiscalError("La factura de compra no pertenece a la empresa.")
-    if getattr(contacto, "exento_islr", False) and not omitir_exencion:
+    if factura_venta is not None and factura_venta.id_empresa_id != empresa.pk:
+        raise RetencionFiscalError("La factura de venta no pertenece a la empresa.")
+
+    tipo_op = str(tipo_operacion or "COMPRA").strip().upper()
+    if tipo_op not in ("COMPRA", "VENTA"):
+        raise RetencionFiscalError("El tipo de operación debe ser COMPRA o VENTA.")
+
+    if tipo_op == "COMPRA" and getattr(contacto, "exento_islr", False) and not omitir_exencion:
         raise RetencionFiscalError("El sujeto retenido está marcado como exento de ISLR.")
 
     try:
@@ -305,15 +632,46 @@ def emitir_retencion_islr(
         (base_gravable * pct_ret / _CIEN - sustraendo).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP),
     )
 
+    if tipo_op == "COMPRA" and factura_compra is not None:
+        if ComprobanteRetencionISLR.objects.filter(
+            id_empresa=empresa,
+            factura_compra=factura_compra,
+            tipo_operacion="COMPRA",
+            estado="EMITIDO",
+            activo=True,
+        ).exists():
+            raise RetencionFiscalError(
+                f"La factura de compra '{factura_compra.numero_factura}' ya posee una retención ISLR emitida."
+            )
+    if tipo_op == "VENTA" and factura_venta is not None:
+        if ComprobanteRetencionISLR.objects.filter(
+            id_empresa=empresa,
+            factura_venta=factura_venta,
+            tipo_operacion="VENTA",
+            estado="EMITIDO",
+            activo=True,
+        ).exists():
+            raise RetencionFiscalError(
+                f"La factura de venta '{factura_venta.numero_factura}' ya posee una retención ISLR emitida."
+            )
+
     periodo = f"{fecha_emision:%Y%m}"
-    numero_comprobante = _generar_correlativo_comprobante(empresa, "RETENCION_ISLR", periodo)
+    comp_num_limpio = str(numero_comprobante or "").strip()
+    if comp_num_limpio:
+        if ComprobanteRetencionISLR.objects.filter(id_empresa=empresa, numero_comprobante=comp_num_limpio).exists():
+            raise RetencionFiscalError(f"Ya existe un comprobante ISLR con número '{comp_num_limpio}'.")
+        numero_comp_final = comp_num_limpio[:20]
+    else:
+        numero_comp_final = _generar_correlativo_comprobante(empresa, "RETENCION_ISLR", periodo)
 
     comp = ComprobanteRetencionISLR(
         id_empresa=empresa,
-        numero_comprobante=numero_comprobante,
+        numero_comprobante=numero_comp_final,
+        tipo_operacion=tipo_op,
         contacto=contacto,
         concepto=concepto,
         factura_compra=factura_compra,
+        factura_venta=factura_venta,
         fecha_emision=fecha_emision,
         periodo_impositivo=periodo,
         numero_factura=str(numero_factura).strip(),
@@ -328,15 +686,37 @@ def emitir_retencion_islr(
     comp.full_clean()
     comp.save()
 
-    if retenido > 0:
-        asiento, _err = generar_asiento_o_fallar(
-            "RETENCION_ISLR",
-            comp,
+    if tipo_op == "COMPRA" and factura_compra is not None and retenido > 0:
+        _reducir_cxp_por_retencion(
             empresa=empresa,
-            monto=retenido,
+            factura_compra=factura_compra,
+            monto_retenido=retenido,
+            numero_comprobante=numero_comp_final,
+            etiqueta="ISLR",
             usuario=usuario,
-            ambito="FISCAL",
         )
+    elif tipo_op == "VENTA" and factura_venta is not None and retenido > 0:
+        _reducir_cxc_por_retencion(
+            empresa=empresa,
+            factura_venta=factura_venta,
+            monto_retenido=retenido,
+            numero_comprobante=numero_comp_final,
+            etiqueta="ISLR",
+            usuario=usuario,
+        )
+
+    if retenido > 0:
+        if tipo_op == "VENTA":
+            asiento = _contabilizar_retencion_islr_venta(comp, empresa, retenido, usuario=usuario)
+        else:
+            asiento, _err = generar_asiento_o_fallar(
+                "RETENCION_ISLR",
+                comp,
+                empresa=empresa,
+                monto=retenido,
+                usuario=usuario,
+                ambito="FISCAL",
+            )
         if asiento is not None:
             comp.asiento_contable = asiento
             comp.save(update_fields=["asiento_contable"])
@@ -351,7 +731,7 @@ def anular_retencion_islr(comprobante, *, usuario=None):
 
 
 def generar_xml_retenciones_islr_seniat(empresa, periodo_yyyymm: str) -> str:
-    """Exporta XML SENIAT de relación mensual de retenciones ISLR."""
+    """Exporta XML SENIAT de relación mensual de retenciones ISLR (solo agente COMPRA)."""
     from .models import ComprobanteRetencionISLR
 
     periodo = _validar_periodo_yyyymm(periodo_yyyymm)
@@ -365,6 +745,7 @@ def generar_xml_retenciones_islr_seniat(empresa, periodo_yyyymm: str) -> str:
         ComprobanteRetencionISLR.objects.filter(
             id_empresa=empresa,
             periodo_impositivo=periodo,
+            tipo_operacion="COMPRA",
             estado="EMITIDO",
             activo=True,
         )
@@ -408,18 +789,25 @@ def _render_comprobante_pdf(*, titulo: str, lineas: list[tuple[str, str]]) -> by
     return buf.getvalue()
 
 
+def _etiquetas_agente_sujeto(comprobante) -> tuple[str, str]:
+    emp_txt = f"{comprobante.id_empresa.nombre_legal} ({_normalizar_rif(comprobante.id_empresa.identificador_fiscal)})"
+    cto_txt = f"{comprobante.contacto.nombre} ({_normalizar_rif(comprobante.contacto.rif)})"
+    if getattr(comprobante, "tipo_operacion", "COMPRA") == "VENTA":
+        return cto_txt, emp_txt
+    return emp_txt, cto_txt
+
+
 def generar_pdf_comprobante_retencion_iva(comprobante) -> bytes:
+    agente, sujeto = _etiquetas_agente_sujeto(comprobante)
     return _render_comprobante_pdf(
         titulo="COMPROBANTE DE RETENCIÓN DE IVA (SENIAT)",
         lineas=[
             ("Nro. Comprobante", comprobante.numero_comprobante),
+            ("Tipo Operación", getattr(comprobante, "tipo_operacion", "COMPRA")),
             ("Período Impositivo", comprobante.periodo_impositivo),
             ("Fecha de Emisión", comprobante.fecha_emision.isoformat()),
-            (
-                "Agente de Retención",
-                f"{comprobante.id_empresa.nombre_legal} ({_normalizar_rif(comprobante.id_empresa.identificador_fiscal)})",
-            ),
-            ("Sujeto Retenido", f"{comprobante.contacto.nombre} ({_normalizar_rif(comprobante.contacto.rif)})"),
+            ("Agente de Retención", agente),
+            ("Sujeto Retenido", sujeto),
             ("Documento / Control", f"{comprobante.numero_documento} / {comprobante.numero_control or 'N/A'}"),
             ("Monto Total Documento", _q2(comprobante.monto_total_documento)),
             ("Base Imponible", _q2(comprobante.base_imponible)),
@@ -432,17 +820,16 @@ def generar_pdf_comprobante_retencion_iva(comprobante) -> bytes:
 
 
 def generar_pdf_comprobante_retencion_islr(comprobante) -> bytes:
+    agente, sujeto = _etiquetas_agente_sujeto(comprobante)
     return _render_comprobante_pdf(
         titulo="COMPROBANTE DE RETENCIÓN DE ISLR (DECRETO 1808)",
         lineas=[
             ("Nro. Comprobante", comprobante.numero_comprobante),
+            ("Tipo Operación", getattr(comprobante, "tipo_operacion", "COMPRA")),
             ("Período Impositivo", comprobante.periodo_impositivo),
             ("Fecha de Emisión", comprobante.fecha_emision.isoformat()),
-            (
-                "Agente de Retención",
-                f"{comprobante.id_empresa.nombre_legal} ({_normalizar_rif(comprobante.id_empresa.identificador_fiscal)})",
-            ),
-            ("Sujeto Retenido", f"{comprobante.contacto.nombre} ({_normalizar_rif(comprobante.contacto.rif)})"),
+            ("Agente de Retención", agente),
+            ("Sujeto Retenido", sujeto),
             ("Concepto", f"{comprobante.concepto.codigo} - {comprobante.concepto.nombre}"),
             ("Factura / Control", f"{comprobante.numero_factura} / {comprobante.numero_control or 'N/A'}"),
             ("Monto Operación", _q2(comprobante.monto_operacion)),

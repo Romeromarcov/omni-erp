@@ -58,22 +58,63 @@ def evaluar_credito_cliente(
     politica_bloqueo_mora = bool(getattr(cliente, "bloquear_por_mora", False))
 
     abiertas = list(
-        CuentaPorCobrar.objects.filter(
+        CuentaPorCobrar.objects.select_related("id_moneda")
+        .filter(
             cliente=cliente,
             empresa=empresa,
             estado__in=["pendiente", "parcial", "vencida"],
-        ).order_by("fecha_vencimiento")
+        )
+        .order_by("fecha_vencimiento")
     )
 
     saldo_pendiente = _CERO
     monto_vencido = _CERO
     cxc_vencidas = 0
     dias_mora_max = 0
+    moneda_base = getattr(empresa, "id_moneda_base", None)
 
     for cxc in abiertas:
         saldo = _saldo_neto_cxc(cxc)
         if saldo <= _CERO:
             continue
+        mon_cxc = getattr(cxc, "id_moneda", None)
+        if mon_cxc is not None and moneda_base is not None and cxc.id_moneda_id != moneda_base.pk:
+            tasa_cxc = Decimal(str(getattr(cxc, "tasa_cambio", None) or 1))
+            iso_cxc = (getattr(mon_cxc, "codigo_iso", "") or "").strip().upper()
+            iso_base = (getattr(moneda_base, "codigo_iso", "") or "").strip().upper()
+            if tasa_cxc > Decimal("1"):
+                if iso_base == "VES" and iso_cxc != "VES":
+                    saldo = (saldo * tasa_cxc).quantize(Decimal("0.01"))
+                elif iso_cxc == "VES" and iso_base != "VES":
+                    saldo = (saldo / tasa_cxc).quantize(Decimal("0.01"))
+                else:
+                    from apps.finanzas.services import TasaCambioError
+                    from apps.finanzas.services_trimonetario import obtener_tasa_por_tipo
+
+                    try:
+                        tc = obtener_tasa_por_tipo(
+                            mon_cxc,
+                            moneda_base,
+                            empresa=empresa,
+                            fecha=cxc.fecha_emision,
+                        )
+                        saldo = (saldo * Decimal(str(tc.valor_tasa))).quantize(Decimal("0.01"))
+                    except TasaCambioError:
+                        saldo = (saldo / tasa_cxc).quantize(Decimal("0.01"))
+            else:
+                from apps.finanzas.services import TasaCambioError
+                from apps.finanzas.services_trimonetario import obtener_tasa_por_tipo
+
+                try:
+                    tc = obtener_tasa_por_tipo(
+                        mon_cxc,
+                        moneda_base,
+                        empresa=empresa,
+                        fecha=cxc.fecha_emision,
+                    )
+                    saldo = (saldo * Decimal(str(tc.valor_tasa))).quantize(Decimal("0.01"))
+                except TasaCambioError:
+                    pass
         saldo_pendiente += saldo
         limite_vencimiento = cxc.fecha_vencimiento + timedelta(days=dias_gracia)
         if hoy > limite_vencimiento:

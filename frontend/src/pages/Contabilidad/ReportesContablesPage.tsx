@@ -54,6 +54,7 @@ import {
 import { contabilidadKeys } from '../../lib/queryKeys';
 import { D, toFixedStr, type DecimalInput } from '../../lib/decimal';
 import { mensajeDeError } from '../../utils/api';
+import { triggerBlobDownload } from '../../utils/descarga';
 import { getEmpresaId } from '../../utils/empresa';
 import { FeedbackContext } from '../../contexts/feedbackTypes';
 import { KpiCard, PageContainer, PageHeader } from '../../components/ui';
@@ -344,14 +345,7 @@ export default function ReportesContablesPage({ initialTab }: ReportesContablesP
 
     try {
       const blob = await contabilidadService.exportarReporteBlob(tipoBackend, formato, filtros);
-      const url = URL.createObjectURL(blob);
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = `${tipoBackend}.${formato}`;
-      document.body.appendChild(enlace);
-      enlace.click();
-      document.body.removeChild(enlace);
-      URL.revokeObjectURL(url);
+      triggerBlobDownload(blob, `${tipoBackend}.${formato}`);
     } catch (err: unknown) {
       const msg = mensajeDeError(err, t('contabilidad.reportes.errorExportar'));
       setExportError(msg);
@@ -441,6 +435,15 @@ export default function ReportesContablesPage({ initialTab }: ReportesContablesP
               onClick={() => void handleExport('csv')}
             >
               {t('contabilidad.reportes.exportarCsv')}
+            </Button>
+            <Button
+              variant="outlined"
+              color="success"
+              startIcon={<DownloadOutlined />}
+              disabled={!empresaId || exportando !== null}
+              onClick={() => void handleExport('xlsx')}
+            >
+              Exportar Excel (.xlsx)
             </Button>
             <Button
               variant="contained"

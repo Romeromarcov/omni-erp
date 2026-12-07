@@ -16,6 +16,9 @@ const NotaCreditoVentaFormPage = lazy(() => import('../pages/Ventas/NotasCredito
 const NotasCreditoFiscalListPage = lazy(() => import('../pages/Ventas/NotasCreditoFiscal/NotasCreditoFiscalListPage'));
 const NotaCreditoFiscalDetailPage = lazy(() => import('../pages/Ventas/NotasCreditoFiscal/NotaCreditoFiscalDetailPage'));
 const NotaCreditoFiscalFormPage = lazy(() => import('../pages/Ventas/NotasCreditoFiscal/NotaCreditoFiscalFormPage'));
+const NotasDebitoFiscalListPage = lazy(() => import('../pages/Ventas/NotasDebitoFiscal/NotasDebitoFiscalListPage'));
+const NotaDebitoFiscalDetailPage = lazy(() => import('../pages/Ventas/NotasDebitoFiscal/NotaDebitoFiscalDetailPage'));
+const NotaDebitoFiscalFormPage = lazy(() => import('../pages/Ventas/NotasDebitoFiscal/NotaDebitoFiscalFormPage'));
 const DevolucionesVentaListPage = lazy(() => import('../pages/Ventas/DevolucionesVenta/DevolucionesVentaListPage'));
 const DevolucionVentaDetailPage = lazy(() => import('../pages/Ventas/DevolucionesVenta/DevolucionVentaDetailPage'));
 const DevolucionVentaFormPage = lazy(() => import('../pages/Ventas/DevolucionesVenta/DevolucionVentaFormPage'));
@@ -23,6 +26,7 @@ const FacturasFiscalesListPage = lazy(() => import('../pages/Ventas/FacturasFisc
 const FacturaFiscalDetailPage = lazy(() => import('../pages/Ventas/FacturasFiscales/FacturaFiscalDetailPage'));
 const FacturaFiscalFormPage = lazy(() => import('../pages/Ventas/FacturasFiscales/FacturaFiscalFormPage'));
 const ListasPrecioPage = lazy(() => import('../pages/Ventas/ListasPrecioPage'));
+const ReglasPrecioDinamicoPage = lazy(() => import('../pages/Ventas/ReglasPrecioDinamicoPage'));
 const ComisionesPage = lazy(() => import('../pages/Ventas/ComisionesPage'));
 const PortalVendedorPage = lazy(() => import('../pages/Ventas/PortalVendedorPage'));
 
@@ -54,6 +58,11 @@ export function ventasRoutes() {
       <Route path="/ventas/notas-credito-fiscal/:id" element={<NotaCreditoFiscalDetailPage />} />
       <Route path="/ventas/notas-credito-fiscal/:id/edit" element={<NotaCreditoFiscalFormPage />} />
 
+      <Route path="/ventas/notas-debito-fiscal" element={<NotasDebitoFiscalListPage />} />
+      <Route path="/ventas/notas-debito-fiscal/new" element={<NotaDebitoFiscalFormPage />} />
+      <Route path="/ventas/notas-debito-fiscal/:id" element={<NotaDebitoFiscalDetailPage />} />
+      <Route path="/ventas/notas-debito-fiscal/:id/edit" element={<NotaDebitoFiscalFormPage />} />
+
       <Route path="/ventas/devoluciones-venta" element={<DevolucionesVentaListPage />} />
       <Route path="/ventas/devoluciones-venta/new" element={<DevolucionVentaFormPage />} />
       <Route path="/ventas/devoluciones-venta/:id" element={<DevolucionVentaDetailPage />} />
@@ -65,6 +74,7 @@ export function ventasRoutes() {
       <Route path="/ventas/facturas-fiscales/:id_factura/edit" element={<FacturaFiscalFormPage />} />
 
       <Route path="/ventas/listas-precio" element={<ListasPrecioPage />} />
+      <Route path="/ventas/reglas-precio-dinamico" element={<ReglasPrecioDinamicoPage />} />
       <Route path="/ventas/comisiones" element={<ComisionesPage />} />
       <Route path="/ventas/portal-vendedor" element={<PortalVendedorPage />} />
     </>

@@ -12,12 +12,19 @@ import {
   MenuItem,
   Paper,
   Stack,
+  Tab,
+  Tabs,
   TextField,
   Typography,
 } from '@mui/material';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import { PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
+import {
+  AgentesL2Panel,
+  AutoMejoraPanel,
+  ProveedoresLlmPanel,
+} from './AgentesV2Panels';
 import {
   prediccionesService,
   AGENTES,
@@ -94,6 +101,9 @@ const AgentesPage: React.FC<AgentesPageProps> = ({ pollIntervalMs = 1000 }) => {
   const [filtroAgente, setFiltroAgente] = useState<Agente | ''>('');
   const [filtroResultado, setFiltroResultado] = useState<ResultadoHumano | ''>('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [tabActivo, setTabActivo] = useState<
+    'operaciones' | 'proveedores' | 'agentes_l2' | 'auto_mejora'
+  >('operaciones');
 
   const { data: predicciones = [], isLoading } = useQuery({
     queryKey: agentesKeys.predicciones(filtroAgente, filtroResultado),
@@ -209,60 +219,79 @@ const AgentesPage: React.FC<AgentesPageProps> = ({ pollIntervalMs = 1000 }) => {
         </Alert>
       )}
 
-      <PanelAnalisis
-        pollIntervalMs={pollIntervalMs}
-        onError={setErrorMsg}
-        onAnalisis={invalidarPredicciones}
-      />
+      <Tabs
+        value={tabActivo}
+        onChange={(_, v) => setTabActivo(v)}
+        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+      >
+        <Tab value="operaciones" label="Operaciones y Consumo" />
+        <Tab value="proveedores" label="Proveedores LLM (BYO-Key)" />
+        <Tab value="agentes_l2" label="Agentes L2 (MCP)" />
+        <Tab value="auto_mejora" label="Auto-Mejora y Lecciones" />
+      </Tabs>
 
-      <MetricasClasificadorSection />
+      {tabActivo === 'proveedores' && <ProveedoresLlmPanel onError={setErrorMsg} />}
+      {tabActivo === 'agentes_l2' && <AgentesL2Panel onError={setErrorMsg} />}
+      {tabActivo === 'auto_mejora' && <AutoMejoraPanel onError={setErrorMsg} />}
 
-      <ConsumoLlmSection />
+      {tabActivo === 'operaciones' && (
+        <>
+          <PanelAnalisis
+            pollIntervalMs={pollIntervalMs}
+            onError={setErrorMsg}
+            onAnalisis={invalidarPredicciones}
+          />
 
-      <Typography variant="h6" sx={{ mt: 1, mb: 1.5 }}>
-        Predicciones
-      </Typography>
+          <MetricasClasificadorSection />
 
-      <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
-        <TextField
-          select
-          label="Agente"
-          value={filtroAgente}
-          onChange={(e) => setFiltroAgente(e.target.value as Agente | '')}
-          size="small"
-          sx={{ minWidth: 240 }}
-        >
-          <MenuItem value="">Todos</MenuItem>
-          {AGENTES.map((a) => (
-            <MenuItem key={a} value={a}>
-              {labelAgente(a)}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          label="Resultado"
-          value={filtroResultado}
-          onChange={(e) => setFiltroResultado(e.target.value as ResultadoHumano | '')}
-          size="small"
-          sx={{ minWidth: 200 }}
-        >
-          <MenuItem value="">Todos</MenuItem>
-          {RESULTADOS_HUMANOS.map((r) => (
-            <MenuItem key={r} value={r}>
-              {labelResultado(r)}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
+          <ConsumoLlmSection />
 
-      <DataTable
-        columns={columns}
-        rows={predicciones}
-        getRowKey={(p) => p.id_prediccion}
-        loading={isLoading}
-        emptyMessage="Sin predicciones registradas todavía."
-      />
+          <Typography variant="h6" sx={{ mt: 1, mb: 1.5 }}>
+            Predicciones
+          </Typography>
+
+          <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+            <TextField
+              select
+              label="Agente"
+              value={filtroAgente}
+              onChange={(e) => setFiltroAgente(e.target.value as Agente | '')}
+              size="small"
+              sx={{ minWidth: 240 }}
+            >
+              <MenuItem value="">Todos</MenuItem>
+              {AGENTES.map((a) => (
+                <MenuItem key={a} value={a}>
+                  {labelAgente(a)}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              label="Resultado"
+              value={filtroResultado}
+              onChange={(e) => setFiltroResultado(e.target.value as ResultadoHumano | '')}
+              size="small"
+              sx={{ minWidth: 200 }}
+            >
+              <MenuItem value="">Todos</MenuItem>
+              {RESULTADOS_HUMANOS.map((r) => (
+                <MenuItem key={r} value={r}>
+                  {labelResultado(r)}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
+
+          <DataTable
+            columns={columns}
+            rows={predicciones}
+            getRowKey={(p) => p.id_prediccion}
+            loading={isLoading}
+            emptyMessage="Sin predicciones registradas todavía."
+          />
+        </>
+      )}
     </PageContainer>
   );
 };

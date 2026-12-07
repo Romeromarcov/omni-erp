@@ -16,6 +16,10 @@ djangorestframework-stubs==3.15.1
 # ── Calidad / dependencias ──
 ruff==0.8.4
 pip-audit==2.7.3  # CVEs de dependencias Python (cubre el rol de `safety`)
+pre-commit==4.6.0
+
+# ── Event Store (opcional dev / Redpanda) ──
+confluent-kafka==2.16.1
 
 # ── Testing ──
 # pytest/pytest-django/pytest-cov movidos desde requirements.txt (son test-only).

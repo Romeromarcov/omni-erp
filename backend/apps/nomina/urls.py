@@ -11,10 +11,13 @@ from .views import (
     ProcesoNominaViewSet,
 )
 from .views_dual import (
+    CuotaPrestamoNominaViewSet,
     DispersionPagoNominaViewSet,
     FichaSalarialDualViewSet,
+    LiquidacionEmpleadoViewSet,
     PrestamoEmpleadoViewSet,
     SimuladorLiquidacionLOTTTView,
+    VacacionIndividualViewSet,
 )
 
 router = DefaultRouter()
@@ -27,7 +30,10 @@ router.register(r"procesos-nomina-extrasalarial", ProcesoNominaExtrasalarialView
 router.register(r"nominas-extrasalarial", NominaExtrasalarialViewSet)
 router.register(r"fichas-salariales-dual", FichaSalarialDualViewSet)
 router.register(r"prestamos-empleados", PrestamoEmpleadoViewSet)
+router.register(r"cuotas-prestamos-nomina", CuotaPrestamoNominaViewSet)
 router.register(r"dispersiones-nomina", DispersionPagoNominaViewSet)
+router.register(r"vacaciones-individuales", VacacionIndividualViewSet)
+router.register(r"liquidaciones-empleados", LiquidacionEmpleadoViewSet)
 
 urlpatterns = [
     path("simulador-liquidacion/", SimuladorLiquidacionLOTTTView.as_view(), name="nomina-simulador-liquidacion"),

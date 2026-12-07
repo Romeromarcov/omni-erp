@@ -8,7 +8,7 @@ import { facturaFiscalService } from '../../../services/ventas';
 import type { FacturaFiscal } from '../../../types/ventas';
 import type { PaginatedResponse } from '../../../services/ventas';
 import Pagination from '../../../components/Pagination';
-import { PageContainer, PageHeader, DataTable } from '../../../components/ui';
+import { AmbitoChip, PageContainer, PageHeader, DataTable } from '../../../components/ui';
 import type { Column } from '../../../components/ui';
 import { formatoDecimal } from '../../../lib/decimal';
 
@@ -29,6 +29,7 @@ export default function FacturasFiscalesListPage() {
 
   const columns: Column<FacturaFiscal>[] = [
     { key: 'numero', header: t('ventas.tabla.numero'), render: (f) => f.numero_factura },
+    { key: 'ambito', header: 'Ámbito', render: () => <AmbitoChip value="FISCAL" /> },
     { key: 'fecha', header: t('ventas.tabla.fecha'), render: (f) => new Date(f.fecha_emision).toLocaleDateString() },
     { key: 'control', header: t('ventas.facturasFiscales.tabla.control'), render: (f) => f.numero_control },
     {

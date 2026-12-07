@@ -23,9 +23,12 @@
  */
 import { get, post } from './api';
 import { toList, type PaginatedResponse } from '../utils/api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 import type { RequisicionCompra, SolicitudCotizacion } from './aprovisionamientoService';
 
 // ── Types ──────────────────────────────────────────────────────────────────
+
+export type AmbitoCompra = 'FISCAL' | 'GERENCIAL';
 
 export type EstadoOrdenCompra =
   | 'BORRADOR'
@@ -46,6 +49,7 @@ export interface OrdenCompra {
   numero_orden: string;
   fecha_orden: string;
   estado: EstadoOrdenCompra | string;
+  ambito?: AmbitoCompra;
   observaciones: string | null;
   activo: boolean;
   fecha_creacion: string;
@@ -67,11 +71,50 @@ export interface RecepcionMercancia {
   id_empresa: string;
   id_orden_compra: string;
   fecha_recepcion: string;
+  ambito?: AmbitoCompra;
   /** String decimal (R-CODE-4). */
   monto_total: string;
   observaciones: string | null;
   activo: boolean;
   fecha_creacion: string;
+}
+
+export interface FacturaCompra {
+  id_factura_compra: string;
+  id_empresa: string;
+  id_proveedor: string;
+  id_orden_compra?: string | null;
+  numero_factura: string;
+  numero_control?: string | null;
+  fecha_emision: string;
+  id_moneda?: string | null;
+  tasa_cambio?: string;
+  base_imponible?: string;
+  alicuota_iva?: string;
+  monto_iva?: string;
+  es_exento?: boolean;
+  ambito?: AmbitoCompra;
+  monto_total: string;
+  estado?: string;
+}
+
+export interface DevolucionCompra {
+  id_devolucion_compra: string;
+  id_empresa: string;
+  id_proveedor: string;
+  id_factura_compra?: string | null;
+  id_recepcion?: string | null;
+  id_almacen: string;
+  numero_devolucion: string;
+  numero_nota_credito?: string;
+  fecha_devolucion: string;
+  motivo: string;
+  base_imponible: string;
+  monto_iva: string;
+  monto_total: string;
+  monto_aplicado_cxp: string;
+  monto_anticipo_proveedor: string;
+  estado: string;
 }
 
 export interface Proveedor {
@@ -84,6 +127,7 @@ export interface CrearOrdenCompraPayload {
   id_proveedor: string;
   numero_orden: string;
   fecha_orden: string;
+  ambito?: AmbitoCompra;
   observaciones?: string;
 }
 
@@ -121,6 +165,7 @@ export interface FacturarPayload {
   recepcion_id: string;
   numero_factura: string;
   fecha_emision?: string;
+  ambito?: AmbitoCompra;
 }
 
 export interface FacturarResponse {
@@ -233,15 +278,34 @@ async function fetchFiltrado<T>(endpoint: string, match: (item: T) => boolean): 
 
 export const comprasService = {
   /** Lista paginada de órdenes de compra (normaliza lista directa o DRF paginada). */
-  getOrdenesPaginated: async (page = 1, pageSize = 20): Promise<PaginatedResponse<OrdenCompra>> => {
+  getOrdenesPaginated: async (
+    page = 1,
+    pageSize = 20,
+    ambito?: AmbitoCompra,
+  ): Promise<PaginatedResponse<OrdenCompra>> => {
+    const ambitoParam = ambito ? `&ambito=${encodeURIComponent(ambito)}` : '';
     const response = await get<PaginatedResponse<OrdenCompra> | OrdenCompra[]>(
-      `${BASE}/ordenes-compra/?page=${page}&page_size=${pageSize}`,
+      `${BASE}/ordenes-compra/?page=${page}&page_size=${pageSize}${ambitoParam}`,
     );
     if (response && typeof response === 'object' && 'results' in response) {
       return response;
     }
     const arr = toList<OrdenCompra>(response);
     return { count: arr.length, next: null, previous: null, results: arr };
+  },
+
+  /** Lista de facturas de compra (filtrable por ámbito FISCAL / GERENCIAL). */
+  getFacturasCompra: async (params?: {
+    ambito?: AmbitoCompra;
+    page_size?: number;
+  }): Promise<FacturaCompra[]> => {
+    const qs = new URLSearchParams();
+    if (params?.ambito) qs.set('ambito', params.ambito);
+    qs.set('page_size', String(params?.page_size ?? 100));
+    const response = await get<PaginatedResponse<FacturaCompra> | FacturaCompra[]>(
+      `${BASE}/facturas-compra/?${qs.toString()}`,
+    );
+    return toList<FacturaCompra>(response);
   },
 
   getOrden: async (id: string): Promise<OrdenCompra> => {
@@ -347,5 +411,19 @@ export const comprasService = {
       `${BASE}/ofertas-proveedor/${ofertaId}/adjudicar/`,
       payload as unknown as Record<string, unknown>,
     );
+  },
+
+  /** Descarga el PDF autenticado de una Orden de Compra. */
+  descargarOrdenCompraPdf: async (id: string, numeroOrden?: string): Promise<void> => {
+    const filename = `orden_compra_${numeroOrden || id}.pdf`;
+    await descargarArchivoAutenticado(`${BASE}/ordenes-compra/${id}/pdf/`, filename);
+  },
+
+  /** Lista devoluciones de compra (P2P Ola 2D). */
+  getDevolucionesCompra: async (): Promise<DevolucionCompra[]> => {
+    const response = await get<PaginatedResponse<DevolucionCompra> | DevolucionCompra[]>(
+      `${BASE}/devoluciones-compra/`,
+    );
+    return toList<DevolucionCompra>(response);
   },
 };

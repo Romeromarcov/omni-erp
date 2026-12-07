@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     BaseModelViewSet,
@@ -86,7 +87,8 @@ def _resolver_empresa_migracion(request, id_empresa=None):
 class Migrador1ClickViewSet(viewsets.ViewSet):
     """Migrador 1-Click desde Odoo (SOLO LECTURA) y CSV VE Saint/Profit/Galac (Plan 09 Fase 8.4)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "migracion-datos"
     throttle_classes = [*viewsets.ViewSet.throttle_classes, EscrituraRateThrottle]
 
     @swagger_auto_schema(responses={200: Migrador1ClickFormatosResponseSerializer})

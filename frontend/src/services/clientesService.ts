@@ -25,6 +25,8 @@ export interface Cliente {
   tipo_cliente?: TipoCliente;
   limite_credito?: string;
   dias_credito?: number;
+  bloquear_por_mora?: boolean;
+  dias_gracia_mora?: number;
   id_empresa?: string;
   activo?: boolean;
   contacto?: string | null;
@@ -46,6 +48,8 @@ export interface ClientePayload {
   tipo_cliente: TipoCliente;
   limite_credito: string;
   dias_credito: number;
+  bloquear_por_mora?: boolean;
+  dias_gracia_mora?: number;
 }
 
 export interface ContactoCliente {
@@ -116,7 +120,13 @@ export interface CreditoDisponible {
   limite_credito?: string;
   saldo_pendiente?: string;
   credito_disponible: string | null;
+  monto_vencido?: string;
+  cxc_vencidas?: number;
+  dias_mora_max?: number;
+  dias_gracia_mora?: number;
   bloqueado?: boolean;
+  bloqueado_por_mora?: boolean;
+  motivo_bloqueo?: string;
   detalle?: string;
 }
 

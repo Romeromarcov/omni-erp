@@ -1,6 +1,7 @@
 """
-Asistente conversacional general del ERP (estilo Claude) con streaming SSE
-y tool-calling para consultar datos reales del sistema.
+Asistente conversacional general del ERP con streaming SSE y descubrimiento
+dinámico de herramientas MCP filtradas por módulos activos y RBAC del tenant
+(Plan 11 Ola 6 · ADR-017).
 
 POST /api/agentes/chat/  →  recibe {messages:[{role, content}]} y devuelve SSE.
 """
@@ -11,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.http import StreamingHttpResponse
+from django.utils import translation
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,13 +21,13 @@ from apps.core import llm_gateway
 
 logger = logging.getLogger(__name__)
 
-# El modelo del chat lo resuelve el gateway (env LLM_MODEL_CHAT).
+# El modelo del chat lo resuelve el gateway (BYO-Key del tenant o env LLM_MODEL_CHAT).
 MAX_TOKENS = 2048
 MAX_HISTORY = 20
 MAX_TOOL_ROUNDS = 5
 
 
-# ── Serialización segura ───────────────────────────────────────────────────────
+# ── Serialización segura ──────────────────────────────────────────────────────
 
 
 def _jsonable(obj):
@@ -39,11 +41,6 @@ def _jsonable(obj):
 
 
 # ── Contexto de empresa de trabajo (SEC-1) ───────────────────────────────────
-# El asistente opera sobre una empresa de trabajo concreta. Por defecto es la
-# empresa activa que envía el cliente (validada contra get_empresas_visible); el
-# usuario puede pedir cambiarla a otra sobre la que TENGA permisos (tool
-# usar_empresa). Nunca se usa la property user.empresa (= empresas.first()), que
-# ignora el aislamiento multi-empresa.
 
 
 def _nombre_empresa(empresa) -> str:
@@ -53,8 +50,7 @@ def _nombre_empresa(empresa) -> str:
 
 
 class _ChatCtx:
-    """Contexto mutable de la conversación: usuario, empresa de trabajo y las
-    empresas sobre las que el usuario tiene permiso (para validar cambios)."""
+    """Contexto mutable de la conversación: usuario, empresa de trabajo y empresas visibles."""
 
     def __init__(self, user, empresa, visibles):
         self.user = user
@@ -62,7 +58,7 @@ class _ChatCtx:
         self.visibles = list(visibles)
 
 
-# ── Herramientas (datos reales, solo lectura, scoped a la empresa de trabajo) ──
+# ── Herramientas base de contexto multi-empresa + helpers legacy ──────────────
 
 
 def _tool_tasa_bcv_hoy(ctx, **_):
@@ -84,8 +80,8 @@ def _tool_tasa_bcv_hoy(ctx, **_):
 
 
 def _tool_aging_cartera(ctx, **_):
-    from apps.cuentas_por_cobrar.services_cartera_provider import get_cartera_provider
     from apps.cuentas_por_cobrar.services_aging import calcular_aging
+    from apps.cuentas_por_cobrar.services_cartera_provider import get_cartera_provider
 
     provider = get_cartera_provider(ctx.empresa)
     resumen = calcular_aging(provider.get_partidas())
@@ -94,6 +90,7 @@ def _tool_aging_cartera(ctx, **_):
 
 def _tool_buscar_cliente(ctx, termino="", **_):
     from django.db.models import Q
+
     from apps.crm.models import Cliente
 
     if not termino:
@@ -168,43 +165,65 @@ _TOOL_DISPATCH = {
     "usar_empresa": _tool_usar_empresa,
 }
 
-TOOLS = [
+_TOOL_MODULES = {
+    "tasa_bcv_hoy": "finanzas",
+    "aging_cartera": "cobranza",
+    "buscar_cliente": "crm",
+    "saldo_cliente": "cobranza",
+    "listar_empresas": "core",
+    "usar_empresa": "core",
+}
+
+_TOOL_RBAC_SCOPES = {
+    "tasa_bcv_hoy": "finanzas:read",
+    "aging_cartera": "ventas:read",
+    "buscar_cliente": "crm:read",
+    "saldo_cliente": "ventas:read",
+}
+
+_LEGACY_CHAT_TOOLS = [
     {
         "name": "tasa_bcv_hoy",
-        "description": "Devuelve la tasa de cambio oficial del BCV de hoy (bolívares VES por dólar USD).",
+        "description": "Devuelve la tasa de cambio oficial de hoy.",
         "input_schema": {"type": "object", "properties": {}},
     },
     {
         "name": "aging_cartera",
-        "description": "Resumen de antigüedad de la cartera de cuentas por cobrar (CxC) de la empresa: montos y conteos por bucket (al_dia, 1_30, 31_60, 61_90, mas_90).",
+        "description": "Resumen de antigüedad de cartera de cuentas por cobrar (CxC) de la empresa.",
         "input_schema": {"type": "object", "properties": {}},
     },
     {
         "name": "buscar_cliente",
-        "description": "Busca clientes de la empresa por nombre/razón social/RIF. Devuelve id_cliente para usarlo en otras herramientas.",
+        "description": "Busca clientes de la empresa por nombre, razón social o identificador fiscal.",
         "input_schema": {
             "type": "object",
-            "properties": {"termino": {"type": "string", "description": "Texto a buscar (nombre o RIF)."}},
+            "properties": {"termino": {"type": "string", "description": "Texto a buscar."}},
             "required": ["termino"],
         },
     },
     {
         "name": "saldo_cliente",
-        "description": "Saldo pendiente y días de mora de un cliente específico. Requiere cliente_id (obtenido con buscar_cliente).",
+        "description": "Saldo pendiente y días de mora de un cliente específico.",
         "input_schema": {
             "type": "object",
             "properties": {"cliente_id": {"type": "string"}},
             "required": ["cliente_id"],
         },
     },
+]
+
+_CHAT_CORE_TOOLS = [
     {
         "name": "listar_empresas",
-        "description": "Lista las empresas sobre las que el usuario tiene permiso para trabajar y cuál es la empresa actual. Úsala si el usuario pregunta en qué empresas puede trabajar o pide cambiar de empresa.",
+        "description": "Lista las empresas sobre las que el usuario tiene permiso para trabajar y cuál es la empresa actual.",
         "input_schema": {"type": "object", "properties": {}},
     },
     {
         "name": "usar_empresa",
-        "description": "Cambia la empresa de trabajo del asistente a otra sobre la que el usuario TENGA permiso (por id o nombre). Las demás herramientas operarán sobre esa empresa a partir de entonces. Si el usuario no tiene permiso, devuelve error con las empresas disponibles.",
+        "description": (
+            "Cambia la empresa de trabajo del asistente a otra sobre las que el usuario TENGA permiso "
+            "(por id o nombre)."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {"empresa": {"type": "string", "description": "Id o nombre de la empresa destino."}},
@@ -214,40 +233,163 @@ TOOLS = [
 ]
 
 
+def _tools_para_empresa(empresa, user=None) -> list[dict]:
+    """Descubre dinámicamente tools MCP habilitadas por módulos activos + RBAC del tenant."""
+    from apps.core.mcp_server import (  # noqa: PLC0415
+        _usuario_puede_ejecutar_scope,
+        descubrir_tools_para_usuario_empresa,
+    )
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
+
+    if empresa is None:
+        return list(_CHAT_CORE_TOOLS)
+
+    vistas = {t["name"] for t in _CHAT_CORE_TOOLS}
+    tools: list[dict] = list(_CHAT_CORE_TOOLS)
+
+    for legacy in _LEGACY_CHAT_TOOLS:
+        nombre = legacy["name"]
+        modulo = _TOOL_MODULES.get(nombre, "core")
+        if modulo != "core" and not empresa_tiene_modulo_activo(empresa, modulo):
+            continue
+        if user is not None and modulo != "core":
+            scope_rbac = _TOOL_RBAC_SCOPES.get(nombre, f"{modulo}:read")
+            if not _usuario_puede_ejecutar_scope(user, empresa, scope_rbac):
+                continue
+        if nombre not in vistas:
+            vistas.add(nombre)
+            tools.append(legacy)
+
+    descubiertas = descubrir_tools_para_usuario_empresa(
+        empresa,
+        user=user,
+        solo_lectura=True,
+    )
+    for item in descubiertas:
+        nombre = item["name"]
+        if nombre in vistas:
+            continue
+        vistas.add(nombre)
+        tools.append(
+            {
+                "name": nombre,
+                "description": item.get("description") or nombre,
+                "input_schema": item.get("input_schema") or {"type": "object", "properties": {}},
+            }
+        )
+    return tools
+
+
 def _dispatch_tool(name, tool_input, ctx):
+    from apps.core.mcp_server import (  # noqa: PLC0415
+        _usuario_puede_ejecutar_scope,
+        descubrir_tools_para_usuario_empresa,
+        ejecutar_tool_mcp_interna,
+    )
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
+
     fn = _TOOL_DISPATCH.get(name)
-    if not fn:
+    if fn is not None:
+        modulo = _TOOL_MODULES.get(name, "core")
+        if modulo != "core" and not empresa_tiene_modulo_activo(ctx.empresa, modulo):
+            return {"error": f"El módulo '{modulo}' no está activado para la empresa actual."}
+        if modulo != "core":
+            scope_rbac = _TOOL_RBAC_SCOPES.get(name, f"{modulo}:read")
+            if not _usuario_puede_ejecutar_scope(ctx.user, ctx.empresa, scope_rbac):
+                return {"error": f"No tienes permiso RBAC para consultar '{modulo}'."}
+        try:
+            return fn(ctx, **(tool_input or {}))
+        except Exception as e:  # noqa: BLE001 - se reporta al modelo, no debe tumbar el stream
+            logger.warning("Tool %s falló: %s", name, e)
+            return {"error": f"No se pudo ejecutar {name}."}
+
+    # Descubrimiento dinámico MCP (filtrado por módulos activos + RBAC de ctx.user)
+    if ctx.empresa is None:
         return {"error": f"Herramienta desconocida: {name}"}
-    try:
-        return fn(ctx, **(tool_input or {}))
-    except Exception as e:  # noqa: BLE001 - se reporta al modelo, no debe tumbar el stream
-        logger.warning("Tool %s falló: %s", name, e)
-        return {"error": f"No se pudo ejecutar {name}."}
+
+    habilitadas = {
+        t["name"]
+        for t in descubrir_tools_para_usuario_empresa(
+            ctx.empresa,
+            user=ctx.user,
+            solo_lectura=True,
+        )
+    }
+    if name not in habilitadas:
+        return {"error": f"Herramienta desconocida: {name}"}
+
+    return ejecutar_tool_mcp_interna(
+        name,
+        tool_input or {},
+        empresa=ctx.empresa,
+        user=ctx.user,
+        solo_lectura=True,
+    )
 
 
-# ── Prompt y validación ─────────────────────────────────────────────────────────
+# ── Prompt localizado y validación ────────────────────────────────────────────
 
 
-def _build_system_prompt(user, empresa) -> str:
+def _build_system_prompt(user, empresa, *, tools_disponibles: list[dict] | None = None) -> str:
+    from apps.localizacion.services import get_localizacion, resumen_localizacion  # noqa: PLC0415
+
     empresa_nombre = _nombre_empresa(empresa) if empresa else "la empresa actual"
     nombre = (user.get_full_name() or user.username).strip()
 
+    idioma_activo = (translation.get_language() or "es").split("-", 1)[0].lower()
+    en_ingles = idioma_activo == "en"
+
+    if empresa is not None:
+        loc_res = resumen_localizacion(empresa)
+        loc_puertos = get_localizacion(empresa)
+        pais = loc_res.get("pais_normalizado") or "GENERIC"
+        etiqueta_fiscal = loc_res.get("etiqueta_fiscal") or loc_puertos["ValidadorFiscal"].etiqueta()
+        moneda_base_obj = getattr(empresa, "id_moneda_base", None)
+        moneda_iso = getattr(moneda_base_obj, "codigo_iso", None) or "USD"
+        modulos_activos = getattr(empresa, "modulos_activos", None) or []
+    else:
+        pais = "GENERIC"
+        etiqueta_fiscal = "ID Fiscal"
+        moneda_iso = "USD"
+        modulos_activos = []
+
+    modulos_txt = ", ".join(str(m) for m in modulos_activos) if modulos_activos else "todos los módulos estándar"
+    num_tools = len(tools_disponibles) if tools_disponibles is not None else 0
+
+    if en_ingles:
+        contexto_fiscal = (
+            f"Country localization: {pais} | Base currency: {moneda_iso} | Tax ID label: {etiqueta_fiscal}."
+        )
+        return (
+            "You are Omni, the integrated AI assistant of Omni ERP. "
+            f"You are assisting {nombre}.\n\n"
+            f"Current working company: «{empresa_nombre}». If the user asks to switch companies, "
+            "use `usar_empresa` (only works for companies the user has access to); use `listar_empresas` "
+            "to inspect available companies.\n\n"
+            f"Active modules: {modulos_txt}. Discovered MCP read tools: {num_tools}.\n"
+            f"{contexto_fiscal}\n\n"
+            "Rules: Always reply concisely in English using Markdown when helpful. "
+            "Consult real system data via your tools whenever appropriate and never fabricate numbers."
+        )
+
+    contexto_local = (
+        f"Localización país: {pais} | Moneda base: {moneda_iso} | Identificador fiscal: {etiqueta_fiscal}."
+    )
+    if pais == "VE":
+        contexto_local += " Contexto adicional VE: bolívares (VES), dólares (USD), tasa BCV, IVA e IGTF."
+
     return (
         "Eres Omni, el asistente de IA integrado en Omni ERP, un sistema de gestión "
-        f"empresarial para empresas en Venezuela. Ayudas a {nombre}.\n\n"
+        f"empresarial multi-país y multi-empresa. Ayudas a {nombre}.\n\n"
         f"Trabajas actualmente sobre la empresa «{empresa_nombre}». Si el usuario te pide "
         "trabajar sobre otra empresa, usa la herramienta usar_empresa (solo funciona si el "
         "usuario tiene permiso sobre ella); usa listar_empresas para ver sus opciones.\n\n"
+        f"Módulos activos del tenant: {modulos_txt}. Herramientas MCP descubiertas: {num_tools}.\n"
+        f"{contexto_local}\n\n"
         "Puedes responder dudas sobre el uso del ERP y, cuando sea útil, consultar datos "
-        "REALES del sistema con tus herramientas (tasa BCV, antigüedad de cartera CxC, "
-        "búsqueda de clientes y saldo de un cliente). Para el saldo de un cliente, primero "
-        "búscalo con buscar_cliente para obtener su id_cliente.\n\n"
-        "Módulos: Ventas, Inventario, Finanzas, Cobranza (CxC), Fiscal, Configuración, "
-        "Integraciones, Empresas y Usuarios.\n\n"
+        "REALES del sistema con las herramientas MCP habilitadas para el usuario y la empresa.\n\n"
         "Estilo: responde SIEMPRE en español, claro y conciso. Usa Markdown (listas, negritas, "
-        "tablas) cuando ayude. Si indicas dónde hacer algo, usa la ruta del menú (p. ej. "
-        '"Ventas → Pedidos"). No inventes datos: si una herramienta no devuelve algo, dilo. '
-        "Contexto: bolívares (VES), dólares (USD), tasa BCV, IVA e IGTF."
+        "tablas) cuando ayude. No inventes datos: si una herramienta no devuelve algo, dilo."
     )
 
 
@@ -268,12 +410,15 @@ def _sanitize_messages(raw) -> list:
 
 
 class AsistenteChatView(APIView):
-    """Asistente conversacional general con streaming SSE + tool-calling."""
+    """Asistente conversacional general con streaming SSE + tool-calling dinámico."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
         from apps.core.viewsets import get_empresas_visible
+
+        if not isinstance(request.data, dict):
+            return Response({"error": "El cuerpo de la petición debe ser un objeto JSON."}, status=400)
 
         mensajes = _sanitize_messages(request.data.get("messages"))
         if not mensajes:
@@ -281,9 +426,6 @@ class AsistenteChatView(APIView):
 
         user = request.user
 
-        # SEC-1: empresa de trabajo = la activa que envía el cliente, VALIDADA contra
-        # las empresas sobre las que el usuario tiene permiso. Sin id explícito → la
-        # primera visible (empresa por defecto del usuario).
         visibles = list(get_empresas_visible(user))
         empresa_id = request.data.get("empresa_id")
         if empresa_id:
@@ -297,19 +439,20 @@ class AsistenteChatView(APIView):
             empresa = visibles[0] if visibles else None
 
         ctx = _ChatCtx(user, empresa, visibles)
-        gateway = llm_gateway.get_gateway()
-        system_prompt = _build_system_prompt(user, empresa)
+        gateway = llm_gateway.get_gateway(empresa=empresa)
+        tools_iniciales = _tools_para_empresa(ctx.empresa, user=ctx.user)
+        system_prompt = _build_system_prompt(user, empresa, tools_disponibles=tools_iniciales)
 
         def sse(payload: dict) -> str:
             return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
         def event_stream():
-            if not gateway.disponible():
+            if not gateway.disponible(empresa=ctx.empresa, uso=llm_gateway.USO_CHAT):
                 yield sse(
                     {
                         "text": "⚠️ El asistente IA no está configurado en este entorno "
-                        "(falta ANTHROPIC_API_KEY). Aun así puedo orientarte: usa el menú "
-                        "lateral para navegar entre los módulos del ERP.",
+                        "(configura un proveedor LLM o su API key). Aun así puedo orientarte: "
+                        "usa el menú lateral para navegar entre los módulos del ERP.",
                     }
                 )
                 yield "data: [DONE]\n\n"
@@ -319,12 +462,11 @@ class AsistenteChatView(APIView):
                 conversation = list(mensajes)
 
                 for _ in range(MAX_TOOL_ROUNDS):
-                    # ctx.empresa puede cambiar entre rondas (tool usar_empresa);
-                    # se pasa en cada ronda para que el consumo quede bien atribuido.
+                    tools_ronda = _tools_para_empresa(ctx.empresa, user=ctx.user)
                     with gateway.stream(
                         messages=conversation,
                         system=system_prompt,
-                        tools=TOOLS,
+                        tools=tools_ronda,
                         max_tokens=MAX_TOKENS,
                         uso=llm_gateway.USO_CHAT,
                         empresa=ctx.empresa,

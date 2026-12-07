@@ -1,0 +1,746 @@
+"""
+Omni Studio IA (Niveles L0–L4) + Puente firmado L4 a ``fabrica-software``
+(Plan 11 Ola 6 · ADR-011 / ADR-017 / ADR-019).
+
+Flujo gobernado:
+  1. ``generar_propuesta_desde_prompt``: convierte lenguaje natural en una
+     ``PropuestaCambioERP`` en estado ``BORRADOR`` con preview, diff estructurado
+     y nivel de riesgo (``LOW`` / ``MEDIUM`` / ``HIGH``).
+  2. ``aprobar_propuesta`` / ``rechazar_propuesta``: gate humano explícito.
+  3. ``aplicar_propuesta``:
+       - L0–L3: captura ``snapshot_previo`` y aplica declarativamente sin ``eval``/``exec``.
+       - L4: construye ``L4_SPEC`` estructurado compatible con ``fabrica-software``
+         y lo despacha firmado con HMAC-SHA256 vía ``GenericRestConnector`` / Outbox
+         con validación anti-SSRF (``follow_redirects=False``), sin ejecutar código
+         generado en Omni.
+  4. ``revertir_propuesta``: rollback en 1 clic restaurando ``snapshot_previo``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import time
+import uuid
+from copy import deepcopy
+from typing import Any
+
+import httpx
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import llm_gateway
+from apps.core.exceptions import DomainError
+from apps.core.net_security import SSRFValidationError, validar_url_externa_segura
+
+from .dsl import aplicar_config, get_config_activa, validar_config
+from .models import PersonalizacionConfig, PropuestaCambioERP
+
+logger = logging.getLogger("omni.personalizacion.studio_ia")
+
+_SCHEMA_PROPUESTA: dict[str, Any] = {
+    "type": "object",
+    "required": ["nivel", "riesgo", "titulo", "resumen_preview", "propuesta_json"],
+    "properties": {
+        "nivel": {"type": "string", "enum": ["L0", "L1", "L2", "L3", "L4"]},
+        "riesgo": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH"]},
+        "titulo": {"type": "string", "minLength": 3, "maxLength": 200},
+        "resumen_preview": {"type": "string", "minLength": 3},
+        "propuesta_json": {"type": "object"},
+        "l4_spec": {"type": "object"},
+    },
+}
+
+_SLUG_RE = re.compile(r"[^a-z0-9_]+")
+
+
+class StudioError(DomainError):
+    """Error controlado en el ciclo de propuestas de Omni Studio IA."""
+
+
+def _slugify(texto: str, max_len: int = 40) -> str:
+    limpio = _SLUG_RE.sub("_", (texto or "").lower()).strip("_")
+    return (limpio or "cambio_studio")[:max_len]
+
+
+def _generar_determinista(empresa: Any, prompt: str) -> dict[str, Any]:
+    """Fallback determinista cuando no hay proveedor LLM disponible."""
+    p_low = (prompt or "").lower()
+    if any(
+        k in p_low
+        for k in (
+            "app ",
+            "aplicación",
+            "aplicacion",
+            "servicio externo",
+            "microservicio",
+            "l4",
+            "código nuevo",
+            "codigo nuevo",
+            "código fuente",
+            "codigo fuente",
+            "código propio",
+            "codigo propio",
+            "portal dedicado",
+        )
+    ):
+        slug = _slugify(prompt, 24)
+        l4_spec = {
+            "spec_version": "1.0",
+            "nivel": "L4",
+            "project_name": f"omni_ext_{slug}",
+            "project_brief": prompt.strip(),
+            "repo_name": f"omni-ext-{slug.replace('_', '-')}",
+            "is_new_project": True,
+            "empresa_id": str(getattr(empresa, "pk", "")),
+            "alcance": "Aplicación satélite externa comunicada por REST/MCP con OAuth2/CapabilityToken.",
+            "requisitos": [prompt.strip()],
+            "entidades_sugeridas": [],
+            "scopes_mcp_requeridos": ["core:read"],
+        }
+        return {
+            "nivel": "L4",
+            "riesgo": "HIGH",
+            "titulo": f"Extensión L4: {prompt.strip()[:80]}",
+            "resumen_preview": (
+                "Requiere lógica/código fuera del núcleo compartido (ADR-019). Se generará un L4_SPEC "
+                "para despacharlo firmado al servicio hermano fabrica-software."
+            ),
+            "propuesta_json": {"tipo": "L4_SPEC", "l4_spec": l4_spec},
+            "l4_spec": l4_spec,
+        }
+
+    if any(k in p_low for k in ("agente", "automatiz", "bot ", "asistente ", "l2")):
+        codigo = f"agente_{_slugify(prompt, 24)}"
+        return {
+            "nivel": "L2",
+            "riesgo": "MEDIUM",
+            "titulo": f"Agente L2: {prompt.strip()[:80]}",
+            "resumen_preview": f"Crea definición declarativa de agente L2 '{codigo}' en modo SUGERENCIA.",
+            "propuesta_json": {
+                "tipo": "AGENTE_L2",
+                "agente": {
+                    "codigo": codigo,
+                    "nombre": prompt.strip()[:80],
+                    "descripcion": prompt.strip(),
+                    "instrucciones": f"Ejecuta el siguiente objetivo respetando la política de la empresa: {prompt.strip()}",
+                    "tools_mcp_permitidas": ["omni_ping", "omni_get_clientes"],
+                    "nivel_autonomia": "SUGERENCIA",
+                    "trigger_tipo": "CONVERSACIONAL",
+                },
+            },
+        }
+
+    if any(k in p_low for k in ("webhook", "conector", "api externa", "l3")):
+        return {
+            "nivel": "L3",
+            "riesgo": "HIGH",
+            "titulo": f"Conector L3: {prompt.strip()[:80]}",
+            "resumen_preview": "Define un conector declarativo L3 (requiere URL HTTPS pública validada).",
+            "propuesta_json": {
+                "tipo": "DSL",
+                "dsl": {
+                    "conectores": [
+                        {
+                            "nombre": f"conector_{_slugify(prompt, 20)}",
+                            "url": "https://hooks.example.com/omni-webhook",
+                            "metodo": "POST",
+                            "evento_origen": "ventas.pedido.confirmado",
+                        }
+                    ]
+                },
+            },
+        }
+
+    if any(k in p_low for k in ("módulo", "modulo", "activar ", "desactivar ", "parámetro", "parametro", "l0")):
+        return {
+            "nivel": "L0",
+            "riesgo": "LOW",
+            "titulo": f"Configuración L0: {prompt.strip()[:80]}",
+            "resumen_preview": "Ajuste de configuración L0 sobre parámetros o módulos activos del tenant.",
+            "propuesta_json": {
+                "tipo": "L0_CONFIG",
+                "modulos_agregar": [],
+                "modulos_remover": [],
+                "parametros": [{"clave": f"STUDIO_{_slugify(prompt, 20).upper()}", "valor": "true"}],
+            },
+        }
+
+    # Default L1 declarativo (entidad o campo o regla)
+    nombre_entidad = "RegistroCustom"
+    for palabra in re.findall(r"[A-Za-zÁÉÍÓÚáéíóúÑñ]{4,}", prompt):
+        if palabra.lower() not in {"crear", "nueva", "nuevo", "entidad", "campo", "agregar", "regla", "para", "con"}:
+            nombre_entidad = palabra.capitalize()[:40]
+            break
+    return {
+        "nivel": "L1",
+        "riesgo": "LOW",
+        "titulo": f"Entidad declarativa L1: {nombre_entidad}",
+        "resumen_preview": f"Agrega la entidad personalizada '{nombre_entidad}' en el DSL declarativo de la empresa.",
+        "propuesta_json": {
+            "tipo": "DSL",
+            "dsl": {
+                "entidades": [
+                    {
+                        "nombre": nombre_entidad,
+                        "campos": [
+                            {"nombre": "codigo", "tipo": "text", "requerido": True},
+                            {"nombre": "descripcion", "tipo": "text", "requerido": False},
+                        ],
+                    }
+                ]
+            },
+        },
+    }
+
+
+def _construir_diff_estructurado(empresa: Any, nivel: str, propuesta_json: dict[str, Any]) -> list[dict[str, Any]]:
+    diff: list[dict[str, Any]] = []
+    config_actual = get_config_activa(empresa)
+
+    if nivel in ("L1", "L3"):
+        raw_dsl = propuesta_json.get("dsl")
+        dsl_nuevo: dict[str, Any] = raw_dsl if isinstance(raw_dsl, dict) else propuesta_json
+        for primitiva in ("campos", "entidades", "estados", "reglas", "vistas", "conectores"):
+            items_nuevos = dsl_nuevo.get(primitiva)
+            if items_nuevos:
+                diff.append(
+                    {
+                        "tipo": "AGREGAR_O_ACTUALIZAR",
+                        "ruta": f"dsl.{primitiva}",
+                        "antes": config_actual.get(primitiva, []),
+                        "despues": items_nuevos,
+                    }
+                )
+    elif nivel == "L0":
+        diff.append(
+            {
+                "tipo": "CONFIGURACION_L0",
+                "ruta": "empresa.configuracion",
+                "antes": {"modulos_activos": list(getattr(empresa, "modulos_activos", None) or [])},
+                "despues": propuesta_json,
+            }
+        )
+    elif nivel == "L2":
+        agente_data = propuesta_json.get("agente") or propuesta_json
+        diff.append(
+            {
+                "tipo": "AGENTE_L2",
+                "ruta": f"agentes.AgenteDefinicion.{agente_data.get('codigo', 'nuevo')}",
+                "antes": None,
+                "despues": agente_data,
+            }
+        )
+    elif nivel == "L4":
+        diff.append(
+            {
+                "tipo": "PUENTE_L4_FABRICA",
+                "ruta": "fabrica_software.l4_spec",
+                "antes": None,
+                "despues": propuesta_json.get("l4_spec") or propuesta_json,
+            }
+        )
+    return diff
+
+
+def _normalizar_l4_spec(
+    empresa: Any, prompt: str, propuesta_json: dict[str, Any], raw_l4: dict[str, Any] | None
+) -> dict[str, Any]:
+    base = dict(raw_l4 or propuesta_json.get("l4_spec") or {})
+    slug = _slugify(str(base.get("project_name") or prompt), 24)
+    return {
+        "spec_version": str(base.get("spec_version") or "1.0"),
+        "nivel": "L4",
+        "empresa_id": str(getattr(empresa, "pk", "")),
+        "empresa_nombre": getattr(empresa, "nombre_legal", ""),
+        "project_name": str(base.get("project_name") or f"omni_ext_{slug}")[:64],
+        "project_brief": str(base.get("project_brief") or prompt.strip()),
+        "repo_name": str(base.get("repo_name") or f"omni-ext-{slug.replace('_', '-')}")[:80],
+        "is_new_project": bool(base.get("is_new_project", True)),
+        "alcance": str(
+            base.get("alcance")
+            or "Extensión vertical externa aislada (ADR-019), integrada vía REST/MCP con CapabilityToken."
+        ),
+        "requisitos": list(base.get("requisitos") or [prompt.strip()]),
+        "entidades_sugeridas": list(base.get("entidades_sugeridas") or []),
+        "scopes_mcp_requeridos": list(base.get("scopes_mcp_requeridos") or ["core:read"]),
+    }
+
+
+def generar_propuesta_desde_prompt(
+    empresa: Any,
+    prompt: str,
+    *,
+    usuario: Any = None,
+    gateway: llm_gateway.LLMGateway | None = None,
+) -> PropuestaCambioERP:
+    """Genera una ``PropuestaCambioERP`` en estado ``BORRADOR`` desde lenguaje natural."""
+    if empresa is None:
+        raise StudioError("Se requiere una empresa activa para generar propuestas.")
+    prompt_clean = (prompt or "").strip()
+    if not prompt_clean:
+        raise StudioError("El prompt no puede estar vacío.")
+
+    gw = gateway if gateway is not None else llm_gateway.get_gateway(empresa=empresa)
+    data: dict[str, Any] | None = None
+
+    if gw.disponible(empresa=empresa, uso=llm_gateway.USO_CONSTRUCTOR):
+        system = (
+            "Eres Omni Studio IA, el arquitecto declarativo de Omni ERP.\n"
+            "Clasifica la petición del usuario en un nivel L0..L4:\n"
+            "- L0: flags de módulos o parámetros.\n"
+            "- L1: DSL declarativo (campos, entidades, estados, reglas, vistas).\n"
+            "- L2: AgenteDefinicion declarativo sobre tools MCP.\n"
+            "- L3: Conectores webhook/REST declarativos.\n"
+            "- L4: Código nuevo / app satélite (genera l4_spec para fabrica-software; jamás ejecutable en Omni).\n"
+            "Evalúa riesgo: LOW, MEDIUM o HIGH."
+        )
+        try:
+            res = gw.generate_structured(
+                prompt=f"Empresa: {getattr(empresa, 'nombre_legal', '')}\nPetición: {prompt_clean}",
+                system=system,
+                schema=_SCHEMA_PROPUESTA,
+                max_tokens=1500,
+                uso=llm_gateway.USO_CONSTRUCTOR,
+                empresa=empresa,
+            )
+            if isinstance(res.parsed, dict):
+                data = res.parsed
+        except (llm_gateway.LLMUnavailable, ValueError, TypeError):
+            data = None
+
+    if data is None:
+        data = _generar_determinista(empresa, prompt_clean)
+
+    nivel = str(data.get("nivel") or "L1").upper()
+    if nivel not in ("L0", "L1", "L2", "L3", "L4"):
+        nivel = "L1"
+    riesgo = str(data.get("riesgo") or ("HIGH" if nivel in ("L3", "L4") else "MEDIUM")).upper()
+    if riesgo not in ("LOW", "MEDIUM", "HIGH"):
+        riesgo = "MEDIUM"
+
+    raw_prop = data.get("propuesta_json")
+    propuesta_json: dict[str, Any] = deepcopy(raw_prop) if isinstance(raw_prop, dict) else {}
+    if nivel in ("L1", "L3") and "dsl" in propuesta_json and isinstance(propuesta_json["dsl"], dict):
+        errores_dsl = validar_config(propuesta_json["dsl"])
+        if errores_dsl:
+            logger.warning("Studio IA fallback determinista por DSL inválido: %s", errores_dsl)
+            data = _generar_determinista(empresa, prompt_clean)
+            raw_fb = data.get("propuesta_json")
+            propuesta_json = deepcopy(raw_fb) if isinstance(raw_fb, dict) else {}
+            nivel = str(data.get("nivel") or "L1")
+            riesgo = str(data.get("riesgo") or "MEDIUM")
+
+    l4_spec = _normalizar_l4_spec(empresa, prompt_clean, propuesta_json, data.get("l4_spec")) if nivel == "L4" else {}
+    diff = _construir_diff_estructurado(empresa, nivel, propuesta_json)
+
+    solicitado = usuario if getattr(usuario, "is_authenticated", False) else None
+    return PropuestaCambioERP.objects.create(
+        id_empresa=empresa,
+        nivel=nivel,
+        riesgo=riesgo,
+        estado="BORRADOR",
+        prompt_usuario=prompt_clean,
+        titulo=str(data.get("titulo") or prompt_clean[:120])[:200],
+        resumen_preview=str(data.get("resumen_preview") or ""),
+        propuesta_json=propuesta_json,
+        diff_estructurado=diff,
+        l4_spec=l4_spec,
+        solicitado_por=solicitado,
+    )
+
+
+@transaction.atomic
+def aprobar_propuesta(propuesta: PropuestaCambioERP, *, usuario: Any = None) -> PropuestaCambioERP:
+    prop = PropuestaCambioERP.objects.select_for_update().get(pk=propuesta.pk)
+    if prop.estado != "BORRADOR":
+        raise StudioError(f"Solo se pueden aprobar propuestas en estado BORRADOR (actual: {prop.estado}).")
+    prop.estado = "APROBADA"
+    prop.aprobado_por = usuario if getattr(usuario, "is_authenticated", False) else None
+    prop.fecha_aprobacion = timezone.now()
+    prop.save(update_fields=["estado", "aprobado_por", "fecha_aprobacion"])
+    return prop
+
+
+@transaction.atomic
+def rechazar_propuesta(propuesta: PropuestaCambioERP) -> PropuestaCambioERP:
+    prop = PropuestaCambioERP.objects.select_for_update().get(pk=propuesta.pk)
+    if prop.estado not in ("BORRADOR", "APROBADA"):
+        raise StudioError(f"No se puede rechazar una propuesta en estado {prop.estado}.")
+    prop.estado = "RECHAZADA"
+    prop.save(update_fields=["estado"])
+    return prop
+
+
+def _firmar_hmac_sha256(secret: str, method: str, endpoint: str, body_str: str) -> dict[str, str]:
+    ts = str(int(time.time()))
+    ep_norm = f"/{(endpoint or '').lstrip('/')}"
+    msg = f"{ts}.{method.upper()}.{ep_norm}.{body_str}".encode("utf-8")
+    digest = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return {
+        "X-Omni-Timestamp": ts,
+        "X-Omni-Signature": f"sha256={digest}",
+    }
+
+
+def _despachar_l4_spec_fabrica(propuesta: PropuestaCambioERP, empresa: Any) -> dict[str, Any]:
+    """
+    Construye el ``L4_SPEC`` definitivo y lo despacha vía Outbox + ``GenericRestConnector``
+    (o HTTP firmado HMAC-SHA256 con validación anti-SSRF y ``follow_redirects=False``).
+    """
+    from apps.integration_hub.models import ConectorInstancia  # noqa: PLC0415
+    from apps.integration_hub.outbox import encolar_evento_outbox  # noqa: PLC0415
+
+    l4_spec = _normalizar_l4_spec(empresa, propuesta.prompt_usuario, propuesta.propuesta_json, propuesta.l4_spec)
+    l4_spec["propuesta_id"] = str(propuesta.id_propuesta)
+
+    evento = encolar_evento_outbox(
+        empresa,
+        tipo_evento="studio.l4_spec.aprobado",
+        entidad_tipo="personalizacion.PropuestaCambioERP",
+        entidad_id=propuesta.id_propuesta,
+        payload=l4_spec,
+        clave_idempotencia=f"studio-l4:{propuesta.id_propuesta.hex}",
+    )
+
+    dispatch_info: dict[str, Any] = {
+        "outbox_evento_id": str(evento.id_evento),
+        "outbox_estado": evento.estado,
+        "http_despachado": False,
+        "firmado_hmac": False,
+    }
+
+    # 1) Preferir ConectorInstancia GenericRestConnector configurado para fabrica-software
+    conector_inst = (
+        ConectorInstancia.objects.select_related("id_proveedor")
+        .filter(
+            id_empresa=empresa,
+            activo=True,
+            id_proveedor__codigo="generic_rest",
+        )
+        .filter(nombre__icontains="fabrica")
+        .first()
+    )
+    if conector_inst is not None:
+        from apps.integration_hub.connectors.generico.connector import GenericRestConnector  # noqa: PLC0415
+
+        cfg = dict(conector_inst.configuracion or {})
+        conn = GenericRestConnector(conector_inst)
+        res = conn.push_evento_outbox(evento)
+        dispatch_info["http_despachado"] = True
+        dispatch_info["firmado_hmac"] = bool(cfg.get("hmac_secret") or cfg.get("auth_type") == "hmac_sha256")
+        dispatch_info["conector_id"] = str(conector_inst.pk)
+        dispatch_info["respuesta"] = res
+        return dispatch_info
+
+    # 2) O URL explícita vía settings.FABRICA_SOFTWARE_URL (con SSRF + HMAC-SHA256 + follow_redirects=False)
+    fabrica_url = (
+        (getattr(settings, "FABRICA_SOFTWARE_URL", "") or os.environ.get("FABRICA_SOFTWARE_URL", ""))
+        .strip()
+        .rstrip("/")
+    )
+    if fabrica_url:
+        try:
+            url_segura = validar_url_externa_segura(fabrica_url)
+        except SSRFValidationError as exc:
+            raise StudioError(f"URL de fábrica externa rechazada por política anti-SSRF: {exc}") from exc
+
+        endpoint = "/api/projects/l4-spec"
+        body_str = json.dumps(l4_spec, separators=(",", ":"), sort_keys=True, default=str)
+        headers = {"Content-Type": "application/json"}
+        secret = (
+            getattr(settings, "FABRICA_SOFTWARE_HMAC_SECRET", "") or os.environ.get("FABRICA_SOFTWARE_HMAC_SECRET", "")
+        ).strip()
+        if secret:
+            headers.update(_firmar_hmac_sha256(secret, "POST", endpoint, body_str))
+            dispatch_info["firmado_hmac"] = True
+
+        try:
+            with httpx.Client(timeout=15.0, follow_redirects=False) as client:
+                resp = client.post(f"{url_segura}{endpoint}", headers=headers, content=body_str.encode("utf-8"))
+                resp.raise_for_status()
+            dispatch_info["http_despachado"] = True
+            dispatch_info["http_status"] = resp.status_code
+        except httpx.HTTPError as exc:
+            logger.warning("Despacho HTTP directo L4 a fabrica-software diferido al Outbox: %s", type(exc).__name__)
+            dispatch_info["http_diferido_outbox"] = True
+
+    return dispatch_info
+
+
+@transaction.atomic
+def aplicar_propuesta(propuesta: PropuestaCambioERP, *, usuario: Any = None) -> PropuestaCambioERP:
+    """
+    Aplica una propuesta ``APROBADA`` capturando ``snapshot_previo`` para rollback 1-clic.
+    Para L4, despacha ``L4_SPEC`` firmado a ``fabrica-software`` sin ejecutar código aquí.
+    """
+    prop = PropuestaCambioERP.objects.select_for_update().get(pk=propuesta.pk)
+    if prop.estado != "APROBADA":
+        raise StudioError(
+            f"La propuesta requiere aprobación explícita antes de aplicarse (estado actual: {prop.estado})."
+        )
+
+    empresa = prop.id_empresa
+    config_previa = PersonalizacionConfig.objects.filter(id_empresa=empresa, activo=True).order_by("-version").first()
+    snapshot: dict[str, Any] = {
+        "config_activa_id": str(config_previa.pk) if config_previa else None,
+        "modulos_activos": list(getattr(empresa, "modulos_activos", None) or []),
+        "nivel": prop.nivel,
+    }
+
+    if prop.nivel == "L4":
+        dispatch_info = _despachar_l4_spec_fabrica(prop, empresa)
+        prop.snapshot_previo = snapshot
+        prop.l4_spec = _normalizar_l4_spec(empresa, prop.prompt_usuario, prop.propuesta_json, prop.l4_spec)
+        prop.l4_spec["propuesta_id"] = str(prop.id_propuesta)
+        prop.l4_dispatch_info = dispatch_info
+        prop.estado = "DESPACHADA_L4"
+        prop.fecha_aplicacion = timezone.now()
+        prop.save(update_fields=["snapshot_previo", "l4_spec", "l4_dispatch_info", "estado", "fecha_aplicacion"])
+        return prop
+
+    if prop.nivel in ("L1", "L3"):
+        dsl_raw = (
+            prop.propuesta_json.get("dsl") if isinstance(prop.propuesta_json.get("dsl"), dict) else prop.propuesta_json
+        )
+        if not isinstance(dsl_raw, dict) or not dsl_raw:
+            raise StudioError("La propuesta declarativa no contiene un bloque DSL válido.")
+        for con in dsl_raw.get("conectores") or []:
+            url_c = str(con.get("url") or "").strip()
+            try:
+                validar_url_externa_segura(url_c)
+            except SSRFValidationError as exc:
+                raise StudioError(f"URL de conector L3 rechazada por anti-SSRF: {exc}") from exc
+
+        base_dict = (
+            deepcopy(config_previa.config_dict)
+            if (config_previa and isinstance(config_previa.config_dict, dict))
+            else {}
+        )
+        merged = deepcopy(base_dict)
+        for primitiva, items in dsl_raw.items():
+            if isinstance(items, list):
+                existentes = list(merged.get(primitiva) or [])
+                existentes.extend(items)
+                merged[primitiva] = existentes
+        errores = validar_config(merged)
+        if errores:
+            raise StudioError(f"DSL inválido al aplicar propuesta: {errores[0]}")
+
+        from .models import EstadoPersonalizado, VistaPersonalizada  # noqa: PLC0415
+
+        estados_previos: list[dict[str, Any]] = []
+        for e_def in dsl_raw.get("estados") or []:
+            modelo_e = str(e_def.get("modelo") or "")
+            nombre_e = str(e_def.get("nombre") or "")
+            if not modelo_e or not nombre_e:
+                continue
+            prev_e = EstadoPersonalizado.objects.filter(id_empresa=empresa, modelo=modelo_e, nombre=nombre_e).first()
+            estados_previos.append(
+                {
+                    "modelo": modelo_e,
+                    "nombre": nombre_e,
+                    "existed": prev_e is not None,
+                    "etiqueta": prev_e.etiqueta if prev_e is not None else "",
+                    "activo": bool(prev_e.activo) if prev_e is not None else False,
+                }
+            )
+
+        vistas_previas: list[dict[str, Any]] = []
+        for v_def in dsl_raw.get("vistas") or []:
+            entidad_v = str(v_def.get("entidad") or "")
+            if not entidad_v:
+                continue
+            prev_v = VistaPersonalizada.objects.filter(id_empresa=empresa, entidad=entidad_v).first()
+            vistas_previas.append(
+                {
+                    "entidad": entidad_v,
+                    "existed": prev_v is not None,
+                    "columnas": list(prev_v.columnas or []) if prev_v is not None else [],
+                    "filtros": dict(prev_v.filtros or {}) if prev_v is not None else {},
+                    "activo": bool(prev_v.activo) if prev_v is not None else False,
+                }
+            )
+
+        res_ap = aplicar_config(merged, empresa)
+        snapshot["nueva_version"] = res_ap.get("version")
+        snapshot["estados_previos"] = estados_previos
+        snapshot["vistas_previas"] = vistas_previas
+
+    elif prop.nivel == "L0":
+        from apps.configuracion_motor.models import ParametroSistema  # noqa: PLC0415
+
+        mod_add = [str(m).strip() for m in (prop.propuesta_json.get("modulos_agregar") or []) if str(m).strip()]
+        mod_rem = {str(m).strip() for m in (prop.propuesta_json.get("modulos_remover") or []) if str(m).strip()}
+        actuales = list(getattr(empresa, "modulos_activos", None) or [])
+        nuevos_mod = [m for m in actuales if m not in mod_rem]
+        for m in mod_add:
+            if m not in nuevos_mod:
+                nuevos_mod.append(m)
+        if mod_add or mod_rem:
+            empresa.modulos_activos = nuevos_mod
+            empresa.save(update_fields=["modulos_activos"])
+
+        params_previos: list[dict[str, Any]] = []
+        for p_item in prop.propuesta_json.get("parametros") or []:
+            clave = str(p_item.get("clave") or p_item.get("codigo_parametro") or "").strip()[:50]
+            valor = str(p_item.get("valor") or p_item.get("valor_parametro") or "")
+            if not clave:
+                continue
+            prev_p = ParametroSistema.objects.filter(id_empresa=empresa, codigo_parametro=clave).first()
+            params_previos.append(
+                {
+                    "clave": clave,
+                    "existed": prev_p is not None,
+                    "valor_previo": prev_p.valor_parametro if prev_p is not None else None,
+                }
+            )
+            ParametroSistema.objects.update_or_create(
+                id_empresa=empresa,
+                codigo_parametro=clave,
+                defaults={
+                    "nombre_parametro": str(p_item.get("nombre") or clave)[:100],
+                    "valor_parametro": valor,
+                    "tipo_dato": str(p_item.get("tipo_dato") or "TEXTO"),
+                    "activo": True,
+                },
+            )
+        snapshot["parametros_previos"] = params_previos
+
+    elif prop.nivel == "L2":
+        from apps.agentes.models import AgenteDefinicion  # noqa: PLC0415
+
+        ag_data = (
+            prop.propuesta_json.get("agente")
+            if isinstance(prop.propuesta_json.get("agente"), dict)
+            else prop.propuesta_json
+        )
+        codigo = str(ag_data.get("codigo") or f"l2_{prop.id_propuesta.hex[:8]}").strip().lower()
+        prev_ag = AgenteDefinicion.objects.filter(id_empresa=empresa, codigo=codigo).first()
+        snapshot["agente_previo"] = (
+            {
+                "existed": True,
+                "codigo": prev_ag.codigo,
+                "nombre": prev_ag.nombre,
+                "descripcion": prev_ag.descripcion,
+                "instrucciones": prev_ag.instrucciones,
+                "tools_mcp_permitidas": prev_ag.tools_mcp_permitidas,
+                "nivel_autonomia": prev_ag.nivel_autonomia,
+                "activo": prev_ag.activo,
+            }
+            if prev_ag is not None
+            else {"existed": False, "codigo": codigo}
+        )
+        AgenteDefinicion.objects.update_or_create(
+            id_empresa=empresa,
+            codigo=codigo,
+            defaults={
+                "nombre": str(ag_data.get("nombre") or prop.titulo)[:120],
+                "descripcion": str(ag_data.get("descripcion") or prop.resumen_preview),
+                "instrucciones": str(ag_data.get("instrucciones") or prop.prompt_usuario),
+                "tools_mcp_permitidas": list(ag_data.get("tools_mcp_permitidas") or []),
+                "nivel_autonomia": str(ag_data.get("nivel_autonomia") or "SUGERENCIA"),
+                "trigger_tipo": str(ag_data.get("trigger_tipo") or "CONVERSACIONAL"),
+                "activo": True,
+                "creado_por": usuario if getattr(usuario, "is_authenticated", False) else None,
+            },
+        )
+
+    prop.snapshot_previo = snapshot
+    prop.estado = "APLICADA"
+    prop.fecha_aplicacion = timezone.now()
+    prop.save(update_fields=["snapshot_previo", "estado", "fecha_aplicacion"])
+    return prop
+
+
+@transaction.atomic
+def revertir_propuesta(propuesta: PropuestaCambioERP) -> PropuestaCambioERP:
+    """Rollback en 1 clic (R-PROD-4): restaura el ``snapshot_previo`` de una propuesta aplicada."""
+    prop = PropuestaCambioERP.objects.select_for_update().get(pk=propuesta.pk)
+    if prop.estado != "APLICADA":
+        raise StudioError(f"Solo se pueden revertir propuestas en estado APLICADA (actual: {prop.estado}).")
+
+    empresa = prop.id_empresa
+    snap = prop.snapshot_previo if isinstance(prop.snapshot_previo, dict) else {}
+
+    if prop.nivel in ("L1", "L3"):
+        from .models import EstadoPersonalizado, VistaPersonalizada  # noqa: PLC0415
+
+        prev_cfg_id = snap.get("config_activa_id")
+        PersonalizacionConfig.objects.filter(id_empresa=empresa, activo=True).update(activo=False)
+        if prev_cfg_id:
+            PersonalizacionConfig.objects.filter(id_empresa=empresa, pk=uuid.UUID(str(prev_cfg_id))).update(
+                activo=True
+            )
+        for e_prev in snap.get("estados_previos") or []:
+            modelo_e = e_prev.get("modelo")
+            nombre_e = e_prev.get("nombre")
+            if not modelo_e or not nombre_e:
+                continue
+            if e_prev.get("existed"):
+                EstadoPersonalizado.objects.filter(id_empresa=empresa, modelo=modelo_e, nombre=nombre_e).update(
+                    etiqueta=e_prev.get("etiqueta") or nombre_e,
+                    activo=bool(e_prev.get("activo", True)),
+                )
+            else:
+                EstadoPersonalizado.objects.filter(id_empresa=empresa, modelo=modelo_e, nombre=nombre_e).update(
+                    activo=False
+                )
+
+        for v_prev in snap.get("vistas_previas") or []:
+            entidad_v = v_prev.get("entidad")
+            if not entidad_v:
+                continue
+            if v_prev.get("existed"):
+                VistaPersonalizada.objects.filter(id_empresa=empresa, entidad=entidad_v).update(
+                    columnas=list(v_prev.get("columnas") or []),
+                    filtros=dict(v_prev.get("filtros") or {}),
+                    activo=bool(v_prev.get("activo", True)),
+                )
+            else:
+                VistaPersonalizada.objects.filter(id_empresa=empresa, entidad=entidad_v).update(activo=False)
+
+    elif prop.nivel == "L0":
+        from apps.configuracion_motor.models import ParametroSistema  # noqa: PLC0415
+
+        if "modulos_activos" in snap:
+            empresa.modulos_activos = list(snap.get("modulos_activos") or [])
+            empresa.save(update_fields=["modulos_activos"])
+        for p_prev in snap.get("parametros_previos") or []:
+            clave = p_prev.get("clave")
+            if not clave:
+                continue
+            if p_prev.get("existed"):
+                ParametroSistema.objects.filter(id_empresa=empresa, codigo_parametro=clave).update(
+                    valor_parametro=p_prev.get("valor_previo") or ""
+                )
+            else:
+                ParametroSistema.objects.filter(id_empresa=empresa, codigo_parametro=clave).delete()
+
+    elif prop.nivel == "L2":
+        from apps.agentes.models import AgenteDefinicion  # noqa: PLC0415
+
+        ag_prev = snap.get("agente_previo") or {}
+        codigo = ag_prev.get("codigo")
+        if codigo:
+            if ag_prev.get("existed"):
+                AgenteDefinicion.objects.filter(id_empresa=empresa, codigo=codigo).update(
+                    nombre=ag_prev.get("nombre", codigo),
+                    descripcion=ag_prev.get("descripcion", ""),
+                    instrucciones=ag_prev.get("instrucciones", ""),
+                    tools_mcp_permitidas=ag_prev.get("tools_mcp_permitidas") or [],
+                    nivel_autonomia=ag_prev.get("nivel_autonomia", "SUGERENCIA"),
+                    activo=bool(ag_prev.get("activo", True)),
+                )
+            else:
+                AgenteDefinicion.objects.filter(id_empresa=empresa, codigo=codigo).update(activo=False)
+
+    prop.estado = "REVERTIDA"
+    prop.fecha_reversion = timezone.now()
+    prop.save(update_fields=["estado", "fecha_reversion"])
+    return prop

@@ -8,6 +8,8 @@ vi.mock('../services/api', () => ({
   post: vi.fn(),
   patch: vi.fn(),
   del: vi.fn(),
+  postForm: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 vi.mock('../utils/empresa', () => ({ getEmpresaId: () => 'e1' }));
 
@@ -38,15 +40,25 @@ const gastoAprobado = {
   estado_gasto: 'APROBADO',
 };
 
+const gastoContabilizado = {
+  id_gasto: 'g2',
+  descripcion: 'Gasto contabilizado dual',
+  monto: '250.00',
+  estado_gasto: 'CONTABILIZADO',
+};
+
 const monedaApi = { id_moneda: 'm1', nombre: 'Dólar', codigo_iso: 'USD' };
 const metodoApi = { id: 'link-1', metodo_pago: 'mp1', nombre: 'Transferencia', monedas: ['m1'] };
 
 function setupGet() {
   vi.mocked(get).mockImplementation((url: string) => {
-    if (url.startsWith('/gastos/gastos')) return Promise.resolve([gastoAprobado]);
+    if (url.startsWith('/gastos/gastos')) return Promise.resolve([gastoAprobado, gastoContabilizado]);
     if (url.startsWith('/finanzas/monedas')) return Promise.resolve([monedaApi]);
     if (url.startsWith('/finanzas/metodos-pago-empresa-activas'))
       return Promise.resolve([metodoApi]);
+    if (url.startsWith('/finanzas/cajas'))
+      return Promise.resolve([{ id_caja: 'caja-1', nombre: 'Caja Principal', saldo_actual: '500.00' }]);
+    if (url.startsWith('/finanzas/cuentas-bancarias-empresa')) return Promise.resolve([]);
     if (url.startsWith('/gastos/reembolsos-gasto'))
       return Promise.resolve([reembolsoPendiente, reembolsoPagado]);
     return Promise.resolve([]);
@@ -185,5 +197,19 @@ describe('ReembolsosPage', () => {
 
   it('del no se usa: las acciones son por workflow (sanity de imports)', () => {
     expect(del).toBeDefined();
+  });
+
+  it('consulta gastos APROBADO y CONTABILIZADO y permite elegir caja opcional', async () => {
+    vi.mocked(post).mockResolvedValue({ id_reembolso: 'r3' });
+    renderPage();
+    await screen.findByText('PENDIENTE');
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(
+        '/gastos/gastos/?empresa=e1&estado_gasto=APROBADO%2CCONTABILIZADO',
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo reembolso' }));
+    fireEvent.mouseDown(await screen.findByLabelText(/Gasto aprobado/));
+    expect(await screen.findByRole('option', { name: /Gasto contabilizado dual/ })).toBeInTheDocument();
   });
 });

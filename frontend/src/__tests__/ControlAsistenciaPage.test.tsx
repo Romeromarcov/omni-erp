@@ -93,6 +93,8 @@ function setupGet() {
       return Promise.resolve([registro]);
     if (url.startsWith('/control-asistencia/resumenes-asistencia-diario'))
       return Promise.resolve([resumenPendiente, resumenAprobado]);
+    if (url.startsWith('/control-asistencia/feriados'))
+      return Promise.resolve([{ id_feriado: 'fer-1', id_empresa: 'e1', fecha: '2026-07-05', nombre: 'Independencia', es_recurrente_anual: true }]);
     return Promise.resolve([]);
   });
 }
@@ -476,5 +478,41 @@ describe('ControlAsistenciaPage', () => {
     irAPestana('Resúmenes');
     fireEvent.click(await screen.findByRole('button', { name: 'Generar resúmenes' }));
     expect(await screen.findByText(/fecha inválida/)).toBeInTheDocument();
+  });
+
+  it('opera la pestaña Feriados: lista, crea, valida error y elimina', async () => {
+    vi.mocked(post).mockResolvedValueOnce({
+      id_feriado: 'fer-2',
+      id_empresa: 'e1',
+      fecha: '2026-12-25',
+      nombre: 'Navidad',
+      es_recurrente_anual: false,
+    });
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+    renderPage();
+    await screen.findByText('Diurno');
+    irAPestana('Feriados');
+
+    expect(await screen.findByText('Independencia')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-12-25' } });
+    fireEvent.change(screen.getByLabelText('Nombre del feriado'), { target: { value: 'Navidad' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar feriado' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/control-asistencia/feriados/', {
+        id_empresa: 'e1',
+        fecha: '2026-12-25',
+        nombre: 'Navidad',
+        es_recurrente_anual: false,
+      }),
+    );
+
+    const fila = screen.getByText('Independencia').closest('tr')!;
+    fireEvent.click(within(fila).getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/control-asistencia/feriados/fer-1/'));
+
+    vi.mocked(post).mockRejectedValueOnce(new Error(JSON.stringify({ error: 'Feriado duplicado' })));
+    fireEvent.change(screen.getByLabelText('Nombre del feriado'), { target: { value: 'Año Nuevo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar feriado' }));
+    expect(await screen.findByText(/Feriado duplicado/)).toBeInTheDocument();
   });
 });

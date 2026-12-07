@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
     BaseModelViewSet,
     NulSafeFilterMixin,
@@ -212,7 +213,8 @@ class LotePagoBancarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
 class ValidarReferenciaView(APIView):
     """Detecta referencias bancarias duplicadas en pagos, extractos y lotes activos del tenant."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "banca-electronica"
 
     @swagger_auto_schema(
         request_body=ValidarReferenciaInputSerializer,
@@ -237,7 +239,8 @@ class ValidarReferenciaView(APIView):
 class ValidarCuentaVeView(APIView):
     """Valida estructura y prefijo SUDEBAN de 20 dígitos para cuentas bancarias VE."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "banca-electronica"
 
     @swagger_auto_schema(
         request_body=ValidarCuentaVeInputSerializer,

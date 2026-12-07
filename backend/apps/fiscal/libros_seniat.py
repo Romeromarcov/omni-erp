@@ -12,12 +12,91 @@ from __future__ import annotations
 import calendar
 import logging
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 logger = logging.getLogger(__name__)
+_CENT = Decimal("0.01")
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
+
+
+def _q2_dec(valor) -> Decimal:
+    return Decimal(str(valor or 0)).quantize(_CENT, rounding=ROUND_HALF_UP)
+
+
+def _resolver_moneda_ves(empresa):
+    from apps.finanzas.models import Moneda
+
+    pais_mon = getattr(empresa, "id_moneda_pais", None)
+    if pais_mon is not None and str(getattr(pais_mon, "codigo_iso", "") or "").upper() in {"VES", "BS", "VEF", "VEB"}:
+        return pais_mon
+    return Moneda.objects.filter(codigo_iso__in=["VES", "BS"]).first() or pais_mon
+
+
+def _factor_conversion_ves(empresa, moneda_doc, tasa_doc, fecha_doc: date, cache: dict | None = None) -> Decimal:
+    """Convierte montos de documentos fiscales en divisa extranjera a VES usando la tasa BCV histórica."""
+    if moneda_doc is None:
+        return Decimal("1")
+    iso_doc = str(getattr(moneda_doc, "codigo_iso", "") or "").upper()
+    if iso_doc in {"VES", "BS", "VEF", "VEB"}:
+        return Decimal("1")
+
+    tasa_val = Decimal(str(tasa_doc or 0))
+    if tasa_val > Decimal("1"):
+        return tasa_val
+
+    moneda_ves = _resolver_moneda_ves(empresa)
+    if moneda_ves is None or moneda_doc.pk == moneda_ves.pk:
+        return Decimal("1")
+
+    key = (str(moneda_doc.pk), str(moneda_ves.pk), fecha_doc)
+    if cache is not None and key in cache:
+        return cache[key]
+
+    from django.db.models import Case, IntegerField, Q, Value, When
+
+    from apps.finanzas.models import TasaCambio
+
+    filtro_emp = Q(id_empresa=empresa) | Q(id_empresa__isnull=True)
+    prio_emp = Case(
+        When(id_empresa=empresa, then=Value(0)),
+        default=Value(1),
+        output_field=IntegerField(),
+    )
+
+    directa = (
+        TasaCambio.objects.filter(
+            filtro_emp,
+            id_moneda_origen=moneda_doc,
+            id_moneda_destino=moneda_ves,
+            fecha_tasa__lte=fecha_doc,
+        )
+        .annotate(_emp_prio=prio_emp)
+        .order_by("_emp_prio", "-fecha_tasa", "-hora_tasa")
+        .first()
+    )
+    factor = Decimal("1")
+    if directa and Decimal(str(directa.valor_tasa)) > Decimal("0"):
+        factor = Decimal(str(directa.valor_tasa))
+    else:
+        inversa = (
+            TasaCambio.objects.filter(
+                filtro_emp,
+                id_moneda_origen=moneda_ves,
+                id_moneda_destino=moneda_doc,
+                fecha_tasa__lte=fecha_doc,
+            )
+            .annotate(_emp_prio=prio_emp)
+            .order_by("_emp_prio", "-fecha_tasa", "-hora_tasa")
+            .first()
+        )
+        if inversa and Decimal(str(inversa.valor_tasa)) > Decimal("0"):
+            factor = Decimal("1") / Decimal(str(inversa.valor_tasa))
+
+    if cache is not None:
+        cache[key] = factor
+    return factor
 
 
 def _periodo_a_rango(periodo: str) -> tuple[date, date]:
@@ -44,18 +123,20 @@ def _rif(obj, *campos) -> str:
 
 
 def _filas_libro_ventas(empresa, fecha_inicio: date, fecha_fin: date) -> list[list[str]]:
-    """Extrae filas SENIAT de Libro de Ventas (Facturas Fiscales + Notas de Débito Fiscales)."""
-    from apps.ventas.models import FacturaFiscal, NotaDebitoFiscal
+    """Extrae filas SENIAT de Libro de Ventas (Facturas Fiscales + ANULADA en 0.00 + ND + NC)."""
+    from apps.ventas.models import FacturaFiscal, NotaCreditoFiscal, NotaDebitoFiscal
 
     rif_emisor = _rif(empresa, "identificador_fiscal", "rif")
+    cache_tasas: dict = {}
+
     facturas = (
         FacturaFiscal.objects.filter(
             id_empresa=empresa,
             fecha_emision__gte=fecha_inicio,
             fecha_emision__lte=fecha_fin,
-            estado__in=["EMITIDA", "PAGADA", "VENCIDA"],
+            estado__in=["EMITIDA", "PAGADA", "VENCIDA", "ANULADA"],
         )
-        .select_related("id_cliente")
+        .select_related("id_cliente", "id_moneda")
         .order_by("fecha_emision", "numero_control")
     )
     notas_debito = (
@@ -67,49 +148,104 @@ def _filas_libro_ventas(empresa, fecha_inicio: date, fecha_fin: date) -> list[li
             ambito="FISCAL",
             activo=True,
         )
-        .select_related("id_cliente")
+        .select_related("id_cliente", "id_moneda")
+        .order_by("fecha_emision", "numero_control")
+    )
+    notas_credito = (
+        NotaCreditoFiscal.objects.filter(
+            id_empresa=empresa,
+            fecha_emision__gte=fecha_inicio,
+            fecha_emision__lte=fecha_fin,
+            estado__in=["EMITIDA", "APLICADA"],
+            activo=True,
+        )
+        .select_related("id_cliente", "id_moneda")
         .order_by("fecha_emision", "numero_control")
     )
 
-    documentos: list[tuple[date, str, list[str]]] = []
+    documentos: list[tuple[date, str, str, list[str]]] = []
     for f in facturas:
         rif_receptor = _rif(f.id_cliente, "rif", "identificador_fiscal")
+        if f.estado == "ANULADA":
+            base_ves = Decimal("0.00")
+            iva_ves = Decimal("0.00")
+            total_ves = Decimal("0.00")
+        else:
+            factor = _factor_conversion_ves(
+                empresa, getattr(f, "id_moneda", None), getattr(f, "tasa_cambio", None), f.fecha_emision, cache_tasas
+            )
+            base_ves = _q2_dec(Decimal(str(f.base_imponible)) * factor)
+            iva_ves = _q2_dec(Decimal(str(f.monto_iva)) * factor)
+            total_ves = _q2_dec(Decimal(str(f.monto_total)) * factor)
         documentos.append(
             (
                 f.fecha_emision,
                 f.numero_control or "",
+                f.numero_factura or "",
                 [
                     rif_emisor,
                     rif_receptor,
                     str(f.fecha_emision),
                     f.numero_control,
                     f.numero_factura,
-                    f"{Decimal(str(f.base_imponible)):.2f}",
-                    f"{Decimal(str(f.monto_iva)):.2f}",
-                    f"{Decimal(str(f.monto_total)):.2f}",
+                    f"{base_ves:.2f}",
+                    f"{iva_ves:.2f}",
+                    f"{total_ves:.2f}",
                 ],
             )
         )
     for nd in notas_debito:
         rif_receptor = _rif(nd.id_cliente, "rif", "identificador_fiscal")
+        factor = _factor_conversion_ves(
+            empresa, getattr(nd, "id_moneda", None), getattr(nd, "tasa_cambio", None), nd.fecha_emision, cache_tasas
+        )
+        base_ves = _q2_dec(Decimal(str(nd.base_imponible)) * factor)
+        iva_ves = _q2_dec(Decimal(str(nd.monto_iva)) * factor)
+        total_ves = _q2_dec(Decimal(str(nd.monto_total)) * factor)
         documentos.append(
             (
                 nd.fecha_emision,
                 nd.numero_control or "",
+                nd.numero_nota_debito or "",
                 [
                     rif_emisor,
                     rif_receptor,
                     str(nd.fecha_emision),
                     nd.numero_control,
                     nd.numero_nota_debito,
-                    f"{Decimal(str(nd.base_imponible)):.2f}",
-                    f"{Decimal(str(nd.monto_iva)):.2f}",
-                    f"{Decimal(str(nd.monto_total)):.2f}",
+                    f"{base_ves:.2f}",
+                    f"{iva_ves:.2f}",
+                    f"{total_ves:.2f}",
                 ],
             )
         )
-    documentos.sort(key=lambda item: (item[0], item[1]))
-    return [fila for _, _, fila in documentos]
+    for nc in notas_credito:
+        rif_receptor = _rif(nc.id_cliente, "rif", "identificador_fiscal")
+        factor = _factor_conversion_ves(
+            empresa, getattr(nc, "id_moneda", None), getattr(nc, "tasa_cambio", None), nc.fecha_emision, cache_tasas
+        )
+        base_ves = -abs(_q2_dec(Decimal(str(nc.base_imponible)) * factor))
+        iva_ves = -abs(_q2_dec(Decimal(str(nc.monto_iva)) * factor))
+        total_ves = -abs(_q2_dec(Decimal(str(nc.monto_total)) * factor))
+        documentos.append(
+            (
+                nc.fecha_emision,
+                nc.numero_control or "",
+                nc.numero_nota_credito or "",
+                [
+                    rif_emisor,
+                    rif_receptor,
+                    str(nc.fecha_emision),
+                    nc.numero_control,
+                    nc.numero_nota_credito,
+                    f"{base_ves:.2f}",
+                    f"{iva_ves:.2f}",
+                    f"{total_ves:.2f}",
+                ],
+            )
+        )
+    documentos.sort(key=lambda item: (item[0], item[1], item[2]))
+    return [fila for _, _, _, fila in documentos]
 
 
 def generar_libro_ventas_txt(empresa, fecha_inicio: date, fecha_fin: date) -> str:
@@ -138,6 +274,7 @@ def _filas_libro_compras(empresa, fecha_inicio: date, fecha_fin: date) -> list[l
     rif_receptor = _rif(empresa, "identificador_fiscal", "rif")
     filas: list[list[str]] = []
 
+    cache_tasas_c: dict = {}
     facturas_compra = (
         FacturaCompra.objects.filter(
             id_empresa=empresa,
@@ -152,9 +289,16 @@ def _filas_libro_compras(empresa, fecha_inicio: date, fecha_fin: date) -> list[l
     for fc in facturas_compra:
         proveedor = fc.id_proveedor
         rif_emisor = _rif(proveedor, "identificador_fiscal", "rif") if proveedor is not None else ""
-        total = Decimal(str(fc.monto_total))
-        base = Decimal(str(getattr(fc, "base_imponible", total)))
-        iva = Decimal(str(getattr(fc, "monto_iva", Decimal("0.00"))))
+        factor_c = _factor_conversion_ves(
+            empresa,
+            getattr(fc, "id_moneda", None),
+            getattr(fc, "tasa_cambio", None),
+            fc.fecha_emision,
+            cache_tasas_c,
+        )
+        total = _q2_dec(Decimal(str(fc.monto_total)) * factor_c)
+        base = _q2_dec(Decimal(str(getattr(fc, "base_imponible", fc.monto_total))) * factor_c)
+        iva = _q2_dec(Decimal(str(getattr(fc, "monto_iva", Decimal("0.00")))) * factor_c)
         filas.append(
             [
                 rif_emisor,

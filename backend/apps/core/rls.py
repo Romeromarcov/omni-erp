@@ -290,8 +290,10 @@ RLS_TABLES = {
     # configuracion_motor
     "configuracion_motor_parametro_sistema": "id_empresa_id",
     # contabilidad
+    "contabilidad_activo_fijo": "id_empresa_id",
     "contabilidad_asiento_contable": "id_empresa_id",
     "contabilidad_centro_costo": "id_empresa_id",
+    "contabilidad_depreciacion_activo": "id_empresa_id",
     "contabilidad_diario": "id_empresa_id",
     "contabilidad_mapeo_contable": "id_empresa_id",
     "contabilidad_periodo_contable": "id_empresa_id",
@@ -356,6 +358,13 @@ RLS_TABLES = {
     "despacho_tarifa_flete": "id_empresa_id",
     "despacho_vehiculo": "id_empresa_id",
     "despacho_zona_logistica": "id_empresa_id",
+    # flota (micro-app patrimonial — Plan 10 PR-10.11)
+    "flota_unidad": "id_empresa_id",
+    "flota_lectura_odometro": "id_empresa_id",
+    "flota_carga_combustible": "id_empresa_id",
+    "flota_mantenimiento": "id_empresa_id",
+    "flota_documento_vehiculo": "id_empresa_id",
+    "flota_historial_asignacion": "id_empresa_id",
     # finanzas
     "finanzas_asignacion_pago": "id_empresa_id",
     "finanzas_caja_fisica": "empresa_id",
@@ -381,6 +390,7 @@ RLS_TABLES = {
     "fiscal_configuracionretencion": "empresa_id",
     "fiscal_contribucionempresaactiva": "empresa_id",
     "fiscal_contribucionparafiscal": "empresa_id",
+    "fiscal_declaracion_iva": "id_empresa_id",
     "fiscal_documento_imprenta_digital": "id_empresa_id",
     "fiscal_empresacontribucionparafiscal": "empresa_id",
     "fiscal_pago_contribucion_parafiscal": "id_empresa_id",
@@ -399,11 +409,10 @@ RLS_TABLES = {
     # gestion_documental
     "gestion_documental_carpeta": "id_empresa_id",
     "gestion_documental_documento": "id_empresa_id",
-    # integracion_b2b
-    "integracion_b2b_configuracionintegracion": "id_empresa_id",
     # integration_hub
     "integration_hub_conectorinstancia": "id_empresa",
     "integration_hub_evento_outbox": "id_empresa_id",
+    "integration_hub_webhook_entrante": "id_empresa_id",
     # inventario
     "inventario_categoria_producto": "id_empresa_id",
     "inventario_conteo": "id_empresa_id",
@@ -471,6 +480,7 @@ RLS_TABLES = {
     "tesoreria_conciliacion_bancaria": "id_empresa_id",
     "tesoreria_configuracion_conciliacion_cuenta": "id_empresa_id",
     "tesoreria_decision_preconciliacion_bancaria": "id_empresa_id",
+    "tesoreria_detalle_conciliacion_bancaria": "id_empresa_id",
     "tesoreria_extracto_bancario_archivo": "id_empresa_id",
     "tesoreria_movimiento_bancario": "id_empresa_id",
     "tesoreria_operacion_cambio_divisa": "empresa_id",
@@ -487,6 +497,23 @@ RLS_TABLES = {
     "ventas_pago_portal_cliente": "id_empresa_id",
     "ventas_regla_precio_dinamico": "id_empresa_id",
     "ventas_token_portal_cliente": "id_empresa_id",
+    # Ola 2D — P2P, Inventario Serial, Flota Repuestos
+    "compras_detalle_factura_compra": "id_empresa_id",
+    "compras_devolucion_compra": "id_empresa_id",
+    "compras_detalle_devolucion_compra": "id_empresa_id",
+    "compras_nota_credito_proveedor": "id_empresa_id",
+    "inventario_serial_producto": "id_empresa_id",
+    "flota_detalle_repuesto_mantenimiento": "id_empresa_id",
+    # Ola 2E — Hire-to-Retire: Asistencia, Cuotas, Vacaciones, Liquidación
+    "control_asistencia_feriado_laboral": "id_empresa_id",
+    "nomina_cuota_prestamo": "id_empresa_id",
+    "nomina_vacacion_individual": "id_empresa_id",
+    "nomina_liquidacion_empleado": "id_empresa_id",
+    # Ola 6 — Stack IA-Native v2 & Omni Studio IA
+    "agentes_proveedor_llm_empresa": "id_empresa_id",
+    "agentes_leccion_agente_empresa": "id_empresa_id",
+    "agentes_agente_definicion": "id_empresa_id",
+    "personalizacion_propuesta_cambio_erp": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con

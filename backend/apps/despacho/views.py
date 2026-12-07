@@ -27,10 +27,16 @@ from rest_framework.exceptions import MethodNotAllowed, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
 from . import models, serializers
-from .services import DespachoError, crear_despacho_desde_nota_venta, transicionar_despacho
+from .services import (
+    DespachoError,
+    crear_despacho_desde_nota_venta,
+    crear_despacho_standalone,
+    transicionar_despacho,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -151,6 +157,52 @@ class DespachoViewSet(BaseModelViewSet):
         serializer = self.get_serializer(despacho)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @action(detail=False, methods=["post"], url_path="standalone")
+    def standalone(self, request):
+        """
+        POST /api/despacho/despachos/standalone/
+        Crea un despacho PENDIENTE sin requerir NotaVenta interna, usando
+        ``referencia_externa`` y líneas/ítems de una orden de otro ERP.
+        """
+        from apps.almacenes.models import Almacen
+        from apps.rrhh.models import Empleado
+
+        payload = serializers.DespachoStandaloneSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        datos = payload.validated_data
+        empresas = _empresas(request)
+
+        try:
+            almacen = Almacen.objects.get(pk=datos["almacen_id"], id_empresa__in=empresas)
+        except Almacen.DoesNotExist:
+            raise ValidationError({"almacen_id": "Almacén no encontrado en sus empresas."})
+
+        transportista = None
+        if datos.get("id_transportista"):
+            try:
+                transportista = Empleado.objects.get(pk=datos["id_transportista"], empresa__in=empresas)
+            except Empleado.DoesNotExist:
+                raise ValidationError({"id_transportista": "Transportista no encontrado en sus empresas."})
+
+        try:
+            despacho = crear_despacho_standalone(
+                almacen=almacen,
+                usuario=request.user,
+                direccion_entrega=datos["direccion_entrega"],
+                referencia_externa=datos["referencia_externa"],
+                transportista=transportista,
+                lineas=datos.get("lineas") or None,
+                items_externos=datos.get("items_externos") or None,
+                origen_externo=datos.get("origen_externo") or None,
+                fecha_entrega_estimada=datos.get("fecha_entrega_estimada"),
+                observaciones=datos.get("observaciones"),
+            )
+        except DespachoError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        serializer = self.get_serializer(despacho)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
     # ── Transiciones de estado ────────────────────────────────────────────────
 
     def _transicionar(self, request, nuevo_estado, **kwargs):
@@ -239,7 +291,8 @@ class DetalleDespachoViewSet(viewsets.ReadOnlyModelViewSet):
         "id_producto", "id_unidad_medida", "id_despacho"
     ).order_by("id_detalle_despacho")  # uuid7: orden cronológico estable para paginar
     serializer_class = serializers.DetalleDespachoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "despacho"
 
     def get_queryset(self):
         # R-CODE-1 — DetalleDespacho no tiene id_empresa directo; llega vía Despacho.

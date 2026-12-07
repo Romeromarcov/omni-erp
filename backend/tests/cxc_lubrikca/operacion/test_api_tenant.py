@@ -235,9 +235,12 @@ def test_bandeja_proponer_no_candidata_da_400(client_a, empresa_a):
 
 
 def test_bandeja_proponer_confirmar_flujo_completo(client_a, empresa_a, user_a):
+    from rest_framework.test import APIClient
+
     from apps.core.models import Roles, UsuarioRoles
     from apps.gestion_aprobaciones.models import FlujoAprobacion, TipoAprobacion
     from apps.cxc_lubrikca.services.aprobacion import CODIGO_TIPO
+    from tests.factories import UsuariosFactory
 
     tipo = TipoAprobacion.objects.create(
         id_empresa=empresa_a,
@@ -253,15 +256,30 @@ def test_bandeja_proponer_confirmar_flujo_completo(client_a, empresa_a, user_a):
         nombre_etapa="Gerencia",
         rol_aprobador=rol,
     )
-    # user_a es el aprobador (se le asigna el rol).
+    # user_a propone la bandeja; SoD impide auto-aprobación, otro usuario con el rol confirma.
     UsuarioRoles.objects.create(id_usuario=user_a, id_rol=rol)
+    aprobador = UsuariosFactory(
+        username="lub_aprobador",
+        email="lub_aprobador@alpha.test",
+        empresa=empresa_a,
+    )
+    UsuarioRoles.objects.create(id_usuario=aprobador, id_rol=rol)
 
     bandeja = _seed_candidata(empresa_a, user_a)
     r = client_a.post(f"{BASE}/bandeja/{bandeja.id}/proponer/")
     assert r.status_code == 200, r.content
     assert r.data["solicitud"] is not None
 
-    r2 = client_a.post(
+    r_sod = client_a.post(
+        f"{BASE}/bandeja/{bandeja.id}/confirmar/",
+        {"aprobado": True, "comentarios": "auto"},
+        format="json",
+    )
+    assert r_sod.status_code == 400
+
+    client_aprobador = APIClient()
+    client_aprobador.force_authenticate(user=aprobador)
+    r2 = client_aprobador.post(
         f"{BASE}/bandeja/{bandeja.id}/confirmar/",
         {"aprobado": True, "comentarios": "ok"},
         format="json",

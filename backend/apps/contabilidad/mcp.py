@@ -91,9 +91,10 @@ def contabilidad_balance_comprobacion(
     fecha_hasta: str = "",
     id_diario: str = "",
     incluir_equivalentes_usd: bool = False,
-    ambito: str = "CONSOLIDADO",
+    ambito: str = "FISCAL",
     moneda: str = "BASE",
     id_centro_costo: str = "",
+    incluir_cierre: bool = False,
 ) -> dict[str, Any]:
     """Consulta el Balance de Comprobación canónico de la empresa.
 
@@ -120,6 +121,7 @@ def contabilidad_balance_comprobacion(
                 ambito=ambito,
                 moneda=moneda,
                 id_centro_costo=centro_uuid,
+                incluir_cierre=bool(incluir_cierre),
             )
         except (ValueError, ReporteContableError) as exc:
             return {"error": str(exc)}
@@ -139,9 +141,10 @@ def contabilidad_estado_resultados(
     fecha_desde: str = "",
     fecha_hasta: str = "",
     incluir_equivalentes_usd: bool = False,
-    ambito: str = "CONSOLIDADO",
+    ambito: str = "FISCAL",
     moneda: str = "BASE",
     id_centro_costo: str = "",
+    incluir_cierre: bool = False,
 ) -> dict[str, Any]:
     """Consulta el Estado de Resultados (P&L) excluyendo asientos de cierre anual.
 
@@ -167,6 +170,7 @@ def contabilidad_estado_resultados(
                 ambito=ambito,
                 moneda=moneda,
                 id_centro_costo=centro_uuid,
+                incluir_cierre=bool(incluir_cierre),
             )
         except (ValueError, ReporteContableError) as exc:
             return {"error": str(exc)}
@@ -185,7 +189,7 @@ def contabilidad_balance_general(
     empresa_id: str,
     fecha_corte: str = "",
     incluir_equivalentes_usd: bool = False,
-    ambito: str = "CONSOLIDADO",
+    ambito: str = "FISCAL",
     moneda: str = "BASE",
     id_centro_costo: str = "",
 ) -> dict[str, Any]:
@@ -233,7 +237,7 @@ def contabilidad_libro_mayor_auxiliar(
     fecha_hasta: str = "",
     limit: int = 500,
     incluir_equivalentes_usd: bool = False,
-    ambito: str = "CONSOLIDADO",
+    ambito: str = "FISCAL",
     moneda: str = "BASE",
     id_centro_costo: str = "",
 ) -> dict[str, Any]:

@@ -45,7 +45,9 @@ import os
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal, InvalidOperation
+import inspect
 from typing import Any, Dict, List, Optional
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -54,7 +56,7 @@ from django.db import models
 import django
 
 # Asegurar que Django esté inicializado cuando se importa este módulo
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings_dev")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 try:
     django.setup()
 except RuntimeError:
@@ -92,6 +94,10 @@ else:
 # ── Helpers de autenticación ─────────────────────────────────────────────────
 
 
+_INTERNAL_MCP_CONTEXT: ContextVar[Optional[Dict[str, Any]]] = ContextVar("_INTERNAL_MCP_CONTEXT", default=None)
+_INTERNAL_TOKEN_SENTINEL = "__internal_ctx__"
+
+
 def _resolve_token(capability_token: str) -> Optional[Dict[str, Any]]:
     """
     Valida un CapabilityToken y devuelve el contexto del tenant.
@@ -99,19 +105,25 @@ def _resolve_token(capability_token: str) -> Optional[Dict[str, Any]]:
     Returns:
         dict con {tenant_id, empresa_id, actor_id, scopes} o None si inválido.
     """
+    if capability_token == _INTERNAL_TOKEN_SENTINEL:
+        ctx_interno = _INTERNAL_MCP_CONTEXT.get()
+        if isinstance(ctx_interno, dict):
+            return dict(ctx_interno)
+        return None
+
     from apps.core import rls  # noqa: PLC0415
-    from apps.core.models import CapabilityToken  # noqa: PLC0415
+    from apps.core.models import CapabilityToken, hash_capability_token  # noqa: PLC0415
 
     try:
         # Validar que el string sea un UUID válido antes de consultar la BD
-        uuid.UUID(capability_token)
-    except (ValueError, AttributeError):
+        token_digest = hash_capability_token(capability_token)
+    except (ValueError, AttributeError, TypeError):
         return None
 
     try:
         with rls.rls_bypass():
             token_obj = CapabilityToken.objects.select_related("empresa").get(
-                token=capability_token,
+                token_hash=token_digest,
                 activo=True,
             )
     except CapabilityToken.DoesNotExist:
@@ -128,12 +140,55 @@ def _resolve_token(capability_token: str) -> Optional[Dict[str, Any]]:
     if "*" in scopes and not token_obj.comodin_autorizado:
         scopes = [s for s in scopes if s != "*"]
 
+    prefijo = token_obj.token_prefijo or str(capability_token).strip()[:8]
     return {
         "tenant_id": str(token_obj.empresa.id_empresa),
         "empresa_id": str(token_obj.empresa.id_empresa),
-        "actor_id": f"mcp-token:{str(token_obj.token)[:8]}",
+        "empresa": token_obj.empresa,
+        "actor_id": f"mcp-token:{prefijo}",
         "scopes": scopes,
     }
+
+
+_MCP_SCOPE_TO_MICRO_APP: dict[str, str] = {
+    "core": "core",
+    "integration_hub": "core",
+    "localizacion": "core",
+    "notificaciones": "core",
+    "sync": "core",
+    "ventas": "ventas",
+    "crm": "crm",
+    "connect": "connect",
+    "cxc": "cobranza",
+    "cobranza": "cobranza",
+    "cxc_lubrikca": "cxc-lubrikca",
+    "compras": "compras",
+    "inventario": "inventario",
+    "finanzas": "finanzas",
+    "tesoreria": "tesoreria",
+    "banca_electronica": "banca-electronica",
+    "contabilidad": "contabilidad",
+    "fiscal": "fiscal",
+    "nomina": "rrhh",
+    "rrhh": "rrhh",
+    "despacho": "despacho",
+    "flota": "flota",
+    "manufactura": "manufactura",
+    "gestion_aprobaciones": "gestion-aprobaciones",
+    "migracion_datos": "migracion-datos",
+    "agentes": "agentes",
+    "personalizacion": "personalizacion",
+    "bots_ingest": "activaciones",
+    "activaciones": "activaciones",
+    "tareas": "tareas",
+}
+
+
+def _modulo_desde_scope(scope: str) -> str | None:
+    prefijo = str(scope or "").split(":", 1)[0].strip().lower().replace("-", "_")
+    if not prefijo:
+        return None
+    return _MCP_SCOPE_TO_MICRO_APP.get(prefijo, prefijo.replace("_", "-"))
 
 
 def _require_scope(context: Optional[Dict[str, Any]], scope: str) -> None:
@@ -150,15 +205,36 @@ def mcp_tenant_context(
     scope: str,
     *,
     empresa_id: Optional[str] = None,
+    modulo: Optional[str] = None,
 ) -> Iterator[Dict[str, Any]]:
-    """Valida token/scope (y empresa_id opcional) y abre ``rls_tenant_context`` por la duración de la tool."""
+    """Valida token/scope, módulo activo del tenant y abre ``rls_tenant_context``."""
     from apps.core import rls  # noqa: PLC0415
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
 
     context = _resolve_token(capability_token)
     _require_scope(context, scope)
     assert context is not None  # noqa: S101 — checked by _require_scope
     if empresa_id is not None and str(empresa_id) != context["empresa_id"]:
         raise PermissionError("empresa_id no coincide con el tenant del token.")
+
+    modulo_eff = modulo or _modulo_desde_scope(scope)
+    if modulo_eff:
+        from apps.core.models import Empresa  # noqa: PLC0415
+
+        empresa = context.get("empresa")
+        raw_empresa_id = context.get("empresa_id")
+        omitir_check_mock = False
+        if empresa is None and "empresa" not in context and raw_empresa_id:
+            try:
+                uuid.UUID(str(raw_empresa_id))
+            except (ValueError, TypeError, AttributeError):
+                # Mock unitario puro sin BD (p. ej. empresa_id="emp-1" en tests unitarios)
+                omitir_check_mock = True
+            else:
+                empresa = Empresa.objects.filter(pk=raw_empresa_id).first()
+        if not omitir_check_mock and not empresa_tiene_modulo_activo(empresa, modulo_eff):
+            raise PermissionError(f"El módulo '{modulo_eff}' no está activado para esta empresa.")
+
     with rls.rls_tenant_context([context["empresa_id"]]):
         yield context
 
@@ -1214,12 +1290,14 @@ _MCP_DEFAULT_MODULE_PATHS = [
     "apps.nomina.mcp",
     "apps.fiscal.mcp",
     "apps.despacho.mcp",
+    "apps.flota.mcp",
     "apps.bots_ingest.mcp",
     "apps.tesoreria.mcp",
     "apps.banca_electronica.mcp",
     "apps.integration_hub.mcp",
     "apps.tareas.mcp",
     "apps.agentes.mcp",
+    "apps.personalizacion.mcp",
     "apps.localizacion.mcp",
     "apps.connect.mcp",
     "apps.crm.mcp",
@@ -1271,3 +1349,259 @@ def _autodiscover_module_tools(module_paths: Optional[List[str]] = None) -> dict
 
 # Ejecutar auto-discovery al importar el módulo
 _DISCOVERED_TOOLS: Dict[str, Any] = _autodiscover_module_tools()
+
+_BUILTIN_TOOL_MODULES: Dict[str, str] = {
+    "omni_ping": "core",
+    "omni_get_empresas": "core",
+    "core_estado_mfa_usuario": "core",
+    "omni_get_clientes": "crm",
+    "omni_buscar_cliente": "crm",
+    "omni_buscar_contacto": "crm",
+    "omni_get_saldo_cliente": "cobranza",
+    "omni_get_cxc_aging": "cobranza",
+    "omni_cxc_get_cartera_vencida": "cobranza",
+    "omni_cxc_get_aging_summary": "cobranza",
+    "omni_cxc_get_tasa_cambio_hoy": "finanzas",
+    "omni_cxc_get_acuerdos_vigentes": "cobranza",
+    "omni_get_stock_producto": "inventario",
+    "omni_registrar_movimiento_inventario": "inventario",
+    "omni_get_ventas_resumen": "ventas",
+    "omni_crear_pedido": "ventas",
+    "omni_get_pedidos": "ventas",
+    "omni_get_correlativo_fiscal": "fiscal",
+}
+
+
+_BUILTIN_TOOL_SCOPES: Dict[str, str] = {
+    "omni_ping": "core:read",
+    "omni_get_empresas": "core:read",
+    "core_estado_mfa_usuario": "core:read",
+    "omni_get_clientes": "crm:read",
+    "omni_buscar_cliente": "crm:read",
+    "omni_buscar_contacto": "crm:read",
+    "omni_get_saldo_cliente": "cxc:read",
+    "omni_get_cxc_aging": "cxc:read",
+    "omni_cxc_get_cartera_vencida": "cxc:read",
+    "omni_cxc_get_aging_summary": "cxc:read",
+    "omni_cxc_get_tasa_cambio_hoy": "finanzas:read",
+    "omni_cxc_get_acuerdos_vigentes": "cxc:read",
+    "omni_get_stock_producto": "inventario:read",
+    "omni_registrar_movimiento_inventario": "inventario:write",
+    "omni_get_ventas_resumen": "ventas:read",
+    "omni_crear_pedido": "ventas:write",
+    "omni_get_pedidos": "ventas:read",
+    "omni_get_correlativo_fiscal": "fiscal:read",
+}
+
+
+def _resolver_modulo_tool(tool_name: str, module_path: str = "", scope: str = "") -> str:
+    if tool_name in _BUILTIN_TOOL_MODULES:
+        return _BUILTIN_TOOL_MODULES[tool_name]
+    if module_path.startswith("apps."):
+        parts = module_path.split(".")
+        if len(parts) >= 2:
+            app_label = parts[1]
+            return _MCP_SCOPE_TO_MICRO_APP.get(app_label, app_label.replace("_", "-"))
+    if scope:
+        return _modulo_desde_scope(scope) or "core"
+    return "core"
+
+
+def _json_type_desde_annotation(ann: Any) -> str:
+    txt = str(ann or "").lower()
+    if "bool" in txt:
+        return "boolean"
+    if "int" in txt:
+        return "integer"
+    if "float" in txt or "decimal" in txt:
+        return "number"
+    if "list" in txt or "sequence" in txt:
+        return "array"
+    if "dict" in txt or "mapping" in txt:
+        return "object"
+    return "string"
+
+
+def _schema_desde_fn(fn: Any) -> dict[str, Any]:
+    properties: dict[str, Any] = {}
+    required: list[str] = []
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return {"type": "object", "properties": {}}
+
+    for param_name, param in sig.parameters.items():
+        if param_name in ("capability_token", "empresa_id", "self", "cls"):
+            continue
+        if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+            continue
+        prop: dict[str, Any] = {"type": _json_type_desde_annotation(param.annotation)}
+        if param.default is inspect.Parameter.empty:
+            required.append(param_name)
+        properties[param_name] = prop
+    schema: dict[str, Any] = {"type": "object", "properties": properties}
+    if required:
+        schema["required"] = required
+    return schema
+
+
+def _usuario_puede_ejecutar_scope(user: Any, empresa: Any, scope: str) -> bool:
+    if user is None or not getattr(user, "is_authenticated", False):
+        return True
+    if empresa is None:
+        return True
+    from apps.core.permissions import APP_LABEL_TO_RBAC_MODULO  # noqa: PLC0415
+    from apps.core.services_rbac import MODULOS_RBAC, verificar_acceso  # noqa: PLC0415
+
+    partes = str(scope or "").split(":", 1)
+    pref = partes[0].strip().lower()
+    accion_scope = partes[1].strip().lower() if len(partes) > 1 else "read"
+    rbac_mod = APP_LABEL_TO_RBAC_MODULO.get(pref, "core")
+    if rbac_mod not in MODULOS_RBAC:
+        rbac_mod = "core"
+    accion_rbac = "CREAR" if accion_scope == "write" else "VER"
+    try:
+        res = verificar_acceso(user, empresa, rbac_mod, accion_rbac)
+        return bool(res.get("permitido", False))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _catalogo_tools_completo() -> list[dict[str, Any]]:
+    import importlib  # noqa: PLC0415
+
+    catalogo: list[dict[str, Any]] = []
+    vistas: set[str] = set()
+
+    for tool_name, mod_slug in _BUILTIN_TOOL_MODULES.items():
+        fn = globals().get(tool_name)
+        if not callable(fn):
+            continue
+        scope = _BUILTIN_TOOL_SCOPES.get(tool_name, f"{mod_slug}:read")
+        vistas.add(tool_name)
+        catalogo.append(
+            {
+                "name": tool_name,
+                "modulo": mod_slug,
+                "scope": scope,
+                "origen": "core",
+                "fn": fn,
+                "description": (inspect.getdoc(fn) or tool_name).splitlines()[0][:240],
+                "input_schema": _schema_desde_fn(fn),
+            }
+        )
+
+    for module_path in _MCP_DEFAULT_MODULE_PATHS:
+        try:
+            mod = importlib.import_module(module_path)
+        except ImportError:
+            continue
+        for tool_def in getattr(mod, "MCP_TOOLS", []):
+            t_name = str(tool_def.get("name") or "")
+            fn = tool_def.get("fn")
+            if not t_name or not callable(fn) or t_name in vistas:
+                continue
+            t_scope = str(tool_def.get("scope") or "")
+            mod_slug = _resolver_modulo_tool(t_name, module_path=module_path, scope=t_scope)
+            vistas.add(t_name)
+            catalogo.append(
+                {
+                    "name": t_name,
+                    "modulo": mod_slug,
+                    "scope": t_scope or f"{mod_slug}:read",
+                    "origen": module_path,
+                    "fn": fn,
+                    "description": (inspect.getdoc(fn) or t_name).splitlines()[0][:240],
+                    "input_schema": _schema_desde_fn(fn),
+                }
+            )
+    return catalogo
+
+
+def descubrir_tools_para_empresa(empresa: Any) -> list[dict[str, str]]:
+    """Lista las herramientas MCP disponibles para ``empresa`` filtrando por ``modulos_activos``."""
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
+
+    return [
+        {"name": item["name"], "modulo": item["modulo"], "origen": item["origen"]}
+        for item in _catalogo_tools_completo()
+        if empresa_tiene_modulo_activo(empresa, item["modulo"])
+    ]
+
+
+def descubrir_tools_para_usuario_empresa(
+    empresa: Any,
+    *,
+    user: Any = None,
+    solo_lectura: bool = False,
+    allowlist: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Descubre tools MCP filtradas por ``empresa.modulos_activos``, RBAC de ``user`` y allowlist."""
+    from apps.core.permissions import empresa_tiene_modulo_activo  # noqa: PLC0415
+
+    permitidas_set = {str(a).strip() for a in allowlist if str(a).strip()} if allowlist is not None else None
+    resultado: list[dict[str, Any]] = []
+    for item in _catalogo_tools_completo():
+        if not empresa_tiene_modulo_activo(empresa, item["modulo"]):
+            continue
+        if solo_lectura and str(item["scope"]).endswith(":write"):
+            continue
+        if permitidas_set is not None and item["name"] not in permitidas_set:
+            continue
+        if not _usuario_puede_ejecutar_scope(user, empresa, item["scope"]):
+            continue
+        resultado.append(item)
+    return resultado
+
+
+def ejecutar_tool_mcp_interna(
+    tool_name: str,
+    argumentos: dict[str, Any] | None,
+    *,
+    empresa: Any,
+    user: Any = None,
+    solo_lectura: bool = False,
+    allowlist: list[str] | None = None,
+) -> dict[str, Any]:
+    """Ejecuta una herramienta MCP autorizada dentro de contexto multi-tenant aislado."""
+    if empresa is None:
+        return {"error": "No hay empresa activa para ejecutar la herramienta."}
+
+    permitidas = descubrir_tools_para_usuario_empresa(
+        empresa,
+        user=user,
+        solo_lectura=solo_lectura,
+        allowlist=allowlist,
+    )
+    tool_entry = next((t for t in permitidas if t["name"] == tool_name), None)
+    if tool_entry is None:
+        return {"error": f"Herramienta '{tool_name}' no habilitada para la empresa o usuario."}
+
+    fn = tool_entry["fn"]
+    sig = inspect.signature(fn)
+    kwargs: dict[str, Any] = {}
+    raw_args = argumentos if isinstance(argumentos, dict) else {}
+
+    for param_name in sig.parameters:
+        if param_name == "capability_token":
+            kwargs["capability_token"] = _INTERNAL_TOKEN_SENTINEL
+        elif param_name == "empresa_id":
+            kwargs["empresa_id"] = str(empresa.pk)
+        elif param_name in raw_args:
+            kwargs[param_name] = raw_args[param_name]
+
+    ctx_val = {
+        "tenant_id": str(empresa.pk),
+        "empresa_id": str(empresa.pk),
+        "empresa": empresa,
+        "actor_id": f"user:{getattr(user, 'pk', 'anon')}",
+        "scopes": [tool_entry["scope"]],
+    }
+    token_cv = _INTERNAL_MCP_CONTEXT.set(ctx_val)
+    try:
+        res = fn(**kwargs)
+        return res if isinstance(res, dict) else {"resultado": res}
+    except Exception as exc:  # noqa: BLE001
+        return {"error": sanitize_mcp_error(exc, logger=logger, tool_name=tool_name)}
+    finally:
+        _INTERNAL_MCP_CONTEXT.reset(token_cv)

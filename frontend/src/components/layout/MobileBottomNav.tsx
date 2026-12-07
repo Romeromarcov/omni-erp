@@ -6,6 +6,7 @@ import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import { useAssistant } from '../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import { MOBILE_NAV_HEIGHT } from './constants';
 
 interface MobileBottomNavProps {
@@ -14,11 +15,11 @@ interface MobileBottomNavProps {
 }
 
 const TABS = [
-  { value: 'inicio', label: 'Inicio', icon: <SpaceDashboardOutlined />, path: '/dashboard' },
-  { value: 'ventas', label: 'Ventas', icon: <PointOfSaleOutlined />, path: '/ventas/pedidos' },
-  { value: 'cobranza', label: 'CxC', icon: <RequestQuoteOutlined />, path: '/cobranza/dashboard' },
-  { value: 'ia', label: 'IA', icon: <AutoAwesomeOutlined />, path: null },
-  { value: 'mas', label: 'Más', icon: <MenuOutlined />, path: null },
+  { value: 'inicio', label: 'Inicio', icon: <SpaceDashboardOutlined />, path: '/dashboard', modulo: null },
+  { value: 'ventas', label: 'Ventas', icon: <PointOfSaleOutlined />, path: '/ventas/pedidos', modulo: 'ventas' },
+  { value: 'cobranza', label: 'CxC', icon: <RequestQuoteOutlined />, path: '/cobranza/dashboard', modulo: 'cobranza' },
+  { value: 'ia', label: 'IA', icon: <AutoAwesomeOutlined />, path: null, modulo: null },
+  { value: 'mas', label: 'Más', icon: <MenuOutlined />, path: null, modulo: null },
 ] as const;
 
 function resolveActive(pathname: string): string {
@@ -36,7 +37,9 @@ export default function MobileBottomNav({ onMore }: MobileBottomNavProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { toggle: toggleAssistant } = useAssistant();
+  const { isModuloActivo } = useEmpresaActiva();
   const active = resolveActive(pathname);
+  const visibleTabs = TABS.filter((t) => !t.modulo || isModuloActivo(t.modulo));
 
   return (
     <Paper
@@ -60,11 +63,11 @@ export default function MobileBottomNav({ onMore }: MobileBottomNavProps) {
         onChange={(_, value) => {
           if (value === 'mas') return onMore();
           if (value === 'ia') return toggleAssistant();
-          const tab = TABS.find((t) => t.value === value);
+          const tab = visibleTabs.find((t) => t.value === value);
           if (tab?.path) navigate(tab.path);
         }}
       >
-        {TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <BottomNavigationAction key={t.value} value={t.value} label={t.label} icon={t.icon} />
         ))}
       </BottomNavigation>

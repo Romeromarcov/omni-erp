@@ -1,23 +1,31 @@
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
-from django.db.models import Prefetch
-from rest_framework import status, viewsets
+from django.db.models import Prefetch, Q
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.exceptions import DomainError, domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
-from apps.core.serializer_mixins import TenantFKScopeMixin
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
+    BaseModelViewSet,
+    BaseReadOnlyViewSet,
     EmpresaInjectMixin,
     NulSafeFilterMixin,
     filtrar_ambito_queryset,
     get_empresas_visible,
+    resolver_empresa_activa,
+    validar_uuid_param,
 )
 
 from .models import (
@@ -41,10 +49,12 @@ from .models import (
     NotaCreditoVenta,
     NotaDebitoFiscal,
     NotaVenta,
+    PagoPortalCliente,
     Pedido,
     ReglaPrecioDinamico,
 )
 from .serializers import (
+    AprobarPagoPortalInputSerializer,
     ComisionVentaSerializer,
     CotizacionSerializer,
     CotizarPrecioDinamicoInputSerializer,
@@ -68,7 +78,9 @@ from .serializers import (
     NotaCreditoVentaSerializer,
     NotaDebitoFiscalSerializer,
     NotaVentaSerializer,
+    PagoPortalClienteSerializer,
     PedidoSerializer,
+    PosCobrarInputSerializer,
     ReglaPrecioDinamicoSerializer,
 )
 
@@ -80,10 +92,27 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class PedidoViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+def _responder_pdf(pdf_callable, obj, filename: str):
+    """Renderiza PDF ReportLab manejando ImportError con 503 estático (R-CODE-8)."""
+    from django.http import HttpResponse
+
+    try:
+        pdf_bytes = pdf_callable(obj)
+    except ImportError:
+        logger.exception("Generación de PDF no disponible")
+        return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
+
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+class PedidoViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = Pedido.objects.all()
     serializer_class = PedidoSerializer
-    permission_classes = [IsAuthenticated]
+    search_fields = ["numero_pedido", "observaciones", "id_cliente__razon_social"]
 
     def get_queryset(self):
         """Filtrar pedidos por empresas visibles del usuario"""
@@ -234,23 +263,29 @@ class PedidoViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSe
 
         return Response(NotaVentaSerializer(nota).data, status=status.HTTP_201_CREATED)
 
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/ventas/pedidos/{pk}/pdf/ — Descarga PDF del pedido."""
+        from .pdf_documentos import generar_pdf_pedido
 
-class DetallePedidoViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+        pedido = self.get_object()
+        return _responder_pdf(generar_pdf_pedido, pedido, f"pedido_{pedido.numero_pedido}.pdf")
+
+
+class DetallePedidoViewSet(BaseModelViewSet):
     queryset = DetallePedido.objects.all()
     serializer_class = DetallePedidoSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetallePedido.objects.filter(id_pedido__id_empresa__in=_empresas(self.request))
 
 
-class NotaVentaViewSet(
-    IdempotentCreateMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet
-):  # H-API-1
+class NotaVentaViewSet(NulSafeFilterMixin, IdempotentCreateMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = NotaVenta.objects.all()
     serializer_class = NotaVentaSerializer
-    permission_classes = [IsAuthenticated]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["numero_nota", "id_cliente__razon_social"]
     # POS/web: un reintento de creación con la misma Idempotency-Key no
     # duplica la nota (opt-in del cliente, PR #86).
     idempotency_scope = "ventas:nota-venta-create"
@@ -260,6 +295,7 @@ class NotaVentaViewSet(
         qs = (
             NotaVenta.objects.filter(id_empresa__in=_empresas(self.request))
             .select_related("id_cliente")
+            .prefetch_related(Prefetch("detalles", queryset=DetalleNotaVenta.objects.select_related("id_producto")))
             .order_by("-fecha_creacion")
         )
         # POS devoluciones (1.G): búsqueda de la venta original por número exacto.
@@ -291,8 +327,6 @@ class NotaVentaViewSet(
         reintento con la misma clave no duplica la devolución (es dinero).
         """
         from apps.almacenes.models import Almacen
-        from apps.finanzas.models import MetodoPago
-        from django.db import models as dj_models
 
         from .services import VentaError, registrar_devolucion_pos
 
@@ -309,16 +343,12 @@ class NotaVentaViewSet(
         metodo_id = request.data.get("id_metodo_pago")
         if not metodo_id:
             raise ValidationError({"id_metodo_pago": "Este campo es requerido."})
-        # R-CODE-1: método propio de la empresa, genérico global o público.
-        metodo = (
-            MetodoPago.objects.filter(pk=metodo_id, activo=True)
-            .filter(
-                dj_models.Q(empresa=nota.id_empresa) | dj_models.Q(empresa__isnull=True) | dj_models.Q(es_publico=True)
-            )
-            .first()
-        )
-        if metodo is None:
-            raise ValidationError({"id_metodo_pago": "Método de pago no disponible en esta empresa."})
+        from apps.finanzas.services import resolver_metodo_pago_empresa
+
+        try:
+            metodo = resolver_metodo_pago_empresa(nota.id_empresa, metodo_id)
+        except ValueError as exc:
+            raise ValidationError({"id_metodo_pago": "Método de pago no disponible en esta empresa."}) from exc
 
         lineas = request.data.get("lineas")
         if not isinstance(lineas, list) or not lineas:
@@ -385,6 +415,14 @@ class NotaVentaViewSet(
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/ventas/notas-venta/{pk}/pdf/ — Descarga PDF de la nota de venta."""
+        from .pdf_documentos import generar_pdf_nota_venta
+
+        nota = self.get_object()
+        return _responder_pdf(generar_pdf_nota_venta, nota, f"nota_venta_{nota.numero_nota}.pdf")
 
     @action(detail=True, methods=["get"], url_path="devoluciones")
     def devoluciones(self, request, pk=None):
@@ -472,23 +510,20 @@ class NotaVentaViewSet(
     def entregar(self, request, pk=None):
         """
         POST /api/ventas/notas-venta/{pk}/entregar/
-        Body: {"almacen_id": "uuid"}
+        Body: {"almacen_id": "uuid", "lineas": [{"id_detalle": "uuid", "cantidad": "2.0"}] (opcional)}
 
-        Entrega la nota delegando en ``confirmar_nota_venta`` (despacho de
-        stock + CxC del flujo + asiento NOTA_VENTA + devengo de comisión del
-        vendedor — todo en una transacción, R-CODE-11). Gap 1.G: el service
-        existía pero ningún endpoint lo invocaba; la entrega por PATCH de
-        estado no movía stock ni devengaba nada.
-
-        Idempotente vía cabecera ``Idempotency-Key`` (un reintento no
-        despacha stock dos veces).
+        Entrega total o parcialmente la nota delegando en ``confirmar_nota_venta``.
         """
         from apps.almacenes.models import Almacen
 
         from .services import VentaError, confirmar_nota_venta
 
         nota = self.get_object()
-        almacen_id = request.data.get("almacen_id")
+        almacen_id = (
+            request.data.get("almacen_id")
+            or getattr(nota, "id_almacen_reserva_id", None)
+            or (getattr(getattr(nota, "id_pedido_origen", None), "id_almacen_reserva_id", None))
+        )
         if not almacen_id:
             raise ValidationError({"almacen_id": "Este campo es requerido."})
         try:
@@ -496,12 +531,17 @@ class NotaVentaViewSet(
         except Almacen.DoesNotExist:
             raise ValidationError({"almacen_id": "Almacén no encontrado en esta empresa."})
 
+        lineas = request.data.get("lineas")
+        if lineas is not None and not isinstance(lineas, list):
+            raise ValidationError({"lineas": "Debe enviar una lista de líneas a entregar."})
+
         try:
-            resultado = confirmar_nota_venta(nota, almacen, request.user)
+            resultado = confirmar_nota_venta(nota, almacen, request.user, lineas_entrega=lineas)
         except VentaError as exc:
             raise ValidationError(str(exc)) from exc
 
         comision = resultado.get("comision")
+        nota.refresh_from_db()
         return Response(
             {
                 "nota_venta_id": str(nota.id_nota_venta),
@@ -542,20 +582,20 @@ class NotaVentaViewSet(
         )
 
 
-class DetalleNotaVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNotaVentaViewSet(BaseModelViewSet):
     queryset = DetalleNotaVenta.objects.all()
     serializer_class = DetalleNotaVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleNotaVenta.objects.filter(id_nota_venta__id_empresa__in=_empresas(self.request))
 
 
-class FacturaFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class FacturaFiscalViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = FacturaFiscal.objects.all()
     serializer_class = FacturaFiscalSerializer
-    permission_classes = [IsAuthenticated]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["numero_factura", "numero_control", "id_cliente__razon_social"]
 
     def get_queryset(self):
         """Filtrar facturas por empresas visibles del usuario"""
@@ -566,8 +606,178 @@ class FacturaFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mode
         return (
             FacturaFiscal.objects.filter(id_empresa__in=empresas_visibles)
             .select_related("id_cliente")
+            .prefetch_related(
+                "notas_venta_consolidadas",
+                Prefetch("detalles", queryset=DetalleFacturaFiscal.objects.select_related("id_producto")),
+            )
             .order_by("-fecha_emision", "-fecha_creacion")
         )
+
+    def perform_destroy(self, instance):
+        if instance.estado in ("EMITIDA", "PAGADA", "VENCIDA", "ANULADA"):
+            raise ValidationError({"estado": f"No se puede eliminar una factura fiscal en estado {instance.estado}."})
+        super().perform_destroy(instance)
+
+    @idempotent("ventas:consolidar-notas-venta")
+    @action(detail=False, methods=["post"], url_path="consolidar-notas-venta")
+    def consolidar_notas_venta(self, request):
+        """
+        POST /api/ventas/facturas-fiscales/consolidar-notas-venta/
+        Emite 1 FacturaFiscal consolidada desde N Notas de Venta del mismo cliente y moneda.
+        """
+        from decimal import Decimal as _Dec
+
+        from apps.finanzas.services import resolver_moneda_empresa
+
+        from .services import VentaError, emitir_factura_fiscal
+
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            raise ValidationError({"empresa": "Usuario sin empresa asignada."})
+
+        notas_ids = request.data.get("notas_venta_ids") or []
+        if not isinstance(notas_ids, list) or not notas_ids:
+            raise ValidationError({"notas_venta_ids": "Indica al menos una nota de venta a consolidar."})
+
+        notas_uuids = [validar_uuid_param(str(i), "notas_venta_ids") for i in notas_ids]
+        notas = list(NotaVenta.objects.filter(id_empresa=empresa, pk__in=notas_uuids))
+        if len(notas) != len(set(notas_uuids)):
+            raise ValidationError({"notas_venta_ids": "Alguna nota de venta no existe en esta empresa."})
+
+        moneda = None
+        moneda_id = request.data.get("id_moneda") or request.data.get("moneda_id")
+        if moneda_id:
+            try:
+                moneda = resolver_moneda_empresa(empresa, moneda_id)
+            except ValueError as exc:
+                raise ValidationError(
+                    {"id_moneda": "Moneda no encontrada o no disponible para esta empresa."}
+                ) from exc
+
+        tasa_raw = request.data.get("tasa_cambio")
+        try:
+            tasa = _Dec(str(tasa_raw)) if tasa_raw not in (None, "") else None
+        except (InvalidOperation, ValueError, TypeError) as exc:
+            raise ValidationError({"tasa_cambio": "Tasa de cambio inválida."}) from exc
+        if tasa is not None and tasa <= _Dec("0"):
+            raise ValidationError({"tasa_cambio": "La tasa de cambio debe ser mayor a cero."})
+
+        try:
+            resultado = emitir_factura_fiscal(
+                notas_venta=notas,
+                numero_factura=(request.data.get("numero_factura") or "").strip() or None,
+                numero_control=(request.data.get("numero_control") or "").strip() or None,
+                moneda=moneda,
+                usuario=request.user,
+                tasa_cambio=tasa,
+                empresa=empresa,
+            )
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except (ObjectDoesNotExist, DjangoValidationError, ValueError, TypeError, InvalidOperation):
+            return Response(
+                {"error": "No se pudo consolidar las notas de venta solicitadas."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(FacturaFiscalSerializer(resultado["factura"]).data, status=status.HTTP_201_CREATED)
+
+    @idempotent("ventas:anular-factura")
+    @action(detail=True, methods=["post"], url_path="anular")
+    def anular(self, request, pk=None):
+        """
+        POST /api/ventas/facturas-fiscales/{pk}/anular/
+        Anula de forma controlada una FacturaFiscal emitida y compensa su asiento.
+        """
+        from django.db import transaction
+
+        from apps.contabilidad.models import AsientoContable
+        from apps.contabilidad.services import revertir_asiento
+        from apps.cuentas_por_cobrar.models import AbonoCxC, CuentaPorCobrar
+        from apps.finanzas.models import AsignacionPago
+
+        with transaction.atomic():
+            factura = FacturaFiscal.objects.select_for_update().get(pk=self.get_object().pk)
+            if factura.estado == "ANULADA":
+                raise ValidationError({"estado": "La factura ya se encuentra anulada."})
+            if factura.estado == "PAGADA":
+                raise ValidationError({"estado": "No se puede anular una factura ya pagada."})
+
+            cxcs_relacionadas = list(
+                CuentaPorCobrar.objects.select_for_update()
+                .filter(empresa=factura.id_empresa)
+                .filter(Q(id_factura_fiscal=factura) | Q(documento_json__id_factura=str(factura.pk)))
+            )
+            cxc_ids = [c.pk for c in cxcs_relacionadas]
+            tiene_cobros = (
+                any(c.estado in ("parcial", "pagada") for c in cxcs_relacionadas)
+                or (bool(cxc_ids) and AbonoCxC.objects.filter(cuenta_por_cobrar_id__in=cxc_ids).exists())
+                or AsignacionPago.objects.filter(
+                    id_empresa=factura.id_empresa,
+                    estado="ACTIVA",
+                    activo=True,
+                )
+                .filter(Q(id_factura_venta=factura) | (Q(id_cxc_id__in=cxc_ids) if cxc_ids else Q(pk__isnull=True)))
+                .exists()
+            )
+            if tiene_cobros:
+                raise ValidationError(
+                    {"estado": "No se puede anular una factura fiscal con cobros o abonos aplicados."}
+                )
+
+            for asiento in (
+                AsientoContable.objects.select_for_update()
+                .filter(
+                    id_empresa=factura.id_empresa,
+                    nombre_modelo_origen="FacturaFiscal",
+                    id_documento_origen=factura.id_factura,
+                    asiento_revertido__isnull=True,
+                )
+                .exclude(estado_asiento="ANULADO")
+            ):
+                if asiento.estado_asiento == "APROBADO":
+                    if not AsientoContable.objects.filter(asiento_revertido=asiento).exists():
+                        revertir_asiento(
+                            asiento,
+                            usuario=request.user,
+                            motivo=f"Anulación factura fiscal {factura.numero_factura}",
+                        )
+                elif asiento.estado_asiento == "BORRADOR":
+                    asiento.estado_asiento = "ANULADO"
+                    asiento.save(update_fields=["estado_asiento"])
+
+            if cxc_ids:
+                CuentaPorCobrar.objects.filter(pk__in=cxc_ids, estado="pendiente").delete()
+
+            notas_vinc_ids: set = set()
+            if factura.id_nota_venta_origen_id:
+                notas_vinc_ids.add(factura.id_nota_venta_origen_id)
+            notas_vinc_ids.update(factura.notas_venta_consolidadas.values_list("pk", flat=True))
+            notas_vinc_ids.update(NotaVenta.objects.filter(id_factura_resultante=factura).values_list("pk", flat=True))
+            if notas_vinc_ids:
+                for nv in NotaVenta.objects.select_for_update().filter(pk__in=list(notas_vinc_ids)):
+                    if (
+                        nv.estado == "FACTURADA"
+                        or nv.convertido_a_factura
+                        or nv.id_factura_resultante_id == factura.pk
+                    ):
+                        det_nv = list(nv.detalles.all())
+                        if det_nv and any(
+                            Decimal(str(d.cantidad_entregada or 0)) < Decimal(str(d.cantidad)) for d in det_nv
+                        ):
+                            estado_previo = "PARCIALMENTE_ENTREGADA"
+                        else:
+                            estado_previo = "ENTREGADA"
+                        nv.convertido_a_factura = False
+                        nv.id_factura_resultante = None
+                        nv.estado = estado_previo
+                        nv.save(update_fields=["convertido_a_factura", "id_factura_resultante", "estado"])
+                factura.notas_venta_consolidadas.clear()
+
+            factura.estado = "ANULADA"
+            factura.save(update_fields=["estado"])
+
+        return Response(FacturaFiscalSerializer(factura).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["get"], url_path="pdf")
     def pdf(self, request, pk=None):
@@ -588,20 +798,18 @@ class FacturaFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mode
         return response
 
 
-class DetalleFacturaFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleFacturaFiscalViewSet(BaseModelViewSet):
     queryset = DetalleFacturaFiscal.objects.all()
     serializer_class = DetalleFacturaFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleFacturaFiscal.objects.filter(id_factura__id_empresa__in=_empresas(self.request))
 
 
-class NotaCreditoVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class NotaCreditoVentaViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = NotaCreditoVenta.objects.all()
     serializer_class = NotaCreditoVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar notas de crédito por empresas visibles del usuario"""
@@ -615,21 +823,33 @@ class NotaCreditoVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.M
             .order_by("-fecha_emision", "-fecha_creacion")
         )
 
+    @idempotent("ventas:aplicar-nc-venta")
+    @action(detail=True, methods=["post"], url_path="aplicar")
+    def aplicar(self, request, pk=None):
+        """POST /api/ventas/notas-credito-venta/{pk}/aplicar/ — Aplica NC a CxC y contabiliza (R-CODE-11)."""
+        from .services import VentaError
+        from .services_flujo import aplicar_nota_credito_venta
 
-class DetalleNotaCreditoVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+        nc = self.get_object()
+        try:
+            resultado = aplicar_nota_credito_venta(nc, usuario=request.user)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(NotaCreditoVentaSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
+
+
+class DetalleNotaCreditoVentaViewSet(BaseModelViewSet):
     queryset = DetalleNotaCreditoVenta.objects.all()
     serializer_class = DetalleNotaCreditoVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleNotaCreditoVenta.objects.filter(id_nota_credito__id_empresa__in=_empresas(self.request))
 
 
-class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class DevolucionVentaViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = DevolucionVenta.objects.all()
     serializer_class = DevolucionVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar devoluciones por empresas visibles del usuario"""
@@ -643,21 +863,60 @@ class DevolucionVentaViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
             .order_by("-fecha_devolucion", "-fecha_creacion")
         )
 
+    @idempotent("ventas:procesar-devolucion")
+    @action(detail=True, methods=["post"], url_path="procesar")
+    def procesar(self, request, pk=None):
+        """POST /api/ventas/devoluciones-venta/{pk}/procesar/ — Reingresa inventario y contabiliza (R-CODE-11)."""
+        from django.core.exceptions import ValidationError as DjangoValidationError
 
-class DetalleDevolucionVentaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+        from apps.almacenes.models import Almacen
+
+        from .services import VentaError
+        from .services_flujo import procesar_devolucion_venta
+
+        devolucion = self.get_object()
+        almacen = None
+        almacen_id = request.data.get("almacen_id")
+        if almacen_id:
+            try:
+                almacen = Almacen.objects.get(pk=almacen_id, id_empresa=devolucion.id_empresa)
+            except (Almacen.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                raise ValidationError({"almacen_id": "Almacén no encontrado en esta empresa."})
+
+        try:
+            resultado = procesar_devolucion_venta(devolucion, almacen=almacen, usuario=request.user)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(DevolucionVentaSerializer(resultado["devolucion"]).data, status=status.HTTP_200_OK)
+
+    @idempotent("ventas:generar-nc-devolucion")
+    @action(detail=True, methods=["post"], url_path="generar-nota-credito")
+    def generar_nota_credito(self, request, pk=None):
+        """POST /api/ventas/devoluciones-venta/{pk}/generar-nota-credito/ — Genera NotaCreditoVenta desde devolución."""
+        from .services import VentaError
+        from .services_flujo import generar_nota_credito_desde_devolucion
+
+        devolucion = self.get_object()
+        try:
+            nc = generar_nota_credito_desde_devolucion(devolucion)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(NotaCreditoVentaSerializer(nc).data, status=status.HTTP_201_CREATED)
+
+
+class DetalleDevolucionVentaViewSet(BaseModelViewSet):
     queryset = DetalleDevolucionVenta.objects.all()
     serializer_class = DetalleDevolucionVentaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleDevolucionVenta.objects.filter(id_devolucion__id_empresa__in=_empresas(self.request))
 
 
-class CotizacionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class CotizacionViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = Cotizacion.objects.all()
     serializer_class = CotizacionSerializer
-    permission_classes = [IsAuthenticated]
+    search_fields = ["numero_cotizacion", "observaciones", "id_cliente__razon_social"]
 
     def get_queryset(self):
         """Filtrar cotizaciones por empresas visibles del usuario"""
@@ -668,8 +927,24 @@ class CotizacionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelVi
         return (
             Cotizacion.objects.filter(id_empresa__in=empresas_visibles)
             .select_related("id_cliente")
+            .prefetch_related(Prefetch("detalles", queryset=DetalleCotizacion.objects.select_related("id_producto")))
             .order_by("-fecha_cotizacion", "-fecha_creacion")
         )
+
+    @idempotent("ventas:convertir-pedido")
+    @action(detail=True, methods=["post"], url_path="convertir-pedido")
+    def convertir_pedido(self, request, pk=None):
+        """POST /api/ventas/cotizaciones/{pk}/convertir-pedido/ — Convierte cotización vigente en Pedido."""
+        from .services import VentaError
+        from .services_flujo import convertir_cotizacion_a_pedido
+
+        cotizacion = self.get_object()
+        observaciones = request.data.get("observaciones")
+        try:
+            pedido = convertir_cotizacion_a_pedido(cotizacion, usuario=request.user, observaciones=observaciones)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(PedidoSerializer(pedido).data, status=status.HTTP_201_CREATED)
 
     def perform_create(self, serializer):
         # FE-HIGH-5: el número de cotización se asigna en el backend de forma
@@ -705,20 +980,18 @@ class CotizacionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelVi
         return response
 
 
-class DetalleCotizacionViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleCotizacionViewSet(BaseModelViewSet):
     queryset = DetalleCotizacion.objects.all()
     serializer_class = DetalleCotizacionSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleCotizacion.objects.filter(id_cotizacion__id_empresa__in=_empresas(self.request))
 
 
-class NotaCreditoFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class NotaCreditoFiscalViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = NotaCreditoFiscal.objects.all()
     serializer_class = NotaCreditoFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         """Filtrar notas de crédito fiscal por empresas visibles del usuario"""
@@ -732,21 +1005,33 @@ class NotaCreditoFiscalViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.
             .order_by("-fecha_emision", "-fecha_creacion")
         )
 
+    @idempotent("ventas:aplicar-nc-fiscal")
+    @action(detail=True, methods=["post"], url_path="aplicar")
+    def aplicar(self, request, pk=None):
+        """POST /api/ventas/notas-credito-fiscal/{pk}/aplicar/ — Aplica NC fiscal, abona CxC y contabiliza."""
+        from .services import VentaError
+        from .services_flujo import aplicar_nota_credito_fiscal
 
-class DetalleNotaCreditoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+        nc = self.get_object()
+        try:
+            resultado = aplicar_nota_credito_fiscal(nc, usuario=request.user)
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(NotaCreditoFiscalSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
+
+
+class DetalleNotaCreditoFiscalViewSet(BaseModelViewSet):
     queryset = DetalleNotaCreditoFiscal.objects.all()
     serializer_class = DetalleNotaCreditoFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
         return DetalleNotaCreditoFiscal.objects.filter(id_nota_credito_fiscal__id_empresa__in=_empresas(self.request))
 
 
-class NotaDebitoFiscalViewSet(NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):
+class NotaDebitoFiscalViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     queryset = NotaDebitoFiscal.objects.all()
     serializer_class = NotaDebitoFiscalSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["estado", "motivo", "ambito", "id_cliente", "id_factura_origen"]
     search_fields = ["numero_nota_debito", "numero_control", "observaciones"]
     ordering_fields = ["fecha_emision", "monto_total", "fecha_creacion"]
@@ -810,10 +1095,9 @@ class NotaDebitoFiscalViewSet(NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInj
         )
 
 
-class DetalleNotaDebitoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNotaDebitoFiscalViewSet(BaseModelViewSet):
     queryset = DetalleNotaDebitoFiscal.objects.all()
     serializer_class = DetalleNotaDebitoFiscalSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via parent
@@ -838,10 +1122,9 @@ class DetalleNotaDebitoFiscalViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 
-class ListaPrecioViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):  # H-API-1
+class ListaPrecioViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
     queryset = ListaPrecio.objects.all()
     serializer_class = ListaPrecioSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "es_referencia", "id_empresa"]
     search_fields = ["nombre", "codigo"]
     ordering_fields = ["nombre", "codigo", "fecha_creacion"]
@@ -961,10 +1244,9 @@ class ListaPrecioViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelV
         )
 
 
-class DetallePrecioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetallePrecioViewSet(BaseModelViewSet):
     queryset = DetallePrecio.objects.all()
     serializer_class = DetallePrecioSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "id_lista", "id_producto"]
     ordering_fields = ["id_lista", "id_producto"]
     ordering = ["id_lista"]
@@ -974,12 +1256,11 @@ class DetallePrecioViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return DetallePrecio.objects.filter(id_lista__id_empresa__in=_empresas(self.request))
 
 
-class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):
+class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     """Reglas componibles de precios dinámicos por brecha cambiaria, moneda de pago, zona, segmento y volumen."""
 
     queryset = ReglaPrecioDinamico.objects.all()
     serializer_class = ReglaPrecioDinamicoSerializer
-    permission_classes = [IsAuthenticated]
     filterset_fields = ["activo", "tipo_factor", "modo_calculo"]
     search_fields = ["codigo", "nombre", "clave_condicion"]
     ordering_fields = ["prioridad", "codigo", "fecha_creacion"]
@@ -995,7 +1276,6 @@ class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, TenantFKScopeMixin, Empresa
     def cotizar(self, request):
         """POST /api/ventas/reglas-precio-dinamico/cotizar/ — Simula precio dinámico + equivalencias trimonetarias."""
         from apps.core.models import Contacto
-        from apps.core.viewsets import get_empresa_primaria
         from apps.inventario.models import Producto
 
         from .services import VentaError
@@ -1006,7 +1286,7 @@ class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, TenantFKScopeMixin, Empresa
         vd = entrada.validated_data
 
         empresas = _empresas(request)
-        empresa = get_empresa_primaria(request.user)
+        empresa = resolver_empresa_activa(request)
         if empresa is None:
             raise ValidationError({"empresa": "El usuario no tiene empresa asignada."})
         producto = Producto.objects.filter(pk=vd["id_producto"], id_empresa__in=empresas).first()
@@ -1074,7 +1354,7 @@ class ReglaPrecioDinamicoViewSet(NulSafeFilterMixin, TenantFKScopeMixin, Empresa
 # ── Comisiones de vendedores (1.G) ────────────────────────────────────────────
 
 
-class EsquemaComisionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.ModelViewSet):
+class EsquemaComisionViewSet(EmpresaInjectMixin, BaseModelViewSet):
     """
     CRUD de esquemas de comisión por vendedor.
 
@@ -1085,7 +1365,6 @@ class EsquemaComisionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
 
     queryset = EsquemaComision.objects.all()
     serializer_class = EsquemaComisionSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1
@@ -1097,12 +1376,11 @@ class EsquemaComisionViewSet(TenantFKScopeMixin, EmpresaInjectMixin, viewsets.Mo
         )
 
 
-class EsquemaComisionCategoriaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class EsquemaComisionCategoriaViewSet(BaseModelViewSet):
     """Overrides de % por categoría de producto de un esquema de comisión."""
 
     queryset = EsquemaComisionCategoria.objects.all()
     serializer_class = EsquemaComisionCategoriaSerializer
-    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         # R-CODE-1 via EsquemaComision → id_empresa
@@ -1126,7 +1404,8 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ComisionVenta.objects.all()
     serializer_class = ComisionVentaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "ventas"
 
     def get_queryset(self):
         from rest_framework.fields import DateField
@@ -1292,8 +1571,6 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
         from django.contrib.auth import get_user_model
         from django.utils import timezone
 
-        from apps.core.viewsets import get_empresa_primaria, validar_uuid_param
-
         from .services import calcular_avance_meta_vendedor
 
         empresas = _empresas(request)
@@ -1304,7 +1581,7 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
             if empresa is None:
                 raise ValidationError({"id_empresa": "Empresa no encontrada o sin acceso."})
         else:
-            empresa = get_empresa_primaria(request.user)
+            empresa = resolver_empresa_activa(request)
             if empresa is None:
                 raise ValidationError({"empresa": "El usuario no tiene empresa asignada."})
         vendedor_raw = request.query_params.get("vendedor")
@@ -1344,3 +1621,212 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class PosCobrarView(APIView):
+    """POST /api/ventas/pos/cobrar/ — Cobro POS minorista atómico, idempotente y protegido por RBAC."""
+
+    from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
+
+    permission_classes = [IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
+    rbac_accion = "CREAR"
+
+    @swagger_auto_schema(request_body=PosCobrarInputSerializer)
+    @idempotent("ventas:pos-cobrar")
+    def post(self, request):
+        from apps.almacenes.models import Almacen
+        from apps.crm.models import Cliente
+        from apps.finanzas.models import CajaFisica, SesionCajaFisica
+        from apps.finanzas.services import resolver_moneda_empresa
+
+        from .serializers import PosCobrarInputSerializer
+        from .services import VentaError, _usuario_puede_omitir_piso_precio, cobrar_venta_pos
+
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            raise ValidationError({"empresa": "Usuario sin empresa asignada."})
+
+        serializer = PosCobrarInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        datos = serializer.validated_data
+
+        omitir_piso = bool(datos.get("omitir_piso_precio", False))
+        id_solicitud_aprobacion = datos.get("id_solicitud_aprobacion")
+        if omitir_piso and not _usuario_puede_omitir_piso_precio(
+            request.user,
+            empresa,
+            ambito=datos.get("ambito", "AMBOS"),
+            id_solicitud_aprobacion=id_solicitud_aprobacion,
+        ):
+            raise PermissionDenied("Solo administradores o aprobadores autorizados pueden omitir el piso de precio.")
+
+        try:
+            cliente = Cliente.objects.get(pk=datos["id_cliente"], id_empresa=empresa)
+        except (Cliente.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+            raise ValidationError({"id_cliente": "Cliente no encontrado en esta empresa."})
+
+        try:
+            almacen = Almacen.objects.get(pk=datos["id_almacen"], id_empresa=empresa)
+        except (Almacen.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+            raise ValidationError({"id_almacen": "Almacén no encontrado en esta empresa."})
+
+        caja_fisica = None
+        if datos.get("id_caja_fisica"):
+            try:
+                caja_fisica = CajaFisica.objects.get(pk=datos["id_caja_fisica"], empresa=empresa)
+            except (CajaFisica.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                raise ValidationError({"id_caja_fisica": "Caja física no encontrada en esta empresa."})
+
+        sesion_caja = None
+        if datos.get("id_sesion_caja"):
+            try:
+                sesion_caja = SesionCajaFisica.objects.get(pk=datos["id_sesion_caja"], empresa=empresa)
+            except (SesionCajaFisica.DoesNotExist, DjangoValidationError, ValueError, TypeError):
+                raise ValidationError({"id_sesion_caja": "Sesión de caja no encontrada en esta empresa."})
+
+        if caja_fisica is not None and sesion_caja is not None and sesion_caja.caja_fisica_id != caja_fisica.pk:
+            raise ValidationError({"id_sesion_caja": "La sesión de caja no corresponde a la caja física indicada."})
+
+        moneda = None
+        if datos.get("id_moneda"):
+            try:
+                moneda = resolver_moneda_empresa(empresa, datos["id_moneda"])
+            except ValueError as exc:
+                raise ValidationError(
+                    {"id_moneda": "Moneda no encontrada o no disponible para esta empresa."}
+                ) from exc
+
+        try:
+            res = cobrar_venta_pos(
+                empresa=empresa,
+                cliente=cliente,
+                almacen=almacen,
+                lineas=datos["lineas"],
+                pagos=datos["pagos"],
+                vueltos=datos.get("vueltos") or [],
+                usuario=request.user,
+                caja_fisica=caja_fisica,
+                sesion_caja=sesion_caja,
+                moneda=moneda,
+                tasa_cambio=datos.get("tasa_cambio"),
+                ambito=datos.get("ambito", "FISCAL"),
+                emitir_factura=datos.get("emitir_factura", True),
+                descuento_global_porcentaje=datos.get("descuento_global_porcentaje", Decimal("0.00")),
+                descuento_global_monto=datos.get("descuento_global_monto", Decimal("0.0000")),
+                omitir_piso_precio=omitir_piso,
+                id_solicitud_aprobacion=id_solicitud_aprobacion,
+                observaciones=datos.get("observaciones", ""),
+            )
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except (ObjectDoesNotExist, DjangoValidationError, ValueError, TypeError, InvalidOperation):
+            return Response(
+                {"error": "No se pudo procesar el cobro POS con los datos enviados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        nota = res["nota_venta"]
+        factura = res["factura"]
+        return Response(
+            {
+                "id_nota_venta": str(nota.id_nota_venta),
+                "numero_nota": nota.numero_nota,
+                "id_factura": str(factura.id_factura) if factura else None,
+                "numero_factura": factura.numero_factura if factura else None,
+                "numero_control": factura.numero_control if factura else None,
+                "id_sesion_caja": str(res["sesion_caja"].id_sesion),
+                "base_imponible": str(res["base_imponible"]),
+                "monto_iva": str(res["monto_iva"]),
+                "monto_igtf": str(res["monto_igtf"]),
+                "monto_total": str(res["monto_total"]),
+                "total_cogs": str(res["total_cogs"]),
+                "pagos_ids": [str(p.id_pago) for p in res["pagos"]],
+                "vueltos_ids": [str(v.id_pago) for v in res["vueltos"]],
+                "movimientos_caja_ids": [str(m.id_movimiento) for m in res["movimientos_caja"]],
+                "asiento_id": str(res["asiento"].pk) if res["asiento"] else None,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PagoPortalClienteViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
+    """Gestión y conciliación de pagos reportados en Portal Cliente / SFA."""
+
+    queryset = PagoPortalCliente.objects.all()
+    serializer_class = PagoPortalClienteSerializer
+    filterset_fields = ["estado", "id_cliente"]
+    search_fields = ["referencia", "id_cliente__razon_social"]
+
+    def get_queryset(self):
+        empresas_visibles = get_empresas_visible(self.request.user)
+        return (
+            PagoPortalCliente.objects.filter(id_empresa__in=empresas_visibles, activo=True)
+            .select_related("id_cliente", "id_moneda", "id_metodo_pago")
+            .order_by("-fecha_creacion")
+        )
+
+    @swagger_auto_schema(request_body=AprobarPagoPortalInputSerializer)
+    @idempotent("ventas:aprobar-pago-portal")
+    @action(detail=True, methods=["post"], url_path="aprobar")
+    def aprobar(self, request, pk=None):
+        """POST /api/ventas/pagos-portal/{pk}/aprobar/ — Aprueba, registra movimiento y concilia CxC."""
+        from .services import VentaError, aprobar_pago_portal_cliente
+
+        pago_portal = self.get_object()
+        ser = AprobarPagoPortalInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        datos = ser.validated_data
+
+        try:
+            res = aprobar_pago_portal_cliente(
+                pago_portal,
+                usuario=request.user,
+                id_cuenta_bancaria=datos.get("id_cuenta_bancaria"),
+                id_caja_virtual=datos.get("id_caja_virtual"),
+                id_caja_fisica=datos.get("id_caja_fisica"),
+                id_factura_destino=datos.get("id_factura_destino"),
+                id_cxc_destino=datos.get("id_cxc_destino"),
+                tasa=datos.get("tasa"),
+                aplicar_fifo=bool(datos.get("aplicar_fifo", True)),
+                observaciones=datos.get("observaciones") or None,
+            )
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except (ObjectDoesNotExist, DjangoValidationError, ValueError, TypeError, InvalidOperation):
+            return Response(
+                {"error": "No se pudo aprobar el pago del portal con los parámetros enviados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {
+                "pago_portal": PagoPortalClienteSerializer(res["pago_portal"]).data,
+                "id_pago_finanzas": str(res["pago"].id_pago),
+                "id_movimiento": str(res["movimiento"].id_movimiento) if res["movimiento"] else None,
+                "asignaciones_ids": [str(a.pk) for a in res["asignaciones"]],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @idempotent("ventas:rechazar-pago-portal")
+    @action(detail=True, methods=["post"], url_path="rechazar")
+    def rechazar(self, request, pk=None):
+        """POST /api/ventas/pagos-portal/{pk}/rechazar/ — Rechaza pago reportado sin impactar CxC ni bancos."""
+        from .services import VentaError, rechazar_pago_portal_cliente
+
+        pago_portal = self.get_object()
+        try:
+            pp = rechazar_pago_portal_cliente(
+                pago_portal,
+                usuario=request.user,
+                motivo=str(request.data.get("motivo") or ""),
+            )
+        except VentaError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except (ObjectDoesNotExist, DjangoValidationError, ValueError, TypeError):
+            return Response(
+                {"error": "No se pudo rechazar el pago del portal."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(PagoPortalClienteSerializer(pp).data, status=status.HTTP_200_OK)

@@ -286,7 +286,8 @@ class TasaIVAEmpresa(models.Model):
         unique_together = [["id_empresa", "tipo"]]
 
     def __str__(self):
-        return f"{self.nombre} ({float(self.tasa) * 100:.0f}%)"
+        tasa_pct = (self.tasa or Decimal("0")) * Decimal("100")
+        return f"{self.nombre} ({tasa_pct:.0f}%)"
 
 
 # ── Pago de contribuciones parafiscales (Capa B §6.7, plan §6.3) ──────────────
@@ -584,6 +585,7 @@ class ComprobanteRetencionIVA(TenantModel, IntegrationFieldsMixin):
 class ComprobanteRetencionISLR(TenantModel, IntegrationFieldsMixin):
     """Comprobante de Retención de ISLR (Decreto 1808 + XML SENIAT)."""
 
+    TIPO_OPERACION_CHOICES = [("COMPRA", "Compra"), ("VENTA", "Venta")]
     ESTADO_CHOICES = [("EMITIDO", "Emitido"), ("ANULADO", "Anulado")]
 
     id_comprobante = models.UUIDField(primary_key=True, default=uuid7, editable=False)
@@ -593,6 +595,7 @@ class ComprobanteRetencionISLR(TenantModel, IntegrationFieldsMixin):
         related_name="comprobantes_retencion_islr",
     )
     numero_comprobante = models.CharField(max_length=20)
+    tipo_operacion = models.CharField(max_length=16, choices=TIPO_OPERACION_CHOICES, default="COMPRA")
     contacto = models.ForeignKey(
         "core.Contacto",
         on_delete=models.PROTECT,
@@ -605,6 +608,13 @@ class ComprobanteRetencionISLR(TenantModel, IntegrationFieldsMixin):
     )
     factura_compra = models.ForeignKey(
         "compras.FacturaCompra",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="retenciones_islr",
+    )
+    factura_venta = models.ForeignKey(
+        "ventas.FacturaFiscal",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -651,6 +661,12 @@ class ComprobanteRetencionISLR(TenantModel, IntegrationFieldsMixin):
             and self.factura_compra.id_empresa_id != self.id_empresa_id
         ):
             raise ValidationError({"factura_compra": "La factura de compra no pertenece a la empresa."})
+        if (
+            self.factura_venta is not None
+            and self.id_empresa_id
+            and self.factura_venta.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"factura_venta": "La factura de venta no pertenece a la empresa."})
 
     def __str__(self) -> str:
         return f"RetISLR {self.numero_comprobante} ({self.monto_retenido}) [{self.estado}]"
@@ -708,3 +724,55 @@ class DocumentoImprentaDigital(TenantModel, IntegrationFieldsMixin):
 
     def __str__(self) -> str:
         return f"Imprenta({self.proveedor}) {self.tipo_documento} {self.numero_control_asignado or self.referencia_documento}"
+
+
+class DeclaracionIVA(TenantModel, IntegrationFieldsMixin):
+    """Liquidación y Declaración Mensual de IVA (Forma 30 SENIAT)."""
+
+    ESTADO_CHOICES = [
+        ("BORRADOR", "Borrador"),
+        ("PRESENTADA", "Presentada"),
+        ("CONTABILIZADA", "Contabilizada"),
+    ]
+
+    id_declaracion = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="declaraciones_iva",
+    )
+    anio = models.PositiveSmallIntegerField()
+    mes = models.PositiveSmallIntegerField()
+    periodo_impositivo = models.CharField(max_length=6, db_index=True)
+    debito_fiscal = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    credito_fiscal = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    retenciones_iva_clientes = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    excedente_anterior = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    iva_por_pagar = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    excedente_trasladable = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    estado = models.CharField(max_length=16, choices=ESTADO_CHOICES, default="BORRADOR", db_index=True)
+    asiento_contable = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="declaraciones_iva",
+    )
+    fecha_presentacion = models.DateField(null=True, blank=True)
+    observaciones = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "fiscal_declaracion_iva"
+        verbose_name = "Declaración Mensual IVA"
+        verbose_name_plural = "Declaraciones Mensuales IVA"
+        unique_together = (("id_empresa", "anio", "mes"),)
+        ordering = ["-anio", "-mes"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(mes__gte=1) & Q(mes__lte=12),
+                name="ck_decl_iva_mes_valido",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"IVA {self.periodo_impositivo} [{self.estado}] Pagar={self.iva_por_pagar} Exc={self.excedente_trasladable}"

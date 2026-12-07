@@ -19,7 +19,10 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -33,6 +36,7 @@ from rest_framework.views import APIView
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
 from apps.core.llm_gateway import LLMGateway, LLMUnavailable
+from apps.core.net_security import get_client_ip
 from apps.core.rls import apply_context, rls_bypass
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import validar_uuid_param
@@ -220,6 +224,19 @@ class SolicitarOTPPortalView(APIView):
         ser.is_valid(raise_exception=True)
         vd = ser.validated_data
         rif_norm = vd["rif"].strip().upper()
+        client_ip = get_client_ip(request) or "unknown"
+        cooldown_key = f"portal_otp_cooldown:{rif_norm}:{client_ip}"
+        if cache.get(cooldown_key):
+            return Response(
+                {"detail": "Debe esperar 60 segundos antes de solicitar un nuevo código."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        cache.set(cooldown_key, True, timeout=60)
+
+        uniform_response = Response(
+            {"detail": "Si el RIF está registrado, se enviará el código de verificación."},
+            status=status.HTTP_200_OK,
+        )
 
         with rls_bypass():
             qs = Cliente.objects.select_related("id_empresa").filter(
@@ -229,22 +246,33 @@ class SolicitarOTPPortalView(APIView):
                 qs = qs.filter(id_empresa_id=validar_uuid_param(str(vd["id_empresa"]), "id_empresa"))
             cliente = qs.first()
             if cliente is None:
-                return Response(
-                    {"detail": "Si el RIF está registrado, se enviará el código de verificación."},
-                    status=status.HTTP_200_OK,
-                )
+                return uniform_response
+
+            canal = vd["canal"]
+            destino_req = (vd.get("destino") or "").strip()
+            if canal == "EMAIL":
+                destino_registrado = (cliente.email or "").strip()
+                if not destino_registrado or "@" not in destino_registrado:
+                    return uniform_response
+                if destino_req and destino_req.lower() != destino_registrado.lower():
+                    return uniform_response
+            else:
+                destino_registrado = (cliente.telefono or "").strip()
+                if not destino_registrado:
+                    return uniform_response
+                if destino_req and destino_req != destino_registrado:
+                    return uniform_response
 
             TokenPortalCliente.objects.filter(
                 id_empresa=cliente.id_empresa, id_cliente=cliente, usado=False, revocado=False
             ).update(revocado=True)
 
             codigo = f"{secrets.randbelow(900000) + 100000:06d}"
-            destino = (vd["destino"] or cliente.telefono or cliente.email or "").strip()
             tok = TokenPortalCliente.objects.create(
                 id_empresa=cliente.id_empresa,
                 id_cliente=cliente,
-                canal=vd["canal"],
-                destino=_enmascarar_destino(destino),
+                canal=canal,
+                destino=_enmascarar_destino(destino_registrado),
                 codigo_hash=make_password(codigo),
                 expira_en=timezone.now() + timedelta(minutes=_OTP_TTL_MINUTOS),
             )
@@ -252,19 +280,30 @@ class SolicitarOTPPortalView(APIView):
                 "portal_cliente otp generado | empresa=%s | cliente=%s | canal=%s | destino=%s",
                 cliente.id_empresa_id,
                 cliente.pk,
-                vd["canal"],
+                canal,
                 tok.destino,
             )
 
-        return Response(
-            {
-                "id_token": str(tok.pk),
-                "canal": tok.canal,
-                "destino_enmascarado": tok.destino,
-                "expira_en": tok.expira_en.isoformat(),
-            },
-            status=status.HTTP_201_CREATED,
-        )
+            if canal == "EMAIL":
+                try:
+                    send_mail(
+                        subject=f"Código de acceso - {cliente.id_empresa.nombre_comercial or cliente.id_empresa.nombre_legal}",
+                        message=(
+                            f"Su código de verificación para acceder al Portal de Clientes es: {codigo}\n"
+                            f"Válido por {_OTP_TTL_MINUTOS} minutos."
+                        ),
+                        from_email=getattr(settings, "DEFAULT_FROM_EMAIL", None) or "noreply@omni-erp.local",
+                        recipient_list=[destino_registrado],
+                        fail_silently=False,
+                    )
+                except Exception:  # noqa: BLE001 — respuesta uniforme sin filtrar estado SMTP/existencia
+                    logger.exception(
+                        "portal_cliente error enviando OTP por email | empresa=%s | cliente=%s",
+                        cliente.id_empresa_id,
+                        cliente.pk,
+                    )
+
+        return uniform_response
 
 
 class VerificarOTPPortalView(APIView):

@@ -121,6 +121,9 @@ def mapeo_pago_parafiscal(db, empresa_a):
     """PlanCuentas + MapeoContable PAGO_PARAFISCAL para la empresa A."""
     from apps.contabilidad.models import MapeoContable, PlanCuentas
 
+    empresa_a.contabilidad_activa = True
+    empresa_a.save(update_fields=["contabilidad_activa"])
+
     debe = PlanCuentas.objects.create(
         id_empresa=empresa_a,
         codigo_cuenta="6.1.01",

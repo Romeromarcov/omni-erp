@@ -266,13 +266,14 @@ def _resolver_moneda_documento(
     """Determina la moneda efectiva del documento y valida scoping multi-tenant."""
     from apps.ventas.models import FacturaFiscal
 
-    if isinstance(documento, FacturaFiscal):
+    if isinstance(documento, FacturaFiscal) or getattr(documento, "id_moneda_id", None) is not None:
         moneda_doc = documento.id_moneda
-        if moneda_explicita is not None and moneda_explicita != "":
-            moneda_req = _cargar_moneda_para_empresa(empresa, moneda_explicita)
-            if moneda_req.pk != moneda_doc.pk:
-                raise ConciliacionPagoError("La moneda indicada no coincide con la moneda de la FacturaFiscal.")
-        return moneda_doc
+        if moneda_doc is not None:
+            if moneda_explicita is not None and moneda_explicita != "":
+                moneda_req = _cargar_moneda_para_empresa(empresa, moneda_explicita)
+                if moneda_req.pk != moneda_doc.pk:
+                    raise ConciliacionPagoError("La moneda indicada no coincide con la moneda del documento.")
+            return moneda_doc
 
     if moneda_explicita is not None and moneda_explicita != "":
         return _cargar_moneda_para_empresa(empresa, moneda_explicita)
@@ -607,6 +608,7 @@ def sugerir_distribucion_fifo(pago: "Pago", *, tipo_documento: str | None = None
                 empresa_id=empresa_id,
                 estado__in=["pendiente", "parcial", "vencida"],
             )
+            .select_related("id_moneda")
             .filter(filtro_contacto)
             .annotate(
                 total_abonado_agg=Coalesce(
@@ -616,7 +618,22 @@ def sugerir_distribucion_fifo(pago: "Pago", *, tipo_documento: str | None = None
                 )
             )
         )
+        facturas_con_cxc: set[str] = {
+            str(fid)
+            for fid in CuentaPorCobrar.objects.filter(
+                empresa_id=empresa_id,
+                id_factura_fiscal__isnull=False,
+            )
+            .filter(filtro_contacto)
+            .values_list("id_factura_fiscal_id", flat=True)
+        }
         for cxc in cxc_qs:
+            if getattr(cxc, "id_factura_fiscal_id", None):
+                facturas_con_cxc.add(str(cxc.id_factura_fiscal_id))
+            doc_json_cxc = cxc.documento_json if isinstance(cxc.documento_json, dict) else {}
+            if doc_json_cxc.get("id_factura"):
+                facturas_con_cxc.add(str(doc_json_cxc["id_factura"]))
+
             saldo_cxc = (Decimal(str(cxc.monto)) - Decimal(str(cxc.total_abonado_agg))).quantize(
                 _DOS_DECIMALES, rounding=ROUND_HALF_UP
             )
@@ -631,10 +648,12 @@ def sugerir_distribucion_fifo(pago: "Pago", *, tipo_documento: str | None = None
                     cxc.referencia_externa or f"CxC-{cxc.pk}",
                     cxc.fecha_emision,
                     cxc.fecha_vencimiento,
-                    moneda_base_default,
+                    cxc.id_moneda or moneda_base_default,
                     saldo_cxc,
                 )
             )
+    else:
+        facturas_con_cxc = set()
 
     if "FACTURA_VENTA" in tipos_buscar:
         fv_qs = (
@@ -658,6 +677,8 @@ def sugerir_distribucion_fifo(pago: "Pago", *, tipo_documento: str | None = None
             )
         )
         for fv in fv_qs:
+            if tipo_documento != "FACTURA_VENTA" and str(fv.pk) in facturas_con_cxc:
+                continue
             saldo_fv = (Decimal(str(fv.monto_total)) - Decimal(str(fv.total_asig_agg))).quantize(
                 _CUATRO_DECIMALES, rounding=ROUND_HALF_UP
             )
@@ -1104,6 +1125,15 @@ def _calcular_diferencial_cambiario(
     elif tipo_doc == "FACTURA_VENTA" and moneda_doc.pk == pago.id_moneda_id:
         tasa_orig_eff = Decimal(str(documento.tasa_cambio))
         tasa_liq_eff = tasa_liq if tasa_liq is not None else Decimal(str(pago.tasa))
+    elif (
+        tipo_doc == "CUENTA_POR_COBRAR"
+        and moneda_doc.pk == pago.id_moneda_id
+        and getattr(documento, "tasa_cambio", None)
+        and Decimal(str(documento.tasa_cambio)) > Decimal("1")
+        and (tasa_liq is not None or Decimal(str(pago.tasa)) > Decimal("1"))
+    ):
+        tasa_orig_eff = Decimal(str(documento.tasa_cambio))
+        tasa_liq_eff = tasa_liq if tasa_liq is not None else Decimal(str(pago.tasa))
     else:
         return _CERO, ""
 
@@ -1122,6 +1152,7 @@ def _calcular_diferencial_cambiario(
 
     if es_local_por_base and moneda_base is not None:
         if moneda_doc.pk == moneda_base.pk and pago.id_moneda_id != moneda_base.pk:
+            # Si moneda_base == USD y cobro es en VES: original en USD vs liquidación en USD (monto_ves / tasa_liq)
             valor_orig_base = monto_asignado_documento
             valor_liq_base = monto_asignado_pago / tasa_liq_eff
         elif moneda_doc.pk != moneda_base.pk and pago.id_moneda_id == moneda_base.pk:
@@ -1131,12 +1162,28 @@ def _calcular_diferencial_cambiario(
             valor_orig_base = monto_asignado_documento / tasa_orig_eff
             valor_liq_base = monto_asignado_documento / tasa_liq_eff
     else:
-        if moneda_funcional_id is not None and moneda_doc.pk == moneda_funcional_id:
+        base_iso_upper = (getattr(moneda_base, "codigo_iso", "") or "").strip().upper()
+        doc_iso_upper = (getattr(moneda_doc, "codigo_iso", "") or "").strip().upper()
+        pago_iso_upper = (getattr(pago.id_moneda, "codigo_iso", "") or "").strip().upper()
+        if (
+            moneda_base is not None
+            and base_iso_upper in ("USD", "EUR", "GBP", "CHF")
+            and doc_iso_upper == "VES"
+            and pago_iso_upper == "VES"
+            and tasa_orig_eff > Decimal("1")
+            and tasa_liq_eff > Decimal("1")
+        ):
+            # Moneda base extranjera (USD) y documento+pago en VES → dividir entre tasa VES/USD
+            valor_orig_base = monto_asignado_documento / tasa_orig_eff
+            valor_liq_base = monto_asignado_pago / tasa_liq_eff
+        elif moneda_funcional_id is not None and moneda_doc.pk == moneda_funcional_id:
             monto_divisa = monto_asignado_pago
+            valor_orig_base = monto_divisa * tasa_orig_eff
+            valor_liq_base = monto_divisa * tasa_liq_eff
         else:
             monto_divisa = monto_asignado_documento
-        valor_orig_base = monto_divisa * tasa_orig_eff
-        valor_liq_base = monto_divisa * tasa_liq_eff
+            valor_orig_base = monto_divisa * tasa_orig_eff
+            valor_liq_base = monto_divisa * tasa_liq_eff
 
     delta_base = valor_liq_base - valor_orig_base
     diferencia = abs(delta_base).quantize(_CUATRO_DECIMALES, rounding=ROUND_HALF_UP)
@@ -1179,12 +1226,14 @@ def _resolver_monto_asiento_moneda_base(
             fecha=fecha_ref,
         )
     except TasaCambioError as exc:
+        from apps.contabilidad.services import contabilidad_habilitada
+
         tiene_mapeo = MapeoContable.objects.filter(
             id_empresa=empresa,
             tipo_asiento=tipo_asiento,
             activo=True,
         ).exists()
-        if getattr(empresa, "contabilidad_activa", False) or tiene_mapeo:
+        if contabilidad_habilitada(empresa) or tiene_mapeo:
             raise ConciliacionContableError(
                 f"No se pudo convertir el monto del asiento {tipo_asiento} a moneda base "
                 f"{moneda_base.codigo_iso}: {exc}"
@@ -1426,6 +1475,7 @@ def aplicar_pago_a_documentos(
                 if doc_locked.estado != "pagada":
                     doc_locked.estado = "pagada" if nuevo_saldo_doc == Decimal("0") else "parcial"
                     doc_locked.save(update_fields=["estado"])
+                    _sincronizar_factura_desde_cxc(doc_locked)
             else:
                 monto_cxc_2d = monto_doc.quantize(_DOS_DECIMALES, rounding=ROUND_HALF_UP)
                 abono_cxc = AbonoCxC.objects.create(
@@ -1437,6 +1487,7 @@ def aplicar_pago_a_documentos(
                 )
                 doc_locked.estado = "pagada" if nuevo_saldo_doc == Decimal("0") else "parcial"
                 doc_locked.save(update_fields=["estado"])
+                _sincronizar_factura_desde_cxc(doc_locked)
         elif tipo_doc == "CUENTA_POR_PAGAR":
             if modo_historico_externo:
                 pendiente_actual = Decimal(str(doc_locked.monto_pendiente)).quantize(
@@ -1558,7 +1609,96 @@ def aplicar_pago_a_documentos(
 
         creadas.append(asignacion)
 
+        # Ola 2C: devengo automático proporcional de ComisionVenta (COBRO_EFECTIVO)
+        if pago_locked.tipo_operacion == "INGRESO" and tipo_doc in ("CUENTA_POR_COBRAR", "FACTURA_VENTA"):
+            _auto_devengar_comisiones_por_cobro(
+                tipo_doc=tipo_doc,
+                doc_locked=doc_locked,
+                pago_locked=pago_locked,
+                monto_cobrado_doc=asignacion.monto_asignado_documento,
+                fecha_cobro=fecha_ref_pago,
+            )
+
     return creadas
+
+
+def _sincronizar_factura_desde_cxc(cxc: Any) -> None:
+    """Mantiene FacturaFiscal.estado alineada con el saldo de su CuentaPorCobrar."""
+    from apps.ventas.models import FacturaFiscal
+
+    fv: Any = getattr(cxc, "id_factura_fiscal", None)
+    if fv is None and isinstance(getattr(cxc, "documento_json", None), dict):
+        id_fac = cxc.documento_json.get("id_factura")
+        if id_fac:
+            fv = FacturaFiscal.objects.filter(pk=id_fac, id_empresa_id=cxc.empresa_id).first()
+    if fv is None:
+        return
+    if cxc.estado == "pagada" and fv.estado in ("EMITIDA", "VENCIDA"):
+        fv.estado = "PAGADA"
+        fv.save(update_fields=["estado"])
+    elif cxc.estado != "pagada" and fv.estado == "PAGADA":
+        fv.estado = "EMITIDA"
+        fv.save(update_fields=["estado"])
+
+
+def _auto_devengar_comisiones_por_cobro(
+    *,
+    tipo_doc: str,
+    doc_locked: Any,
+    pago_locked: "Pago",
+    monto_cobrado_doc: Decimal,
+    fecha_cobro: date,
+) -> None:
+    """Devenga proporcionalmente comisiones COBRO_EFECTIVO asociadas a factura o CxC."""
+    from apps.ventas.models import NotaVenta
+    from apps.ventas.services import _esquema_comision_vigente, devengar_comision_por_cobro
+
+    notas_vinculadas: list[Any] = []
+    monto_total_doc = Decimal("0")
+    if tipo_doc == "FACTURA_VENTA":
+        monto_total_doc = Decimal(str(getattr(doc_locked, "monto_total", 0) or 0))
+        if getattr(doc_locked, "id_nota_venta_origen_id", None):
+            notas_vinculadas.append(doc_locked.id_nota_venta_origen)
+        for nv in doc_locked.notas_venta_consolidadas.all():
+            if nv.pk not in {x.pk for x in notas_vinculadas}:
+                notas_vinculadas.append(nv)
+    elif tipo_doc == "CUENTA_POR_COBRAR":
+        monto_total_doc = Decimal(str(getattr(doc_locked, "monto", 0) or 0))
+        fac_fk = getattr(doc_locked, "id_factura_fiscal", None)
+        if fac_fk is not None:
+            if getattr(fac_fk, "id_nota_venta_origen_id", None):
+                notas_vinculadas.append(fac_fk.id_nota_venta_origen)
+            for nv in fac_fk.notas_venta_consolidadas.all():
+                if nv.pk not in {x.pk for x in notas_vinculadas}:
+                    notas_vinculadas.append(nv)
+        doc_json = doc_locked.documento_json if isinstance(doc_locked.documento_json, dict) else {}
+        id_nv_json = doc_json.get("id_nota_venta")
+        if id_nv_json and not any(str(n.pk) == str(id_nv_json) for n in notas_vinculadas):
+            nv_obj = NotaVenta.objects.filter(pk=id_nv_json, id_empresa_id=doc_locked.empresa_id).first()
+            if nv_obj is not None:
+                notas_vinculadas.append(nv_obj)
+
+    if not notas_vinculadas or monto_total_doc <= Decimal("0"):
+        return
+
+    proporcion = min(Decimal("1"), (Decimal(str(monto_cobrado_doc)) / monto_total_doc)).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
+    if proporcion <= Decimal("0"):
+        return
+
+    for nv in notas_vinculadas:
+        if getattr(nv, "id_vendedor_id", None) is None:
+            continue
+        esquema = _esquema_comision_vigente(nv.id_empresa, nv.id_vendedor, fecha_cobro)
+        if esquema is None or esquema.modalidad_devengo != "COBRO_EFECTIVO":
+            continue
+        devengar_comision_por_cobro(
+            nv,
+            pago=pago_locked,
+            fecha_cobro=fecha_cobro,
+            proporcion=proporcion,
+        )
 
 
 # ── Reversión controlada con contra-asiento (R-PROD-4) ────────────────────────
@@ -1718,6 +1858,7 @@ def revertir_asignacion_pago(
         else:
             target_locked.estado = "vencida" if target_locked.fecha_vencimiento < hoy else "pendiente"
         target_locked.save(update_fields=["estado"])
+        _sincronizar_factura_desde_cxc(target_locked)
 
     elif asig_locked.tipo_documento == "CUENTA_POR_PAGAR":
         if abono_cxp_id is not None:

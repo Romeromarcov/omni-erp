@@ -1,13 +1,16 @@
 from django.contrib import admin
 
 from .models import (
+    DetalleDevolucionCompra,
     DetalleFacturaCompra,
     DetalleOfertaProveedor,
     DetalleOrdenCompra,
     DetalleRecepcionMercancia,
     DetalleRequisicionCompra,
     DetalleSolicitudCotizacion,
+    DevolucionCompra,
     FacturaCompra,
+    NotaCreditoProveedor,
     OfertaProveedor,
     OrdenCompra,
     RecepcionMercancia,
@@ -68,5 +71,23 @@ class DetalleRecepcionMercanciaAdmin(admin.ModelAdmin):
 
 @admin.register(DetalleFacturaCompra)
 class DetalleFacturaCompraAdmin(admin.ModelAdmin):
+    list_display = ["__str__"]
+    search_fields = ["__str__"]
+
+
+@admin.register(DevolucionCompra)
+class DevolucionCompraAdmin(admin.ModelAdmin):
+    list_display = ["__str__"]
+    search_fields = ["__str__"]
+
+
+@admin.register(DetalleDevolucionCompra)
+class DetalleDevolucionCompraAdmin(admin.ModelAdmin):
+    list_display = ["__str__"]
+    search_fields = ["__str__"]
+
+
+@admin.register(NotaCreditoProveedor)
+class NotaCreditoProveedorAdmin(admin.ModelAdmin):
     list_display = ["__str__"]
     search_fields = ["__str__"]

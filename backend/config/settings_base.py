@@ -81,10 +81,10 @@ INSTALLED_APPS = [
     "apps.auditoria",
     "apps.gestion_documental",
     "apps.gestion_aprobaciones",
-    "apps.integracion_b2b",
     "apps.integration_hub",
     "apps.migracion_datos",
     "apps.despacho",
+    "apps.flota",
     "apps.costos",
     "apps.agentes",
     "apps.personalizacion",
@@ -113,6 +113,8 @@ MIDDLEWARE = [
     # RLS: fija el contexto multi-tenant en la conexión tras autenticar.
     # Se descarta solo (MiddlewareNotUsed) si RLS_ENABLED es False.
     "apps.core.middleware.RLSContextMiddleware",
+    # Ola 5: activa el idioma de Django (es/en) desde Accept-Language / preferencia.
+    "apps.core.middleware.LocaleMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # SaaS (Plan C — C2): verificación de suscripción activa. Inerte salvo que
@@ -137,6 +139,8 @@ AXES_FAILURE_LIMIT = int(os.environ.get("AXES_FAILURE_LIMIT", "10"))
 AXES_COOLOFF_TIME = timedelta(minutes=int(os.environ.get("AXES_COOLOFF_MINUTES", "15")))
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True  # login exitoso limpia el contador de fallos
+AXES_IPWARE_PROXY_COUNT = int(os.environ.get("NUM_PROXIES", "0"))
+AXES_IPWARE_META_PRECEDENCE_ORDER = ["HTTP_X_FORWARDED_FOR", "REMOTE_ADDR"]
 # Respuesta JSON 429 genérica al lockout (el default de axes es HTML).
 AXES_LOCKOUT_CALLABLE = "apps.core.auth_views.axes_lockout_response"
 
@@ -181,6 +185,11 @@ CONTENT_SECURITY_POLICY = {
 # flujo 402 end-to-end antes de producción.
 SAAS_VERIFICAR_SUSCRIPCION = os.environ.get("SAAS_VERIFICAR_SUSCRIPCION", "False") == "True"
 SAAS_FAIL_CLOSED = os.environ.get("SAAS_FAIL_CLOSED", "False") == "True"
+
+# Omni Studio IA / Fábrica de Software (ADR-011 / ADR-017 / ADR-019)
+ALLOW_LOCAL_OLLAMA_IN_DEV = os.environ.get("ALLOW_LOCAL_OLLAMA_IN_DEV", "False").lower() in ("1", "true", "yes")
+FABRICA_SOFTWARE_URL = os.environ.get("FABRICA_SOFTWARE_URL", "")
+FABRICA_SOFTWARE_HMAC_SECRET = os.environ.get("FABRICA_SOFTWARE_HMAC_SECRET", "")
 
 # --- Row Level Security (P0-1 plan de hardening) ---
 # Gobierna únicamente si el middleware aplica el enforcement por request. Las
@@ -292,6 +301,10 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTH_USER_MODEL = "core.Usuarios"
 
 LANGUAGE_CODE = "es-ve"
+LANGUAGES = [
+    ("es", "Español"),
+    ("en", "English"),
+]
 TIME_ZONE = "America/Caracas"
 USE_I18N = True
 USE_TZ = True
@@ -400,6 +413,7 @@ REST_FRAMEWORK = {
         "connect_publico": os.environ.get("THROTTLE_RATE_CONNECT_PUBLICO", "60/min"),
         "connect_lead": os.environ.get("THROTTLE_RATE_CONNECT_LEAD", "20/min"),
     },
+    "NUM_PROXIES": int(os.environ["NUM_PROXIES"]) if os.environ.get("NUM_PROXIES") else None,
 }
 
 # Secreto opcional para HMAC de IPs en Omni Connect (fallback: SECRET_KEY).
@@ -518,6 +532,17 @@ AUTHENTICATION_BACKENDS = [
 # ─────────────────────────────────────────────────────────────────
 # Almacenamiento de archivos — S3-compatible (MinIO en dev, S3 en prod)
 # ─────────────────────────────────────────────────────────────────
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB
+
+S3_ADDRESSING_STYLE = os.environ.get("S3_ADDRESSING_STYLE", "path").strip().lower()
+if S3_ADDRESSING_STYLE not in ("path", "virtual", "auto"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured(
+        f"S3_ADDRESSING_STYLE inválido ({S3_ADDRESSING_STYLE!r}). Use 'path', 'virtual' o 'auto'."
+    )
+
 USE_S3 = os.environ.get("USE_S3", "False") == "True"
 
 if USE_S3:
@@ -557,8 +582,8 @@ if USE_S3:
     AWS_S3_FILE_OVERWRITE = False  # evitar sobreescritura silenciosa
     AWS_S3_SIGNATURE_VERSION = "s3v4"
 
-    # Usar path-style para MinIO (virtual-hosted no está disponible en dev)
-    AWS_S3_ADDRESSING_STYLE = "path"
+    # Addressing style configurable ('path' para MinIO dev, 'virtual' para Railway t3.storageapi.dev)
+    AWS_S3_ADDRESSING_STYLE = S3_ADDRESSING_STYLE
 
     # Prefijo raíz para todos los archivos subidos por Django
     # (los archivos de tenant usarán empresa_id como prefijo adicional)
@@ -679,6 +704,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "connect.purgar_toques_antiguos",
         "schedule": _crontab(hour=3, minute=30),
     },
+    # Alertas diarias de vencimiento de documentos de flota VE (RCV/SADA/RACDA/INTT) — Plan 10 PR-10.11
+    "flota-alertas-documentos-diario": {
+        "task": "flota.verificar_vencimientos_documentos_todos",
+        "schedule": _crontab(hour=12, minute=0),
+    },
 }
 
 # ─────────────────────────────────────────────────────────────────
@@ -716,6 +746,34 @@ CACHES = {
     )
 }
 
+
+# ── Email / SMTP ───────────────────────────────────────────────────────────────
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = _env_bool("EMAIL_USE_TLS", default=True)
+EMAIL_USE_SSL = _env_bool("EMAIL_USE_SSL", default=False)
+if EMAIL_USE_SSL and "EMAIL_USE_TLS" not in os.environ:
+    EMAIL_USE_TLS = False
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@omni-erp.local")
+
+if os.environ.get("EMAIL_BACKEND"):
+    EMAIL_BACKEND = os.environ["EMAIL_BACKEND"]
+elif _IS_PYTEST:
+    EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+elif EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
 # ── Event Store (Redpanda/Kafka) ───────────────────────────────────────────────
 # Dejar KAFKA_BROKER_URL vacío para deshabilitar (degradación graceful a log).
 # En producción: KAFKA_BROKER_URL=redpanda:9092
@@ -744,12 +802,14 @@ MCP_AGENT_CAPABILITIES: dict = {
         "apps.contabilidad.mcp",
         "apps.manufactura.mcp",
         "apps.despacho.mcp",
+        "apps.flota.mcp",
         "apps.bots_ingest.mcp",
         "apps.tesoreria.mcp",
         "apps.banca_electronica.mcp",
         "apps.integration_hub.mcp",
         "apps.tareas.mcp",
         "apps.agentes.mcp",
+        "apps.personalizacion.mcp",
         "apps.localizacion.mcp",
         "apps.connect.mcp",
         "apps.crm.mcp",
@@ -783,11 +843,15 @@ MCP_AGENT_CAPABILITIES: dict = {
         "tareas:write": "Creación, transición de tareas y confirmación de minutas",
         "agentes:read": "Consulta de ejecuciones asíncronas y consumo LLM de agentes IA",
         "agentes:write": "Disparo asíncrono de análisis de agentes IA",
+        "personalizacion:read": "Consulta de entidades personalizadas, reglas DSL y propuestas",
+        "personalizacion:write": "Creación y gestión de instancias personalizadas y propuestas",
         "fiscal:read": "Consulta de correlativos fiscales",
         "fiscal:write": "Emisión de documentos fiscales",
         "localizacion:read": "Consulta de estado y puertos de localización por empresa",
         "manufactura:read": "Consulta de OF, costeo real y MRP",
         "despacho:read": "Consulta de despachos/entregas pendientes",
+        "flota:read": "Consulta de unidades patrimoniales, TCO y alertas de flota",
+        "flota:write": "Registro de odómetro y operaciones de flota patrimonial",
         "*": "Acceso completo (solo uso interno)",
     },
 }

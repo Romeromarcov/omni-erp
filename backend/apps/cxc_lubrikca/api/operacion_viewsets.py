@@ -11,9 +11,11 @@ from __future__ import annotations
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import (
     BaseModelViewSet,
     SoftDeleteModelMixin,
@@ -50,6 +52,7 @@ from .operacion_serializers import (
 class _CxcLubrikcaTenantViewSet(SoftDeleteModelMixin, BaseModelViewSet):
     """Base CRUD tenant-scoped (idéntico a la config de Fase 1)."""
 
+    modulo_activo = "cxc-lubrikca"
     model = None
 
     def get_queryset(self):
@@ -135,6 +138,8 @@ class VinculacionViewSet(
     model = Vinculacion
     queryset = Vinculacion.objects.all()
     serializer_class = VinculacionSerializer
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "cxc-lubrikca"
     search_fields = []
     ordering_fields = ["created_at", "monto_aplicado", "estado"]
 
@@ -198,6 +203,8 @@ class BandejaFacturacionViewSet(
     model = BandejaFacturacion
     queryset = BandejaFacturacion.objects.all()
     serializer_class = BandejaFacturacionSerializer
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "cxc-lubrikca"
     search_fields = []
     ordering_fields = ["calculado_en", "total_motor", "estado"]
 

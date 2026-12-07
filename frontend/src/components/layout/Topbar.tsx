@@ -25,16 +25,33 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import SwitchAccountOutlined from '@mui/icons-material/SwitchAccountOutlined';
+import SyncOutlined from '@mui/icons-material/SyncOutlined';
+import CloudOffOutlined from '@mui/icons-material/CloudOffOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import { useTranslation } from 'react-i18next';
 import { buildNavigation } from '../../config/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAssistant } from '../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import NotificationBell from '../NotificationBell';
+import LanguageSwitcher from '../LanguageSwitcher';
 import { TOPBAR_HEIGHT } from './constants';
+
+export interface TopbarSyncState {
+  online: boolean;
+  isOfflineSession: boolean;
+  syncing: boolean;
+  pendingCount: number;
+  conflictCount: number;
+  onSyncNow: () => void;
+  onOpenConflicts: () => void;
+}
 
 interface TopbarProps {
   onMenuClick: () => void;
   sidebarWidth: number;
   isMobile: boolean;
+  syncState?: TopbarSyncState;
 }
 
 interface SearchOption {
@@ -43,28 +60,32 @@ interface SearchOption {
   path: string;
 }
 
-export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarProps) {
+export default function Topbar({ onMenuClick, sidebarWidth, isMobile, syncState }: TopbarProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { toggle: toggleAssistant } = useAssistant();
+  const { empresaId, empresaNombre, paisCodigo, modulosActivos, esSuperusuarioOmni, isModuloActivo } = useEmpresaActiva();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
-  const empresa = user?.empresas?.[0];
-  const empresaId = empresa?.id_empresa || '';
-  const empresaNombre = empresa?.nombre_comercial || empresa?.nombre_legal || empresa?.nombre || 'Sin empresa';
   const nombre = `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.username || 'Usuario';
   const iniciales = nombre.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
   const searchOptions = useMemo<SearchOption[]>(() => {
     const opts: SearchOption[] = [];
-    for (const section of buildNavigation(empresaId)) {
+    for (const section of buildNavigation(empresaId, {
+      esSuperusuarioOmni,
+      modulosActivos,
+      paisCodigo,
+      t,
+    })) {
       if (section.path) opts.push({ label: section.label, group: 'General', path: section.path });
       for (const it of section.items || []) {
         opts.push({ label: it.label, group: section.label, path: it.path });
       }
     }
     return opts;
-  }, [empresaId]);
+  }, [empresaId, esSuperusuarioOmni, modulosActivos, paisCodigo, t]);
 
   const handleProfile = () => {
     setAnchorEl(null);
@@ -100,7 +121,7 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
       }}
     >
       <Toolbar sx={{ minHeight: `${TOPBAR_HEIGHT}px !important`, gap: 1 }}>
-        <IconButton edge="start" onClick={onMenuClick} aria-label="Menú">
+        <IconButton edge="start" onClick={onMenuClick} aria-label={t('topbar.menu', 'Menú')}>
           <MenuIcon />
         </IconButton>
 
@@ -117,7 +138,7 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
           renderInput={(params) => (
             <TextField
               {...params}
-              placeholder="Buscar módulo…"
+              placeholder={t('topbar.buscarModulo', 'Buscar módulo…')}
               variant="outlined"
               InputProps={{
                 ...params.InputProps,
@@ -129,6 +150,62 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
 
         <Box flexGrow={1} />
 
+        {syncState && syncState.conflictCount > 0 && (
+          <Tooltip title="Resolver conflictos de sincronización">
+            <Chip
+              data-testid="global-sync-conflicts-btn"
+              icon={<WarningAmberOutlined />}
+              label={`Conflictos (${syncState.conflictCount})`}
+              color="error"
+              size="small"
+              onClick={syncState.onOpenConflicts}
+              sx={{ cursor: 'pointer' }}
+            />
+          </Tooltip>
+        )}
+
+        {syncState && (
+          <Tooltip
+            title={
+              !syncState.online || syncState.isOfflineSession
+                ? 'Modo offline — operaciones pendientes se sincronizarán al reconectar'
+                : syncState.syncing
+                  ? 'Sincronizando cola y catálogo…'
+                  : 'Sincronizar ahora (cola pendiente y catálogo)'
+            }
+          >
+            <span>
+              <Chip
+                data-testid="global-sync-indicator"
+                icon={!syncState.online || syncState.isOfflineSession ? <CloudOffOutlined /> : <SyncOutlined />}
+                label={
+                  !syncState.online || syncState.isOfflineSession
+                    ? syncState.pendingCount > 0
+                      ? `Offline (${syncState.pendingCount})`
+                      : 'Offline'
+                    : syncState.syncing
+                      ? 'Sincronizando…'
+                      : syncState.pendingCount > 0
+                        ? `Pendiente (${syncState.pendingCount})`
+                        : 'Sincronizar'
+                }
+                color={
+                  !syncState.online || syncState.isOfflineSession
+                    ? 'warning'
+                    : syncState.pendingCount > 0
+                      ? 'info'
+                      : 'default'
+                }
+                variant="outlined"
+                size="small"
+                disabled={!syncState.online || syncState.syncing || syncState.isOfflineSession}
+                onClick={syncState.onSyncNow}
+                sx={{ display: { xs: 'none', sm: 'flex' } }}
+              />
+            </span>
+          </Tooltip>
+        )}
+
         <Chip
           icon={<BusinessOutlined />}
           label={empresaNombre}
@@ -137,23 +214,27 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
           sx={{ display: { xs: 'none', md: 'flex' }, maxWidth: 220 }}
         />
 
-        <Tooltip title="Aplicaciones">
-          <IconButton onClick={() => navigate('/inicio')} aria-label="Aplicaciones" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+        <Tooltip title={t('topbar.aplicaciones', 'Aplicaciones')}>
+          <IconButton onClick={() => navigate('/inicio')} aria-label={t('topbar.aplicaciones', 'Aplicaciones')} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
             <AppsOutlined />
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="Escáner">
-          <IconButton onClick={() => navigate('/escaner')} aria-label="Escáner">
-            <QrCodeScannerOutlined />
-          </IconButton>
-        </Tooltip>
+        {isModuloActivo('escaner') && (
+          <Tooltip title={t('topbar.escaner', 'Escáner')}>
+            <IconButton onClick={() => navigate('/escaner')} aria-label={t('topbar.escaner', 'Escáner')}>
+              <QrCodeScannerOutlined />
+            </IconButton>
+          </Tooltip>
+        )}
 
-        <Tooltip title="Asistente IA">
-          <IconButton color="primary" onClick={toggleAssistant} aria-label="Asistente IA">
+        <Tooltip title={t('topbar.asistenteIa', 'Asistente IA')}>
+          <IconButton color="primary" onClick={toggleAssistant} aria-label={t('topbar.asistenteIa', 'Asistente IA')}>
             <AutoAwesomeOutlined />
           </IconButton>
         </Tooltip>
+
+        <LanguageSwitcher />
 
         <NotificationBell />
 
@@ -176,18 +257,25 @@ export default function Topbar({ onMenuClick, sidebarWidth, isMobile }: TopbarPr
             <Typography variant="caption" color="text.secondary" noWrap>{user?.email}</Typography>
           </Box>
           <Divider />
+          <Box sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Typography variant="caption" color="text.secondary">
+              {t('topbar.cambiarIdioma', 'Idioma (ES / EN)')}
+            </Typography>
+            <LanguageSwitcher compact />
+          </Box>
+          <Divider />
           <MenuItem onClick={handleProfile}>
             <ListItemIcon><AccountCircleOutlined fontSize="small" /></ListItemIcon>
-            Mi perfil
+            {t('topbar.miPerfil', 'Mi perfil')}
           </MenuItem>
           <MenuItem onClick={handleSwitch}>
             <ListItemIcon><SwitchAccountOutlined fontSize="small" /></ListItemIcon>
-            Cambiar empresa/sucursal
+            {t('topbar.cambiarEmpresa', 'Cambiar empresa/sucursal')}
           </MenuItem>
           <Divider />
           <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
             <ListItemIcon><LogoutOutlined fontSize="small" color="error" /></ListItemIcon>
-            Cerrar sesión
+            {t('topbar.cerrarSesion', 'Cerrar sesión')}
           </MenuItem>
         </Menu>
       </Toolbar>

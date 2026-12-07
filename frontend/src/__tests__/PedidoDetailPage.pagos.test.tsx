@@ -39,9 +39,13 @@ vi.mock('../services/productosService', () => ({
   fetchProductos: (...a: unknown[]) => fetchProductosMock(...a),
 }));
 
-vi.mock('../services/ventas', () => ({
-  pedidoService: { confirmar: vi.fn() },
-}));
+vi.mock('../services/ventas', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/ventas')>();
+  return {
+    ...actual,
+    pedidoService: { confirmar: vi.fn() },
+  };
+});
 vi.mock('../services/almacenesService', () => ({
   almacenesService: { getAll: vi.fn().mockResolvedValue([]) },
 }));

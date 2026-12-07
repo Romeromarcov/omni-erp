@@ -31,6 +31,7 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
@@ -499,7 +500,8 @@ def _obligaciones_abiertas_contacto(
 class EstadoConciliacionContactoView(APIView):
     """Estado unificado de pagos disponibles, obligaciones abiertas y asignaciones de un contacto."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "finanzas"
 
     @swagger_auto_schema(
         manual_parameters=[

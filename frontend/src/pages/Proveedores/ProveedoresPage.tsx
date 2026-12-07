@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Box,
@@ -36,7 +37,7 @@ import {
 } from '../../services/proveedoresService';
 import { fetchMonedas } from '../../services/monedas';
 import { proveedoresKeys, finanzasKeys } from '../../lib/queryKeys';
-import { getEmpresaId } from '../../utils/empresa';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import { mensajeDeError } from '../../utils/api';
 
 const TIPOS_CUENTA: { value: TipoCuentaBancaria; label: string }[] = [
@@ -67,8 +68,9 @@ const FORM_VACIO: FormState = {
 };
 
 const ProveedoresPage: React.FC = () => {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const empresaId = getEmpresaId() || '';
+  const { empresaId, etiquetaFiscal, fiscalProfile } = useEmpresaActiva();
   const [busqueda, setBusqueda] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editando, setEditando] = useState<Proveedor | null>(null);
@@ -130,7 +132,7 @@ const ProveedoresPage: React.FC = () => {
 
   const handleGuardar = () => {
     if (!form.razon_social.trim() || !form.rif.trim()) {
-      setErrorMsg('Complete la razón social y el RIF.');
+      setErrorMsg(`Complete la razón social y el ${etiquetaFiscal}.`);
       return;
     }
     const payload: ProveedorPayload = {
@@ -154,7 +156,7 @@ const ProveedoresPage: React.FC = () => {
 
   const columns: Column<Proveedor>[] = [
     { key: 'razon_social', header: 'Razón social', render: (p) => p.razon_social },
-    { key: 'rif', header: 'RIF', render: (p) => p.rif },
+    { key: 'rif', header: etiquetaFiscal, render: (p) => p.rif },
     {
       key: 'nombre_comercial',
       header: 'Nombre comercial',
@@ -190,11 +192,11 @@ const ProveedoresPage: React.FC = () => {
   return (
     <PageContainer>
       <PageHeader
-        title="Proveedores"
+        title={t('proveedores.titulo', 'Proveedores')}
         subtitle="Maestro de proveedores: datos fiscales, contactos y cuentas bancarias para pagos."
         actions={
           <Button variant="contained" startIcon={<AddOutlined />} onClick={abrirCrear}>
-            Nuevo proveedor
+            {t('proveedores.nuevoProveedor', 'Nuevo proveedor')}
           </Button>
         }
       />
@@ -207,7 +209,7 @@ const ProveedoresPage: React.FC = () => {
 
       <TextField
         label="Buscar"
-        placeholder="Razón social o RIF…"
+        placeholder={`Razón social o ${etiquetaFiscal}…`}
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
         size="small"
@@ -224,7 +226,9 @@ const ProveedoresPage: React.FC = () => {
       />
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editando ? 'Editar proveedor' : 'Nuevo proveedor'}</DialogTitle>
+        <DialogTitle>
+          {editando ? t('proveedores.editarProveedor', 'Editar proveedor') : t('proveedores.nuevoProveedor', 'Nuevo proveedor')}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
@@ -235,11 +239,12 @@ const ProveedoresPage: React.FC = () => {
               fullWidth
             />
             <TextField
-              label="RIF"
+              label={etiquetaFiscal}
               value={form.rif}
               onChange={(e) => setForm((f) => ({ ...f, rif: e.target.value }))}
               required
-              helperText="Formato: Letra-Números (p. ej. J-12345678)."
+              placeholder={fiscalProfile.placeholderFiscal}
+              helperText={fiscalProfile.helperFiscal}
               fullWidth
             />
             <TextField

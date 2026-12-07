@@ -25,14 +25,18 @@ from drf_yasg.utils import no_body, swagger_auto_schema
 from rest_framework import filters, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
+from apps.core import rls
 from apps.core.exceptions import domain_error_response
+from apps.core.net_security import get_client_ip
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 from apps.core.viewsets import (
     BaseModelViewSet,
+    BaseReadOnlyViewSet,
     NulSafeFilterMixin,
     SuperuserWriteMixin,
     get_empresas_visible,
@@ -40,6 +44,7 @@ from apps.core.viewsets import (
 )
 
 from .connectors.registry import registry
+from .cutover import CutoverError, ejecutar_transicion_cutover, evaluar_cutover_empresa
 from .models import (
     ConectorInstancia,
     ConectorProveedor,
@@ -47,12 +52,14 @@ from .models import (
     EventoOutbox,
     JobSincronizacion,
     LogDetalleSincronizacion,
+    WebhookEntranteEvento,
 )
 from .outbox import OutboxError, reintentar_evento_outbox
 from .serializers import (
     ConectorInstanciaCreateSerializer,
     ConectorInstanciaSerializer,
     ConectorProveedorSerializer,
+    CutoverTransicionSerializer,
     EntidadSincronizadaSerializer,
     EventoOutboxSerializer,
     JobSincronizacionSerializer,
@@ -60,6 +67,14 @@ from .serializers import (
     LogDetalleSincronizacionSerializer,
     PushCobranzaInputSerializer,
     PushCobranzaResponseSerializer,
+    WebhookEntranteEventoSerializer,
+)
+from .webhooks import (
+    WebhookAuthError,
+    WebhookPayloadError,
+    parsear_payload_webhook,
+    procesar_webhook_entrante,
+    verificar_firma_webhook,
 )
 
 logger = logging.getLogger(__name__)
@@ -99,9 +114,9 @@ class ConectorProveedorViewSet(NulSafeFilterMixin, SuperuserWriteMixin, BaseMode
       lógico (``activo=False``) porque las instancias lo referencian (FK PROTECT).
     """
 
+    rbac_exempt = True
     queryset = ConectorProveedor.objects.all().order_by("orden", "nombre")
     serializer_class = ConectorProveedorSerializer
-    permission_classes = [IsAuthenticated]
     pagination_class = None  # Lista pequeña; contrato de array plano (modal Nuevo conector)
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     search_fields = ["nombre", "codigo"]
@@ -143,7 +158,8 @@ class ConectorInstanciaViewSet(NulSafeFilterMixin, BaseModelViewSet):
     Acciones adicionales: test, sync, push-cobranza, jobs, entidades.
     """
 
-    permission_classes = [IsAuthenticated]
+    rbac_modulo = "core"
+    modulo_activo = "core"
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     search_fields = ["nombre", "estado", "version_detectada", "id_proveedor__nombre", "id_proveedor__codigo"]
     ordering_fields = [
@@ -755,7 +771,8 @@ class EventoOutboxViewSet(NulSafeFilterMixin, ReadOnlyModelViewSet):
 class IntegrationHubStatusView(APIView):
     """Estado general del Integration Hub para el tenant actual."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "core"
 
     def get(self, request):
         empresa = _empresa(request)
@@ -793,3 +810,156 @@ class IntegrationHubStatusView(APIView):
                 "proveedores_disponibles": registry.list_registered(),
             }
         )
+
+
+# ── Webhooks entrantes firmados (HMAC-SHA256) ─────────────────────────────────
+
+
+class WebhookEntranteView(APIView):
+    """Receptor público firmado HMAC-SHA256 con protección anti-replay e idempotencia."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @swagger_auto_schema(
+        operation_summary="Recibe un webhook firmado HMAC-SHA256 para un conector de empresa",
+        responses={202: "Webhook aceptado y procesado", 200: "Duplicado idempotente", 401: "Firma inválida"},
+    )
+    def post(self, request, id_instancia):
+        with rls.rls_bypass():
+            instancia = (
+                ConectorInstancia.objects.select_related("id_empresa", "id_proveedor").filter(pk=id_instancia).first()
+            )
+            if instancia is None:
+                return Response(
+                    {"error": "Firma de webhook inválida o no autorizada."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
+            raw_body = request.body or b""
+            ts_raw = request.META.get("HTTP_X_OMNI_TIMESTAMP") or request.META.get("HTTP_X_WEBHOOK_TIMESTAMP")
+            sig_raw = request.META.get("HTTP_X_OMNI_SIGNATURE") or request.META.get("HTTP_X_WEBHOOK_SIGNATURE")
+
+            try:
+                verificar_firma_webhook(
+                    instancia,
+                    timestamp_raw=ts_raw,
+                    signature_raw=sig_raw,
+                    raw_body=raw_body,
+                )
+            except WebhookAuthError:
+                return Response(
+                    {"error": "Firma de webhook inválida o no autorizada."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
+            try:
+                data = parsear_payload_webhook(raw_body)
+            except WebhookPayloadError as exc:
+                return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="error")
+
+        delivery_id = str(
+            request.META.get("HTTP_X_OMNI_DELIVERY_ID")
+            or request.META.get("HTTP_X_DELIVERY_ID")
+            or data.get("delivery_id")
+            or data.get("event_id")
+            or ""
+        ).strip()
+        tipo_evento = str(
+            request.META.get("HTTP_X_OMNI_EVENT") or data.get("tipo_evento") or data.get("event") or "webhook.entrante"
+        ).strip()
+        entidad_tipo = str(data.get("entidad_tipo") or "").strip()
+        entidad_externa_id = str(data.get("entidad_externa_id") or data.get("id_externo") or "").strip()
+        ip_origen = get_client_ip(request) or ""
+
+        try:
+            webhook, duplicado = procesar_webhook_entrante(
+                instancia,
+                delivery_id=delivery_id,
+                tipo_evento=tipo_evento,
+                entidad_tipo=entidad_tipo,
+                entidad_externa_id=entidad_externa_id,
+                payload=data,
+                ip_origen=ip_origen,
+            )
+        except WebhookPayloadError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="error")
+
+        resp_data = {
+            "status": "duplicado" if duplicado else webhook.estado,
+            "id_webhook": str(webhook.pk),
+            "delivery_id": webhook.delivery_id,
+            "id_evento_outbox": str(webhook.id_evento_outbox_id) if webhook.id_evento_outbox_id else None,
+        }
+        return Response(resp_data, status=status.HTTP_200_OK if duplicado else status.HTTP_202_ACCEPTED)
+
+
+class WebhookEntranteEventoViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
+    """Consulta multi-tenant de webhooks entrantes recibidos."""
+
+    serializer_class = WebhookEntranteEventoSerializer
+    rbac_modulo = "core"
+    modulo_activo = "core"
+    lookup_value_regex = "[0-9a-fA-F-]{36}"
+    search_fields = ["delivery_id", "tipo_evento", "entidad_tipo", "estado"]
+    ordering_fields = ["fecha_creacion", "procesado_en", "estado"]
+    ordering = ["-fecha_creacion"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return WebhookEntranteEvento.objects.none()
+        empresas = get_empresas_visible(self.request.user)
+        return WebhookEntranteEvento.objects.filter(id_empresa__in=empresas, activo=True).order_by("-fecha_creacion")
+
+
+# ── Asistente de Cutover Gradual ERP -> Omni ──────────────────────────────────
+
+
+class CutoverAssistantView(APIView):
+    """Checklist de preparación y transición gradual por módulo desde ERP externo."""
+
+    permission_classes = [IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
+    rbac_accion = "EDITAR"
+    modulo_activo = "core"
+
+    def get_permissions(self):
+        if getattr(self.request, "method", "GET") == "GET":
+            self.rbac_accion = "VER"
+        else:
+            self.rbac_accion = "EDITAR"
+        return super().get_permissions()
+
+    @swagger_auto_schema(
+        operation_summary="Evalúa la preparación para cutover gradual por micro-app",
+    )
+    def get(self, request):
+        empresa = _empresa(request)
+        if empresa is None:
+            return Response({"error": "No se encontró empresa activa."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(evaluar_cutover_empresa(empresa), status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_summary="Ejecuta la transición gradual activando módulos validados",
+        request_body=CutoverTransicionSerializer,
+    )
+    def post(self, request):
+        empresa = _empresa(request)
+        if empresa is None:
+            return Response({"error": "No se encontró empresa activa."}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = CutoverTransicionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        datos = serializer.validated_data
+        try:
+            resultado = ejecutar_transicion_cutover(
+                empresa,
+                modulos_activar=datos["modulos_activar"],
+                forzar_sin_conector=bool(datos.get("forzar_sin_conector", False)),
+                crear_plan_cuentas_si_falta=bool(datos.get("crear_plan_cuentas_si_falta", False)),
+                usuario=request.user,
+            )
+        except (CutoverError, DjangoValidationError) as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="error")
+
+        return Response(resultado, status=status.HTTP_200_OK)

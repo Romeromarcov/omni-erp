@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Box, Card, Typography } from '@mui/material';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
@@ -8,6 +9,7 @@ import { PageContainer, AppTile, BrandMark, SectionTitle } from '../../../compon
 import { buildNavigation } from '../../../config/navigation';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useAssistant } from '../../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../../hooks/useEmpresaActiva';
 
 /** Acento por dominio para los tiles del lanzador. */
 const TINTS: Record<string, string> = {
@@ -26,16 +28,23 @@ const TINTS: Record<string, string> = {
 
 /** Página de inicio estilo "app launcher" (Odoo): tiles por dominio + IA + escáner. */
 export default function HomePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
-
-  const empresa = user?.empresas?.[0];
-  const empresaId = empresa?.id_empresa || '';
-  const empresaNombre = empresa?.nombre_comercial || empresa?.nombre_legal || empresa?.nombre || 'tu empresa';
+  const { empresaId, empresaNombre, paisCodigo, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
   const nombre = user?.first_name || user?.username || 'de nuevo';
 
-  const sections = useMemo(() => buildNavigation(empresaId), [empresaId]);
+  const sections = useMemo(
+    () =>
+      buildNavigation(empresaId, {
+        esSuperusuarioOmni,
+        modulosActivos,
+        paisCodigo,
+        t,
+      }),
+    [empresaId, esSuperusuarioOmni, modulosActivos, paisCodigo, t],
+  );
 
   const go = (target?: string) => {
     if (target) navigate(target);
@@ -59,7 +68,9 @@ export default function HomePage() {
           mb: 4,
         }}
       >
-        <AppTile label="Escáner" icon={<QrCodeScannerOutlined />} gradient="ai" onClick={() => go('/escaner')} />
+        {sections.some((s) => s.id === 'escaner') && (
+          <AppTile label={t('topbar.escaner', 'Escáner')} icon={<QrCodeScannerOutlined />} gradient="ai" onClick={() => go('/escaner')} />
+        )}
         {sections
           .filter((s) => s.id !== 'escaner' && s.id !== 'inicio')
           .map((s) => (
@@ -73,7 +84,7 @@ export default function HomePage() {
           ))}
       </Box>
 
-      <SectionTitle>Asistente IA</SectionTitle>
+      <SectionTitle>{t('nav.asistenteIa', 'Asistente IA')}</SectionTitle>
       <Card
         onClick={() => setAssistantOpen(true)}
         sx={{

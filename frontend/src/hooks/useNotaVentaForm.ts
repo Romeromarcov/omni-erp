@@ -20,6 +20,7 @@ const initialForm = (): NotaVentaFormInput => ({
   id_cliente: '',
   id_caja: '',
   id_vendedor: '',
+  ambito: 'FISCAL',
   observaciones: '',
   detalles: [],
 });
@@ -52,27 +53,36 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
     if (!notaData) { base.setLoading(false); return; }
     if (base.formState.isDirty) { base.setLoading(false); return; }
     const nota = notaData;
+    const numeroNota = nota.numero_nota_venta || nota.numero_nota || '';
+    const fechaNota = (nota.fecha_emision || nota.fecha_nota_venta || nota.fecha_nota || '').slice(0, 10);
     base.reset({
-      numero_nota_venta: nota.numero_nota_venta || '',
-      fecha_emision: (nota.fecha_emision || nota.fecha_nota_venta || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+      numero_nota_venta: numeroNota,
+      fecha_emision: fechaNota || new Date().toISOString().slice(0, 10),
       id_empresa: nota.id_empresa || getEmpresaId() || '',
       id_sucursal: localStorage.getItem('id_sucursal') || '',
       id_cliente: nota.id_cliente?.id_cliente || '',
       id_caja: nota.id_caja || '',
       id_vendedor: nota.id_vendedor || '',
+      ambito: nota.ambito === 'GERENCIAL' ? 'GERENCIAL' : 'FISCAL',
       observaciones: nota.observaciones || '',
       detalles: Array.isArray(nota.detalles)
-        ? nota.detalles.map((d: DetalleNotaVenta) => ({
-            id_producto: d.id_producto || '',
-            cantidad: String(d.cantidad ?? 0),
-            precio_unitario: String(d.precio_unitario ?? 0),
-            descuento_porcentaje: '',
-            sku: '',
-            producto: '',
-            comentarios: '',
-          }))
+        ? nota.detalles.map((d: DetalleNotaVenta) => {
+            const rawProd = d.id_producto as unknown;
+            const prodObj = rawProd && typeof rawProd === 'object' ? (rawProd as { id_producto?: string; sku?: string; nombre_producto?: string }) : null;
+            return {
+              id_producto: prodObj?.id_producto ?? (d.id_producto || ''),
+              cantidad: String(d.cantidad ?? 0),
+              precio_unitario: String(d.precio_unitario ?? 0),
+              descuento_porcentaje: String((d as unknown as { descuento_porcentaje?: string | number }).descuento_porcentaje ?? ''),
+              sku: prodObj?.sku ?? d.sku ?? '',
+              producto: prodObj?.nombre_producto ?? d.producto ?? '',
+              comentarios: d.observaciones || '',
+            };
+          })
         : [],
     });
+    const descGlob = (nota as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar notaData
   }, [notaData, isLoadingNota]);
@@ -95,23 +105,29 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
       id_producto: d.id_producto,
       cantidad: d.cantidad,
       precio_unitario: d.precio_unitario,
-      subtotal: toFixedStr(subtotalLinea(d.cantidad, d.precio_unitario)),
+      descuento_porcentaje: d.descuento_porcentaje || '0',
+      subtotal: toFixedStr(subtotalLinea(d.cantidad, d.precio_unitario, d.descuento_porcentaje)),
     }));
     const payload: Record<string, unknown> = {
       ...values,
-      id_cliente: { id_cliente: idClienteFinal },
+      ambito: values.ambito || 'FISCAL',
+      id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
       detalles: detallesConSubtotal,
     };
+    if (notaVentaId && notaData?.estado && notaData.estado !== 'BORRADOR') {
+      delete payload.ambito;
+    }
     delete payload.numero_nota_venta;
 
     try {
-      let response: { id_nota_venta?: string; numero_nota_venta?: string };
+      let response: { id_nota_venta?: string; numero_nota_venta?: string; numero_nota?: string };
       if (notaVentaId) {
         response = await notaVentaService.update(notaVentaId, payload as Parameters<typeof notaVentaService.update>[1]);
         base.setSuccess('Nota de venta actualizada exitosamente.');
       } else {
         response = await notaVentaService.create(payload as Parameters<typeof notaVentaService.create>[0]);
-        const numNota = response?.numero_nota_venta || '';
+        const numNota = response?.numero_nota_venta || response?.numero_nota || '';
         const idCreado = response?.id_nota_venta || '';
         setNumeroNotaVentaCreado(numNota);
         base.setSuccess(`Nota de venta creada exitosamente${numNota ? ` (N° ${numNota})` : ''}.`);
@@ -144,6 +160,7 @@ export const useNotaVentaForm = (notaVentaId?: string) => {
 
   return {
     ...base,
+    notaEstado: notaData?.estado ?? 'BORRADOR',
     numeroNotaVentaCreado,
     submitNotaVenta,
     handleClienteManualKeyDown,

@@ -18,12 +18,18 @@ vi.mock('../services/inventarioService', () => ({
     registrarAjuste: vi.fn(),
   },
 }));
+vi.mock('../services/almacenesService', () => ({
+  almacenesService: {
+    getAll: vi.fn(),
+  },
+}));
 
 import {
   stockActualService,
   productoInventarioService,
   movimientoService,
 } from '../services/inventarioService';
+import { almacenesService } from '../services/almacenesService';
 import AjusteInventarioPage from '../pages/Inventario/AjusteInventarioPage';
 
 const mockStock = [
@@ -76,6 +82,9 @@ function renderPage() {
 describe('AjusteInventarioPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(almacenesService.getAll).mockResolvedValue([
+      { id_almacen: 'alm-001', nombre_almacen: 'Almacén Principal', id_empresa: 'emp-001', activo: true },
+    ]);
   });
 
   it('renders the page heading', async () => {

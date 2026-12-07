@@ -159,3 +159,85 @@ class VistaPersonalizada(models.Model):
 
     def __str__(self):
         return f"Vista:{self.entidad} ({self.id_empresa})"
+
+
+class PropuestaCambioERP(models.Model):
+    """
+    Propuesta generada por Omni Studio IA en niveles L0–L4 (ADR-017 / ADR-019).
+
+    Ciclo gobernado:
+      BORRADOR -> APROBADA -> APLICADA -> REVERTIDA (rollback en 1 clic)
+                           -> DESPACHADA_L4 (puente firmado a fabrica-software)
+               -> RECHAZADA
+    """
+
+    NIVEL_CHOICES = [
+        ("L0", "L0 — Configuración"),
+        ("L1", "L1 — Declarativo (campos, reglas, entidades, vistas)"),
+        ("L2", "L2 — Automatización / Agente MCP"),
+        ("L3", "L3 — Conectores / Manifiesto declarativo"),
+        ("L4", "L4 — Extensión vertical en fábrica externa"),
+    ]
+    RIESGO_CHOICES = [
+        ("LOW", "Bajo"),
+        ("MEDIUM", "Medio"),
+        ("HIGH", "Alto"),
+    ]
+    ESTADO_CHOICES = [
+        ("BORRADOR", "Borrador"),
+        ("APROBADA", "Aprobada"),
+        ("APLICADA", "Aplicada"),
+        ("RECHAZADA", "Rechazada"),
+        ("REVERTIDA", "Revertida"),
+        ("DESPACHADA_L4", "Despachada a Fábrica L4"),
+    ]
+
+    id_propuesta = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="propuestas_cambio_erp",
+        db_index=True,
+    )
+    nivel = models.CharField(max_length=10, choices=NIVEL_CHOICES, default="L1", db_index=True)
+    riesgo = models.CharField(max_length=10, choices=RIESGO_CHOICES, default="MEDIUM", db_index=True)
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default="BORRADOR", db_index=True)
+    prompt_usuario = models.TextField()
+    titulo = models.CharField(max_length=200)
+    resumen_preview = models.TextField(blank=True, default="")
+    propuesta_json = models.JSONField(default=dict)
+    diff_estructurado = models.JSONField(default=list, blank=True)
+    snapshot_previo = models.JSONField(default=dict, blank=True)
+    l4_spec = models.JSONField(default=dict, blank=True)
+    l4_dispatch_info = models.JSONField(default=dict, blank=True)
+    solicitado_por = models.ForeignKey(
+        "core.Usuarios",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="propuestas_studio_solicitadas",
+    )
+    aprobado_por = models.ForeignKey(
+        "core.Usuarios",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="propuestas_studio_aprobadas",
+    )
+    fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
+    fecha_aprobacion = models.DateTimeField(null=True, blank=True)
+    fecha_aplicacion = models.DateTimeField(null=True, blank=True)
+    fecha_reversion = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "personalizacion_propuesta_cambio_erp"
+        verbose_name = "Propuesta de Cambio ERP (Studio IA)"
+        verbose_name_plural = "Propuestas de Cambio ERP (Studio IA)"
+        ordering = ["-fecha_creacion"]
+        indexes = [
+            models.Index(fields=["id_empresa", "estado", "-fecha_creacion"]),
+            models.Index(fields=["id_empresa", "nivel"]),
+        ]
+
+    def __str__(self):
+        return f"[{self.nivel}/{self.estado}] {self.titulo} ({self.id_empresa_id})"

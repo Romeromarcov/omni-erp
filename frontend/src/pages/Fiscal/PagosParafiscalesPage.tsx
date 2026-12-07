@@ -29,7 +29,8 @@ import {
   type MetodoPagoEmpresaActiva,
 } from '../../services/metodosPagoEmpresaActiva';
 import { gapsMenoresKeys, finanzasKeys } from '../../lib/queryKeys';
-import { getEmpresaId } from '../../utils/empresa';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 import { mensajeDeError } from '../../utils/api';
 
 const ESTADOS: { value: EstadoPagoParafiscal | ''; label: string }[] = [
@@ -81,7 +82,7 @@ const pagarVacio = (): PagarForm => ({
 
 const PagosParafiscalesPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const empresaId = getEmpresaId() || '';
+  const { empresaId, esVenezuela } = useEmpresaActiva();
   const [filtroEstado, setFiltroEstado] = useState<EstadoPagoParafiscal | ''>('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<FormState>(formVacio());
@@ -92,6 +93,7 @@ const PagosParafiscalesPage: React.FC = () => {
   const { data: pagos = [], isLoading } = useQuery({
     queryKey: gapsMenoresKeys.pagosParafiscales(filtroEstado || null),
     queryFn: () => pagosParafiscalesService.getAll({ estado: filtroEstado || undefined }),
+    enabled: esVenezuela,
   });
 
   const { data: monedas = [] } = useQuery({
@@ -243,6 +245,10 @@ const PagosParafiscalesPage: React.FC = () => {
       },
     },
   ];
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>

@@ -13,6 +13,10 @@ class TipoAprobacion(models.Model):
     nombre_tipo = models.CharField(max_length=100)
     descripcion = models.TextField(null=True, blank=True)
     modulo_origen = models.CharField(max_length=50)
+    permitir_autoaprobacion = models.BooleanField(
+        default=False,
+        help_text="Si es True, permite al solicitante aprobar su propia solicitud (desactivado por defecto por SoD).",
+    )
     activo = models.BooleanField(default=True)
 
     class Meta:

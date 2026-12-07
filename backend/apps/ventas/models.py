@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 
 from apps.core.base_models import AMBITO_CONTABLE_CHOICES
 from apps.core.uuid import uuid7
@@ -21,6 +22,14 @@ class Pedido(models.Model):
     # Enlaces entre documentos
     id_cotizacion_origen = models.ForeignKey(
         "Cotizacion", on_delete=models.SET_NULL, null=True, blank=True, related_name="pedidos_derivados"
+    )
+    id_almacen_reserva = models.ForeignKey(
+        "almacenes.Almacen",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pedidos_reservados",
+        help_text="Almacén asignado para reserva de inventario al confirmar el pedido.",
     )
     convertido_a_nota_venta = models.BooleanField(default=False)
     id_nota_venta_resultante = models.ForeignKey(
@@ -50,11 +59,15 @@ class Pedido(models.Model):
             ("PENDIENTE", "Pendiente"),
             ("ENVIADO", "Enviado"),
             ("APROBADO", "Aprobado"),
+            ("PARCIALMENTE_ENTREGADO", "Parcialmente Entregado"),
+            ("ENTREGADO", "Entregado"),
             ("RECHAZADO", "Rechazado"),
             ("ANULADO", "Anulado"),
         ],
         default="PENDIENTE",
     )
+    descuento_global_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    descuento_global_monto = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     observaciones = models.TextField(null=True, blank=True)
     activo = models.BooleanField(default=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
@@ -78,8 +91,18 @@ class DetallePedido(models.Model):
     id_detalle_pedido = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_pedido = models.ForeignKey(Pedido, related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE)
+    id_unidad_medida = models.ForeignKey(
+        "inventario.UnidadMedida",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_pedido",
+    )
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
+    cantidad_entregada = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)
+    descuento_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    descuento_monto = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     subtotal = models.DecimalField(max_digits=18, decimal_places=4)
     observaciones = models.TextField(null=True, blank=True)
 
@@ -97,8 +120,18 @@ class NotaVenta(models.Model):
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE)
     id_cliente = models.ForeignKey("crm.Cliente", on_delete=models.CASCADE)
     # Enlaces entre documentos
+    id_cotizacion_origen = models.ForeignKey(
+        "Cotizacion", on_delete=models.SET_NULL, null=True, blank=True, related_name="notas_venta_derivadas"
+    )
     id_pedido_origen = models.ForeignKey(
         "Pedido", on_delete=models.SET_NULL, null=True, blank=True, related_name="notas_venta_derivadas"
+    )
+    id_almacen_reserva = models.ForeignKey(
+        "almacenes.Almacen",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notas_venta_reservadas",
     )
     convertido_a_factura = models.BooleanField(default=False)
     id_factura_resultante = models.ForeignKey(
@@ -125,12 +158,15 @@ class NotaVenta(models.Model):
         max_length=30,
         choices=[
             ("BORRADOR", "Borrador"),
+            ("PARCIALMENTE_ENTREGADA", "Parcialmente Entregada"),
             ("ENTREGADA", "Entregada"),
             ("FACTURADA", "Facturada"),
             ("ANULADA", "Anulada"),
         ],
         default="BORRADOR",
     )
+    descuento_global_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    descuento_global_monto = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     observaciones = models.TextField(null=True, blank=True)
     ambito = models.CharField(
         max_length=12,
@@ -159,8 +195,18 @@ class DetalleNotaVenta(models.Model):
     id_detalle_nota_venta = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_nota_venta = models.ForeignKey(NotaVenta, related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE)
+    id_unidad_medida = models.ForeignKey(
+        "inventario.UnidadMedida",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_nota_venta",
+    )
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
+    cantidad_entregada = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)
+    descuento_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    descuento_monto = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     subtotal = models.DecimalField(max_digits=18, decimal_places=4)
     observaciones = models.TextField(null=True, blank=True)
 
@@ -178,8 +224,14 @@ class FacturaFiscal(models.Model):
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE)
     id_cliente = models.ForeignKey("crm.Cliente", on_delete=models.CASCADE)
     # Enlaces entre documentos
+    id_cotizacion_origen = models.ForeignKey(
+        "Cotizacion", on_delete=models.SET_NULL, null=True, blank=True, related_name="facturas_derivadas"
+    )
     id_nota_venta_origen = models.ForeignKey(
         "NotaVenta", on_delete=models.SET_NULL, null=True, blank=True, related_name="facturas_derivadas"
+    )
+    notas_venta_consolidadas: Any = models.ManyToManyField(
+        "NotaVenta", blank=True, related_name="facturas_consolidadas"
     )
 
     # Campos fiscales específicos
@@ -190,6 +242,8 @@ class FacturaFiscal(models.Model):
 
     # Montos
     base_imponible = models.DecimalField(max_digits=18, decimal_places=4, default=0.00)
+    descuento_global_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    descuento_global_monto = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=0.00)
     monto_igtf = models.DecimalField(max_digits=18, decimal_places=4, default=0.00)
     monto_total = models.DecimalField(max_digits=18, decimal_places=4)
@@ -260,6 +314,8 @@ class Cotizacion(models.Model):
         default="BORRADOR",
     )
     monto_total = models.DecimalField(max_digits=18, decimal_places=4, default=0.00)
+    descuento_global_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    descuento_global_monto = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     id_moneda = models.ForeignKey("finanzas.Moneda", on_delete=models.CASCADE, related_name="cotizaciones")
     observaciones = models.TextField(null=True, blank=True)
     condiciones_comerciales = models.TextField(null=True, blank=True)
@@ -1115,6 +1171,42 @@ class PagoPortalCliente(models.Model):
         null=True,
         blank=True,
         related_name="pagos_portal_origen",
+    )
+    id_usuario_validacion = models.ForeignKey(
+        "core.Usuarios",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pagos_portal_validados",
+    )
+    fecha_validacion = models.DateTimeField(null=True, blank=True)
+    id_cuenta_bancaria = models.ForeignKey(
+        "finanzas.CuentaBancariaEmpresa",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pagos_portal_destino",
+    )
+    id_caja_virtual = models.ForeignKey(
+        "finanzas.Caja",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pagos_portal_destino",
+    )
+    id_caja_fisica = models.ForeignKey(
+        "finanzas.CajaFisica",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pagos_portal_destino",
+    )
+    id_factura_destino = models.ForeignKey(
+        "FacturaFiscal",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pagos_portal_destino",
     )
     activo = models.BooleanField(default=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)

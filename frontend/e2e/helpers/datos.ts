@@ -541,17 +541,20 @@ export async function crearCuentaPorCobrar(
   api: ApiE2E,
   datos: { empresaId: string; clienteId: string; monto: string; descripcion: string },
 ): Promise<CuentaPorCobrarApi> {
-  const hoy = new Date();
-  const vencimiento = new Date(hoy.getTime() + 30 * 24 * 3600 * 1000);
-  return api.post<CuentaPorCobrarApi>('/cxc/cuentas-por-cobrar/', {
-    empresa: datos.empresaId,
-    cliente: datos.clienteId,
-    monto: datos.monto,
-    fecha_emision: hoy.toISOString().slice(0, 10),
-    fecha_vencimiento: vencimiento.toISOString().slice(0, 10),
-    estado: 'pendiente',
-    descripcion: datos.descripcion,
+  // Ola 7: CuentaPorCobrarViewSet es de solo lectura (sin POST crudo); la CxC
+  // nace por el flujo de dominio Pedido → confirmar(generar_cxc=true).
+  const cat = await crearCatalogoInventario(api, datos.empresaId, { stockInicial: '10.00' });
+  const pedido = await crearPedido(api, {
+    clienteId: datos.clienteId,
+    productoId: cat.productoId,
+    cantidad: '1.00',
+    precioUnitario: datos.monto,
   });
+  const conf = await confirmarPedido(api, pedido.pedidoId, cat.almacenId);
+  if (!conf.cxc_id) {
+    throw new Error('confirmarPedido no generó cxc_id al crear CxC de prueba.');
+  }
+  return api.get<CuentaPorCobrarApi>(`/cxc/cuentas-por-cobrar/${conf.cxc_id}/`);
 }
 
 export async function abonarCuentaPorCobrar(

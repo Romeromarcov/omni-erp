@@ -12,8 +12,17 @@ vi.mock('../services/nominaService', () => ({
     getPeriodos: vi.fn(),
     procesarProceso: vi.fn(),
     aprobarProceso: vi.fn(),
+    anularProceso: vi.fn(),
+    pagarProceso: vi.fn(),
     aprobarRecibo: vi.fn(),
     marcarReciboPagada: vi.fn(),
+    descargarReciboPdf: vi.fn(),
+  },
+}));
+
+vi.mock('../services/bancaElectronicaService', () => ({
+  cuentasBancariasEmpresaService: {
+    getAll: vi.fn(() => Promise.resolve([])),
   },
 }));
 
@@ -24,6 +33,7 @@ vi.mock('../services/rrhhService', () => ({
 }));
 
 import { nominaService } from '../services/nominaService';
+import { cuentasBancariasEmpresaService } from '../services/bancaElectronicaService';
 import { rrhhService } from '../services/rrhhService';
 import ProcesoNominaDetailPage from '../pages/Nomina/ProcesoNominaDetailPage';
 
@@ -389,5 +399,67 @@ describe('ProcesoNominaDetailPage', () => {
 
     await waitFor(() => expect(nominaService.marcarReciboPagada).toHaveBeenCalledWith('nom-1'));
     expect(await screen.findByText(/recibo marcado como pagado/i)).toBeInTheDocument();
+  });
+
+  it('anula un proceso EN_PROCESO con confirmación y muestra errores en aprobar/anular', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(nominaService.getProceso).mockResolvedValue({ ...proceso, estado: 'COMPLETADO' });
+    vi.mocked(nominaService.getRecibosProceso).mockResolvedValue([recibos[0]]);
+    vi.mocked(nominaService.aprobarProceso).mockRejectedValueOnce(httpError({ error: 'falló aprobar' }, 400));
+    vi.mocked(nominaService.anularProceso).mockResolvedValueOnce({ ...proceso, estado: 'CANCELADO' });
+    vi.mocked(nominaService.descargarReciboPdf).mockResolvedValueOnce(undefined);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /aprobar proceso/i }));
+    expect(await screen.findByText(/falló aprobar/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Recibo PDF$/i }));
+    await waitFor(() => expect(nominaService.descargarReciboPdf).toHaveBeenCalledWith('nom-1'));
+
+    await user.click(screen.getByRole('button', { name: /^Anular$/i }));
+    await waitFor(() => expect(nominaService.anularProceso).toHaveBeenCalledWith('proc-1'));
+    expect(await screen.findByText(/anulado y cuotas revertidas/i)).toBeInTheDocument();
+
+    confirmSpy.mockRestore();
+  });
+
+  it('abre diálogo de pago en proceso APROBADO, maneja error y confirma pago bancario', async () => {
+    vi.mocked(nominaService.getProceso).mockResolvedValue({ ...proceso, estado: 'APROBADO' });
+    vi.mocked(nominaService.getRecibosProceso).mockResolvedValue([recibos[0]]);
+    vi.mocked(cuentasBancariasEmpresaService.getAll).mockResolvedValue([
+      {
+        id_cuenta_bancaria: 'cta-1',
+        nombre_banco: 'Banesco',
+        numero_cuenta: '013400001122',
+        saldo_actual: '5000.00',
+      } as never,
+    ]);
+    vi.mocked(nominaService.pagarProceso)
+      .mockRejectedValueOnce(httpError({ error: 'Saldo insuficiente' }, 400))
+      .mockResolvedValueOnce({ ...proceso, estado: 'PAGADA', movimiento_id: 'mov-1' });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /Ejecutar Pago/i }));
+    const dlg = await screen.findByRole('dialog');
+    const select = within(dlg).getByLabelText(/Cuenta bancaria origen/i);
+    await waitFor(() => expect(within(dlg).getByText(/Banesco/)).toBeInTheDocument());
+    await user.selectOptions(select, 'cta-1');
+    await user.type(within(dlg).getByLabelText(/Referencia bancaria/i), 'TRF-999');
+
+    await user.click(within(dlg).getByRole('button', { name: /Confirmar Pago/i }));
+    expect(await within(dlg).findByText(/Saldo insuficiente/i)).toBeInTheDocument();
+
+    await user.click(within(dlg).getByRole('button', { name: /Confirmar Pago/i }));
+    await waitFor(() =>
+      expect(nominaService.pagarProceso).toHaveBeenLastCalledWith('proc-1', {
+        id_cuenta_bancaria: 'cta-1',
+        referencia: 'TRF-999',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

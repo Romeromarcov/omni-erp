@@ -78,6 +78,33 @@ PROVEEDORES_BASE = [
         "orden": 2,
     },
     {
+        "codigo": "generic_rest",
+        "nombre": "REST Universal / Webhooks",
+        "descripcion": (
+            "Conector REST configurable con autenticación HMAC-SHA256 o API Key, "
+            "sincronización bidireccional, outbox transaccional y webhooks entrantes firmados."
+        ),
+        "icono_url": "/static/integration_hub/icons/rest.svg",
+        "versiones_soportadas": ["v1"],
+        "capacidades": [
+            "contactos",
+            "productos",
+            "pedidos_venta",
+            "pedidos_compra",
+            "facturas_venta",
+            "facturas_compra",
+            "pagos",
+            "gestiones_cobranza",
+            "inventario",
+        ],
+        "requiere_url": True,
+        "requiere_db": False,
+        "clase_conector": "apps.integration_hub.connectors.generico.connector.GenericRestConnector",
+        "estado": "activo",
+        "activo": True,
+        "orden": 3,
+    },
+    {
         "codigo": "sap_b1",
         "nombre": "SAP Business One",
         "descripcion": ("Integración con SAP Business One vía Service Layer REST API."),

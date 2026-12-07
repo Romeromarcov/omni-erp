@@ -334,21 +334,16 @@ class TestRegistroAsistenciaActions:
 
 class TestResumenAsistenciaActions:
     def _crear_jornada(self, empleado, fecha):
-        """Entrada 08:00 y salida 16:00 (UTC) → 8 horas exactas.
-
-        Se crean en UTC porque la vista guarda ``entrada.time()`` del datetime
-        tal como lo devuelve la BD (UTC), no en hora local.
-        """
-        utc = datetime.timezone.utc
+        """Entrada 08:00 y salida 16:00 (hora local del tenant) → 8 horas exactas."""
         RegistroAsistencia.objects.create(
             id_empleado=empleado,
-            fecha_hora_marcado=datetime.datetime(fecha.year, fecha.month, fecha.day, 8, 0, tzinfo=utc),
+            fecha_hora_marcado=timezone.make_aware(datetime.datetime(fecha.year, fecha.month, fecha.day, 8, 0)),
             tipo_marcado="ENTRADA",
             metodo_marcado="WEB",
         )
         RegistroAsistencia.objects.create(
             id_empleado=empleado,
-            fecha_hora_marcado=datetime.datetime(fecha.year, fecha.month, fecha.day, 16, 0, tzinfo=utc),
+            fecha_hora_marcado=timezone.make_aware(datetime.datetime(fecha.year, fecha.month, fecha.day, 16, 0)),
             tipo_marcado="SALIDA",
             metodo_marcado="WEB",
         )

@@ -16,6 +16,19 @@ from . import models
 from .services import ESTADOS_NOTA_DESPACHABLES
 
 
+def _validar_sin_nul(valor, campo: str) -> None:
+    if isinstance(valor, str) and "\x00" in valor:
+        raise serializers.ValidationError({campo: "El campo contiene caracteres inválidos."})
+    if isinstance(valor, dict):
+        for k, v in valor.items():
+            if isinstance(k, str) and "\x00" in k:
+                raise serializers.ValidationError({campo: "El campo contiene claves con caracteres inválidos."})
+            _validar_sin_nul(v, campo)
+    elif isinstance(valor, (list, tuple)):
+        for item in valor:
+            _validar_sin_nul(item, campo)
+
+
 class DetalleDespachoSerializer(serializers.ModelSerializer):
     nombre_producto = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
     unidad_medida = serializers.CharField(source="id_unidad_medida.abreviatura", read_only=True)
@@ -28,6 +41,8 @@ class DetalleDespachoSerializer(serializers.ModelSerializer):
             "id_producto",
             "nombre_producto",
             "cantidad_despachada",
+            "cantidad_entregada",
+            "cantidad_rechazada",
             "id_unidad_medida",
             "unidad_medida",
             "lote",
@@ -153,18 +168,71 @@ class DespachoDesdeNotaVentaSerializer(serializers.Serializer):
     almacen_id = serializers.UUIDField()
     direccion_entrega = serializers.CharField(max_length=2000)
     # rrhh.Empleado usa pk entero (BigAutoField), no UUID.
-    id_transportista = serializers.IntegerField(required=False, allow_null=True)
+    id_transportista = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=2_147_483_647)
     fecha_entrega_estimada = serializers.DateTimeField(required=False, allow_null=True)
     observaciones = serializers.CharField(required=False, allow_blank=True, max_length=5000)
     # Sin "lineas" => se despacha todo lo pendiente de la nota.
     lineas = LineaDespachoInputSerializer(many=True, required=False)
 
 
+class LineaDespachoStandaloneSerializer(serializers.Serializer):
+    """Línea de producto para despacho standalone sin NotaVenta interna."""
+
+    id_producto = serializers.UUIDField()
+    cantidad = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0.0001"))
+    lote = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    fecha_vencimiento = serializers.DateField(required=False, allow_null=True)
+    observaciones = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        for campo in ("lote", "observaciones"):
+            if campo in attrs:
+                _validar_sin_nul(attrs[campo], campo)
+        return attrs
+
+
+class ItemExternoDespachoSerializer(serializers.Serializer):
+    """Ítem descriptivo de orden externa cuando no existe producto local sincronizado."""
+
+    codigo = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    descripcion = serializers.CharField(max_length=200)
+    cantidad = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0.0001"))
+    unidad = serializers.CharField(max_length=30, required=False, allow_blank=True, default="UND")
+
+    def validate(self, attrs):
+        for campo in ("codigo", "descripcion", "unidad"):
+            if campo in attrs:
+                _validar_sin_nul(attrs[campo], campo)
+        return attrs
+
+
+class DespachoStandaloneSerializer(serializers.Serializer):
+    """Payload de POST /despachos/standalone/ usando referencia de orden externa."""
+
+    almacen_id = serializers.UUIDField()
+    direccion_entrega = serializers.CharField(max_length=2000)
+    referencia_externa = serializers.CharField(max_length=100)
+    id_transportista = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=2_147_483_647)
+    fecha_entrega_estimada = serializers.DateTimeField(required=False, allow_null=True)
+    observaciones = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+    origen_externo = serializers.DictField(required=False, default=dict)
+    lineas = LineaDespachoStandaloneSerializer(many=True, required=False, default=list)
+    items_externos = ItemExternoDespachoSerializer(many=True, required=False, default=list)
+
+    def validate(self, attrs):
+        for campo in ("direccion_entrega", "referencia_externa", "observaciones", "origen_externo"):
+            if campo in attrs:
+                _validar_sin_nul(attrs[campo], campo)
+        if not attrs.get("lineas") and not attrs.get("items_externos"):
+            raise serializers.ValidationError("Debe incluir al menos una línea en 'lineas' o 'items_externos'.")
+        return attrs
+
+
 class IniciarRutaSerializer(serializers.Serializer):
     """Payload opcional de POST /despachos/{pk}/iniciar-ruta/."""
 
     # rrhh.Empleado usa pk entero (BigAutoField), no UUID.
-    id_transportista = serializers.IntegerField(required=False, allow_null=True)
+    id_transportista = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=2_147_483_647)
 
 
 class EntregaDespachoSerializer(serializers.Serializer):

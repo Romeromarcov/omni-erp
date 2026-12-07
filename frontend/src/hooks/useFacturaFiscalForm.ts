@@ -62,17 +62,23 @@ export const useFacturaFiscalForm = (facturaId?: string) => {
       id_vendedor: factura.id_vendedor || '',
       observaciones: factura.observaciones || '',
       detalles: Array.isArray(factura.detalles)
-        ? (factura.detalles as DetalleFacturaFiscal[]).map(d => ({
-            id_producto: d.id_producto || '',
-            cantidad: String(d.cantidad ?? 0),
-            precio_unitario: String(d.precio_unitario ?? 0),
-            descuento_porcentaje: String(d.descuento_porcentaje ?? ''),
-            sku: '',
-            producto: '',
-            comentarios: '',
-          }))
+        ? (factura.detalles as DetalleFacturaFiscal[]).map((d) => {
+            const rawProd = d.id_producto as unknown;
+            const prodObj = rawProd && typeof rawProd === 'object' ? (rawProd as { id_producto?: string; sku?: string; nombre_producto?: string }) : null;
+            return {
+              id_producto: prodObj?.id_producto ?? (d.id_producto || ''),
+              cantidad: String(d.cantidad ?? 0),
+              precio_unitario: String(d.precio_unitario ?? 0),
+              descuento_porcentaje: String(d.descuento_porcentaje ?? ''),
+              sku: prodObj?.sku ?? d.sku ?? '',
+              producto: prodObj?.nombre_producto ?? d.producto ?? '',
+              comentarios: d.observaciones || '',
+            };
+          })
         : [],
     });
+    const descGlob = (factura as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar facturaData
   }, [facturaData, isLoadingFactura]);
@@ -99,7 +105,8 @@ export const useFacturaFiscalForm = (facturaId?: string) => {
     }));
     const payload: Record<string, unknown> = {
       ...values,
-      id_cliente: { id_cliente: idClienteFinal },
+      id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
       detalles: detallesConSubtotal,
     };
     delete payload.numero_factura;

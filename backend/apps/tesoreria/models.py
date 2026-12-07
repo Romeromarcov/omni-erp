@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 
 from apps.core.uuid import uuid7
@@ -30,6 +32,14 @@ class MovimientoInternoFondo(models.Model):
         "core.Usuarios", on_delete=models.CASCADE, related_name="movimientos_internos", null=True, blank=True
     )
     monto = models.DecimalField(max_digits=18, decimal_places=2)
+    comision = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    asiento_contable = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="movimientos_internos_fondo",
+    )
     fecha = models.DateTimeField(auto_now_add=True)
     descripcion = models.TextField(blank=True, null=True)
 
@@ -452,6 +462,20 @@ class PropuestaConciliacionBancaria(models.Model):
         related_name="propuestas_conciliacion_decididas",
     )
     decidida_en = models.DateTimeField(null=True, blank=True, db_index=True)
+    asiento_contable = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="propuestas_preconciliacion",
+    )
+    movimiento_caja_banco = models.ForeignKey(
+        "finanzas.MovimientoCajaBanco",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="propuestas_preconciliacion",
+    )
     generada_en = models.DateTimeField(auto_now_add=True)
     actualizada_en = models.DateTimeField(auto_now=True)
     activo = models.BooleanField(default=True, db_index=True)
@@ -540,3 +564,59 @@ class DecisionPreconciliacionBancaria(models.Model):
 
     def __str__(self) -> str:
         return f"{self.accion} por {self.usuario_nombre or self.id_usuario_id} ({self.fecha_decision})"
+
+
+class DetalleConciliacionBancaria(models.Model):
+    """Detalle de cruce de conciliación bancaria (1:1, 1:N o N:1)."""
+
+    TIPO_RELACION_CHOICES = [
+        ("UNO_A_UNO", "1 a 1"),
+        ("UNO_A_MUCHOS", "1 extracto a N contables"),
+        ("MUCHOS_A_UNO", "N extracto a 1 contable"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="detalles_conciliacion_bancaria",
+    )
+    id_conciliacion = models.ForeignKey(
+        ConciliacionBancaria,
+        on_delete=models.CASCADE,
+        related_name="detalles",
+    )
+    movimientos_bancarios = models.ManyToManyField(
+        MovimientoBancario,
+        related_name="detalles_conciliacion",
+    )
+    pagos = models.ManyToManyField(
+        "finanzas.Pago",
+        blank=True,
+        related_name="detalles_conciliacion",
+    )
+    movimientos_caja_banco = models.ManyToManyField(
+        "finanzas.MovimientoCajaBanco",
+        blank=True,
+        related_name="detalles_conciliacion",
+    )
+    tipo_relacion = models.CharField(max_length=20, choices=TIPO_RELACION_CHOICES, default="UNO_A_UNO")
+    monto_extracto = models.DecimalField(max_digits=18, decimal_places=2)
+    monto_contable = models.DecimalField(max_digits=18, decimal_places=2)
+    diferencia = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    observaciones = models.TextField(blank=True, default="")
+    realizado_por = models.ForeignKey(
+        "core.Usuarios",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_conciliacion_realizados",
+    )
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "tesoreria_detalle_conciliacion_bancaria"
+        ordering = ["-fecha_creacion"]
+
+    def __str__(self) -> str:
+        return f"Cruce {self.tipo_relacion} ({self.monto_extracto} / {self.monto_contable})"

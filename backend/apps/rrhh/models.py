@@ -1,6 +1,9 @@
-from apps.core.uuid import uuid7
+from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import models
+
+from apps.core.uuid import uuid7
 
 
 class Cargo(models.Model):
@@ -24,6 +27,43 @@ class Empleado(models.Model):
     cedula = models.CharField(max_length=20)
     cargo = models.ForeignKey(Cargo, on_delete=models.SET_NULL, null=True, blank=True)
     fecha_ingreso = models.DateField()
+    salario_mensual = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
+    fecha_egreso = models.DateField(null=True, blank=True)
+    motivo_egreso = models.CharField(
+        max_length=40,
+        choices=[
+            ("RENUNCIA", "Renuncia voluntaria"),
+            ("DESPIDO_JUSTIFICADO", "Despido justificado"),
+            ("DESPIDO_INJUSTIFICADO", "Despido injustificado"),
+            ("MUTUO_ACUERDO", "Mutuo acuerdo"),
+            ("JUBILACION", "Jubilación"),
+            ("OTRO", "Otro"),
+        ],
+        blank=True,
+        default="",
+    )
+    estado_laboral = models.CharField(
+        max_length=20,
+        choices=[
+            ("ACTIVO", "Activo"),
+            ("VACACIONES", "En vacaciones"),
+            ("SUSPENDIDO", "Suspendido"),
+            ("EGRESADO", "Egresado"),
+        ],
+        default="ACTIVO",
+        db_index=True,
+    )
+    dias_vacaciones_acumulados = models.DecimalField(max_digits=7, decimal_places=2, default=Decimal("0.00"))
+    dias_vacaciones_disfrutados = models.DecimalField(max_digits=7, decimal_places=2, default=Decimal("0.00"))
+    banco = models.CharField(max_length=80, blank=True, default="")
+    numero_cuenta = models.CharField(max_length=32, blank=True, default="")
+    tipo_cuenta = models.CharField(
+        max_length=16,
+        choices=[("CORRIENTE", "Corriente"), ("AHORRO", "Ahorro")],
+        blank=True,
+        default="",
+    )
+    telefono_pago_movil = models.CharField(max_length=25, blank=True, default="")
     activo = models.BooleanField(default=True)
     # Enlace al Contacto unificado (strangler fig — nullable durante transición)
     contacto = models.OneToOneField(
@@ -39,6 +79,23 @@ class Empleado(models.Model):
         verbose_name = "Empleado"
         verbose_name_plural = "Empleados"
         unique_together = [["empresa", "cedula"]]
+
+    @property
+    def dias_vacaciones_disponibles(self) -> Decimal:
+        acum = Decimal(str(self.dias_vacaciones_acumulados or 0))
+        disf = Decimal(str(self.dias_vacaciones_disfrutados or 0))
+        return max(Decimal("0.00"), acum - disf)
+
+    def clean(self) -> None:
+        super().clean()
+        if self.fecha_egreso and self.fecha_ingreso and self.fecha_egreso < self.fecha_ingreso:
+            raise ValidationError({"fecha_egreso": "La fecha de egreso no puede ser anterior a la fecha de ingreso."})
+        if self.numero_cuenta:
+            digitos = "".join(ch for ch in str(self.numero_cuenta) if ch.isdigit())
+            if len(digitos) < 10 or len(digitos) > 32 or digitos == "0" * len(digitos):
+                raise ValidationError(
+                    {"numero_cuenta": "El número de cuenta bancaria debe contener entre 10 y 32 dígitos válidos."}
+                )
 
     def __str__(self):
         return f"{self.nombre} {self.apellido} ({self.cedula})"

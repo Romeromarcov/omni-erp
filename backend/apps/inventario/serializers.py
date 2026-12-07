@@ -1,7 +1,11 @@
 from decimal import Decimal
+from typing import Any
 
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
+from apps.almacenes.models import Almacen
+from apps.core.models import Departamento
 from apps.core.serializer_mixins import (
     empresa_efectiva_contexto,
     empresas_visibles_contexto,
@@ -11,6 +15,7 @@ from apps.core.serializer_mixins import (
 from .models import (
     CategoriaProducto,
     ConversionUnidadMedida,
+    DetalleRequisicion,
     LoteProducto,
     MovimientoInventario,
     OperacionInventario,
@@ -19,6 +24,8 @@ from .models import (
     PasoOperacion,
     Producto,
     ReglaReabastecimiento,
+    RequisicionInterna,
+    SerialProducto,
     StockActual,
     StockConsignacionCliente,
     StockConsignacionProveedor,
@@ -87,6 +94,7 @@ class ProductoSerializer(serializers.ModelSerializer):
             "tipo_producto",
             "maneja_lotes",
             "maneja_seriales",
+            "requiere_serial",
             "estrategia_salida",
             "es_vendible",
             "es_comprable",
@@ -186,6 +194,12 @@ class VarianteProductoSerializer(serializers.ModelSerializer):
 class StockActualSerializer(serializers.ModelSerializer):
     producto_nombre = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
     almacen_nombre = serializers.CharField(source="id_almacen.nombre_almacen", read_only=True)
+    cantidad_libre = serializers.SerializerMethodField()
+
+    def get_cantidad_libre(self, obj) -> str:
+        disp = Decimal(str(obj.cantidad_disponible or 0))
+        comp = Decimal(str(obj.cantidad_comprometida or 0))
+        return str((disp - comp).quantize(Decimal("0.0001")))
 
     class Meta:
         model = StockActual
@@ -196,6 +210,7 @@ class StockActualSerializer(serializers.ModelSerializer):
             "almacen_nombre",
             "cantidad_disponible",
             "cantidad_comprometida",
+            "cantidad_libre",
             "cantidad_en_transito",
             "cantidad_minima",
             "cantidad_maxima",
@@ -222,6 +237,9 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
     numero_lote = serializers.CharField(required=False, allow_blank=True, max_length=80, write_only=True)
     fecha_fabricacion = serializers.DateField(required=False, allow_null=True, write_only=True)
     fecha_vencimiento = serializers.DateField(required=False, allow_null=True, write_only=True)
+    seriales = serializers.ListField(
+        child=serializers.CharField(max_length=120), required=False, write_only=True, default=list
+    )
 
     class Meta:
         model = MovimientoInventario
@@ -248,10 +266,12 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
             "id_almacen_origen",
             "id_almacen_destino",
             "id_lote",
+            "id_unidad_medida",
             "lote_numero",
             "numero_lote",
             "fecha_fabricacion",
             "fecha_vencimiento",
+            "seriales",
             "id_usuario_registro",
         ]
         # id_usuario_registro is injected by perform_create from request.user
@@ -278,10 +298,16 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
             else getattr(self.instance, "id_almacen_destino", None)
         )
         lote = attrs["id_lote"] if "id_lote" in attrs else getattr(self.instance, "id_lote", None)
+        unidad_medida = (
+            attrs["id_unidad_medida"]
+            if "id_unidad_medida" in attrs
+            else getattr(self.instance, "id_unidad_medida", None)
+        )
 
         validar_fk_empresa(producto, "id_producto", empresa_ref, visibles, etiqueta="Producto")
         validar_fk_empresa(alm_orig, "id_almacen_origen", empresa_ref, visibles, etiqueta="Almacén origen")
         validar_fk_empresa(alm_dest, "id_almacen_destino", empresa_ref, visibles, etiqueta="Almacén destino")
+        validar_fk_empresa(unidad_medida, "id_unidad_medida", empresa_ref, visibles, etiqueta="Unidad de medida")
         if variante is not None:
             validar_fk_empresa(variante.id_producto, "id_variante", empresa_ref, visibles, etiqueta="Variante")
             if producto is not None and variante.id_producto_id != producto.pk:
@@ -322,6 +348,32 @@ class ConversionUnidadMedidaSerializer(serializers.ModelSerializer):
             "id_unidad_origen",
             "id_unidad_destino",
         ]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        emp = attrs["id_empresa"] if "id_empresa" in attrs else getattr(self.instance, "id_empresa", None)
+        empresa_ref = str(emp.pk) if emp is not None else empresa_efectiva_contexto(self)
+        visibles = empresas_visibles_contexto(self)
+        producto = attrs["id_producto"] if "id_producto" in attrs else getattr(self.instance, "id_producto", None)
+        u_orig = (
+            attrs["id_unidad_origen"]
+            if "id_unidad_origen" in attrs
+            else getattr(self.instance, "id_unidad_origen", None)
+        )
+        u_dest = (
+            attrs["id_unidad_destino"]
+            if "id_unidad_destino" in attrs
+            else getattr(self.instance, "id_unidad_destino", None)
+        )
+        validar_fk_empresa(producto, "id_producto", empresa_ref, visibles, etiqueta="Producto")
+        validar_fk_empresa(u_orig, "id_unidad_origen", empresa_ref, visibles, etiqueta="Unidad origen")
+        validar_fk_empresa(u_dest, "id_unidad_destino", empresa_ref, visibles, etiqueta="Unidad destino")
+        if u_orig is not None and u_dest is not None and u_orig.pk == u_dest.pk:
+            raise serializers.ValidationError({"id_unidad_destino": "Las unidades de origen y destino deben diferir."})
+        factor = attrs.get("factor_conversion", getattr(self.instance, "factor_conversion", None))
+        if factor is not None and Decimal(str(factor)) <= Decimal("0"):
+            raise serializers.ValidationError({"factor_conversion": "El factor de conversión debe ser mayor a cero."})
+        return attrs
 
 
 class StockConsignacionClienteSerializer(serializers.ModelSerializer):
@@ -414,6 +466,10 @@ class OperacionInventarioLineaSerializer(serializers.ModelSerializer):
             "cantidad",
             "cantidad_escaneada",
             "costo_unitario",
+            "numero_lote",
+            "fecha_fabricacion",
+            "fecha_vencimiento",
+            "seriales_json",
         ]
 
 
@@ -466,6 +522,30 @@ class _LineaInputSerializer(serializers.Serializer):
     variante = serializers.UUIDField(required=False, allow_null=True)
     cantidad = serializers.DecimalField(max_digits=18, decimal_places=4)
     costo_unitario = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, allow_null=True)
+    numero_lote = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=80)
+    fecha_fabricacion = serializers.DateField(required=False, allow_null=True)
+    fecha_vencimiento = serializers.DateField(required=False, allow_null=True)
+    seriales_json = serializers.ListField(
+        child=serializers.CharField(max_length=120, trim_whitespace=True),
+        required=False,
+        default=list,
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        fecha_fab = attrs.get("fecha_fabricacion")
+        fecha_ven = attrs.get("fecha_vencimiento")
+        if fecha_fab is not None and fecha_ven is not None and fecha_ven < fecha_fab:
+            raise serializers.ValidationError(
+                {"fecha_vencimiento": "La fecha de vencimiento no puede ser anterior a la de fabricación."}
+            )
+        seriales = [s.strip() for s in (attrs.get("seriales_json") or []) if s and s.strip()]
+        if len(seriales) != len(set(seriales)):
+            raise serializers.ValidationError(
+                {"seriales_json": "Los números de serie no pueden estar duplicados en la misma línea."}
+            )
+        attrs["seriales_json"] = seriales
+        return attrs
 
 
 class CrearOperacionSerializer(serializers.Serializer):
@@ -517,7 +597,7 @@ class ReglaReabastecimientoSerializer(serializers.ModelSerializer):
             "fecha_actualizacion",
         ]
         read_only_fields = ["id_regla", "id_empresa", "fecha_creacion", "fecha_actualizacion"]
-        validators = []
+        validators: list[Any] = []
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -623,7 +703,7 @@ class LoteProductoSerializer(serializers.ModelSerializer):
             "fecha_creacion",
             "fecha_actualizacion",
         ]
-        validators = []
+        validators: list[Any] = []
 
     def get_cantidad_libre(self, obj: LoteProducto) -> str:
         libre = (obj.cantidad_disponible or Decimal("0")) - (obj.cantidad_reservada or Decimal("0"))
@@ -704,6 +784,162 @@ class LoteProductoSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class DetalleRequisicionNestedSerializer(serializers.ModelSerializer):
+    id_producto = serializers.PrimaryKeyRelatedField(queryset=Producto.objects.all())
+    id_variante = serializers.PrimaryKeyRelatedField(
+        queryset=VarianteProducto.objects.all(), required=False, allow_null=True
+    )
+    producto_nombre = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
+    producto_sku = serializers.CharField(source="id_producto.sku", read_only=True, allow_null=True)
+
+    class Meta:
+        model = DetalleRequisicion
+        fields = [
+            "id_detalle",
+            "id_producto",
+            "producto_nombre",
+            "producto_sku",
+            "id_variante",
+            "cantidad_solicitada",
+            "cantidad_despachada",
+        ]
+        read_only_fields = ["id_detalle", "cantidad_despachada"]
+
+    def validate_cantidad_solicitada(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("La cantidad solicitada debe ser mayor a cero.")
+        return value
+
+
+class RequisicionInternaSerializer(serializers.ModelSerializer):
+    detalles = DetalleRequisicionNestedSerializer(many=True, required=False)
+    numero_requisicion = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    id_almacen_origen = serializers.PrimaryKeyRelatedField(queryset=Almacen.objects.all())
+    id_departamento_destino = serializers.PrimaryKeyRelatedField(
+        queryset=Departamento.objects.all(), required=False, allow_null=True
+    )
+    almacen_origen_nombre = serializers.CharField(source="id_almacen_origen.nombre_almacen", read_only=True)
+    departamento_nombre = serializers.CharField(
+        source="id_departamento_destino.nombre_departamento", read_only=True, allow_null=True
+    )
+    solicitado_por_nombre = serializers.CharField(source="solicitado_por.username", read_only=True)
+
+    class Meta:
+        model = RequisicionInterna
+        fields = [
+            "id_requisicion",
+            "id_empresa",
+            "numero_requisicion",
+            "id_almacen_origen",
+            "almacen_origen_nombre",
+            "id_departamento_destino",
+            "departamento_nombre",
+            "solicitado_por",
+            "solicitado_por_nombre",
+            "aprobado_por",
+            "estado",
+            "fecha_solicitud",
+            "fecha_aprobacion",
+            "observaciones",
+            "detalles",
+            "activo",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = [
+            "id_requisicion",
+            "id_empresa",
+            "solicitado_por",
+            "aprobado_por",
+            "estado",
+            "fecha_solicitud",
+            "fecha_aprobacion",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+
+    def _validar_lineas(self, detalles_data, empresa, visibles):
+        empresa_pk = str(empresa.pk) if empresa is not None else empresa_efectiva_contexto(self)
+        productos_vistos = set()
+        for det in detalles_data:
+            prod = det.get("id_producto")
+            validar_fk_empresa(prod, "detalles", empresa_pk, visibles, etiqueta="Producto")
+            if prod is not None:
+                if prod.pk in productos_vistos:
+                    raise serializers.ValidationError(
+                        {"detalles": "No se puede repetir el mismo producto en las líneas."}
+                    )
+                productos_vistos.add(prod.pk)
+            var = det.get("id_variante")
+            if var is not None:
+                validar_fk_empresa(var.id_producto, "detalles", empresa_pk, visibles, etiqueta="Variante")
+                if prod is not None and var.id_producto_id != prod.pk:
+                    raise serializers.ValidationError({"detalles": "La variante no pertenece al producto indicado."})
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        visibles = empresas_visibles_contexto(self)
+        empresa = attrs.get("id_empresa") or getattr(self.instance, "id_empresa", None)
+        empresa_ref = str(empresa.pk) if empresa is not None else empresa_efectiva_contexto(self)
+        almacen = attrs.get("id_almacen_origen", getattr(self.instance, "id_almacen_origen", None))
+        depto = attrs.get("id_departamento_destino", getattr(self.instance, "id_departamento_destino", None))
+        validar_fk_empresa(almacen, "id_almacen_origen", empresa_ref, visibles, etiqueta="Almacén origen")
+        if depto is not None:
+            validar_fk_empresa(
+                depto, "id_departamento_destino", empresa_ref, visibles, etiqueta="Departamento destino"
+            )
+        return attrs
+
+    def _siguiente_numero_req(self, empresa):
+        n = RequisicionInterna.objects.filter(id_empresa=empresa).count() + 1
+        while RequisicionInterna.objects.filter(id_empresa=empresa, numero_requisicion=f"REQ-{n:06d}").exists():
+            n += 1
+        return f"REQ-{n:06d}"
+
+    @transaction.atomic
+    def create(self, validated_data):
+        detalles_data = validated_data.pop("detalles", [])
+        empresa = validated_data.get("id_empresa")
+        if not detalles_data:
+            raise serializers.ValidationError({"detalles": "Debe incluir al menos un producto."})
+        self._validar_lineas(detalles_data, empresa, empresas_visibles_contexto(self))
+        numero_explicit = (validated_data.get("numero_requisicion") or "").strip()
+        if numero_explicit:
+            validated_data["numero_requisicion"] = numero_explicit
+            req = super().create(validated_data)
+        else:
+            req = None
+            for intento in range(5):
+                validated_data["numero_requisicion"] = self._siguiente_numero_req(empresa)
+                try:
+                    with transaction.atomic():
+                        req = super().create(validated_data)
+                    break
+                except IntegrityError:
+                    if intento == 4:
+                        raise
+        for det in detalles_data:
+            DetalleRequisicion.objects.create(id_requisicion=req, **det)
+        return req
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        detalles_data = validated_data.pop("detalles", None)
+        if detalles_data is not None and instance.estado != "BORRADOR":
+            raise serializers.ValidationError(
+                {"detalles": "Solo se pueden editar los detalles de una requisición en BORRADOR."}
+            )
+        req = super().update(instance, validated_data)
+        if detalles_data is not None:
+            if not detalles_data:
+                raise serializers.ValidationError({"detalles": "Debe incluir al menos un producto."})
+            self._validar_lineas(detalles_data, instance.id_empresa, empresas_visibles_contexto(self))
+            req.detalles.all().delete()
+            for det in detalles_data:
+                DetalleRequisicion.objects.create(id_requisicion=req, **det)
+        return req
+
+
 class EvaluarReabastecimientoInputSerializer(serializers.Serializer):
     almacen = serializers.UUIDField(required=False, allow_null=True)
     incluir_ok = serializers.BooleanField(required=False, default=False)
@@ -750,3 +986,65 @@ class GenerarBorradorResponseSerializer(serializers.Serializer):
     estado = serializers.CharField()
     cantidad = serializers.CharField()
     lista_materiales_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class SerialProductoSerializer(serializers.ModelSerializer):
+    producto_nombre = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
+    almacen_nombre = serializers.CharField(source="id_almacen.nombre_almacen", read_only=True, allow_null=True)
+    lote_numero = serializers.CharField(source="id_lote.numero_lote", read_only=True, allow_null=True)
+
+    class Meta:
+        model = SerialProducto
+        fields = [
+            "id_serial",
+            "id_empresa",
+            "id_producto",
+            "producto_nombre",
+            "id_almacen",
+            "almacen_nombre",
+            "id_lote",
+            "lote_numero",
+            "numero_serie",
+            "estado",
+            "id_recepcion",
+            "id_venta",
+            "fecha_garantia_fin",
+            "observaciones",
+            "activo",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = ["id_serial", "id_empresa", "fecha_creacion", "fecha_actualizacion"]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        visibles = empresas_visibles_contexto(self)
+        emp = attrs["id_empresa"] if "id_empresa" in attrs else getattr(self.instance, "id_empresa", None)
+        empresa_ref = str(emp.pk) if emp is not None else empresa_efectiva_contexto(self)
+        producto = attrs.get("id_producto") or getattr(self.instance, "id_producto", None)
+        almacen = attrs.get("id_almacen") or getattr(self.instance, "id_almacen", None)
+        lote = attrs.get("id_lote") or getattr(self.instance, "id_lote", None)
+        recepcion = attrs.get("id_recepcion") or getattr(self.instance, "id_recepcion", None)
+        venta = attrs.get("id_venta") or getattr(self.instance, "id_venta", None)
+        validar_fk_empresa(producto, "id_producto", empresa_ref, visibles, etiqueta="Producto")
+        validar_fk_empresa(almacen, "id_almacen", empresa_ref, visibles, etiqueta="Almacén")
+        validar_fk_empresa(lote, "id_lote", empresa_ref, visibles, etiqueta="Lote")
+        validar_fk_empresa(recepcion, "id_recepcion", empresa_ref, visibles, etiqueta="Recepción de mercancía")
+        validar_fk_empresa(venta, "id_venta", empresa_ref, visibles, etiqueta="Nota de venta")
+        if lote is not None and producto is not None and lote.id_producto_id != producto.pk:
+            raise serializers.ValidationError({"id_lote": "El lote no pertenece al producto indicado."})
+
+        num_serie = attrs.get("numero_serie", getattr(self.instance, "numero_serie", None))
+        if num_serie and producto is not None and empresa_ref:
+            qs_dup = SerialProducto.objects.filter(
+                id_empresa_id=empresa_ref,
+                id_producto=producto,
+                numero_serie=str(num_serie).strip(),
+            )
+            if self.instance is not None:
+                qs_dup = qs_dup.exclude(pk=self.instance.pk)
+            if qs_dup.exists():
+                raise serializers.ValidationError(
+                    {"numero_serie": f"El número de serie '{num_serie}' ya existe para este producto."}
+                )
+        return attrs

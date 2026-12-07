@@ -28,8 +28,8 @@ import SyncIcon from '@mui/icons-material/Sync';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Decimal from 'decimal.js';
-import { D, subtotalLinea, toFixedStr } from '../../../lib/decimal';
+import { Decimal } from 'decimal.js';
+import { D, toFixedStr } from '../../../lib/decimal';
 import { getEmpresaId } from '../../../utils/empresa';
 import { fetchProductos, type Producto } from '../../../services/productosService';
 import { getSesionActiva } from '../../../services/sesionService';
@@ -40,8 +40,9 @@ import { buscarClientes, crearClienteConEmpresa } from '../../../services/client
 import { post } from '../../../services/api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../../../lib/idempotency';
 import { pagosService } from '../../../services/pagosService';
-import type { Almacen } from '../../../services/almacenesService';
+import { almacenesService, type Almacen } from '../../../services/almacenesService';
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
+import { useEmpresaActiva } from '../../../hooks/useEmpresaActiva';
 import { useOutboxFlush } from '../../../hooks/useOutboxFlush';
 import { buildVentaOfflineEnvelope } from '../../../lib/ventaOffline';
 import {
@@ -53,6 +54,7 @@ import {
   type OutboxSale,
   type SalePoster,
 } from '../../../lib/salesOutbox';
+import { isTransientOfflineError, subscribeDomainOutbox } from '../../../lib/domainOutbox';
 import { mensajeDeError, statusDeError } from '../../../utils/api';
 import PosPagoDialog from './PosPagoDialog';
 import PosSesionDialog from './PosSesionDialog';
@@ -60,14 +62,22 @@ import PosRecibo, { type ReciboData } from './PosRecibo';
 import PosDevolucionDialog, { type ReciboDevolucionData } from './PosDevolucionDialog';
 import PosReciboDevolucion from './PosReciboDevolucion';
 import PosColaOfflinePanel from './PosColaOfflinePanel';
-import { codigoIsoMonedaReal } from './posCatalog';
-import { subtotalCarrito, type PosCartItem, type PosPago, totalPagado } from './posTotals';
+import { codigoIsoMonedaReal, idMonedaReal } from './posCatalog';
+import {
+  calcularIgtfPos,
+  subtotalCarrito,
+  type PosCartItem,
+  type PosPago,
+  type PosVuelto,
+  totalPagado,
+} from './posTotals';
 
 /** Nombre del cliente genérico de mostrador (se crea una vez por empresa). */
 const CLIENTE_MOSTRADOR = 'Consumidor Final';
 
 interface NotaVentaCreada {
   id_nota_venta?: string;
+  numero_nota?: string;
   numero_nota_venta?: string;
   monto_total?: number | string;
   monto_impuesto?: number | string;
@@ -105,26 +115,10 @@ function guardarClienteMostradorLocal(empresaId: string, idCliente: string): voi
   }
 }
 
-function esFalloConexionO5xx(err: unknown): boolean {
-  if (err instanceof TypeError) return true;
-  if (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') {
-    return true;
-  }
-  const status = statusDeError(err);
-  if (status !== undefined) {
-    return status >= 500;
-  }
-  if (err instanceof Error) {
-    return /failed to fetch|network\s?error|err_network|load failed|fetch failed|econnrefused|offline/i.test(
-      err.message,
-    );
-  }
-  return false;
-}
-
 export default function PosPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { esVenezuela } = useEmpresaActiva();
   const queryClient = useQueryClient();
   const online = useOnlineStatus();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -145,7 +139,9 @@ export default function PosPage() {
   const [notaCreada, setNotaCreada] = useState<NotaVentaCreada | null>(null);
   const [recibo, setRecibo] = useState<ReciboData | null>(null);
   const [modoOffline, setModoOffline] = useState(false);
+  const [clienteOnlineId, setClienteOnlineId] = useState<string | null>(null);
   const [clienteOfflineId, setClienteOfflineId] = useState<string | null>(null);
+  const [almacenOnlineId, setAlmacenOnlineId] = useState<string | null>(null);
   const [colaDialogOpen, setColaDialogOpen] = useState(false);
   const [outboxItems, setOutboxItems] = useState<OutboxSale[]>([]);
   const [avisoSync, setAvisoSync] = useState<{ tipo: 'success' | 'warning'; texto: string } | null>(null);
@@ -164,6 +160,13 @@ export default function PosPage() {
   });
   // fetchProductos ya devuelve un array plano (recorre todas las páginas).
   const productos: Producto[] = useMemo(() => productosData ?? [], [productosData]);
+
+  const { data: almacenes = [] } = useQuery({
+    queryKey: ['pos', 'almacenes'],
+    queryFn: () => almacenesService.getAll(),
+    enabled: !!empresaId && !!sesion && online,
+    retry: false,
+  });
 
   const { data: metodos = [] } = useQuery({
     queryKey: ['pos', 'metodos-pago', empresaId],
@@ -198,7 +201,8 @@ export default function PosPage() {
     return productos.filter(
       (p) =>
         p.nombre_producto?.toLowerCase().includes(q) ||
-        p.sku?.toLowerCase().includes(q),
+        p.sku?.toLowerCase().includes(q) ||
+        p.codigo_barras?.toLowerCase().includes(q),
     );
   }, [productos, busqueda]);
 
@@ -238,7 +242,10 @@ export default function PosPage() {
     e.preventDefault();
     const codigo = busqueda.trim();
     if (!codigo) return;
-    const porSku = productos.find((p) => p.sku?.toLowerCase() === codigo.toLowerCase());
+    const codigoLower = codigo.toLowerCase();
+    const porSku = productos.find(
+      (p) => p.sku?.toLowerCase() === codigoLower || p.codigo_barras?.toLowerCase() === codigoLower,
+    );
     if (porSku) {
       agregarAlCarrito(porSku);
       setBusqueda('');
@@ -312,9 +319,10 @@ export default function PosPage() {
   };
 
   const resolverAlmacenCacheado = (): string | undefined => {
-    const almacenes = queryClient.getQueryData<Almacen[]>(['pos', 'almacenes']);
-    if (!Array.isArray(almacenes) || almacenes.length === 0) return undefined;
-    const activos = almacenes.filter((a) => a.id_empresa === empresaId && a.activo !== false);
+    if (almacenOnlineId) return almacenOnlineId;
+    const enQuery = almacenes.length > 0 ? almacenes : queryClient.getQueryData<Almacen[]>(['pos', 'almacenes']);
+    if (!Array.isArray(enQuery) || enQuery.length === 0) return undefined;
+    const activos = enQuery.filter((a) => (!a.id_empresa || a.id_empresa === empresaId) && a.activo !== false);
     return activos[0]?.id_almacen;
   };
 
@@ -335,6 +343,9 @@ export default function PosPage() {
 
   useEffect(() => {
     void refrescarColaOffline();
+    return subscribeDomainOutbox(() => {
+      void refrescarColaOffline();
+    });
   }, [refrescarColaOffline]);
 
   useEffect(() => {
@@ -388,30 +399,20 @@ export default function PosPage() {
     let idClienteResuelto: string | null = null;
     try {
       idClienteResuelto = await obtenerClienteMostrador();
-      const detalles = carrito.map((item) => ({
-        id_producto: item.id_producto,
-        cantidad: item.cantidad,
-        precio_unitario: item.precio,
-        subtotal: toFixedStr(subtotalLinea(item.cantidad, item.precio)),
-      }));
-      const payload = {
-        fecha_emision: new Date().toISOString().slice(0, 10),
-        id_empresa: empresaId,
-        id_sucursal: sesion.caja_fisica_principal.sucursal.id_sucursal,
-        id_cliente: { id_cliente: idClienteResuelto },
-        id_caja: sesion.caja_fisica_principal.id_caja,
-        observaciones: 'Venta POS mostrador',
-        detalles,
-      };
+      let idAlm = resolverAlmacenCacheado();
+      if (!idAlm) {
+        const listaAlm = await almacenesService.getAll();
+        queryClient.setQueryData(['pos', 'almacenes'], listaAlm);
+        const activos = listaAlm.filter((a) => (!a.id_empresa || a.id_empresa === empresaId) && a.activo !== false);
+        idAlm = activos[0]?.id_almacen;
+      }
       if (!notaKeyRef.current) notaKeyRef.current = newIdempotencyKey();
-      const creada = await post<NotaVentaCreada>('/ventas/notas-venta/', payload, {
-        headers: { [IDEMPOTENCY_HEADER]: notaKeyRef.current },
-      });
-      setNotaCreada(creada);
+      setClienteOnlineId(idClienteResuelto);
+      setAlmacenOnlineId(idAlm ?? null);
       setModoOffline(false);
       setPagoDialogOpen(true);
     } catch (err) {
-      const falloRed = !navigator.onLine || esFalloConexionO5xx(err);
+      const falloRed = !navigator.onLine || isTransientOfflineError(err);
       if (falloRed) {
         const cachedCliente = idClienteResuelto ?? obtenerClienteOfflineDesdeCache();
         if (!cachedCliente) {
@@ -428,169 +429,224 @@ export default function PosPage() {
       }
       const status = statusDeError(err);
       if (status !== undefined && status >= 400 && status < 500) {
-        setErrorVenta(mensajeDeError(err, 'No se pudo registrar la venta.'));
+        setErrorVenta(mensajeDeError(err, 'No se pudo iniciar el cobro en el POS.'));
       } else {
-        setErrorVenta('No se pudo registrar la venta. Revisa la conexión e intenta de nuevo.');
+        setErrorVenta('No se pudo iniciar el cobro. Revisa la conexión e intenta de nuevo.');
       }
     } finally {
       setCreandoNota(false);
     }
   };
 
-  const totalDocumento: Decimal =
-    !modoOffline && notaCreada?.monto_total != null ? D(notaCreada.monto_total) : subtotal;
-  const ivaDocumento: Decimal = !modoOffline ? D(notaCreada?.monto_impuesto ?? 0) : D(0);
+  const ivaDocumento: Decimal = !modoOffline
+    ? notaCreada?.monto_impuesto != null
+      ? D(notaCreada.monto_impuesto)
+      : subtotal.times('0.16').toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    : D(0);
+  const totalDocumento: Decimal = !modoOffline
+    ? notaCreada?.monto_total != null
+      ? D(notaCreada.monto_total)
+      : subtotal.plus(ivaDocumento)
+    : subtotal;
 
-  /** Paso 2 del cobro: registrar pagos online o confirmar/encolar sobre atómico offline. */
-  const confirmarPagos = async (pagos: PosPago[], vueltoCalculado: string) => {
-    if (!modoOffline && !notaCreada?.id_nota_venta) return;
-    // Defensa en profundidad: lo pagado (convertido a la moneda del
-    // documento) debe cubrir el total del documento (o provisional offline).
+  /** Paso 2 del cobro: ejecutar POS atómico online o confirmar/encolar offline. */
+  const confirmarPagos = async (pagos: PosPago[], vueltoCalculado: string, vueltos?: PosVuelto[]) => {
+    const igtfEst = modoOffline ? D(0) : calcularIgtfPos(totalDocumento, pagos, codigoIsoDocumento);
+    const totalConIgtf = totalDocumento.plus(igtfEst);
+    // Defensa en profundidad: lo pagado (convertido a la moneda del documento) debe cubrir total + IGTF.
     const pagado = totalPagado(pagos, codigoIsoDocumento);
-    if (pagado.lessThan(totalDocumento)) {
+    if (pagado.lessThan(totalConIgtf)) {
       setErrorVenta('El total pagado no cubre el total de la venta. Revisa los pagos.');
       return;
     }
     setProcesandoPagos(true);
     setErrorVenta(null);
-    try {
-      if (modoOffline || !notaCreada?.id_nota_venta) {
-        const idCliente = clienteOfflineId ?? obtenerClienteOfflineDesdeCache();
-        if (!idCliente || !sesion) {
-          setErrorVenta('Faltan datos locales de cliente o sesión para registrar la venta offline.');
-          return;
-        }
-        const clientUuid = notaKeyRef.current ?? newIdempotencyKey();
-        notaKeyRef.current = clientUuid;
-        const idAlmacen = resolverAlmacenCacheado();
-        const envelope = buildVentaOfflineEnvelope(
-          {
-            id_sucursal: sesion.caja_fisica_principal.sucursal.id_sucursal,
-            ...(idAlmacen ? { id_almacen: idAlmacen } : {}),
-            id_caja: sesion.caja_fisica_principal.id_caja,
-            id_cliente: idCliente,
-            detalles: carrito.map((item) => ({
-              id_producto: item.id_producto,
-              cantidad: String(item.cantidad),
-              precio_unitario: String(item.precio),
-            })),
-            pagos: pagos.map((p) => ({
-              id_metodo_pago: p.id_metodo_pago,
-              id_moneda: p.id_moneda,
-              monto: String(p.monto),
-              tasa: String(p.tasa),
-              ...(p.referencia ? { referencia: p.referencia } : {}),
-              id_caja_fisica: sesion.caja_fisica_principal.id_caja,
-            })),
-            totales_cliente: {
-              subtotal: toFixedStr(subtotal),
-              iva: '0.00',
-              total: toFixedStr(subtotal),
-            },
-          },
-          { clientUuid },
-        );
 
-        if (online) {
-          try {
-            const resp = await post<SyncPushVentaResponse>(
-              '/sync/push/ventas/',
-              envelope as unknown as Record<string, unknown>,
-              { headers: { [IDEMPOTENCY_HEADER]: envelope.client_uuid } },
-            );
-            if (resp.alerta_stock_negativo) {
-              setAvisoSync({
-                tipo: 'warning',
-                texto: `Venta ${resp.numero_nota ?? ''} confirmada con stock negativo permitido.`,
-              });
-            }
-            void queryClient.invalidateQueries({ queryKey: ['pos', 'productos'] });
-            setRecibo({
-              numero: resp.numero_nota ?? `POS-${envelope.client_uuid.slice(0, 8)}`,
-              fecha: new Date().toLocaleString(),
-              empresaNombre: sesion.caja_fisica_principal.sucursal.empresa.nombre ?? '',
-              cajaNombre: sesion.caja_fisica_principal.nombre ?? '',
-              items: carrito,
-              subtotal: toFixedStr(subtotal),
-              montoImpuesto: '0.00',
-              total: resp.total != null ? toFixedStr(resp.total) : toFixedStr(subtotal),
-              pagos,
-              vuelto: vueltoCalculado,
-              codigoIso: codigoIsoDocumento,
+    const encolarVentaOffline = async (idCliFallback: string) => {
+      if (!sesion) return;
+      const clientUuid = notaKeyRef.current ?? newIdempotencyKey();
+      notaKeyRef.current = clientUuid;
+      const idAlmacen = resolverAlmacenCacheado();
+      const envelope = buildVentaOfflineEnvelope(
+        {
+          id_sucursal: sesion.caja_fisica_principal.sucursal.id_sucursal,
+          ...(idAlmacen ? { id_almacen: idAlmacen } : {}),
+          id_caja: sesion.caja_fisica_principal.id_caja,
+          id_cliente: idCliFallback,
+          detalles: carrito.map((item) => ({
+            id_producto: item.id_producto,
+            cantidad: String(item.cantidad),
+            precio_unitario: String(item.precio),
+          })),
+          pagos: pagos.map((p) => ({
+            id_metodo_pago: p.id_metodo_pago,
+            id_moneda: p.id_moneda,
+            monto: String(p.monto),
+            tasa: String(p.tasa),
+            ...(p.referencia ? { referencia: p.referencia } : {}),
+            id_caja_fisica: sesion.caja_fisica_principal.id_caja,
+          })),
+          totales_cliente: {
+            subtotal: toFixedStr(subtotal),
+            iva: '0.00',
+            total: toFixedStr(subtotal),
+          },
+        },
+        { clientUuid },
+      );
+
+      if (online) {
+        try {
+          const resp = await post<SyncPushVentaResponse>(
+            '/sync/push/ventas/',
+            envelope as unknown as Record<string, unknown>,
+            { headers: { [IDEMPOTENCY_HEADER]: envelope.client_uuid } },
+          );
+          if (resp.alerta_stock_negativo) {
+            setAvisoSync({
+              tipo: 'warning',
+              texto: `Venta ${resp.numero_nota ?? ''} confirmada con stock negativo permitido.`,
             });
-            setPagoDialogOpen(false);
+          }
+          void queryClient.invalidateQueries({ queryKey: ['pos', 'productos'] });
+          setRecibo({
+            numero: resp.numero_nota ?? `POS-${envelope.client_uuid.slice(0, 8)}`,
+            fecha: new Date().toLocaleString(),
+            empresaNombre: sesion.caja_fisica_principal.sucursal.empresa.nombre ?? '',
+            cajaNombre: sesion.caja_fisica_principal.nombre ?? '',
+            items: carrito,
+            subtotal: toFixedStr(subtotal),
+            montoImpuesto: '0.00',
+            total: resp.total != null ? toFixedStr(resp.total) : toFixedStr(subtotal),
+            pagos,
+            vuelto: vueltoCalculado,
+            codigoIso: codigoIsoDocumento,
+          });
+          setPagoDialogOpen(false);
+          return;
+        } catch (errSync) {
+          const statusSync = statusDeError(errSync);
+          if (statusSync !== undefined && statusSync >= 400 && statusSync < 500) {
+            setErrorVenta(mensajeDeError(errSync, 'La venta fue rechazada por el servidor.'));
             return;
-          } catch (err) {
-            const status = statusDeError(err);
-            if (status !== undefined && status >= 400 && status < 500) {
-              setErrorVenta(mensajeDeError(err, 'La venta fue rechazada por el servidor.'));
-              return;
-            }
-            // Fallo de red / 5xx: degradar de forma segura al outbox sin perder la venta.
           }
         }
-
-        const folioProvisional = `POS-${envelope.client_uuid.slice(0, 8)}`;
-        await enqueueSale({
-          idempotencyKey: envelope.client_uuid,
-          endpoint: '/sync/push/ventas/',
-          payload: envelope as unknown as Record<string, unknown>,
-          createdAt: Date.now(),
-          estado: 'PENDIENTE',
-          folioProvisional,
-          totalProvisional: toFixedStr(subtotal),
-          codigoIso: codigoIsoDocumento,
-        });
-        await refrescarColaOffline();
-        setRecibo({
-          numero: folioProvisional,
-          provisionalOffline: true,
-          fecha: new Date().toLocaleString(),
-          empresaNombre: sesion.caja_fisica_principal.sucursal.empresa.nombre ?? '',
-          cajaNombre: sesion.caja_fisica_principal.nombre ?? '',
-          items: carrito,
-          subtotal: toFixedStr(subtotal),
-          montoImpuesto: '0.00',
-          total: toFixedStr(subtotal),
-          pagos,
-          vuelto: vueltoCalculado,
-          codigoIso: codigoIsoDocumento,
-        });
-        setPagoDialogOpen(false);
-        return;
       }
 
-      for (const pago of pagos) {
-        await pagosService.createPagoDocumento(
-          'NOTA_VENTA',
-          notaCreada!.id_nota_venta!,
-          {
-            monto: pago.monto,
-            id_metodo_pago: pago.id_metodo_pago,
-            id_moneda: pago.id_moneda,
-            tasa: pago.tasa,
-            referencia: pago.referencia,
-            id_caja_fisica: sesion?.caja_fisica_principal.id_caja,
-          },
-          pago.idempotencyKey,
-        );
-      }
+      const folioProvisional = `POS-${envelope.client_uuid.slice(0, 8)}`;
+      await enqueueSale({
+        idempotencyKey: envelope.client_uuid,
+        endpoint: '/sync/push/ventas/',
+        payload: envelope as unknown as Record<string, unknown>,
+        createdAt: Date.now(),
+        estado: 'PENDIENTE',
+        empresaId,
+        folioProvisional,
+        totalProvisional: toFixedStr(subtotal),
+        codigoIso: codigoIsoDocumento,
+      });
+      await refrescarColaOffline();
       setRecibo({
-        numero: notaCreada!.numero_nota_venta ?? '',
+        numero: folioProvisional,
+        provisionalOffline: true,
         fecha: new Date().toLocaleString(),
-        empresaNombre: sesion?.caja_fisica_principal.sucursal.empresa.nombre ?? '',
-        cajaNombre: sesion?.caja_fisica_principal.nombre ?? '',
+        empresaNombre: sesion.caja_fisica_principal.sucursal.empresa.nombre ?? '',
+        cajaNombre: sesion.caja_fisica_principal.nombre ?? '',
         items: carrito,
         subtotal: toFixedStr(subtotal),
-        montoImpuesto: toFixedStr(ivaDocumento),
-        total: toFixedStr(totalDocumento),
+        montoImpuesto: '0.00',
+        total: toFixedStr(subtotal),
         pagos,
         vuelto: vueltoCalculado,
         codigoIso: codigoIsoDocumento,
       });
       setPagoDialogOpen(false);
-    } catch {
-      setErrorVenta('Error al registrar los pagos. Puedes reintentar: los pagos no se duplican.');
+    };
+
+    try {
+      if (modoOffline || !online) {
+        const idCliente = clienteOfflineId ?? obtenerClienteOfflineDesdeCache();
+        if (!idCliente || !sesion) {
+          setErrorVenta('Faltan datos locales de cliente o sesión para registrar la venta offline.');
+          return;
+        }
+        await encolarVentaOffline(idCliente);
+        return;
+      }
+
+      const idCliente = clienteOnlineId ?? (await obtenerClienteMostrador());
+      const idAlmacen = resolverAlmacenCacheado();
+      if (!idAlmacen) {
+        setErrorVenta('No hay un almacén activo configurado para despachar en el POS.');
+        return;
+      }
+
+      const ventaKey = notaKeyRef.current ?? newIdempotencyKey();
+      notaKeyRef.current = ventaKey;
+      const resp = await pagosService.posCobrar(
+        {
+          id_cliente: idCliente,
+          id_almacen: idAlmacen,
+          id_caja_fisica: sesion?.caja_fisica_principal.id_caja ?? undefined,
+          id_sesion_caja: sesion?.id_sesion ?? undefined,
+          id_moneda: monedaDocumento ? idMonedaReal(monedaDocumento) : undefined,
+          tasa_cambio: tasaBcv && tasaBcv !== '1' ? tasaBcv : undefined,
+          emitir_factura: true,
+          lineas: carrito.map((item) => ({
+            id_producto: item.id_producto,
+            cantidad: String(item.cantidad),
+            precio_unitario: String(item.precio),
+          })),
+          pagos: pagos.map((p) => ({
+            id_metodo_pago: p.id_metodo_pago,
+            id_moneda: p.id_moneda,
+            monto: String(p.monto),
+            tasa: String(p.tasa),
+            referencia: p.referencia ?? '',
+          })),
+          vueltos: (vueltos ?? []).map((v) => ({
+            id_metodo_pago: v.id_metodo_pago,
+            id_moneda: v.id_moneda,
+            monto: String(v.monto),
+            tasa: String(v.tasa),
+            referencia: v.referencia ?? 'VUELTO-POS',
+          })),
+        },
+        ventaKey,
+      );
+
+      void queryClient.invalidateQueries({ queryKey: ['pos', 'productos'] });
+      setRecibo({
+        numero: String(resp.numero_factura || resp.numero_nota || ''),
+        fecha: new Date().toLocaleString(),
+        empresaNombre: sesion?.caja_fisica_principal.sucursal.empresa.nombre ?? '',
+        cajaNombre: sesion?.caja_fisica_principal.nombre ?? '',
+        items: carrito,
+        subtotal: toFixedStr(subtotal),
+        montoImpuesto:
+          (resp.monto_iva ?? resp.monto_impuesto) != null
+            ? toFixedStr((resp.monto_iva ?? resp.monto_impuesto) as string | number)
+            : toFixedStr(ivaDocumento),
+        total: resp.monto_total != null ? toFixedStr(resp.monto_total as string | number) : toFixedStr(totalConIgtf),
+        pagos,
+        vuelto: resp.vuelto != null ? toFixedStr(resp.vuelto as string | number) : vueltoCalculado,
+        codigoIso: codigoIsoDocumento,
+      });
+      setPagoDialogOpen(false);
+    } catch (err) {
+      if (!navigator.onLine || isTransientOfflineError(err)) {
+        const idCliOff = clienteOnlineId ?? clienteOfflineId ?? obtenerClienteOfflineDesdeCache();
+        if (idCliOff && sesion) {
+          await encolarVentaOffline(idCliOff);
+          return;
+        }
+      }
+      const status = statusDeError(err);
+      if (status !== undefined && status >= 400 && status < 500) {
+        setErrorVenta(mensajeDeError(err, 'Error al cobrar la venta en el POS. Puedes reintentar: el cobro no se duplican.'));
+      } else {
+        setErrorVenta('Error al registrar los pagos. Puedes reintentar: los pagos no se duplican.');
+      }
     } finally {
       setProcesandoPagos(false);
     }
@@ -600,7 +656,9 @@ export default function PosPage() {
     notaKeyRef.current = null;
     setNotaCreada(null);
     setModoOffline(false);
+    setClienteOnlineId(null);
     setClienteOfflineId(null);
+    setAlmacenOnlineId(null);
     setRecibo(null);
     setCarrito([]);
     setBusqueda('');
@@ -833,8 +891,9 @@ export default function PosPage() {
         tasaBcv={tasaBcv}
         procesando={procesandoPagos}
         modoOffline={modoOffline}
+        aplicaIgtf={esVenezuela}
         error={errorVenta}
-        onConfirm={(pagos, vueltoCalculado) => void confirmarPagos(pagos, vueltoCalculado)}
+        onConfirm={(pagos, vueltoCalculado, vueltos) => void confirmarPagos(pagos, vueltoCalculado, vueltos)}
         onClose={() => setPagoDialogOpen(false)}
       />
 

@@ -170,6 +170,13 @@ class TransferenciaTransito(OmniBaseModel):
         blank=True,
         related_name="transferencias_transito_recibidas",
     )
+    id_asiento_merma = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transferencias_transito_merma",
+    )
     observaciones = models.TextField(blank=True, default="")
 
     class Meta:
@@ -217,6 +224,14 @@ class DetalleTransferenciaTransito(OmniBaseModel):
         blank=True,
         related_name="detalles_transferencia_transito",
     )
+    id_lote = models.ForeignKey(
+        "inventario.LoteProducto",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_transferencia_transito",
+    )
+    lotes_despacho_json = models.JSONField(default=list, blank=True)
     cantidad_despachada = models.DecimalField(max_digits=18, decimal_places=4)
     cantidad_recibida = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
     costo_unitario = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))

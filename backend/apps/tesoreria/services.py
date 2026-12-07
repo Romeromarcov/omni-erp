@@ -14,9 +14,9 @@ import csv
 import io
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
-from typing import TYPE_CHECKING
+from django.db import transaction
 
 if TYPE_CHECKING:  # BUILD-1: solo para anotaciones (evita F821)
     from .models import MovimientoBancario, ConciliacionBancaria
@@ -109,14 +109,19 @@ def importar_extracto_csv(
     Returns:
         dict con claves: importados, errores, lineas_error.
     """
+    from .models import MovimientoBancario
+
+    if str(cuenta_bancaria.id_empresa_id) != str(empresa.pk):
+        raise ConciliacionError("La cuenta bancaria no pertenece a la empresa indicada.")
+
     contenido = archivo_csv.read()
     if isinstance(contenido, bytes):
         contenido = contenido.decode("utf-8")
 
     reader = csv.DictReader(io.StringIO(contenido))
-    importados = 0
     errores = 0
     lineas_error = []
+    por_crear: list[MovimientoBancario] = []
 
     for i, fila in enumerate(reader, start=2):  # fila 1 = cabecera
         try:
@@ -131,24 +136,33 @@ def importar_extracto_csv(
 
             fecha = date.fromisoformat(fecha_str)
             monto = Decimal(monto_str)
+            if tipo not in ("DEBITO", "CREDITO"):
+                raise ConciliacionError(f"Tipo inválido: '{tipo}'. Use 'DEBITO' o 'CREDITO'.")
+            if monto <= 0:
+                raise ConciliacionError(f"El monto debe ser mayor que cero. Recibido: {monto}.")
 
-            registrar_movimiento_bancario(
-                empresa=empresa,
-                cuenta_bancaria=cuenta_bancaria,
-                fecha_mov=fecha,
-                descripcion=descripcion or "Sin descripción",
-                tipo=tipo,
-                monto=monto,
-                referencia=referencia,
-                origen="CSV",
+            por_crear.append(
+                MovimientoBancario(
+                    id_empresa=empresa,
+                    id_cuenta_bancaria=cuenta_bancaria,
+                    fecha_mov=fecha,
+                    descripcion=(descripcion or "Sin descripción")[:300],
+                    tipo=tipo,
+                    monto=monto,
+                    referencia=referencia[:100] if referencia else "",
+                    estado="PENDIENTE",
+                    origen="CSV",
+                )
             )
-            importados += 1
 
         except (ConciliacionError, ValueError, InvalidOperation, KeyError) as exc:
             errores += 1
             lineas_error.append({"linea": i, "error": str(exc)})
 
-    return {"importados": importados, "errores": errores, "lineas_error": lineas_error}
+    if por_crear:
+        MovimientoBancario.objects.bulk_create(por_crear)
+
+    return {"importados": len(por_crear), "errores": errores, "lineas_error": lineas_error}
 
 
 # ── conciliar_automatico ───────────────────────────────────────────────────────
@@ -359,6 +373,138 @@ def cerrar_conciliacion(conciliacion, usuario=None) -> "ConciliacionBancaria":
         ]
     )
     return conciliacion
+
+
+@transaction.atomic
+def conciliar_movimientos(
+    *,
+    conciliacion: "ConciliacionBancaria",
+    movimiento_bancario_ids: list[str],
+    pago_ids: list[str] | None = None,
+    movimiento_caja_banco_ids: list[str] | None = None,
+    tolerancia: Decimal = Decimal("0.01"),
+    observaciones: str = "",
+    usuario=None,
+):
+    """Concilia movimientos bancarios con pagos/movimientos contables (1:1, 1:N o N:1)."""
+    from apps.finanzas.models import MovimientoCajaBanco, Pago
+
+    from .models import ConciliacionBancaria, DetalleConciliacionBancaria, MovimientoBancario
+
+    conc_locked = ConciliacionBancaria.objects.select_for_update().get(pk=conciliacion.pk)
+    if conc_locked.estado == "CERRADA":
+        raise ConciliacionError("La conciliación está CERRADA y es inmutable.")
+
+    empresa = conc_locked.id_empresa
+    pago_ids = list(dict.fromkeys(str(p) for p in (pago_ids or [])))
+    mcb_ids = list(dict.fromkeys(str(m) for m in (movimiento_caja_banco_ids or [])))
+    mov_ids = list(dict.fromkeys(str(m) for m in movimiento_bancario_ids))
+
+    if not mov_ids:
+        raise ConciliacionError("Debe indicar al menos un movimiento bancario.")
+    if not pago_ids and not mcb_ids:
+        raise ConciliacionError("Debe indicar al menos un pago o movimiento de caja/banco para conciliar.")
+
+    movs = list(
+        MovimientoBancario.objects.select_for_update()
+        .filter(
+            pk__in=mov_ids,
+            id_empresa=empresa,
+            id_cuenta_bancaria=conc_locked.id_cuenta_bancaria,
+            activo=True,
+        )
+        .order_by("pk")
+    )
+    if len(movs) != len(mov_ids):
+        raise ConciliacionError("Alguno de los movimientos bancarios no existe o no pertenece a la cuenta/empresa.")
+    for mov in movs:
+        if mov.estado == "CONCILIADO":
+            raise ConciliacionError(f"El movimiento bancario {mov.referencia or mov.pk} ya está conciliado.")
+
+    pagos: list[Pago] = []
+    if pago_ids:
+        pagos = list(Pago.objects.select_for_update().filter(pk__in=pago_ids, id_empresa=empresa).order_by("pk"))
+        if len(pagos) != len(pago_ids):
+            raise ConciliacionError("Alguno de los pagos indicados no existe o no pertenece a la empresa.")
+
+    mcbs: list[MovimientoCajaBanco] = []
+    if mcb_ids:
+        mcbs = list(
+            MovimientoCajaBanco.objects.select_for_update().filter(pk__in=mcb_ids, id_empresa=empresa).order_by("pk")
+        )
+        if len(mcbs) != len(mcb_ids):
+            raise ConciliacionError("Alguno de los movimientos de caja/banco no existe o no pertenece a la empresa.")
+
+    def _monto_con_signo_mov(m) -> Decimal:
+        val = abs(Decimal(str(m.monto)))
+        return val if m.tipo == "CREDITO" else -val
+
+    def _monto_con_signo_pago(p) -> Decimal:
+        val = abs(Decimal(str(p.monto)))
+        return val if p.tipo_operacion == "INGRESO" else -val
+
+    def _monto_con_signo_mcb(c) -> Decimal:
+        val = abs(Decimal(str(c.monto)))
+        return val if c.tipo_movimiento in ("INGRESO", "TRANSFERENCIA_ENTRADA", "AJUSTE_POSITIVO") else -val
+
+    total_extracto = sum((_monto_con_signo_mov(m) for m in movs), Decimal("0.00"))
+    total_contable = sum((_monto_con_signo_pago(p) for p in pagos), Decimal("0.00")) + sum(
+        (_monto_con_signo_mcb(c) for c in mcbs), Decimal("0.00")
+    )
+    # También permitir coincidencia por suma absoluta cuando se cruzan partidas del mismo signo neto
+    diferencia = (total_extracto - total_contable).quantize(Decimal("0.01"))
+    if abs(diferencia) > Decimal(str(tolerancia)):
+        if abs(abs(total_extracto) - abs(total_contable)) <= Decimal(str(tolerancia)) and len(pagos) + len(mcbs) > 0:
+            raise ConciliacionError(
+                f"Los signos de extracto ({total_extracto}) y movimientos contables ({total_contable}) no coinciden."
+            )
+        raise ConciliacionError(
+            f"La suma del extracto ({total_extracto}) no cuadra con la suma contable ({total_contable}); "
+            f"diferencia={diferencia}, tolerancia={tolerancia}."
+        )
+
+    n_ext = len(movs)
+    n_cnt = len(pagos) + len(mcbs)
+    if n_ext > 1 and n_cnt == 1:
+        tipo_rel = "MUCHOS_A_UNO"
+    elif n_ext == 1 and n_cnt > 1:
+        tipo_rel = "UNO_A_MUCHOS"
+    else:
+        tipo_rel = "UNO_A_UNO"
+
+    detalle = DetalleConciliacionBancaria.objects.create(
+        id_empresa=empresa,
+        id_conciliacion=conc_locked,
+        tipo_relacion=tipo_rel,
+        monto_extracto=total_extracto.quantize(Decimal("0.01")),
+        monto_contable=total_contable.quantize(Decimal("0.01")),
+        diferencia=diferencia,
+        observaciones=(observaciones or "")[:1000],
+        realizado_por=usuario if (usuario is not None and getattr(usuario, "is_authenticated", False)) else None,
+    )
+    detalle.movimientos_bancarios.set(movs)
+    if pagos:
+        detalle.pagos.set(pagos)
+    if mcbs:
+        detalle.movimientos_caja_banco.set(mcbs)
+
+    pago_unico = pagos[0] if len(pagos) == 1 and not mcbs and n_ext == 1 else None
+    for mov in movs:
+        mov.estado = "CONCILIADO"
+        if pago_unico is not None:
+            mov.id_pago_conciliado = pago_unico
+            mov.save(update_fields=["estado", "id_pago_conciliado"])
+        else:
+            mov.save(update_fields=["estado"])
+
+    conc_locked.movimientos_pendientes = _contar_pendientes(
+        empresa, conc_locked.id_cuenta_bancaria, conc_locked.periodo_inicio, conc_locked.periodo_fin
+    )
+    conc_locked.movimientos_conciliados = _contar_conciliados(
+        empresa, conc_locked.id_cuenta_bancaria, conc_locked.periodo_inicio, conc_locked.periodo_fin
+    )
+    conc_locked.save(update_fields=["movimientos_pendientes", "movimientos_conciliados"])
+    return detalle
 
 
 def _contar_pendientes(empresa, cuenta, inicio, fin) -> int:

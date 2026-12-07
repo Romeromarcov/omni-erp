@@ -251,3 +251,204 @@ describe('PersonalizacionPage — detalle', () => {
     expect(within(dialog).getByText('config_dict')).toBeInTheDocument();
   });
 });
+
+describe('PersonalizacionPage — Omni Studio IA y Entidades Custom', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('genera propuesta, aprueba, aplica, revierte en 1 clic y muestra spec L4', async () => {
+    const propuestaBorrador = {
+      id_propuesta: 'prop-1',
+      id_empresa: 'e1',
+      nivel: 'L1',
+      riesgo: 'LOW',
+      estado: 'BORRADOR',
+      prompt_usuario: 'Agregar campo placa a Vehículo',
+      titulo: 'Campo placa en Vehículo',
+      resumen_preview: 'Agrega campo texto placa',
+      propuesta_json: { campos: [{ nombre: 'placa' }] },
+      diff_estructurado: { antes: [], despues: ['placa'] },
+      snapshot_previo: {},
+      l4_spec: {},
+      l4_dispatch_info: {},
+    };
+    const propuestaL4 = {
+      ...propuestaBorrador,
+      id_propuesta: 'prop-2',
+      nivel: 'L4',
+      riesgo: 'HIGH',
+      estado: 'APLICADA',
+      titulo: 'Módulo vertical Aduanas',
+      l4_spec: { project_name: 'aduanas-l4', firma_hmac: 'ok' },
+      l4_dispatch_info: { despachado: true },
+    };
+
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.includes('/configuraciones/activa/')) return Promise.resolve(activaApi);
+      if (url.includes('/configuraciones/historial/')) return Promise.resolve(historialApi);
+      if (url.includes('/personalizacion/propuestas/')) {
+        return Promise.resolve([propuestaBorrador, propuestaL4]);
+      }
+      if (url.includes('/personalizacion/instancias/')) {
+        return Promise.resolve([
+          {
+            id_instancia: 'inst-1',
+            id_empresa: 'e1',
+            nombre_entidad: 'Equipo',
+            datos: { serial: 'EQ-01' },
+            activo: true,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    vi.mocked(post).mockResolvedValue({ ...propuestaBorrador, estado: 'APROBADA' });
+
+    renderPage();
+    expect(await screen.findByText('Campo placa en Vehículo')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Describe el cambio que necesitas en el ERP'), {
+      target: { value: 'Agregar campo peso a Equipo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Generar propuesta' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/generar/', {
+        prompt: 'Agregar campo peso a Equipo',
+      }),
+    );
+
+    // Cerrar dialog de preview recién generado si se abrió
+    const cerrarBtn = screen.queryByRole('button', { name: 'Cerrar' });
+    if (cerrarBtn) {
+      fireEvent.click(cerrarBtn);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/prop-1/aprobar/', {}),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revertir (1 clic)' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/prop-2/revertir/', {}),
+    );
+
+    const verDiffBtns = screen.getAllByRole('button', { name: 'Ver diff / L4' });
+    fireEvent.click(verDiffBtns[1]);
+    expect(await screen.findByText('L4_SPEC & Puente fábrica-software')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Tab Entidades Custom (L1–L3)
+    fireEvent.click(screen.getByRole('tab', { name: 'Entidades Custom (L1–L3)' }));
+    expect(await screen.findByText('Equipo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/instancias/inst-1/desactivar/', {}),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo registro custom' }));
+    const entDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(entDialog).getByLabelText('Nombre de entidad'), {
+      target: { value: 'Vehiculo' },
+    });
+    fireEvent.change(within(entDialog).getByLabelText('Datos (JSON)'), {
+      target: { value: '{"placa":"XYZ"}' },
+    });
+    fireEvent.click(within(entDialog).getByRole('button', { name: 'Guardar registro' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/instancias/', {
+        nombre_entidad: 'Vehiculo',
+        datos: { placa: 'XYZ' },
+      }),
+    );
+  });
+
+  it('cubre rechazar, aplicar, activar registro custom y validación de JSON inválido', async () => {
+    const props = [
+      {
+        id_propuesta: 'p-borr',
+        id_empresa: 'e1',
+        nivel: 'L0',
+        riesgo: 'MEDIUM',
+        estado: 'BORRADOR',
+        prompt_usuario: 'Activar flag',
+        titulo: 'Flag L0',
+        resumen_preview: 'Flag',
+        propuesta_json: {},
+        diff_estructurado: {},
+        snapshot_previo: {},
+        l4_spec: {},
+        l4_dispatch_info: {},
+      },
+      {
+        id_propuesta: 'p-aprob',
+        id_empresa: 'e1',
+        nivel: 'L1',
+        riesgo: 'LOW',
+        estado: 'APROBADA',
+        prompt_usuario: 'Campo extra',
+        titulo: 'Campo extra',
+        resumen_preview: 'Campo',
+        propuesta_json: {},
+        diff_estructurado: {},
+        snapshot_previo: {},
+        l4_spec: {},
+        l4_dispatch_info: {},
+      },
+    ];
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.includes('/configuraciones/activa/')) return Promise.resolve(activaApi);
+      if (url.includes('/configuraciones/historial/')) return Promise.resolve(historialApi);
+      if (url.includes('/personalizacion/propuestas/')) return Promise.resolve(props);
+      if (url.includes('/personalizacion/instancias/')) {
+        return Promise.resolve([
+          {
+            id_instancia: 'inst-off',
+            id_empresa: 'e1',
+            nombre_entidad: 'Equipo',
+            datos: { serial: 'EQ-02' },
+            activo: false,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    vi.mocked(post).mockResolvedValue({ ok: true });
+
+    renderPage();
+    expect(await screen.findByText('Flag L0')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/p-borr/rechazar/', {}),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/p-aprob/aplicar/', {}),
+    );
+
+    // Ir a Entidades Custom: activar registro inactivo y validar JSON inválido
+    fireEvent.click(screen.getByRole('tab', { name: 'Entidades Custom (L1–L3)' }));
+    expect(await screen.findByText('Equipo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Activar registro' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/personalizacion/instancias/inst-off/activar/', {}),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo registro custom' }));
+    const dlg = await screen.findByRole('dialog');
+    fireEvent.change(within(dlg).getByLabelText('Nombre de entidad'), {
+      target: { value: 'Equipo' },
+    });
+    fireEvent.change(within(dlg).getByLabelText('Datos (JSON)'), {
+      target: { value: '{invalido' },
+    });
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Guardar registro' }));
+    expect(await screen.findByText('El JSON de datos no es válido.')).toBeInTheDocument();
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});

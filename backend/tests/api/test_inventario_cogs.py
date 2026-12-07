@@ -62,6 +62,9 @@ def _cuenta(empresa, codigo, nombre, tipo="ACTIVO", naturaleza="DEUDORA"):
 
 
 def _mapeo_costo_venta(empresa):
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
     costo = _cuenta(empresa, "5.1.01", "Costo de Ventas", tipo="GASTO")
     inventario = _cuenta(empresa, "1.1.05", "Inventario")
     return (

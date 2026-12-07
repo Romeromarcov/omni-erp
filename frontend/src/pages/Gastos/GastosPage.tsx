@@ -26,37 +26,63 @@ import {
   gastosService,
   categoriasGastoService,
   detalleGastoService,
+  type AmbitoGasto,
   type Gasto,
   type GastoPayload,
   type EstadoGasto,
   type CategoriaGasto,
   type DetalleGasto,
   type DetalleGastoPayload,
+  type PagarGastoPayload,
 } from '../../services/gastosService';
 import { fetchMonedas } from '../../services/monedas';
-import { contabilidadService, type CuentaContable } from '../../services/contabilidadService';
+import {
+  contabilidadService,
+  type CentroCosto,
+  type CuentaContable,
+} from '../../services/contabilidadService';
+import { proveedoresService, type Proveedor } from '../../services/proveedoresService';
+import { getCajas } from '../../services/cajaService';
+import { getCuentasBancarias } from '../../services/cuentaBancariaService';
 import { gastosKeys, finanzasKeys, contabilidadKeys } from '../../lib/queryKeys';
 import { getEmpresaId } from '../../utils/empresa';
-import { mensajeDeError } from '../../utils/api';
+import { mensajeDeError, toList } from '../../utils/api';
 
 const ESTADOS: { value: EstadoGasto | ''; label: string }[] = [
   { value: '', label: 'Todos' },
   { value: 'PENDIENTE_APROBACION', label: 'Pendiente de aprobación' },
   { value: 'APROBADO', label: 'Aprobado' },
-  { value: 'RECHAZADO', label: 'Rechazado' },
-  { value: 'REEMBOLSADO', label: 'Reembolsado' },
   { value: 'CONTABILIZADO', label: 'Contabilizado' },
+  { value: 'PAGADO', label: 'Pagado' },
+  { value: 'REEMBOLSADO', label: 'Reembolsado' },
+  { value: 'RECHAZADO', label: 'Rechazado' },
 ];
 
 const ESTADO_COLOR: Record<string, 'warning' | 'success' | 'error' | 'info' | 'default'> = {
   pendiente_aprobacion: 'warning',
   aprobado: 'success',
-  rechazado: 'error',
-  reembolsado: 'info',
   contabilizado: 'default',
+  pagado: 'info',
+  reembolsado: 'info',
+  rechazado: 'error',
 };
 
 const hoy = () => new Date().toISOString().slice(0, 10);
+
+interface CajaOpt {
+  id_caja: string;
+  nombre: string;
+  moneda_codigo_iso?: string;
+  saldo_actual?: string;
+}
+
+interface CuentaBancoOpt {
+  id_cuenta_bancaria: string;
+  nombre_banco: string;
+  numero_cuenta: string;
+  moneda_codigo_iso?: string;
+  saldo_actual?: string;
+}
 
 interface FormState {
   fecha_gasto: string;
@@ -65,6 +91,9 @@ interface FormState {
   monto_iva: string;
   id_moneda: string;
   id_categoria_gasto: string;
+  id_proveedor: string;
+  id_centro_costo: string;
+  ambito: AmbitoGasto;
   tiene_factura: boolean;
   numero_factura: string;
 }
@@ -76,6 +105,9 @@ const formVacio = (): FormState => ({
   monto_iva: '0',
   id_moneda: '',
   id_categoria_gasto: '',
+  id_proveedor: '',
+  id_centro_costo: '',
+  ambito: 'FISCAL',
   tiene_factura: false,
   numero_factura: '',
 });
@@ -87,8 +119,16 @@ const GastosPage: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editando, setEditando] = useState<Gasto | null>(null);
   const [form, setForm] = useState<FormState>(formVacio());
+  const [archivoAdjunto, setArchivoAdjunto] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [dialogError, setDialogError] = useState('');
+  const [pagoError, setPagoError] = useState('');
   const [detalle, setDetalle] = useState<Gasto | null>(null);
+  const [pagoTarget, setPagoTarget] = useState<Gasto | null>(null);
+  const [pagoOrigen, setPagoOrigen] = useState<'caja' | 'banco'>('caja');
+  const [pagoCajaId, setPagoCajaId] = useState('');
+  const [pagoBancoId, setPagoBancoId] = useState('');
+  const [pagoRef, setPagoRef] = useState('');
 
   const { data: gastos = [], isLoading } = useQuery({
     queryKey: gastosKeys.gastos(empresaId, filtroEstado),
@@ -109,12 +149,35 @@ const GastosPage: React.FC = () => {
     queryFn: fetchMonedas,
   });
 
+  const { data: proveedores = [] } = useQuery<Proveedor[]>({
+    queryKey: ['proveedores', empresaId],
+    queryFn: () => proveedoresService.getAll({ empresa: empresaId || undefined }),
+  });
+
+  const { data: centrosCosto = [] } = useQuery<CentroCosto[]>({
+    queryKey: contabilidadKeys.centrosCosto(),
+    queryFn: () => contabilidadService.listCentrosCosto(),
+  });
+
+  const { data: cajas = [] } = useQuery<CajaOpt[]>({
+    queryKey: ['finanzas', 'cajas', empresaId],
+    queryFn: async () => toList<CajaOpt>((await getCajas(empresaId)) as never),
+    enabled: Boolean(empresaId),
+  });
+
+  const { data: cuentasBancarias = [] } = useQuery<CuentaBancoOpt[]>({
+    queryKey: ['finanzas', 'cuentas-bancarias', empresaId],
+    queryFn: async () => toList<CuentaBancoOpt>((await getCuentasBancarias(empresaId)) as never),
+    enabled: Boolean(empresaId),
+  });
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: gastosKeys.gastosAll() });
 
   const abrirCrear = () => {
     setEditando(null);
     setForm(formVacio());
-    setErrorMsg('');
+    setArchivoAdjunto(null);
+    setDialogError('');
     setDialogOpen(true);
   };
 
@@ -127,21 +190,59 @@ const GastosPage: React.FC = () => {
       monto_iva: g.monto_iva ?? '0',
       id_moneda: g.id_moneda,
       id_categoria_gasto: g.id_categoria_gasto,
+      id_proveedor: g.id_proveedor ?? '',
+      id_centro_costo: g.id_centro_costo ?? '',
+      ambito: g.ambito ?? 'FISCAL',
       tiene_factura: g.tiene_factura ?? false,
       numero_factura: g.numero_factura ?? '',
     });
-    setErrorMsg('');
+    setArchivoAdjunto(null);
+    setDialogError('');
     setDialogOpen(true);
   };
 
+  const abrirPago = (g: Gasto) => {
+    setPagoOrigen('caja');
+    setPagoCajaId('');
+    setPagoBancoId('');
+    setPagoRef('');
+    setPagoError('');
+    setPagoTarget(g);
+  };
+
   const guardar = useMutation({
-    mutationFn: (payload: GastoPayload) =>
-      editando ? gastosService.update(editando.id_gasto, payload) : gastosService.create(payload),
+    mutationFn: async (payload: GastoPayload) => {
+      const saved = editando
+        ? await gastosService.update(editando.id_gasto, payload)
+        : await gastosService.create(payload);
+      if (archivoAdjunto && saved?.id_gasto) {
+        return gastosService.subirAdjunto(saved.id_gasto, archivoAdjunto);
+      }
+      return saved;
+    },
     onSuccess: () => {
       setDialogOpen(false);
+      setArchivoAdjunto(null);
+      setDialogError('');
       invalidate();
     },
-    onError: (e: unknown) => setErrorMsg(mensajeDeError(e, 'No se pudo guardar el gasto.')),
+    onError: (e: unknown) => setDialogError(mensajeDeError(e, 'No se pudo guardar el gasto.')),
+  });
+
+  const pagar = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: PagarGastoPayload }) =>
+      gastosService.pagar(id, payload),
+    onSuccess: () => {
+      setPagoTarget(null);
+      setPagoCajaId('');
+      setPagoBancoId('');
+      setPagoRef('');
+      setPagoError('');
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ['finanzas', 'cajas', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['finanzas', 'cuentas-bancarias', empresaId] });
+    },
+    onError: (e: unknown) => setPagoError(mensajeDeError(e, 'No se pudo registrar el pago del gasto.')),
   });
 
   const eliminar = useMutation({
@@ -164,20 +265,43 @@ const GastosPage: React.FC = () => {
 
   const handleGuardar = () => {
     if (!form.descripcion.trim() || !form.monto.trim() || !form.id_categoria_gasto || !form.id_moneda) {
-      setErrorMsg('Complete categoría, moneda, descripción y monto.');
+      setDialogError('Complete categoría, moneda, descripción y monto.');
       return;
     }
+    setDialogError('');
     guardar.mutate({
-      id_empresa: empresaId,
+      id_empresa: editando?.id_empresa || empresaId,
       fecha_gasto: form.fecha_gasto,
       descripcion: form.descripcion.trim(),
       monto: form.monto.trim(),
       monto_iva: form.monto_iva.trim() || '0',
       id_moneda: form.id_moneda,
       id_categoria_gasto: form.id_categoria_gasto,
-      id_proveedor: null,
+      id_proveedor: form.id_proveedor || null,
+      id_centro_costo: form.id_centro_costo || null,
+      ambito: form.ambito,
       tiene_factura: form.tiene_factura,
       numero_factura: form.numero_factura.trim() || null,
+    });
+  };
+
+  const handleConfirmarPago = () => {
+    if (!pagoTarget) return;
+    if (pagoOrigen === 'caja' && !pagoCajaId) {
+      setPagoError('Seleccione una caja para efectuar el pago.');
+      return;
+    }
+    if (pagoOrigen === 'banco' && !pagoBancoId) {
+      setPagoError('Seleccione una cuenta bancaria para efectuar el pago.');
+      return;
+    }
+    setPagoError('');
+    pagar.mutate({
+      id: pagoTarget.id_gasto,
+      payload: {
+        ...(pagoOrigen === 'caja' ? { id_caja: pagoCajaId } : { id_cuenta_bancaria: pagoBancoId }),
+        ...(pagoRef.trim() ? { referencia: pagoRef.trim() } : {}),
+      },
     });
   };
 
@@ -228,6 +352,7 @@ const GastosPage: React.FC = () => {
       header: 'Acciones',
       render: (g) => {
         const pendiente = g.estado_gasto === 'PENDIENTE_APROBACION';
+        const pagable = g.estado_gasto === 'APROBADO' || g.estado_gasto === 'CONTABILIZADO';
         return (
           <Stack direction="row" spacing={1}>
             <Button size="small" onClick={() => setDetalle(g)}>
@@ -243,6 +368,14 @@ const GastosPage: React.FC = () => {
               onClick={() => handleAprobar(g)}
             >
               Aprobar
+            </Button>
+            <Button
+              size="small"
+              color="primary"
+              disabled={!pagable || pagar.isPending}
+              onClick={() => abrirPago(g)}
+            >
+              Pagar
             </Button>
             <Button
               size="small"
@@ -311,6 +444,11 @@ const GastosPage: React.FC = () => {
         <DialogTitle>{editando ? 'Editar gasto' : 'Nuevo gasto'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {dialogError && (
+              <Alert severity="error" onClose={() => setDialogError('')}>
+                {dialogError}
+              </Alert>
+            )}
             <TextField
               select
               label="Categoría"
@@ -371,6 +509,46 @@ const GastosPage: React.FC = () => {
                 </MenuItem>
               ))}
             </TextField>
+            <TextField
+              select
+              label="Proveedor"
+              value={form.id_proveedor}
+              onChange={(e) => setForm((f) => ({ ...f, id_proveedor: e.target.value }))}
+              fullWidth
+            >
+              <MenuItem value="">Sin proveedor</MenuItem>
+              {proveedores.map((p) => (
+                <MenuItem key={p.id_proveedor} value={p.id_proveedor}>
+                  {p.razon_social} · {p.rif}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Stack direction="row" spacing={1}>
+              <TextField
+                select
+                label="Centro de costo"
+                value={form.id_centro_costo}
+                onChange={(e) => setForm((f) => ({ ...f, id_centro_costo: e.target.value }))}
+                fullWidth
+              >
+                <MenuItem value="">Sin centro de costo</MenuItem>
+                {centrosCosto.map((cc) => (
+                  <MenuItem key={cc.id_centro_costo} value={cc.id_centro_costo}>
+                    {cc.codigo} — {cc.nombre}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                label="Ámbito contable"
+                value={form.ambito}
+                onChange={(e) => setForm((f) => ({ ...f, ambito: e.target.value as AmbitoGasto }))}
+                fullWidth
+              >
+                <MenuItem value="FISCAL">FISCAL (Seniat / Oficial)</MenuItem>
+                <MenuItem value="GERENCIAL">GERENCIAL (Interno / Dual)</MenuItem>
+              </TextField>
+            </Stack>
             <FormControlLabel
               control={
                 <Checkbox
@@ -388,6 +566,20 @@ const GastosPage: React.FC = () => {
                 fullWidth
               />
             )}
+            <Stack spacing={0.5}>
+              <Typography variant="caption" color="text.secondary">
+                Adjunto de respaldo (PDF, imagen, XML, XLSX)
+              </Typography>
+              <input
+                aria-label="Adjunto de respaldo"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.xml,.xlsx,.csv"
+                onChange={(e) => setArchivoAdjunto(e.target.files?.[0] ?? null)}
+              />
+              {archivoAdjunto && (
+                <Typography variant="caption">{archivoAdjunto.name}</Typography>
+              )}
+            </Stack>
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -398,13 +590,90 @@ const GastosPage: React.FC = () => {
         </DialogActions>
       </Dialog>
 
+      <Dialog open={Boolean(pagoTarget)} onClose={() => setPagoTarget(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Pagar gasto</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            {pagoError && (
+              <Alert severity="error" onClose={() => setPagoError('')}>
+                {pagoError}
+              </Alert>
+            )}
+            <Typography variant="body2" color="text.secondary">
+              {pagoTarget?.descripcion} · Monto: {pagoTarget?.monto}
+            </Typography>
+            <TextField
+              select
+              label="Origen del pago"
+              value={pagoOrigen}
+              onChange={(e) => setPagoOrigen(e.target.value as 'caja' | 'banco')}
+              fullWidth
+            >
+              <MenuItem value="caja">Caja virtual / chica</MenuItem>
+              <MenuItem value="banco">Cuenta bancaria empresa</MenuItem>
+            </TextField>
+            {pagoOrigen === 'caja' ? (
+              <TextField
+                select
+                label="Caja"
+                value={pagoCajaId}
+                onChange={(e) => setPagoCajaId(e.target.value)}
+                fullWidth
+              >
+                {cajas.map((c) => (
+                  <MenuItem key={c.id_caja} value={c.id_caja}>
+                    {c.nombre} {c.moneda_codigo_iso ? `(${c.moneda_codigo_iso})` : ''} · Saldo:{' '}
+                    {c.saldo_actual ?? '0'}
+                  </MenuItem>
+                ))}
+              </TextField>
+            ) : (
+              <TextField
+                select
+                label="Cuenta bancaria"
+                value={pagoBancoId}
+                onChange={(e) => setPagoBancoId(e.target.value)}
+                fullWidth
+              >
+                {cuentasBancarias.map((b) => (
+                  <MenuItem key={b.id_cuenta_bancaria} value={b.id_cuenta_bancaria}>
+                    {b.nombre_banco} ({b.numero_cuenta}) · Saldo: {b.saldo_actual ?? '0'}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+            <TextField
+              label="Referencia"
+              value={pagoRef}
+              onChange={(e) => setPagoRef(e.target.value)}
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPagoTarget(null)}>Cancelar</Button>
+          <Button variant="contained" onClick={handleConfirmarPago} disabled={pagar.isPending}>
+            Confirmar pago
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Drawer
         anchor="right"
         open={Boolean(detalle)}
         onClose={() => setDetalle(null)}
         slotProps={{ paper: { sx: { width: { xs: '100%', sm: 560 }, p: 3 } } }}
       >
-        {detalle && <DetalleGastoDrawer gasto={detalle} onClose={() => setDetalle(null)} />}
+        {detalle && (
+          <DetalleGastoDrawer
+            gasto={detalle}
+            onClose={() => setDetalle(null)}
+            onUpdated={(updated) => {
+              setDetalle(updated);
+              invalidate();
+            }}
+          />
+        )}
       </Drawer>
     </PageContainer>
   );
@@ -415,29 +684,86 @@ const GastosPage: React.FC = () => {
 interface DetalleGastoDrawerProps {
   gasto: Gasto;
   onClose: () => void;
+  onUpdated?: (g: Gasto) => void;
 }
 
-const DetalleGastoDrawer: React.FC<DetalleGastoDrawerProps> = ({ gasto, onClose }) => (
-  <Stack spacing={2}>
-    <Stack direction="row" alignItems="center" justifyContent="space-between">
-      <Typography variant="h6">Gasto</Typography>
-      <IconButton onClick={onClose} aria-label="Cerrar detalle">
-        <CloseOutlined />
-      </IconButton>
+const DetalleGastoDrawer: React.FC<DetalleGastoDrawerProps> = ({ gasto, onClose, onUpdated }) => {
+  const [errAdj, setErrAdj] = useState('');
+  const [subiendo, setSubiendo] = useState(false);
+
+  const handleUpload = async (file?: File) => {
+    if (!file) return;
+    setErrAdj('');
+    setSubiendo(true);
+    try {
+      const updated = await gastosService.subirAdjunto(gasto.id_gasto, file);
+      onUpdated?.(updated);
+    } catch (e: unknown) {
+      setErrAdj(mensajeDeError(e, 'No se pudo subir el adjunto.'));
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    setErrAdj('');
+    try {
+      await gastosService.descargarAdjunto(gasto.id_gasto, gasto.adjunto_nombre);
+    } catch (e: unknown) {
+      setErrAdj(mensajeDeError(e, 'No se pudo descargar el adjunto.'));
+    }
+  };
+
+  return (
+    <Stack spacing={2}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Typography variant="h6">Gasto</Typography>
+        <IconButton onClick={onClose} aria-label="Cerrar detalle">
+          <CloseOutlined />
+        </IconButton>
+      </Stack>
+      <Typography variant="body2" color="text.secondary">
+        {gasto.descripcion}
+      </Typography>
+      <Typography variant="body2">
+        {gasto.fecha_gasto} · Monto {gasto.monto} · IVA {gasto.monto_iva ?? '0'} ·{' '}
+        {gasto.estado_gasto_display ?? gasto.estado_gasto} · Ámbito {gasto.ambito ?? 'FISCAL'}
+      </Typography>
+      {(gasto.proveedor_nombre || gasto.centro_costo_nombre) && (
+        <Typography variant="body2" color="text.secondary">
+          {gasto.proveedor_nombre ? `Proveedor: ${gasto.proveedor_nombre}` : ''}
+          {gasto.proveedor_nombre && gasto.centro_costo_nombre ? ' · ' : ''}
+          {gasto.centro_costo_nombre ? `Centro de costo: ${gasto.centro_costo_nombre}` : ''}
+        </Typography>
+      )}
+      {errAdj && (
+        <Alert severity="error" onClose={() => setErrAdj('')}>
+          {errAdj}
+        </Alert>
+      )}
+      <Stack direction="row" spacing={1} alignItems="center">
+        {gasto.tiene_adjunto && (
+          <Button size="small" variant="outlined" onClick={handleDownload}>
+            Descargar adjunto ({gasto.adjunto_nombre ?? 'archivo'})
+          </Button>
+        )}
+        <Button size="small" component="label" disabled={subiendo}>
+          {gasto.tiene_adjunto ? 'Reemplazar adjunto' : 'Subir adjunto'}
+          <input
+            type="file"
+            hidden
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.xml,.xlsx,.csv"
+            onChange={(e) => handleUpload(e.target.files?.[0])}
+          />
+        </Button>
+      </Stack>
+
+      <Divider />
+
+      <DetallesGasto gastoId={gasto.id_gasto} bloqueado={gasto.estado_gasto !== 'PENDIENTE_APROBACION'} />
     </Stack>
-    <Typography variant="body2" color="text.secondary">
-      {gasto.descripcion}
-    </Typography>
-    <Typography variant="body2">
-      {gasto.fecha_gasto} · Monto {gasto.monto} · IVA {gasto.monto_iva ?? '0'} ·{' '}
-      {gasto.estado_gasto_display ?? gasto.estado_gasto}
-    </Typography>
-
-    <Divider />
-
-    <DetallesGasto gastoId={gasto.id_gasto} bloqueado={gasto.estado_gasto !== 'PENDIENTE_APROBACION'} />
-  </Stack>
-);
+  );
+};
 
 interface DetalleForm {
   id_cuenta_contable: string;

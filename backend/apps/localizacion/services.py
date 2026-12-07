@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.utils import translation
+
 from . import ports, registry
 
 PUERTOS_LEGAL_NOOP: dict[str, type[Any]] = {
@@ -24,17 +26,20 @@ PUERTOS_MERCADO_NOOP: dict[str, type[Any]] = {
     "MetodosPagoLocales": ports.MetodosPagoLocalesNoOp,
 }
 
-_NOOP_CLASSES: tuple[type[Any], ...] = tuple(PUERTOS_LEGAL_NOOP.values()) + tuple(PUERTOS_MERCADO_NOOP.values())
+_NOOP_CLASSES: tuple[type[Any], ...] = (
+    tuple(PUERTOS_LEGAL_NOOP.values()) + tuple(PUERTOS_MERCADO_NOOP.values()) + (ports.ValidadorFiscalNoOp,)
+)
 
 
 def get_localizacion(empresa, *, default_pais: str | None = None) -> dict[str, Any]:
     """
-    Devuelve ``{nombre_puerto: implementación}`` con los 6 puertos para la empresa.
+    Devuelve ``{nombre_puerto: implementación}`` con los puertos para la empresa.
 
-    - Si la empresa no tiene país registrado: devuelve los 6 ``NoOp`` (salvo si el
+    - Si la empresa no tiene país registrado: devuelve los ``NoOp`` (salvo si el
       caller legacy indica ``default_pais="VE"`` para retrocompatibilidad strangler-fig).
     - Si ``localizacion_legal_activa`` es ``False``: los 4 puertos legales son ``NoOp``.
     - Si ``localizacion_mercado_activa`` es ``False``: los 2 puertos de mercado son ``NoOp``.
+    - ``ValidadorFiscal`` siempre se resuelve por país (o ``ValidadorFiscalNoOp``).
     """
     pais = getattr(empresa, "pais_codigo_iso", None)
     if not (pais and str(pais).strip()) and default_pais:
@@ -53,6 +58,9 @@ def get_localizacion(empresa, *, default_pais: str | None = None) -> dict[str, A
         impl = registrados.get(nombre) if mercado_activa else None
         resultado[nombre] = impl if impl is not None else noop_cls()
 
+    validador = registrados.get("ValidadorFiscal")
+    resultado["ValidadorFiscal"] = validador if validador is not None else ports.ValidadorFiscalNoOp()
+
     return resultado
 
 
@@ -67,6 +75,7 @@ def resumen_localizacion(empresa) -> dict[str, Any]:
     mercado_activa = bool(getattr(empresa, "localizacion_mercado_activa", True))
 
     loc = get_localizacion(empresa)
+    validador = loc["ValidadorFiscal"]
     puertos_info: dict[str, dict[str, Any]] = {}
     for nombre, impl in loc.items():
         es_noop = isinstance(impl, _NOOP_CLASSES)
@@ -81,5 +90,7 @@ def resumen_localizacion(empresa) -> dict[str, Any]:
         "pais_normalizado": pais_normalizado,
         "localizacion_legal_activa": legal_activa,
         "localizacion_mercado_activa": mercado_activa,
+        "etiqueta_fiscal": validador.etiqueta(),
+        "idioma": translation.get_language() or "es",
         "puertos": puertos_info,
     }

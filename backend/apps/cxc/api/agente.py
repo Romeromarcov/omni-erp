@@ -1,19 +1,25 @@
 """
 Endpoint de streaming para el Agente IA de Cobranza.
-Usa Server-Sent Events (SSE) via StreamingHttpResponse.
+Usa Server-Sent Events (SSE) via StreamingHttpResponse y delega en
+``CobranzaEstrategaAgent`` (``apps.agentes.cobranza``).
 Rate limit: 10 llamadas/hora por tenant.
 """
 
-import asyncio
 import json
 import logging
+import uuid
+from datetime import date
 
 from django.core.cache import cache
+from django.db.models import Q
 from django.http import StreamingHttpResponse
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.agentes.cobranza import CobranzaEstrategaAgent, SugerenciaCobranza
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.viewsets import get_empresas_visible
 
 logger = logging.getLogger(__name__)
@@ -32,11 +38,61 @@ def _check_rate_limit(empresa_id: str) -> bool:
     return True
 
 
+def _formatear_sugerencia(s: SugerenciaCobranza) -> str:
+    return (
+        f"[{s.prioridad.upper()}] {s.cliente_nombre} — ${s.monto:,.2f} "
+        f"({s.dias_vencida} días vencido) | Canal: {s.canal}\n"
+        f"Estrategia: {s.razonamiento}\n"
+        f"Mensaje sugerido: {s.mensaje_whatsapp}\n\n"
+    )
+
+
+def _sugerencias_cliente(
+    agente: CobranzaEstrategaAgent, empresa, cliente_id: str, instrucciones: str
+) -> list[SugerenciaCobranza]:
+    from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+
+    filtro = Q(cliente_externo_id=cliente_id)
+    try:
+        uuid.UUID(str(cliente_id))
+        filtro |= Q(cliente_id=cliente_id)
+    except (ValueError, TypeError, AttributeError):
+        pass
+
+    hoy = date.today()
+    cxc_qs = (
+        CuentaPorCobrar.objects.filter(
+            filtro,
+            empresa=empresa,
+            estado__in=("vencida", "pendiente", "parcial"),
+        )
+        .select_related("cliente")
+        .order_by("fecha_vencimiento")
+    )
+    sugerencias: list[SugerenciaCobranza] = []
+    for cxc in cxc_qs:
+        dias = max(0, (hoy - cxc.fecha_vencimiento).days)
+        s = agente.sugerir(
+            cxc_id=str(cxc.pk),
+            cliente_nombre=cxc.cliente_display,
+            monto=cxc.monto,
+            dias_vencida=dias,
+            persistir=False,
+        )
+        if instrucciones:
+            s.razonamiento = f"{s.razonamiento} (Nota: {instrucciones})"
+        sugerencias.append(s)
+    return sugerencias
+
+
 class CobranzaAgenteView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "cobranza"
 
     def post(self, request):
         empresa = get_empresas_visible(request.user).first()
+        if empresa is None:
+            return Response({"error": "Sin empresa asignada."}, status=status.HTTP_403_FORBIDDEN)
         empresa_id = str(empresa.pk)
 
         if not _check_rate_limit(empresa_id):
@@ -48,44 +104,35 @@ class CobranzaAgenteView(APIView):
         accion = request.data.get("accion", "analizar_cartera")
         cliente_id = request.data.get("cliente_id")
         instrucciones = request.data.get("instrucciones", "")
-        top_n = int(request.data.get("top_n", 10))
+        try:
+            top_n = max(1, min(int(request.data.get("top_n", 10)), 100))
+        except (TypeError, ValueError):
+            top_n = 10
 
-        from apps.cxc.agents.cobranza_agent import CobranzaAgent
-
-        agente = CobranzaAgent(empresa_id=empresa_id)
-
-        async def _alist(agen):
-            result = []
-            async for item in agen:
-                result.append(item)
-            return result
+        agente = CobranzaEstrategaAgent(empresa=empresa)
 
         def generate_sse():
-            """Genera eventos SSE desde el streaming del agente."""
-            loop = asyncio.new_event_loop()
+            """Genera eventos SSE desde CobranzaEstrategaAgent."""
             try:
                 if accion == "gestionar_cliente" and cliente_id:
-                    async_gen = agente.gestionar_cliente(
-                        cliente_id=cliente_id,
-                        instrucciones=instrucciones,
-                    )
+                    sugerencias = _sugerencias_cliente(agente, empresa, str(cliente_id), str(instrucciones or ""))
+                    if not sugerencias:
+                        yield f"data: {json.dumps({'text': f'Sin cuentas pendientes para el cliente {cliente_id}.'})}\n\n"
+                    else:
+                        for s in sugerencias:
+                            yield f"data: {json.dumps({'text': _formatear_sugerencia(s)})}\n\n"
                 else:
-                    async_gen = agente.analizar_cartera(top_n=top_n)
-
-                async def run():
-                    async for chunk in async_gen:
-                        data = json.dumps({"text": chunk})
-                        yield f"data: {data}\n\n"
-                    yield "data: [DONE]\n\n"
-
-                for event in loop.run_until_complete(_alist(run())):
-                    yield event
+                    sugerencias = agente.analizar(persistir=False)[:top_n]
+                    if not sugerencias:
+                        yield f"data: {json.dumps({'text': 'No hay cuentas por cobrar vencidas para analizar.'})}\n\n"
+                    else:
+                        for s in sugerencias:
+                            yield f"data: {json.dumps({'text': _formatear_sugerencia(s)})}\n\n"
+                yield "data: [DONE]\n\n"
             except Exception:
                 # SEC-M4 (R-CODE-8): no filtrar el detalle interno al cliente.
                 logger.exception("SSE streaming error")
                 yield f"data: {json.dumps({'error': 'Error interno del agente de cobranza.'})}\n\n"
-            finally:
-                loop.close()
 
         response = StreamingHttpResponse(
             generate_sse(),

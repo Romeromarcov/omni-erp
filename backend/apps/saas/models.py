@@ -53,6 +53,11 @@ class Plan(models.Model):
     )
     permite_reportes_avanzados = models.BooleanField(default=False)
     permite_multimoneda = models.BooleanField(default=False)
+    modulos_permitidos = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Módulos permitidos por el plan (lista vacía = todos los habilitados en el tenant).",
+    )
     soporte = models.CharField(
         max_length=30,
         choices=[

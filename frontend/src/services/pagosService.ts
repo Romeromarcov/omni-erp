@@ -1,6 +1,7 @@
 import { get, post, put, del } from './api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
 import { D } from '../lib/decimal';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 import type { NotaCredito, Pago as PagoModal } from '../components/Pedidos/ModalPago';
 
 export interface Pago {
@@ -120,12 +121,82 @@ export const pagosService = {
   },
 
   /**
-   * Procesar vueltos creando movimientos de caja/banco
+   * Procesar vueltos creando egresos reales y movimientos de caja/banco.
    * @param vueltos - Array de pagos que representan vueltos
-   * @returns Promise<void>
    */
-  async procesarVueltos(_vueltos: PagoModal[]): Promise<void> {
-    // Stub: el backend maneja el procesamiento de vueltos automáticamente
+  async procesarVueltos(
+    vueltos: PagoModal[],
+    opciones?: { id_documento?: string; tipo_documento?: string; idempotencyKey?: string },
+  ): Promise<void> {
+    if (!Array.isArray(vueltos) || vueltos.length === 0) return;
+    await post(
+      '/finanzas/pagos/procesar-vueltos/',
+      {
+        ...(opciones?.id_documento ? { id_documento: opciones.id_documento } : {}),
+        ...(opciones?.tipo_documento ? { tipo_documento: opciones.tipo_documento } : {}),
+        vueltos: vueltos.map((v) => ({
+          id_metodo_pago: v.id_metodo_pago,
+          id_moneda: v.id_moneda,
+          monto: String(v.monto),
+          tasa: String(v.tasa ?? '1'),
+          ...(v.id_caja_virtual ? { id_caja_virtual: v.id_caja_virtual } : {}),
+          ...(v.id_cuenta_bancaria ? { id_cuenta_bancaria: v.id_cuenta_bancaria } : {}),
+          ...(v.referencia ? { referencia: v.referencia } : {}),
+          ...(v.observaciones ? { observaciones: v.observaciones } : {}),
+        })),
+      },
+      { headers: { [IDEMPOTENCY_HEADER]: opciones?.idempotencyKey ?? newIdempotencyKey() } },
+    );
+  },
+
+  /**
+   * Cobro POS minorista atómico (inventario + factura/nota + pagos + vueltos + asiento).
+   */
+  async posCobrar(
+    payload: {
+      id_cliente: string;
+      id_almacen: string;
+      id_caja_fisica?: string;
+      id_sesion_caja?: string;
+      id_moneda?: string;
+      tasa_cambio?: string;
+      ambito?: 'FISCAL' | 'GERENCIAL';
+      emitir_factura?: boolean;
+      descuento_global_porcentaje?: string;
+      descuento_global_monto?: string;
+      observaciones?: string;
+      lineas: Array<{
+        id_producto: string;
+        cantidad: string;
+        precio_unitario?: string;
+        descuento_porcentaje?: string;
+        descuento_monto?: string;
+      }>;
+      pagos: Array<{
+        id_metodo_pago: string;
+        id_moneda: string;
+        monto: string;
+        tasa?: string;
+        id_caja_virtual?: string;
+        id_cuenta_bancaria?: string;
+        id_datafono?: string;
+        referencia?: string;
+      }>;
+      vueltos?: Array<{
+        id_metodo_pago: string;
+        id_moneda: string;
+        monto: string;
+        tasa?: string;
+        id_caja_virtual?: string;
+        id_cuenta_bancaria?: string;
+        referencia?: string;
+      }>;
+    },
+    idempotencyKey?: string,
+  ): Promise<Record<string, unknown>> {
+    return await post<Record<string, unknown>>('/ventas/pos/cobrar/', payload, {
+      headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() },
+    });
   },
 
   /**
@@ -356,5 +427,9 @@ export const pagosService = {
       void error;
       return { codigo_iso: idMoneda }; // Fallback al ID
     }
+  },
+
+  async descargarReciboPdf(idPago: string): Promise<void> {
+    await descargarArchivoAutenticado(`/finanzas/pagos/${idPago}/pdf/`, `recibo_pago_${idPago}.pdf`);
   },
 };

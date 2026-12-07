@@ -41,7 +41,7 @@ vi.mock('../services/sesionService', () => ({
 
 vi.mock('../services/productosService', () => ({
   fetchProductos: vi.fn().mockResolvedValue([
-    { id_producto: 'p1', nombre_producto: 'Harina PAN', sku: 'HAR001', precio_venta_sugerido: 1.1 },
+    { id_producto: 'p1', nombre_producto: 'Harina PAN', sku: 'HAR001', codigo_barras: '7590000123456', precio_venta_sugerido: 1.1 },
     { id_producto: 'p2', nombre_producto: 'Aceite Vatel', sku: 'ACE002', precio_venta_sugerido: 3.5 },
   ]),
 }));
@@ -60,8 +60,9 @@ vi.mock('../services/tasaBCV', () => ({
   fetchTasaBCV: vi.fn().mockResolvedValue({ moneda_origen: 'USD', moneda_destino: 'VES', tasa: 40, fecha: '2026-06-12' }),
 }));
 
+const buscarClientesMock = vi.fn();
 vi.mock('../services/clientesService', () => ({
-  buscarClientes: vi.fn().mockResolvedValue([{ id_cliente: 'cli-cf', razon_social: 'Consumidor Final' }]),
+  buscarClientes: (...a: unknown[]) => buscarClientesMock(...a),
   crearClienteConEmpresa: vi.fn().mockResolvedValue({ id_cliente: 'cli-nuevo' }),
 }));
 
@@ -76,9 +77,25 @@ vi.mock('../services/api', async (importOriginal) => {
 });
 
 const createPagoDocumentoMock = vi.fn();
+const posCobrarMock = vi.fn();
 vi.mock('../services/pagosService', () => ({
-  pagosService: { createPagoDocumento: (...a: unknown[]) => createPagoDocumentoMock(...a) },
+  pagosService: {
+    createPagoDocumento: (...a: unknown[]) => createPagoDocumentoMock(...a),
+    posCobrar: (...a: unknown[]) => posCobrarMock(...a),
+  },
 }));
+
+const getAlmacenesMock = vi.fn();
+vi.mock('../services/almacenesService', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../services/almacenesService')>();
+  return {
+    ...real,
+    almacenesService: {
+      ...real.almacenesService,
+      getAll: (...a: unknown[]) => getAlmacenesMock(...a),
+    },
+  };
+});
 
 const getCajasFisicasMock = vi.fn();
 const abrirSesionMock = vi.fn();
@@ -117,6 +134,7 @@ beforeEach(async () => {
     { id_moneda: 'mon-usd', nombre: 'Dólar', codigo_iso: 'USD' },
   ]);
   getSesionActivaMock.mockResolvedValue(SESION);
+  buscarClientesMock.mockResolvedValue([{ id_cliente: 'cli-cf', razon_social: 'Consumidor Final' }]);
   createNotaMock.mockResolvedValue({
     id_nota_venta: 'nv-1',
     numero_nota_venta: 'NV-0001',
@@ -125,6 +143,20 @@ beforeEach(async () => {
     monto_total: 3.83,
   });
   createPagoDocumentoMock.mockResolvedValue({});
+  posCobrarMock.mockResolvedValue({
+    id_nota_venta: 'nv-1',
+    numero_nota: 'NV-0001',
+    id_factura: 'fac-1',
+    numero_factura: 'F-0001',
+    subtotal: '3.30',
+    monto_impuesto: '0.53',
+    monto_igtf: '0.11',
+    monto_total: '3.94',
+    vuelto: '0.06',
+  });
+  getAlmacenesMock.mockResolvedValue([
+    { id_almacen: 'alm-1', id_empresa: 'emp-1', nombre_almacen: 'Almacén Principal', activo: true },
+  ]);
   getCajasFisicasMock.mockResolvedValue({ results: [{ id_caja_fisica: 'cf-1', nombre: 'Caja Mostrador', sucursal_nombre: 'Principal' }], count: 1 });
   abrirSesionMock.mockResolvedValue({ mensaje: 'ok', sesion: { id_sesion: 'ses-1', estado: 'ABIERTA', fecha_apertura: '', usuario: 'cajero' } });
 });
@@ -169,6 +201,20 @@ describe('PosPage', () => {
     expect(screen.getByTestId('pos-subtotal').textContent).toContain('3.30');
   });
 
+  it('agrega por codigo_barras + Enter y envía id_cliente como string UUID', async () => {
+    renderPos();
+    await screen.findByText('Harina PAN');
+
+    const input = screen.getByTestId('pos-busqueda');
+    fireEvent.change(input, { target: { value: '7590000123456' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(screen.getByTestId('pos-linea-total-p1').textContent).toBe('1.10');
+
+    fireEvent.click(screen.getByTestId('pos-cobrar'));
+    expect(await screen.findByTestId('pos-total-cobrar')).toBeInTheDocument();
+  });
+
   it('muestra aviso si el código escaneado no tiene coincidencia exacta', async () => {
     renderPos();
     await screen.findByText('Harina PAN');
@@ -188,65 +234,66 @@ describe('PosPage', () => {
     expect(screen.getByTestId('pos-subtotal').textContent).toContain('0.00');
   });
 
-  it('cobro mixto multimoneda: usa el total con IVA del backend, calcula vuelto y registra cada pago con Idempotency-Key', async () => {
+  it('cobro mixto multimoneda atómico: calcula IVA e IGTF 3% solo sobre divisa, vuelto multimoneda y llama /ventas/pos/cobrar/ con Idempotency-Key', async () => {
     renderPos();
     await screen.findByText('Harina PAN');
-    await agregarHarinaPorScan(3); // subtotal 3.30
+    await agregarHarinaPorScan(3); // subtotal 3.30, IVA est 0.53 -> 3.83 VES
 
     fireEvent.click(screen.getByTestId('pos-cobrar'));
-    // Total e IVA según el backend (nota de venta creada).
-    await waitFor(() => expect(createNotaMock).toHaveBeenCalledTimes(1));
-    const [endpointNota, payload, optsNota] = createNotaMock.mock.calls[0] as [
-      string,
-      Record<string, unknown>,
-      { headers: Record<string, string> },
-    ];
-    expect(endpointNota).toBe('/ventas/notas-venta/');
-    // La Idempotency-Key de la nota existe y es estable por intento de venta.
-    expect(optsNota.headers['Idempotency-Key']).toBeTruthy();
-    expect(payload.id_caja).toBe('caja-1');
-    expect(payload.id_sucursal).toBe('suc-1');
-    expect((payload.detalles as Array<Record<string, unknown>>)[0]).toMatchObject({
-      cantidad: '3',
-      precio_unitario: '1.1',
-      subtotal: '3.30',
-    });
-
     expect((await screen.findByTestId('pos-total-cobrar')).textContent).toContain('3.83 VES');
     expect(screen.getByTestId('pos-iva-cobrar').textContent).toContain('0.53');
 
-    // Pago 1: 2 VES en efectivo.
+    // Pago 1: 2 VES en efectivo (no genera IGTF).
     fireEvent.change(screen.getByTestId('pos-pago-metodo'), { target: { value: 'met-efe' } });
     fireEvent.change(screen.getByTestId('pos-pago-moneda'), { target: { value: 'mon-ves' } });
     fireEvent.change(screen.getByTestId('pos-pago-monto'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Agregar pago' }));
+    expect(screen.queryByTestId('pos-igtf-cobrar')).not.toBeInTheDocument();
     expect(screen.getByTestId('pos-restante').textContent).toContain('1.83');
 
-    // Pago 2: 0.05 USD a tasa 40 → 2 VES. Pagado 4 VES → vuelto 0.17.
+    // Pago 2: 0.05 USD a tasa 40 → 2 VES; IGTF 3% sobre 2.00 VES = 0.06 → total 3.89, pagado 4.00 → vuelto 0.11.
     fireEvent.change(screen.getByTestId('pos-pago-moneda'), { target: { value: 'mon-usd' } });
     fireEvent.change(screen.getByTestId('pos-pago-monto'), { target: { value: '0.05' } });
     fireEvent.click(screen.getByRole('button', { name: 'Agregar pago' }));
+    expect(screen.getByTestId('pos-igtf-cobrar').textContent).toContain('0.06');
     expect(screen.getByTestId('pos-restante').textContent).toContain('0.00');
-    expect(screen.getByTestId('pos-vuelto').textContent).toContain('0.17');
+    expect(screen.getByTestId('pos-vuelto').textContent).toContain('0.11');
 
     fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
-    await waitFor(() => expect(createPagoDocumentoMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(posCobrarMock).toHaveBeenCalledTimes(1));
 
-    // Cada pago lleva su Idempotency-Key estable y distinto (PR #86/#89).
-    const llamadas = createPagoDocumentoMock.mock.calls;
-    const keys = llamadas.map((c) => c[3] as string);
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBeTruthy();
-    expect(keys[0]).not.toBe(keys[1]);
-    expect(llamadas[0][0]).toBe('NOTA_VENTA');
-    expect(llamadas[0][1]).toBe('nv-1');
-    expect(llamadas[0][2]).toMatchObject({ monto: '2', id_moneda: 'mon-ves', tasa: '1', id_caja_fisica: 'caja-1' });
-    expect(llamadas[1][2]).toMatchObject({ monto: '0.05', id_moneda: 'mon-usd', tasa: '40' });
+    const [payloadPos, keyPos] = posCobrarMock.mock.calls[0] as [Record<string, unknown>, string];
+    expect(keyPos).toBeTruthy();
+    expect(payloadPos.id_cliente).toBe('cli-cf');
+    expect(payloadPos.id_almacen).toBe('alm-1');
+    expect(payloadPos.id_caja_fisica).toBe('caja-1');
+    expect(payloadPos.id_sesion_caja).toBe('ses-1');
+    expect((payloadPos.lineas as Array<Record<string, unknown>>)[0]).toMatchObject({
+      id_producto: 'p1',
+      cantidad: '3',
+      precio_unitario: '1.1',
+    });
+    expect(payloadPos.pagos).toHaveLength(2);
+    expect((payloadPos.pagos as Array<Record<string, unknown>>)[0]).toMatchObject({
+      monto: '2',
+      id_moneda: 'mon-ves',
+      tasa: '1',
+    });
+    expect((payloadPos.pagos as Array<Record<string, unknown>>)[1]).toMatchObject({
+      monto: '0.05',
+      id_moneda: 'mon-usd',
+      tasa: '40',
+    });
+    expect((payloadPos.vueltos as Array<Record<string, unknown>>)[0]).toMatchObject({
+      id_metodo_pago: 'met-efe',
+      id_moneda: 'mon-ves',
+      monto: '0.11',
+    });
 
-    // Recibo 80mm con total del backend y vuelto.
+    // Recibo 80mm con total devuelto por el backend y vuelto.
     const recibo = await screen.findByTestId('pos-recibo');
-    expect(screen.getByTestId('pos-recibo-total').textContent).toContain('3.83 VES');
-    expect(screen.getByTestId('pos-recibo-vuelto').textContent).toContain('0.17');
+    expect(screen.getByTestId('pos-recibo-total').textContent).toContain('3.94 VES');
+    expect(screen.getByTestId('pos-recibo-vuelto').textContent).toContain('0.06');
     expect(within(recibo).getByText('Distribuidora Demo')).toBeInTheDocument();
 
     // Imprimir usa window.print (CSS 80mm; sin hardware específico aún).
@@ -260,23 +307,9 @@ describe('PosPage', () => {
     expect(screen.getByTestId('pos-subtotal').textContent).toContain('0.00');
   });
 
-  it('muestra el error del backend al crear la venta y permite reintentar', async () => {
-    createNotaMock.mockRejectedValueOnce(new Error('500'));
-    renderPos();
-    await screen.findByText('Harina PAN');
-    await agregarHarinaPorScan();
-
-    fireEvent.click(screen.getByTestId('pos-cobrar'));
-    expect((await screen.findByTestId('pos-error')).textContent).toMatch(/No se pudo registrar la venta/);
-
-    // Reintento: ahora sí abre el cobro.
-    fireEvent.click(screen.getByTestId('pos-cobrar'));
-    await screen.findByTestId('pos-total-cobrar');
-    expect(createNotaMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('muestra el error si falla el registro de pagos (sin perder el diálogo)', async () => {
-    createPagoDocumentoMock.mockRejectedValueOnce(new Error('500'));
+  it('muestra error 4xx al cobrar atómicamente sin perder el diálogo y permite reintentar con la misma clave', async () => {
+    const err400 = Object.assign(new Error(JSON.stringify({ detail: 'Stock insuficiente en almacén' })), { status: 400 });
+    posCobrarMock.mockRejectedValueOnce(err400);
     renderPos();
     await screen.findByText('Harina PAN');
     await agregarHarinaPorScan(3);
@@ -289,7 +322,32 @@ describe('PosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar pago' }));
     fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
 
-    expect((await screen.findByTestId('pos-cobro-error')).textContent).toMatch(/Error al registrar los pagos/);
+    expect((await screen.findByTestId('pos-cobro-error')).textContent).toMatch(/Stock insuficiente/);
+    expect(screen.queryByTestId('pos-recibo')).not.toBeInTheDocument();
+
+    // Reintento exitoso con misma idempotency key
+    fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
+    await screen.findByTestId('pos-recibo');
+    expect(posCobrarMock).toHaveBeenCalledTimes(2);
+    expect(posCobrarMock.mock.calls[0][1]).toBe(posCobrarMock.mock.calls[1][1]);
+  });
+
+  it('muestra error genérico si posCobrar falla con rechazo no-red en el diálogo', async () => {
+    const err422 = Object.assign(new Error(''), { status: 422 });
+    posCobrarMock.mockRejectedValueOnce(err422);
+    renderPos();
+    await screen.findByText('Harina PAN');
+    await agregarHarinaPorScan(3);
+
+    fireEvent.click(screen.getByTestId('pos-cobrar'));
+    await screen.findByTestId('pos-total-cobrar');
+    fireEvent.change(screen.getByTestId('pos-pago-metodo'), { target: { value: 'met-efe' } });
+    fireEvent.change(screen.getByTestId('pos-pago-moneda'), { target: { value: 'mon-ves' } });
+    fireEvent.change(screen.getByTestId('pos-pago-monto'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar pago' }));
+    fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
+
+    expect((await screen.findByTestId('pos-cobro-error')).textContent).toMatch(/Error al cobrar/);
     expect(screen.queryByTestId('pos-recibo')).not.toBeInTheDocument();
   });
 
@@ -325,12 +383,12 @@ describe('PosPage', () => {
 
   it('encola la venta en outbox al caer la red, muestra recibo provisional POR CONFIRMAR y limpia para la siguiente venta', async () => {
     localStorage.setItem('pos_cliente_mostrador_emp-1', 'cli-cf');
-    createNotaMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     renderPos();
     await screen.findByText('Harina PAN');
     await agregarHarinaPorScan(2); // subtotal 2.20
 
+    buscarClientesMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     fireEvent.click(screen.getByTestId('pos-cobrar'));
     expect(await screen.findByTestId('pos-pago-modo-offline')).toBeInTheDocument();
     expect(screen.getByTestId('pos-total-cobrar').textContent).toContain('2.20 VES');
@@ -531,16 +589,13 @@ describe('PosPage', () => {
     ]);
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    qc.setQueryData(['pos', 'almacenes'], [
-      { id_almacen: 'alm-inact', id_empresa: 'emp-1', nombre_almacen: 'Inactivo', activo: false },
-    ]);
     localStorage.setItem('pos_cliente_mostrador_emp-1', 'cli-cf');
 
     renderPos(qc);
     await screen.findByText('Harina PAN');
     expect(screen.getByTestId('pos-subtotal').textContent).toContain('VES');
 
-    // Cobro online: valida que createPagoDocumento recibe metodo_pago y moneda reales (no los `id` de activación).
+    // Cobro online: valida que posCobrar recibe metodo_pago y moneda reales (no los `id` de activación).
     await agregarHarinaPorScan(1);
     fireEvent.click(screen.getByTestId('pos-cobrar'));
     await screen.findByTestId('pos-total-cobrar');
@@ -551,8 +606,8 @@ describe('PosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar pago' }));
     fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
 
-    await waitFor(() => expect(createPagoDocumentoMock).toHaveBeenCalledTimes(1));
-    expect(createPagoDocumentoMock.mock.calls[0][2]).toMatchObject({
+    await waitFor(() => expect(posCobrarMock).toHaveBeenCalledTimes(1));
+    expect((posCobrarMock.mock.calls[0][0] as { pagos: Array<Record<string, unknown>> }).pagos[0]).toMatchObject({
       id_metodo_pago: 'real-met-efe',
       id_moneda: 'real-mon-ves',
       tasa: '1',
@@ -561,7 +616,10 @@ describe('PosPage', () => {
     await screen.findByTestId('pos-recibo-numero');
     fireEvent.click(screen.getByTestId('pos-nueva-venta'));
 
-    // Ahora sin red: encola el sobre con UUIDs reales y SIN enviar id_almacen inactivo.
+    // Ahora sin red y sólo almacén inactivo en caché: encola el sobre con UUIDs reales y SIN enviar id_almacen inactivo.
+    qc.setQueryData(['pos', 'almacenes'], [
+      { id_almacen: 'alm-inact', id_empresa: 'emp-1', nombre_almacen: 'Inactivo', activo: false },
+    ]);
     await act(async () => {
       Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
       window.dispatchEvent(new Event('offline'));

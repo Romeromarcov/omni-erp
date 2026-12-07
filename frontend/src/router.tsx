@@ -4,6 +4,7 @@ import { shouldUseHashRouter } from './platform';
 
 const PublicConnectCardPage = lazy(() => import('./pages/Connect/PublicConnectCardPage'));
 const PortalClientePage = lazy(() => import('./pages/Ventas/PortalClientePage'));
+const TrackingPublicoPage = lazy(() => import('./pages/Despacho/TrackingPublicoPage'));
 const AuthenticatedApp = lazy(() => import('./AuthenticatedApp'));
 
 export default function AppRouter() {
@@ -17,6 +18,7 @@ export default function AppRouter() {
         <Routes>
           <Route path="/c/:slug" element={<PublicConnectCardPage />} />
           <Route path="/portal/cliente" element={<PortalClientePage />} />
+          <Route path="/tracking/:token" element={<TrackingPublicoPage />} />
           <Route path="*" element={<AuthenticatedApp />} />
         </Routes>
       </Suspense>

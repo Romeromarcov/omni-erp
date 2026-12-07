@@ -79,7 +79,7 @@ jobs:
         working-directory: frontend
         run: npm run build
         env:
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || '' }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL || '' }}
 
       - name: Upload frontend dist
         uses: actions/upload-artifact@v7
@@ -167,7 +167,6 @@ jobs:
             -p ${{ secrets.DEPLOY_PORT || 22 }} \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
             "curl -sf http://localhost:8000/api/health/ | python3 -c \"import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok', d\" && echo 'Health check OK'"
-        continue-on-error: true   # No bloquear si el endpoint de health aún no existe
 
   # ──────────────────────────────────────────────────────────────
   # Notificación (opcional — requiere SLACK_WEBHOOK en secrets)

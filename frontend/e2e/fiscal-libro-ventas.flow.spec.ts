@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test';
 import { iniciarSesion } from './helpers/sesion';
-import { crearCliente, monedaUsd, sufijoUnico } from './helpers/datos';
+import { crearCliente, asegurarMoneda, sufijoUnico } from './helpers/datos';
 
 /**
  * Flujo crítico — Fiscal: Libro de Ventas (compliance VE) cross-módulo.
@@ -59,7 +59,10 @@ test.describe('Fiscal: Libro de Ventas SENIAT (compliance VE)', () => {
 
     // ── Prerequisitos sembrados vía API ──────────────────────────────────────
     const cliente = await crearCliente(sesion.api, sesion.empresaId, suf);
-    const monedaUsdId = await monedaUsd(sesion.api);
+    const monedaVesId = await asegurarMoneda(sesion.api, 'VES', {
+      nombre: 'Bolívar Digital',
+      simbolo: 'Bs',
+    });
 
     // Números cortos y únicos por corrida (unique_together por empresa).
     const numeroFactura = `FV${suf}`.slice(0, 20);
@@ -76,7 +79,7 @@ test.describe('Fiscal: Libro de Ventas SENIAT (compliance VE)', () => {
         monto_iva: montoIva,
         monto_igtf: '0.00',
         monto_total: montoTotal,
-        id_moneda: monedaUsdId,
+        id_moneda: monedaVesId,
         tasa_cambio: '1.00',
         estado: 'EMITIDA',
       });

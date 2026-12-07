@@ -25,10 +25,11 @@
  */
 import { get, post } from './api';
 import { toList, type PaginatedResponse } from '../utils/api';
+import { descargarArchivoAutenticado } from '../utils/descarga';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
-export type EstadoProcesoNomina = 'EN_PROCESO' | 'COMPLETADO' | 'APROBADO' | 'CANCELADO';
+export type EstadoProcesoNomina = 'EN_PROCESO' | 'COMPLETADO' | 'APROBADO' | 'PAGADO' | 'CANCELADO';
 export type EstadoPeriodoNomina = 'ABIERTO' | 'PROCESANDO' | 'CERRADO' | 'PAGADO';
 export type TipoPeriodoNomina = 'SEMANAL' | 'QUINCENAL' | 'MENSUAL' | 'ANUAL';
 
@@ -192,6 +193,22 @@ export const nominaService = {
     return post<ProcesoNomina>(`${BASE}/procesos-nomina/${id}/aprobar/`, {});
   },
 
+  /** Anula un proceso EN_PROCESO o COMPLETADO revirtiendo préstamos y dispersiones. */
+  anularProceso: async (id: string): Promise<ProcesoNomina> => {
+    return post<ProcesoNomina>(`${BASE}/procesos-nomina/${id}/anular/`, {});
+  },
+
+  /** Ejecuta el pago bancario del proceso APROBADO (2.1.04/2.1.06 -> Banco). */
+  pagarProceso: async (
+    id: string,
+    payload: { id_cuenta_bancaria?: string; fecha_pago?: string; referencia?: string; tasa_bcv?: string },
+  ): Promise<ProcesoNomina & { movimiento_id?: string | null; asiento_pago_id?: string | null }> => {
+    return post<ProcesoNomina & { movimiento_id?: string | null; asiento_pago_id?: string | null }>(
+      `${BASE}/procesos-nomina/${id}/pagar/`,
+      payload as unknown as Record<string, unknown>,
+    );
+  },
+
   /** Recibos del proceso (filtro real `?id_proceso_nomina=` del ViewSet). */
   getRecibosProceso: async (procesoId: string): Promise<ReciboNomina[]> => {
     return fetchTodas<ReciboNomina>(
@@ -224,6 +241,14 @@ export const nominaService = {
     return post<PeriodoNomina>(
       `${BASE}/periodos-nomina/`,
       payload as unknown as Record<string, unknown>,
+    );
+  },
+
+  /** Descarga el recibo de nómina PDF (?modo=SEPARADO|CONSOLIDADO). */
+  descargarReciboPdf: async (idNomina: string, modo: 'SEPARADO' | 'CONSOLIDADO' = 'SEPARADO'): Promise<void> => {
+    await descargarArchivoAutenticado(
+      `${BASE}/nominas/${idNomina}/recibo-pdf/?modo=${modo}`,
+      `recibo_nomina_${idNomina}_${modo.toLowerCase()}.pdf`,
     );
   },
 };

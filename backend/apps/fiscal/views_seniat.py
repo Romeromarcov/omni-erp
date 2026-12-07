@@ -14,11 +14,13 @@ from rest_framework.views import APIView
 from apps.compras.models import FacturaCompra
 from apps.contabilidad.services import AsientoError
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.idempotency import idempotent
 from apps.core.models import Contacto
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     ActiveFilterMixin,
+    BaseReadOnlyViewSet,
     NulSafeFilterMixin,
     get_empresas_visible,
     validar_uuid_param,
@@ -34,18 +36,22 @@ from .models import (
     ComprobanteRetencionISLR,
     ComprobanteRetencionIVA,
     ConceptoRetencionISLR,
+    DeclaracionIVA,
     DocumentoImprentaDigital,
 )
 from .serializers_seniat import (
+    CalcularDeclaracionIVAInputSerializer,
     CalcularIGTFITFInputSerializer,
     ComprobanteRetencionISLRSerializer,
     ComprobanteRetencionIVASerializer,
     ConceptoRetencionISLRSerializer,
+    DeclaracionIVASerializer,
     DocumentoImprentaDigitalSerializer,
     EmitirImprentaDigitalInputSerializer,
     EmitirRetencionISLRInputSerializer,
     EmitirRetencionIVAInputSerializer,
 )
+from .services_declaracion_iva import calcular_declaracion_iva, contabilizar_declaracion_iva
 from .services_retenciones import (
     RetencionFiscalError,
     anular_retencion_islr,
@@ -89,7 +95,7 @@ class ConceptoRetencionISLRViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelVie
 
     queryset = ConceptoRetencionISLR.objects.filter(activo=True).order_by("codigo")
     serializer_class = ConceptoRetencionISLRSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["codigo", "nombre", "tipo_persona_fiscal"]
@@ -109,7 +115,7 @@ class ComprobanteRetencionIVAViewSet(NulSafeFilterMixin, ActiveFilterMixin, view
 
     queryset = ComprobanteRetencionIVA.objects.all()
     serializer_class = ComprobanteRetencionIVASerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["numero_comprobante", "numero_documento", "contacto__nombre", "contacto__rif"]
@@ -177,6 +183,7 @@ class ComprobanteRetencionIVAViewSet(NulSafeFilterMixin, ActiveFilterMixin, view
                 tipo_transaccion=vd.get("tipo_transaccion", "01"),
                 factura_compra=fc,
                 factura_venta=fv,
+                numero_comprobante=vd.get("numero_comprobante") or None,
                 usuario=request.user,
             )
         except AsientoError as exc:
@@ -226,7 +233,7 @@ class ComprobanteRetencionISLRViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
 
     queryset = ComprobanteRetencionISLR.objects.all()
     serializer_class = ComprobanteRetencionISLRSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["numero_comprobante", "numero_factura", "contacto__nombre", "concepto__codigo"]
@@ -242,6 +249,9 @@ class ComprobanteRetencionISLRViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
         estado = _no_nul(self.request.query_params.get("estado"), "estado")
         if estado:
             qs = qs.filter(estado=estado.upper())
+        tipo_op = _no_nul(self.request.query_params.get("tipo_operacion"), "tipo_operacion")
+        if tipo_op:
+            qs = qs.filter(tipo_operacion=tipo_op.upper())
         return qs
 
     @idempotent(scope="fiscal:ret_islr")
@@ -271,6 +281,12 @@ class ComprobanteRetencionISLRViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
             if fc is None:
                 raise ValidationError({"factura_compra": "Factura de compra no encontrada en la empresa activa."})
 
+        fv = None
+        if vd.get("factura_venta"):
+            fv = FacturaFiscal.objects.filter(pk=vd["factura_venta"], id_empresa=empresa, activo=True).first()
+            if fv is None:
+                raise ValidationError({"factura_venta": "Factura fiscal no encontrada en la empresa activa."})
+
         try:
             comp = emitir_retencion_islr(
                 empresa=empresa,
@@ -280,7 +296,10 @@ class ComprobanteRetencionISLRViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
                 numero_factura=vd["numero_factura"],
                 monto_operacion=vd["monto_operacion"],
                 numero_control=vd.get("numero_control", ""),
+                tipo_operacion=vd.get("tipo_operacion", "COMPRA"),
                 factura_compra=fc,
+                factura_venta=fv,
+                numero_comprobante=vd.get("numero_comprobante") or None,
                 valor_ut=vd.get("valor_ut"),
                 omitir_exencion=bool(vd.get("omitir_exencion", False)),
                 usuario=request.user,
@@ -332,7 +351,7 @@ class DocumentoImprentaDigitalViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
 
     queryset = DocumentoImprentaDigital.objects.all()
     serializer_class = DocumentoImprentaDigitalSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["referencia_documento", "numero_control_asignado", "codigo_validacion"]
@@ -385,7 +404,7 @@ class DocumentoImprentaDigitalViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
 class LibroInventarioArt177View(APIView):
     """GET /api/fiscal/libro-inventario-art177/?empresa=<uuid>&periodo=YYYY-MM."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -404,7 +423,7 @@ class LibroInventarioArt177View(APIView):
 class CalcularIGTFITFView(APIView):
     """POST /api/fiscal/calcular-igtf-itf/ — desglosa IGTF 3% (divisa) e ITF bancario 2% (SPE)."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
 
     def post(self, request):
         inp = CalcularIGTFITFInputSerializer(data=request.data)
@@ -422,3 +441,79 @@ class CalcularIGTFITFView(APIView):
         except RetencionFiscalError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
         return Response(res)
+
+
+class DeclaracionIVAViewSet(NulSafeFilterMixin, ActiveFilterMixin, BaseReadOnlyViewSet):
+    """Liquidación y Declaración Mensual de IVA (Forma 30 SENIAT)."""
+
+    queryset = DeclaracionIVA.objects.all()
+    serializer_class = DeclaracionIVASerializer
+    rbac_modulo = "fiscal"
+    ordering = ["-anio", "-mes"]
+
+    @property
+    def rbac_accion(self) -> str | None:
+        if self.action == "contabilizar":
+            return "APROBAR"
+        if self.action == "calcular":
+            data = getattr(self.request, "data", None)
+            guardar = True if not isinstance(data, dict) else bool(data.get("guardar", True))
+            return "CREAR" if guardar else "VER"
+        return None
+
+    def get_queryset(self):
+        qs = super().get_queryset().filter(id_empresa__in=get_empresas_visible(self.request.user))
+        anio = _no_nul(self.request.query_params.get("anio"), "anio")
+        if anio:
+            try:
+                qs = qs.filter(anio=int(anio))
+            except ValueError as exc:
+                raise ValidationError({"anio": "Año inválido."}) from exc
+        mes = _no_nul(self.request.query_params.get("mes"), "mes")
+        if mes:
+            try:
+                qs = qs.filter(mes=int(mes))
+            except ValueError as exc:
+                raise ValidationError({"mes": "Mes inválido."}) from exc
+        return qs
+
+    @action(
+        detail=False,
+        methods=["post"],
+        throttle_classes=[*BaseReadOnlyViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def calcular(self, request):
+        """Calcula (y opcionalmente persiste) la liquidación mensual de IVA."""
+        inp = CalcularDeclaracionIVAInputSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        vd = inp.validated_data
+        empresa = _resolver_empresa_mutacion(request.user, vd.get("id_empresa"))
+        try:
+            res = calcular_declaracion_iva(
+                empresa,
+                vd["anio"],
+                vd["mes"],
+                excedente_anterior_manual=vd.get("excedente_anterior_manual"),
+                guardar=bool(vd.get("guardar", True)),
+                observaciones=vd.get("observaciones", ""),
+            )
+        except RetencionFiscalError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        decl = res.pop("declaracion", None)
+        payload = {
+            **{k: str(v) if hasattr(v, "quantize") else v for k, v in res.items()},
+            "declaracion": DeclaracionIVASerializer(decl).data if decl is not None else None,
+        }
+        return Response(payload, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["post"])
+    def contabilizar(self, request, pk=None):
+        """Contabiliza el cierre mensual de IVA dejando el neto por pagar o excedente."""
+        decl = self.get_object()
+        try:
+            actualizada = contabilizar_declaracion_iva(decl, usuario=request.user)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        except RetencionFiscalError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(DeclaracionIVASerializer(actualizada).data, status=status.HTTP_200_OK)

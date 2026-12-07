@@ -9,6 +9,7 @@ from apps.core.validators import validar_misma_empresa
 
 
 def validar_rif(value):
+    """Validador histórico referenciado por migraciones 0002/0005."""
     if not re.match(r"^[VJEGBP]-[0-9]+$", value):
         raise ValidationError("RIF debe tener formato Letra-Mayúscula (V/J/E/G/B/P) seguida de guion y números.")
 
@@ -30,7 +31,7 @@ class Cliente(OmniBaseModel, IntegrationFieldsMixin):
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="clientes")
     razon_social = models.CharField(max_length=255)
     nombre_comercial = models.CharField(max_length=255, null=True, blank=True)
-    rif = models.CharField(max_length=20, validators=[validar_rif])
+    rif = models.CharField(max_length=32)
     direccion = models.TextField(null=True, blank=True)
     telefono = models.CharField(max_length=50, null=True, blank=True, validators=[validar_telefono])
     email = models.EmailField(null=True, blank=True)
@@ -85,6 +86,13 @@ class Cliente(OmniBaseModel, IntegrationFieldsMixin):
     def clean(self):
         super().clean()
         validar_misma_empresa(self, contacto=self.contacto)
+        if self.rif:
+            from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+            empresa_ref = self.id_empresa if self.id_empresa_id else None
+            validador = get_localizacion(empresa_ref, default_pais="VE")["ValidadorFiscal"]
+            if not validador.validar(self.rif, estricto=False):
+                raise ValidationError({"rif": validador.mensaje_error()})
         if (
             self.id_vendedor_asignado_id is not None
             and self.id_empresa_id is not None

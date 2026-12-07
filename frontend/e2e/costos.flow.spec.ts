@@ -19,8 +19,9 @@ test.describe('Costos: costeo de producción', () => {
     const costoUnitario = `${100 + Number(suf.slice(-3))}.00`;
 
     // `seed_empresa_inicial` no siembra productos: el combo "Producto" quedaría
-    // vacío. Creamos uno vía API en la empresa primaria (la que ve la UI).
-    await crearProducto(sesion.api, sesion.empresaId, suf);
+    // vacío. Creamos uno vía API en la empresa primaria (la que ve la UI) y lo
+    // seleccionamos por nombre para evitar colisiones con corridas previas en el mismo mes.
+    const { productoNombre } = await crearProducto(sesion.api, sesion.empresaId, suf);
 
     await test.step('navegar a la página de Costos', async () => {
       await page.goto('/costos');
@@ -38,10 +39,9 @@ test.describe('Costos: costeo de producción', () => {
 
       const dialog = page.getByRole('dialog');
 
-      // Producto: seleccionar la primera opción real del combo.
+      // Producto: seleccionar el producto recién creado para evitar colisión de unicidad mensual.
       await dialog.getByLabel(/Producto/).click();
-      const opciones = page.getByRole('option').filter({ hasNotText: 'Seleccione' });
-      await opciones.first().click();
+      await page.getByRole('option', { name: productoNombre }).click();
 
       await dialog.getByLabel(/Costo unitario estándar/).fill(costoUnitario);
       await dialog.getByLabel(/Vigencia desde/).fill('2026-07-01');

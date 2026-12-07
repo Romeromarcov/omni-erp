@@ -22,6 +22,7 @@ router.register(r"sucursales", core_viewsets.SucursalViewSet)
 router.register(r"departamentos", core_viewsets.DepartamentoViewSet)
 router.register(r"dispositivos", core_viewsets.DispositivoViewSet)
 router.register(r"roles", core_viewsets.RolesViewSet)
+router.register(r"usuario-roles", core_viewsets.UsuarioRolesViewSet)
 router.register(r"permisos", core_viewsets.PermisosViewSet)
 router.register(r"politicas-acceso", core_viewsets.PoliticaAccesoRolViewSet)
 router.register(r"contactos", core_viewsets.ContactoViewSet)
@@ -38,5 +39,6 @@ urlpatterns = [
     # Custom function endpoints
     path("dashboard/kpis/", views.dashboard_kpis_view, name="dashboard_kpis"),
     path("dashboard/stats/", views.dashboard_stats_view, name="dashboard_stats"),
+    path("i18n/estado/", views.i18n_estado_view, name="core_i18n_estado"),
     path("usuario_roles/", views.usuario_roles_view, name="usuario_roles_list"),
 ]

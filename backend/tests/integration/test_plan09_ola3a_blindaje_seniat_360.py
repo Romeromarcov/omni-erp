@@ -441,6 +441,8 @@ class TestImprentaDigitalYLibroInventarioArt177:
                 }
             return {"estado": "EMITIDO"}
 
+        from unittest.mock import patch
+
         from apps.fiscal.models import ConfiguracionFiscalEmpresa
 
         ConfiguracionFiscalEmpresa.objects.create(
@@ -448,22 +450,26 @@ class TestImprentaDigitalYLibroInventarioArt177:
             imprenta_digital_proveedor="UNIDIGITAL",
             imprenta_digital_url="https://api.unidigital.test",
         )
-        doc_uni = emitir_en_imprenta_digital(
-            empresa=empresa_a,
-            tipo_documento="NOTA_DEBITO",
-            referencia_documento="ND-009",
-            payload={"monto": "50.00"},
-            transport=fake_transport,
-        )
-        assert doc_uni.proveedor == "UNIDIGITAL"
-        assert doc_uni.numero_control_asignado == "UNI-00004567"
-        assert llamadas[0][1]["tipo_documento_seniat"] == "02"
+        with patch(
+            "socket.getaddrinfo",
+            return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+        ):
+            doc_uni = emitir_en_imprenta_digital(
+                empresa=empresa_a,
+                tipo_documento="NOTA_DEBITO",
+                referencia_documento="ND-009",
+                payload={"monto": "50.00"},
+                transport=fake_transport,
+            )
+            assert doc_uni.proveedor == "UNIDIGITAL"
+            assert doc_uni.numero_control_asignado == "UNI-00004567"
+            assert llamadas[0][1]["tipo_documento_seniat"] == "02"
 
-        adapter = obtener_proveedor_imprenta_digital(
-            empresa_a, proveedor_override="UNIDIGITAL", transport=fake_transport
-        )
-        assert adapter.consultar_estado(empresa=empresa_a, numero_control="UNI-00004567")["estado"] == "EMITIDO"
-        assert adapter.anular_documento(empresa=empresa_a, numero_control="UNI-00004567")["estado"] == "ANULADO"
+            adapter = obtener_proveedor_imprenta_digital(
+                empresa_a, proveedor_override="UNIDIGITAL", transport=fake_transport
+            )
+            assert adapter.consultar_estado(empresa=empresa_a, numero_control="UNI-00004567")["estado"] == "EMITIDO"
+            assert adapter.anular_documento(empresa=empresa_a, numero_control="UNI-00004567")["estado"] == "ANULADO"
 
         # Errores de configuración en imprenta
         with pytest.raises(ImprentaDigitalError):
@@ -472,6 +478,58 @@ class TestImprentaDigitalYLibroInventarioArt177:
             )
         with pytest.raises(ImprentaDigitalError):
             obtener_proveedor_imprenta_digital(empresa_a, proveedor_override="THE_FACTORY_HKA")
+
+    @pytest.mark.django_db(transaction=True)
+    def test_imprenta_digital_sin_lock_en_llamada_externa_y_anulacion(self, empresa_a):
+        from apps.localizacion_ve.imprenta_digital import (
+            ImprentaDigitalError,
+            anular_en_imprenta_digital,
+            emitir_en_imprenta_digital,
+        )
+
+        # Simulado permite validar ciclo completo emitir -> anular sin socket externo
+        doc = emitir_en_imprenta_digital(
+            empresa=empresa_a,
+            tipo_documento="FACTURA",
+            referencia_documento="FAC-NOLOCK-1",
+            payload={"monto": "100.00"},
+        )
+        assert doc.estado == "EMITIDO"
+        anulado = anular_en_imprenta_digital(doc, motivo="Anulación de prueba")
+        assert anulado.estado == "ANULADO"
+        with pytest.raises(ImprentaDigitalError, match="ya está anulado"):
+            anular_en_imprenta_digital(anulado, motivo="Repetido")
+
+        # Carrera TOCTOU: si otro proceso anula el registro mientras corre la llamada externa
+        from apps.fiscal.models import DocumentoImprentaDigital
+        from apps.localizacion_ve import imprenta_digital as imp_mod
+
+        doc2 = emitir_en_imprenta_digital(
+            empresa=empresa_a,
+            tipo_documento="FACTURA",
+            referencia_documento="FAC-NOLOCK-2",
+            payload={"monto": "50.00"},
+        )
+        orig_factory = imp_mod.obtener_proveedor_imprenta_digital
+
+        def _fake_factory(empresa, proveedor_override=None, transport=None):
+            adapter = orig_factory(empresa, proveedor_override=proveedor_override, transport=transport)
+            orig_anular = adapter.anular_documento
+
+            def _anular_con_carrera(**kw):
+                DocumentoImprentaDigital.objects.filter(pk=doc2.pk).update(estado="ANULADO")
+                return orig_anular(**kw)
+
+            adapter.anular_documento = _anular_con_carrera
+            return adapter
+
+        orig_global = imp_mod.obtener_proveedor_imprenta_digital
+        try:
+            imp_mod.obtener_proveedor_imprenta_digital = _fake_factory
+            with pytest.raises(ImprentaDigitalError, match="ya está anulado"):
+                anular_en_imprenta_digital(doc2, motivo="Carrera")
+        finally:
+            imp_mod.obtener_proveedor_imprenta_digital = orig_global
 
     def test_libro_inventario_art177_excluye_gerencial_y_convierte_moneda_pais(
         self, client_a, empresa_a, user_a, moneda_usd
@@ -1051,7 +1109,13 @@ class TestRamasYValidacionesSENIAT360:
             def read(self):
                 return b'{"numero_control": "HTTPS-001"}'
 
-        monkeypatch.setattr("apps.localizacion_ve.imprenta_digital.urlopen", lambda req, timeout=15: _FakeResp())
+        monkeypatch.setattr(
+            "socket.getaddrinfo",
+            lambda *a, **kw: [(2, 1, 6, "", ("93.184.216.34", 443))],
+        )
+        monkeypatch.setattr(
+            "apps.localizacion_ve.imprenta_digital.abrir_url_sin_redirects", lambda req, timeout=15: _FakeResp()
+        )
         assert (
             _default_https_transport("https://api.unidigital.test/v1/emitir", {"ok": True}, {})["numero_control"]
             == "HTTPS-001"
@@ -1060,7 +1124,7 @@ class TestRamasYValidacionesSENIAT360:
         def _fail_urlopen(req, timeout=15):
             raise URLError("timeout")
 
-        monkeypatch.setattr("apps.localizacion_ve.imprenta_digital.urlopen", _fail_urlopen)
+        monkeypatch.setattr("apps.localizacion_ve.imprenta_digital.abrir_url_sin_redirects", _fail_urlopen)
         with pytest.raises(ImprentaDigitalError):
             _default_https_transport("https://api.unidigital.test/v1/emitir", {"ok": True}, {})
 

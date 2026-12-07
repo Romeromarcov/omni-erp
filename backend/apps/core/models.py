@@ -1,5 +1,7 @@
 # apps/core/models.py
+import hashlib
 import re
+import uuid
 from decimal import Decimal
 
 from apps.core.uuid import uuid7
@@ -31,7 +33,7 @@ class Empresa(OmniBaseModel, IntegrationFieldsMixin):
     id_empresa = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     nombre_legal = models.CharField(max_length=255, verbose_name="Nombre Legal")
     nombre_comercial = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nombre Comercial")
-    identificador_fiscal = models.CharField(max_length=20, blank=True, null=True)
+    identificador_fiscal = models.CharField(max_length=32, blank=True, null=True)
     direccion_fiscal = models.TextField(null=True, blank=True, verbose_name="Dirección Fiscal")
     telefono = models.CharField(max_length=20, null=True, blank=True, verbose_name="Teléfono")
     email_contacto = models.EmailField(null=True, blank=True, verbose_name="Email de Contacto")
@@ -84,6 +86,33 @@ class Empresa(OmniBaseModel, IntegrationFieldsMixin):
     requerir_mfa_admins = models.BooleanField(
         default=False,
         help_text="Si True, se recomienda/exige 2FA TOTP para administradores y superusuarios de esta empresa.",
+    )
+    modulos_activos = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Lista de IDs de micro-apps habilitadas para esta empresa (vacío = todas habilitadas).",
+    )
+    onboarding_completado = models.BooleanField(
+        default=False,
+        help_text="Indica si la empresa completó la inicialización operativa Día 1.",
+    )
+    color_primario_pdf = models.CharField(
+        max_length=7,
+        default="#1B365D",
+        blank=True,
+        help_text="Color primario hexadecimal (#RRGGBB) para membretes PDF.",
+    )
+    slogan_pdf = models.CharField(
+        max_length=160,
+        blank=True,
+        default="",
+        help_text="Eslogan o subtítulo opcional para el membrete de reportes PDF.",
+    )
+    pie_pagina_pdf = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Texto institucional opcional en el pie de página de reportes PDF.",
     )
 
     class Meta:
@@ -602,6 +631,12 @@ class Dispositivo(models.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def hash_capability_token(raw_token: str | uuid.UUID) -> str:
+    """Devuelve el SHA-256 hexadecimal del UUID normalizado de un CapabilityToken."""
+    normalized = str(uuid.UUID(str(raw_token).strip())).lower()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
 class CapabilityToken(OmniBaseModel):
     """
     Token de capacidad para acceso externo al MCP server de Omni.
@@ -625,13 +660,28 @@ class CapabilityToken(OmniBaseModel):
       *              — acceso total (solo para tokens internos de sistema)
     """
 
-    # El token en sí: UUID aleatorio, se usa como API key
+    # El token en claro solo se devuelve efímeramente en creación; en BD se guarda token_hash.
     token = models.UUIDField(
-        default=uuid7,
-        unique=True,
+        default=None,
+        null=True,
+        blank=True,
         editable=False,
         verbose_name="Token",
-        help_text="UUID generado automáticamente. Se usa como API key.",
+        help_text="Token efímero en memoria solo al crear; no se persiste en claro en BD.",
+    )
+    token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        db_index=True,
+        blank=True,
+        default="",
+        verbose_name="Hash SHA-256 del token",
+    )
+    token_prefijo = models.CharField(
+        max_length=16,
+        blank=True,
+        default="",
+        verbose_name="Prefijo del token",
     )
 
     # Tenant owner del token
@@ -688,7 +738,23 @@ class CapabilityToken(OmniBaseModel):
         ordering = ["-fecha_creacion"]
 
     def __str__(self):
-        return f"{self.nombre} ({str(self.token)[:8]}…) — {self.empresa.nombre_comercial or self.empresa.nombre_legal}"
+        prefijo = self.token_prefijo or (str(self.token)[:8] if self.token else "????????")
+        return f"{self.nombre} ({prefijo}…) — {self.empresa.nombre_comercial or self.empresa.nombre_legal}"
+
+    def save(self, *args, **kwargs):
+        ephemeral_token = None
+        if not self.token_hash:
+            raw_uuid = str(uuid.UUID(str(self.token))).lower() if self.token else str(uuid7()).lower()
+            self.token_hash = hash_capability_token(raw_uuid)
+            self.token_prefijo = raw_uuid[:8]
+            self.token = None
+            ephemeral_token = uuid.UUID(raw_uuid)
+        elif self.token is not None:
+            self.token = None
+        super().save(*args, **kwargs)
+        if ephemeral_token is not None:
+            # Solo disponible en memoria en la instancia recién creada; reload desde BD verá token=None.
+            self.__dict__["token"] = ephemeral_token
 
     def is_expired(self) -> bool:
         """Retorna True si el token ha expirado."""
@@ -875,7 +941,7 @@ class Contacto(OmniBaseModel):
     nombre = models.CharField(max_length=255, help_text="Nombre o Razón Social")
     apellido = models.CharField(max_length=255, blank=True, default="")
     nombre_comercial = models.CharField(max_length=255, blank=True, default="")
-    rif = models.CharField(max_length=20, blank=True, default="")
+    rif = models.CharField(max_length=32, blank=True, default="")
     cedula = models.CharField(max_length=20, blank=True, default="")
 
     # Contacto

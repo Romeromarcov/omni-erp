@@ -6,10 +6,13 @@
 | activaciones | EventoActivacion | ✅ | ✅ | — |
 | activaciones | RecursoActivacion | ✅ | ✅ | — |
 | activaciones | UsoRecursoEvento | ✅ | ✅ | — |
+| agentes | AgenteDefinicion | ✅ | ✅ | id_empresa+codigo |
 | agentes | ConfigAgente | ✅ | ✅ | id_empresa+agente |
 | agentes | ConsumoLLM | ✅ | ✅ | — |
 | agentes | EjecucionAgente | ✅ | ✅ | — |
+| agentes | LeccionAgenteEmpresa | ✅ | ✅ | — |
 | agentes | PrediccionAgente | ✅ | ✅ | — |
+| agentes | ProveedorLLMEmpresa | ✅ | ✅ | — |
 | almacenes | Almacen | ✅ | ✅ | id_empresa+codigo_almacen |
 | almacenes | DetalleTransferenciaTransito | ✅ | ✅ | — |
 | almacenes | StockUbicacion | ✅ | ✅ | — |
@@ -25,14 +28,17 @@
 | bots_ingest | IngestaBot | ✅ | ✅ | — |
 | compras | AsignacionCostoDestino | ✅ | ✅ | id_costo_destino+id_detalle_recepcion |
 | compras | CostoDestino | ✅ | ✅ | id_empresa+numero_documento |
-| compras | DetalleFacturaCompra | — | ✅ | — |
+| compras | DetalleDevolucionCompra | ✅ | ✅ | — |
+| compras | DetalleFacturaCompra | ✅ | ✅ | — |
 | compras | DetalleOfertaProveedor | — | ✅ | — |
 | compras | DetalleOrdenCompra | — | ✅ | — |
 | compras | DetalleRecepcionMercancia | — | ✅ | — |
 | compras | DetalleRequisicionCompra | — | ✅ | — |
 | compras | DetalleSolicitudCotizacion | — | ✅ | — |
-| compras | FacturaCompra | ✅ | ✅ | id_empresa+numero_factura |
+| compras | DevolucionCompra | ✅ | ✅ | id_empresa+numero_devolucion |
+| compras | FacturaCompra | ✅ | ✅ | id_empresa+id_proveedor+numero_factura |
 | compras | LineaCostoDestino | ✅ | ✅ | — |
+| compras | NotaCreditoProveedor | ✅ | ✅ | id_empresa+id_proveedor+numero_nota_credito |
 | compras | OfertaProveedor | — | ✅ | — |
 | compras | OrdenCompra | ✅ | ✅ | id_empresa+numero_orden |
 | compras | RecepcionMercancia | ✅ | ✅ | — |
@@ -44,14 +50,17 @@
 | connect | Perfil | ✅ | ✅ | — |
 | connect | Tarjeta | ✅ | ✅ | — |
 | connect | Toque | ✅ | ✅ | — |
+| contabilidad | ActivoFijo | ✅ | ✅ | id_empresa+codigo |
 | contabilidad | AsientoContable | ✅ | ✅ | id_empresa+numero_asiento |
 | contabilidad | CentroCosto | ✅ | ✅ | id_empresa+codigo |
+| contabilidad | DepreciacionActivo | ✅ | ✅ | id_activo+anio+mes |
 | contabilidad | DetalleAsiento | — | ✅ | — |
 | contabilidad | DiarioContable | ✅ | ✅ | id_empresa+codigo |
 | contabilidad | MapeoContable | ✅ | ✅ | id_empresa+tipo_asiento |
 | contabilidad | PeriodoContable | ✅ | ✅ | id_empresa+anio+mes |
 | contabilidad | PlanCuentas | ✅ | ✅ | id_empresa+codigo_cuenta |
 | control_asistencia | AsignacionHorario | — | ✅ | — |
+| control_asistencia | FeriadoLaboral | ✅ | ✅ | id_empresa+fecha |
 | control_asistencia | HorarioTrabajo | ✅ | ✅ | — |
 | control_asistencia | RegistroAsistencia | — | ✅ | — |
 | control_asistencia | ResumenAsistenciaDiario | — | ✅ | id_empleado+fecha |
@@ -149,6 +158,7 @@
 | fiscal | ConfiguracionRetencion | ✅ | — | — |
 | fiscal | ContribucionEmpresaActiva | ✅ | — | empresa+contribucion |
 | fiscal | ContribucionParafiscal | ✅ | — | — |
+| fiscal | DeclaracionIVA | ✅ | ✅ | id_empresa+anio+mes |
 | fiscal | DocumentoImprentaDigital | ✅ | ✅ | — |
 | fiscal | EmpresaContribucionParafiscal | ✅ | — | — |
 | fiscal | Impuesto | ✅ | — | — |
@@ -159,6 +169,13 @@
 | fiscal | Retencion | ✅ | — | — |
 | fiscal | RetencionEmpresaActiva | ✅ | — | empresa+retencion |
 | fiscal | TasaIVAEmpresa | ✅ | ✅ | id_empresa+tipo |
+| flota | CargaCombustible | ✅ | ✅ | — |
+| flota | DetalleRepuestoMantenimiento | ✅ | ✅ | — |
+| flota | DocumentoVehiculo | ✅ | ✅ | — |
+| flota | HistorialAsignacionConductor | ✅ | ✅ | — |
+| flota | LecturaOdometro | ✅ | ✅ | — |
+| flota | MantenimientoVehiculo | ✅ | ✅ | — |
+| flota | UnidadFlota | ✅ | ✅ | id_empresa+placa; id_empresa+codigo |
 | gastos | CategoriaGasto | ✅ | ✅ | — |
 | gastos | DetalleGasto | — | ✅ | — |
 | gastos | Gasto | ✅ | ✅ | — |
@@ -171,15 +188,13 @@
 | gestion_documental | Documento | ✅ | ✅ | — |
 | gestion_documental | PermisoDocumento | — | ✅ | — |
 | gestion_documental | VinculoDocumento | — | ✅ | — |
-| integracion_b2b | ConfiguracionIntegracion | ✅ | ✅ | — |
-| integracion_b2b | LogIntegracion | — | ✅ | — |
-| integracion_b2b | MapeoCampo | — | ✅ | — |
 | integration_hub | ConectorInstancia | ✅ | ✅ | id_empresa+nombre |
 | integration_hub | ConectorProveedor | — | ✅ | — |
 | integration_hub | EntidadSincronizada | — | ✅ | id_instancia+tipo_entidad+id_externo |
 | integration_hub | EventoOutbox | ✅ | ✅ | — |
 | integration_hub | JobSincronizacion | — | ✅ | — |
 | integration_hub | LogDetalleSincronizacion | — | ✅ | — |
+| integration_hub | WebhookEntranteEvento | ✅ | ✅ | — |
 | inventario | CategoriaProducto | ✅ | ✅ | — |
 | inventario | ConteoInventario | ✅ | ✅ | id_empresa+numero |
 | inventario | ConversionUnidadMedida | ✅ | ✅ | id_producto+id_unidad_origen+id_unidad_destino |
@@ -195,6 +210,7 @@
 | inventario | Producto | ✅ | ✅ | id_empresa+sku |
 | inventario | ReglaReabastecimiento | ✅ | ✅ | — |
 | inventario | RequisicionInterna | ✅ | ✅ | id_empresa+numero_requisicion |
+| inventario | SerialProducto | ✅ | ✅ | id_empresa+id_producto+numero_serie |
 | inventario | StockActual | ✅ | ✅ | id_producto+id_variante+id_almacen |
 | inventario | StockConsignacionCliente | ✅ | ✅ | — |
 | inventario | StockConsignacionProveedor | ✅ | ✅ | — |
@@ -218,15 +234,18 @@
 | migracion_datos | PlantillaMigracion | — | ✅ | — |
 | migracion_datos | ProcesoMigracion | ✅ | ✅ | — |
 | nomina | ConceptoNomina | ✅ | ✅ | id_empresa+codigo_concepto |
+| nomina | CuotaPrestamoNomina | ✅ | ✅ | — |
 | nomina | DetalleNomina | — | ✅ | — |
 | nomina | DispersionPagoNomina | ✅ | ✅ | — |
 | nomina | FichaSalarialDual | ✅ | ✅ | — |
+| nomina | LiquidacionEmpleado | ✅ | ✅ | — |
 | nomina | Nomina | — | ✅ | — |
 | nomina | NominaExtrasalarial | — | ✅ | — |
 | nomina | PeriodoNomina | ✅ | ✅ | — |
 | nomina | PrestamoEmpleado | ✅ | ✅ | — |
 | nomina | ProcesoNomina | ✅ | ✅ | id_empresa+numero_proceso |
 | nomina | ProcesoNominaExtrasalarial | ✅ | ✅ | id_empresa+numero_proceso |
+| nomina | VacacionIndividual | ✅ | ✅ | — |
 | notificaciones | EventoNotificacion | ✅ | ✅ | codigo_evento+id_empresa |
 | notificaciones | LogNotificacion | — | ✅ | — |
 | notificaciones | MensajeChatterDocumento | ✅ | ✅ | — |
@@ -235,6 +254,7 @@
 | personalizacion | EntidadInstancia | ✅ | ✅ | — |
 | personalizacion | EstadoPersonalizado | ✅ | ✅ | id_empresa+modelo+nombre |
 | personalizacion | PersonalizacionConfig | ✅ | ✅ | id_empresa+version |
+| personalizacion | PropuestaCambioERP | ✅ | ✅ | — |
 | personalizacion | VistaPersonalizada | ✅ | ✅ | id_empresa+entidad |
 | proveedores | ContactoProveedor | — | ✅ | — |
 | proveedores | CuentaBancariaProveedor | — | ✅ | nombre_banco+numero_cuenta |
@@ -266,6 +286,7 @@
 | tesoreria | ConciliacionBancaria | ✅ | ✅ | — |
 | tesoreria | ConfiguracionConciliacionCuenta | ✅ | ✅ | — |
 | tesoreria | DecisionPreconciliacionBancaria | ✅ | ✅ | — |
+| tesoreria | DetalleConciliacionBancaria | ✅ | ✅ | — |
 | tesoreria | ExtractoBancarioArchivo | ✅ | ✅ | — |
 | tesoreria | MovimientoBancario | ✅ | ✅ | — |
 | tesoreria | MovimientoInternoFondo | — | — | — |
@@ -296,4 +317,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 293_
+_Total modelos: 314_

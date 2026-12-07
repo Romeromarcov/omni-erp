@@ -1,5 +1,7 @@
 import { get, post, patch, del } from './api';
 import { D } from '../lib/decimal';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '../lib/idempotency';
+import { getScopedIdempotencyKey } from '../lib/domainOutbox';
 import { toList, type PaginatedResponse } from '../utils/api';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -12,12 +14,19 @@ export interface Producto {
   id_empresa: string;
   nombre_producto: string;
   sku: string | null;
+  codigo_barras?: string | null;
   descripcion: string | null;
   tipo_producto: string;
   maneja_lotes: boolean;
   maneja_seriales: boolean;
+  requiere_serial?: boolean;
   estrategia_salida?: EstrategiaSalida;
+  es_vendible?: boolean;
+  es_comprable?: boolean;
   costo_promedio: string;
+  costo_reposicion_usd?: string | null;
+  margen_minimo_pct?: string;
+  margen_alerta_pct?: string;
   metodo_valoracion: MetodoValoracion;
   precio_venta_sugerido: string;
   punto_reorden: string | null;
@@ -38,13 +47,21 @@ export interface ProductoPayload {
   id_empresa: string;
   nombre_producto: string;
   sku: string | null;
+  codigo_barras?: string | null;
+  descripcion?: string | null;
   id_categoria: string;
   id_unidad_medida_base: string;
   tipo_producto: string;
   maneja_lotes: boolean;
   maneja_seriales: boolean;
+  requiere_serial?: boolean;
   estrategia_salida?: EstrategiaSalida;
+  es_vendible?: boolean;
+  es_comprable?: boolean;
   costo_promedio: string;
+  costo_reposicion_usd?: string | null;
+  margen_minimo_pct?: string;
+  margen_alerta_pct?: string;
   precio_venta_sugerido: string;
   punto_reorden: string | null;
   metodo_valoracion: MetodoValoracion;
@@ -69,6 +86,7 @@ export interface StockActual {
   id_almacen: string;
   cantidad_disponible: string;
   cantidad_comprometida: string;
+  cantidad_libre?: string;
   cantidad_en_transito: string;
   cantidad_minima: string;
   cantidad_maxima: string;
@@ -137,6 +155,10 @@ export interface AjusteInventarioPayload {
   fecha_hora_movimiento: string;
   observaciones?: string;
   costo_unitario_movimiento?: string;
+  ambito?: 'FISCAL' | 'GERENCIAL';
+  numero_lote?: string;
+  fecha_fabricacion?: string | null;
+  fecha_vencimiento?: string | null;
 }
 
 // Normalización de respuestas paginadas: ver `toList` en utils/api.
@@ -193,6 +215,12 @@ export const productoInventarioService = {
 
   getById: async (id: string): Promise<Producto> => {
     return get<Producto>(`/inventario/productos/${id}/`);
+  },
+
+  buscarPorBarcode: async (codigo: string, empresaId?: string): Promise<Producto> => {
+    const qs = new URLSearchParams({ codigo: codigo.trim() });
+    if (empresaId) qs.set('empresa', empresaId);
+    return get<Producto>(`/inventario/productos/buscar-barcode/?${qs.toString()}`);
   },
 
   create: async (payload: ProductoPayload): Promise<Producto> =>
@@ -282,6 +310,12 @@ export const unidadesMedidaService = {
 
 export const movimientoService = {
   registrarAjuste: async (payload: AjusteInventarioPayload): Promise<MovimientoInventario> => {
+    const idempotencyKey = getScopedIdempotencyKey('inventario:ajuste');
+    if (idempotencyKey) {
+      return post<MovimientoInventario>('/inventario/movimientos-inventario/', payload as unknown as Record<string, unknown>, {
+        headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
+      });
+    }
     return post<MovimientoInventario>('/inventario/movimientos-inventario/', payload as unknown as Record<string, unknown>);
   },
 };
@@ -302,6 +336,10 @@ export interface OperacionLinea {
   producto_nombre?: string;
   cantidad: string;
   costo_unitario: string | null;
+  numero_lote?: string | null;
+  fecha_fabricacion?: string | null;
+  fecha_vencimiento?: string | null;
+  seriales_json?: string[];
 }
 
 export type TipoOperacion = 'RECEPCION' | 'ENTREGA';
@@ -327,6 +365,10 @@ export interface CrearOperacionLinea {
   variante?: string | null;
   cantidad: string;
   costo_unitario?: string | null;
+  numero_lote?: string | null;
+  fecha_fabricacion?: string | null;
+  fecha_vencimiento?: string | null;
+  seriales_json?: string[];
 }
 
 export interface CrearOperacionPayload {
@@ -414,4 +456,80 @@ export const reportesInventarioService = {
     );
     return r.valoracion ?? [];
   },
+};
+
+// ── Requisiciones internas de consumo ────────────────────────────────────────
+
+export interface DetalleRequisicionInterna {
+  id_detalle?: string;
+  id_producto: string;
+  producto_nombre?: string;
+  producto_sku?: string | null;
+  id_variante?: string | null;
+  cantidad_solicitada: string;
+  cantidad_despachada?: string;
+}
+
+export type EstadoRequisicionInterna = 'BORRADOR' | 'APROBADA' | 'DESPACHADA' | 'CANCELADA';
+
+export interface RequisicionInterna {
+  id_requisicion: string;
+  id_empresa: string;
+  numero_requisicion: string;
+  id_almacen_origen: string;
+  almacen_origen_nombre?: string;
+  id_departamento_destino?: string | null;
+  departamento_nombre?: string | null;
+  solicitado_por?: string;
+  solicitado_por_nombre?: string;
+  aprobado_por?: string | null;
+  estado: EstadoRequisicionInterna;
+  fecha_solicitud: string;
+  fecha_aprobacion?: string | null;
+  observaciones?: string;
+  detalles: DetalleRequisicionInterna[];
+}
+
+export interface CrearRequisicionInternaPayload {
+  id_almacen_origen: string;
+  id_departamento_destino?: string | null;
+  observaciones?: string;
+  detalles: Array<{
+    id_producto: string;
+    id_variante?: string | null;
+    cantidad_solicitada: string;
+  }>;
+}
+
+export const requisicionInternaService = {
+  list: async (params?: { estado?: string }): Promise<RequisicionInterna[]> => {
+    const qs = params?.estado ? `?estado=${encodeURIComponent(params.estado)}` : '';
+    const r = await get<PaginatedResponse<RequisicionInterna> | RequisicionInterna[]>(
+      `/inventario/requisiciones-internas/${qs}`,
+    );
+    return toList(r);
+  },
+  create: async (payload: CrearRequisicionInternaPayload): Promise<RequisicionInterna> =>
+    post<RequisicionInterna>(
+      '/inventario/requisiciones-internas/',
+      payload as unknown as Record<string, unknown>,
+    ),
+  aprobar: async (id: string): Promise<RequisicionInterna> =>
+    post<RequisicionInterna>(
+      `/inventario/requisiciones-internas/${id}/aprobar/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    ),
+  despachar: async (id: string): Promise<RequisicionInterna> =>
+    post<RequisicionInterna>(
+      `/inventario/requisiciones-internas/${id}/despachar/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    ),
+  cancelar: async (id: string): Promise<RequisicionInterna> =>
+    post<RequisicionInterna>(
+      `/inventario/requisiciones-internas/${id}/cancelar/`,
+      {},
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    ),
 };

@@ -109,14 +109,20 @@ class TestVisibilidad:
         assert get_empresas_visible(superuser).count() == Empresa.objects.count()
 
     def test_sucursales_visible_recursivo_y_por_empresa(self, user_a, empresa_a, empresa_b, sucursal_a):
+        from apps.core.viewsets import get_all_subsucursales
+
         sub = Sucursal.objects.create(
             id_empresa=empresa_a, nombre="Sub", codigo_sucursal="VS-A2", sucursal_matriz=sucursal_a
+        )
+        nieto = Sucursal.objects.create(
+            id_empresa=empresa_a, nombre="Nieto", codigo_sucursal="VS-A3", sucursal_matriz=sub
         )
         ajena = Sucursal.objects.create(id_empresa=empresa_b, nombre="Ajena", codigo_sucursal="VS-B1")
         user_a.sucursales.add(sucursal_a)
         visibles = set(get_sucursales_visible(user_a).values_list("nombre", flat=True))
-        assert visibles == {"Matriz", "Sub"}
+        assert visibles == {"Matriz", "Sub", "Nieto"}
         assert ajena.nombre not in visibles
+        assert {sub.id_sucursal, nieto.id_sucursal}.issubset(get_all_subsucursales(sucursal_a))
 
     def test_sucursales_visible_superusuario(self, superuser, sucursal_a):
         assert get_sucursales_visible(superuser).count() == Sucursal.objects.count()
@@ -294,6 +300,15 @@ class TestPaginacionDeterministica:
 
 
 class TestRolesSoftDelete:
+    @pytest.fixture(autouse=True)
+    def _admin_a(self, user_a, empresa_a):
+        from apps.core.models import UsuarioRoles
+
+        rol_admin, _ = Roles.objects.get_or_create(
+            id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol_admin)
+
     @pytest.fixture
     def rol(self, empresa_a):
         return Roles.objects.create(id_empresa=empresa_a, nombre_rol="Cajero")
@@ -303,10 +318,10 @@ class TestRolesSoftDelete:
         resp = client_a.get("/api/core/roles/")
         assert resp.status_code == 200
         nombres = [r["nombre_rol"] for r in resp.json()["results"]]
-        assert nombres == ["Cajero"]
+        assert set(nombres) == {"Cajero", "Administrador"}
         resp2 = client_a.get("/api/core/roles/?incluir_inactivos=true")
         nombres2 = {r["nombre_rol"] for r in resp2.json()["results"]}
-        assert nombres2 == {"Cajero", "Viejo"}
+        assert nombres2 == {"Cajero", "Administrador", "Viejo"}
 
     def test_delete_es_soft_delete(self, client_a, rol):
         resp = client_a.delete(f"/api/core/roles/{rol.id_rol}/")
@@ -634,7 +649,7 @@ class TestUsuariosSerializer:
 
     def test_create_sin_contexto_descarta_superusuario(self, db):
         serializer = UsuariosSerializer(
-            data={"username": "nuevo_u", "password": "x12345", "es_superusuario_omni": True}
+            data={"username": "nuevo_u", "password": "Str0ng!Pass#2026", "es_superusuario_omni": True}
         )
         assert serializer.is_valid(), serializer.errors
         creado = serializer.save()

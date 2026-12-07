@@ -22,6 +22,8 @@ class CuentaPorPagarSerializer(serializers.ModelSerializer):
             "fecha_cierre_estimada",
             "monto_total",
             "monto_pendiente",
+            "id_moneda",
+            "tasa_cambio",
             "fecha_emision",
             "fecha_vencimiento",
             "estado",

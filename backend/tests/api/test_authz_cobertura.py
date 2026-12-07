@@ -51,6 +51,10 @@ PUBLIC_ALLOWLIST: dict[str, str] = {
         "Plan 09 Fase 7.3: verificación OTP (máx 5 intentos) que emite token de sesión opaco SHA-256 "
         "acotado al cliente y tenant; usa AnonRateThrottle y rls_bypass interno."
     ),
+    "api/integration-hub/webhooks/<uuid:id_instancia>/entrante/": (
+        "Plan 11 Ola 3: receptor público de webhooks entrantes autenticados por HMAC-SHA256 + "
+        "ventana anti-replay + idempotencia delivery_id bajo rls_tenant_context."
+    ),
     "swagger": "Esquema OpenAPI / Swagger UI (drf-yasg).",
     "redoc": "Documentación ReDoc (drf-yasg).",
 }

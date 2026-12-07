@@ -163,15 +163,7 @@ const NotaCreditoFiscalFormPage: React.FC = () => {
       monto_iva: montoIva.toFixed(),
       monto_total: montoTotal.toFixed(),
       detalles: detallesPayload as NotaCreditoFiscal['detalles'],
-      id_cliente: cliente
-        ? {
-            id_cliente: cliente.id_cliente,
-            nombre: cliente.razon_social,
-            razon_social: cliente.razon_social,
-            rif: cliente.rif,
-            telefono: cliente.telefono || '',
-          }
-        : null,
+      id_cliente: (cliente ? cliente.id_cliente : values.id_cliente || null) as NotaCreditoFiscal['id_cliente'],
     };
     saveMutation.mutate(payload);
   };

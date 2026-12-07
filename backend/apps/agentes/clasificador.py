@@ -228,7 +228,7 @@ Responde SOLO con un JSON válido con esta estructura exacta:
     def __init__(self, empresa, llm_client=None, gateway=None):
         self.empresa = empresa
         self._llm_client = llm_client
-        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client)
+        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client, empresa=empresa)
         self._usar_llm = self._gateway.disponible()
 
     def clasificar(
@@ -293,8 +293,14 @@ Responde SOLO con un JSON válido con esta estructura exacta:
     def _clasificar_llm(self, descripcion: str, monto: Optional[Decimal]) -> ResultadoClasificacion:
         import json
 
+        from .auto_mejora import formatear_lecciones_para_prompt, recuperar_lecciones_relevantes  # noqa: PLC0415
+
         categorias_str = ", ".join(CATEGORIAS_CANONICAS)
         system = self.SYSTEM_PROMPT.format(categorias=categorias_str)
+        lecciones = recuperar_lecciones_relevantes(self.empresa, self.AGENTE_ID, descripcion, limite=5)
+        lecciones_txt = formatear_lecciones_para_prompt(lecciones)
+        if lecciones_txt:
+            system = f"{system}\n\n{lecciones_txt}"
 
         contexto_monto = f" (monto: {monto} USD)" if monto else ""
         user_msg = f"Gasto: {descripcion}{contexto_monto}"

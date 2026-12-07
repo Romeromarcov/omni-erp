@@ -92,6 +92,7 @@ class VehiculoSerializer(serializers.ModelSerializer):
             "capacidad_litros",
             "velocidad_promedio_kmh",
             "estado",
+            "kilometraje_actual",
             "latitud_actual",
             "longitud_actual",
             "gps_actualizado_en",
@@ -238,6 +239,7 @@ class RutaDespachoSerializer(serializers.ModelSerializer):
             "guia_numero_control",
             "fecha_inicio",
             "fecha_fin",
+            "kilometraje_final",
             "observaciones",
             "paradas",
             "activo",
@@ -335,8 +337,23 @@ class CobroEnSitioInputSerializer(serializers.Serializer):
     monto = serializers.DecimalField(max_digits=18, decimal_places=4)
     id_metodo_pago = serializers.UUIDField()
     id_moneda = serializers.UUIDField()
-    tasa = serializers.DecimalField(max_digits=18, decimal_places=4, required=False, default=Decimal("1.0000"))
+    tasa = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        min_value=Decimal("0.0001"),
+        required=False,
+        default=Decimal("1.0000"),
+    )
     referencia = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    id_caja_virtual = serializers.UUIDField(required=False, allow_null=True)
+    id_cuenta_bancaria = serializers.UUIDField(required=False, allow_null=True)
+    id_cuenta_por_cobrar = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+
+class DetalleEPODInputSerializer(serializers.Serializer):
+    id_detalle_despacho = serializers.UUIDField(required=False, allow_null=True)
+    id_producto = serializers.UUIDField(required=False, allow_null=True)
+    cantidad_entregada = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0"))
 
 
 class RegistrarEPODInputSerializer(serializers.Serializer):
@@ -352,3 +369,14 @@ class RegistrarEPODInputSerializer(serializers.Serializer):
     observaciones = serializers.CharField(required=False, allow_blank=True, default="")
     motivo_rechazo = serializers.CharField(required=False, allow_blank=True, default="")
     cobro = CobroEnSitioInputSerializer(required=False, allow_null=True)
+    detalles_entrega = DetalleEPODInputSerializer(many=True, required=False, default=list)
+    kilometraje_final = serializers.DecimalField(
+        max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00")
+    )
+
+
+class CerrarRutaInputSerializer(serializers.Serializer):
+    kilometraje_final = serializers.DecimalField(
+        max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00")
+    )
+    observaciones = serializers.CharField(required=False, allow_blank=True, default="")

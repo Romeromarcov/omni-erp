@@ -1,6 +1,6 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Box, CircularProgress, Drawer, Toolbar, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, CircularProgress, Drawer, Toolbar, useMediaQuery, useTheme } from '@mui/material';
 import { AssistantProvider } from '../../contexts/AssistantContext';
 import AssistantDrawer from '../assistant/AssistantDrawer';
 import Topbar from './Topbar';
@@ -8,6 +8,9 @@ import Sidebar from './Sidebar';
 import AppBreadcrumbs from './AppBreadcrumbs';
 import MobileBottomNav from './MobileBottomNav';
 import OfflineBanner from './OfflineBanner';
+import SyncConflictDialog from '../sync/SyncConflictDialog';
+import { useGlobalSync } from '../../hooks/useGlobalSync';
+import { SUBSCRIPTION_REQUIRED_EVENT, resetSubscriptionWarningGuard } from '../../services/api';
 import { DRAWER_WIDTH, MOBILE_NAV_HEIGHT, RAIL_WIDTH, TOPBAR_HEIGHT } from './constants';
 
 function PageLoader() {
@@ -23,6 +26,14 @@ export default function AppLayout() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [collapsed, setCollapsed] = useState(localStorage.getItem('sidebar_collapsed') === '1');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [subscriptionWarning, setSubscriptionWarning] = useState(false);
+  const globalSync = useGlobalSync();
+
+  useEffect(() => {
+    const handler = () => setSubscriptionWarning(true);
+    window.addEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+    return () => window.removeEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+  }, []);
 
   const sidebarWidth = collapsed ? RAIL_WIDTH : DRAWER_WIDTH;
 
@@ -40,7 +51,22 @@ export default function AppLayout() {
   return (
     <AssistantProvider>
       <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-        <Topbar onMenuClick={handleMenuClick} sidebarWidth={sidebarWidth} isMobile={isMobile} />
+        <Topbar
+          onMenuClick={handleMenuClick}
+          sidebarWidth={sidebarWidth}
+          isMobile={isMobile}
+          syncState={{
+            online: globalSync.online,
+            isOfflineSession: globalSync.isOfflineSession,
+            syncing: globalSync.syncing,
+            pendingCount: globalSync.pendingCount,
+            conflictCount: globalSync.conflictCount,
+            onSyncNow: () => {
+              void globalSync.syncNow();
+            },
+            onOpenConflicts: globalSync.openDialog,
+          }}
+        />
 
         {/* Sidebar permanente (desktop) */}
         <Drawer
@@ -83,7 +109,19 @@ export default function AppLayout() {
         {/* Contenido principal */}
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Toolbar sx={{ minHeight: `${TOPBAR_HEIGHT}px !important` }} />
-          <OfflineBanner />
+          <OfflineBanner onOpenConflicts={globalSync.openDialog} />
+          {subscriptionWarning && (
+            <Alert
+              severity="warning"
+              onClose={() => {
+                setSubscriptionWarning(false);
+                resetSubscriptionWarningGuard();
+              }}
+              sx={{ borderRadius: 0 }}
+            >
+              Tu suscripción está vencida o alcanzó el límite de su plan. Contacta al administrador o renueva tu plan para continuar operando sin restricciones.
+            </Alert>
+          )}
           <Box
             sx={{
               px: { xs: 2, md: 3 },
@@ -110,6 +148,18 @@ export default function AppLayout() {
 
         <AssistantDrawer />
         <MobileBottomNav onMore={() => setMobileOpen(true)} />
+        <SyncConflictDialog
+          open={globalSync.dialogOpen}
+          conflicts={globalSync.optimisticConflicts}
+          outboxConflicts={globalSync.outboxConflicts}
+          retryingKey={globalSync.retryingKey}
+          errorMessage={globalSync.dialogError}
+          onClose={globalSync.closeDialog}
+          onRetryWithServerCursor={globalSync.handleRetryOptimistic}
+          onAcceptServerVersion={globalSync.handleAcceptServer}
+          onRetryOutboxItem={globalSync.handleRetryOutbox}
+          onDiscardOutboxItem={globalSync.handleDiscardOutbox}
+        />
       </Box>
     </AssistantProvider>
   );

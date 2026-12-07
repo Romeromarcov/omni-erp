@@ -85,4 +85,12 @@ describe('EmpleadoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: /editar/i }));
     expect(await screen.findByText('form-editar')).toBeInTheDocument();
   });
+
+  it('navega de regreso a la lista con el botón volver', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Ana Pérez');
+    await user.click(screen.getByRole('button', { name: /volver|regresar|atrás|back/i }));
+    expect(await screen.findByText('lista-empleados')).toBeInTheDocument();
+  });
 });

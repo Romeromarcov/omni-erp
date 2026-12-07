@@ -47,7 +47,7 @@ def _nombre_usuario(usuario: Usuarios | None) -> str:
     return nombre or usuario.username
 
 
-class ClienteSerializer(serializers.ModelSerializer):
+class ClienteSerializer(_NulSafeSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Cliente
         # CTF-005: whitelist explícita (defensa en profundidad CWE-915).
@@ -83,6 +83,14 @@ class ClienteSerializer(serializers.ModelSerializer):
         empresa = (
             attrs.get("id_empresa") or (inst.id_empresa if inst is not None else None) or _empresa_desde_contexto(self)
         )
+        if "rif" in attrs or inst is None:
+            rif_val = attrs.get("rif", inst.rif if inst is not None else "")
+            from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+            validador = get_localizacion(empresa, default_pais="VE")["ValidadorFiscal"]
+            if not validador.validar(str(rif_val or ""), estricto=False):
+                raise serializers.ValidationError({"rif": validador.mensaje_error()})
+            attrs["rif"] = validador.normalizar(str(rif_val or ""), estricto=False)
         if (
             vendedor is not None
             and empresa is not None
@@ -475,7 +483,7 @@ class ConvertirLeadInputSerializer(_NulSafeSerializerMixin, serializers.Serializ
 
     razon_social = serializers.CharField(required=False, allow_blank=True, max_length=255)
     nombre_comercial = serializers.CharField(required=False, allow_blank=True, max_length=255)
-    rif = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    rif = serializers.CharField(required=False, allow_blank=True, max_length=32)
     email = serializers.EmailField(required=False, allow_blank=True, max_length=254)
     telefono = serializers.CharField(required=False, allow_blank=True, max_length=50)
     direccion = serializers.CharField(required=False, allow_blank=True)

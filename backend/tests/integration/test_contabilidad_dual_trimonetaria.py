@@ -126,6 +126,8 @@ def monedas_trimonetarias(db, empresa_a, moneda_usd):
 
 @pytest.fixture
 def plan_dual(empresa_a):
+    empresa_a.contabilidad_activa = True
+    empresa_a.save(update_fields=["contabilidad_activa"])
     return {
         "caja": _cuenta(empresa_a, "1.1.01", "Caja General", "ACTIVO", "DEUDORA"),
         "ingreso": _cuenta(empresa_a, "4.1.01", "Ingresos Ventas", "INGRESO", "ACREEDORA"),
@@ -395,7 +397,9 @@ def test_asiento_trimonetario_fallback_sin_tasas_y_misma_moneda_pais(empresa_b, 
     assert d2.debe_pais == Decimal("30.00")
 
     # Reporte en moneda=PAIS con base==pais usa fallback a debe/haber si no hay debe_pais
-    rep_pnl = generar_estado_resultados(empresa_b, fecha_desde=hoy, fecha_hasta=hoy, moneda="PAIS")
+    rep_pnl = generar_estado_resultados(
+        empresa_b, fecha_desde=hoy, fecha_hasta=hoy, ambito="CONSOLIDADO", moneda="PAIS"
+    )
     assert rep_pnl["total_ingresos"] == Decimal("80.00")
 
 

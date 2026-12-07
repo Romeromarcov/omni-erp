@@ -55,6 +55,7 @@ class PlanViewSet(BaseModelViewSet):
     Solo se muestran planes activos por defecto.
     """
 
+    rbac_exempt = True
     queryset = Plan.objects.filter(activo=True)
     serializer_class = PlanSerializer
     search_fields = ["nombre", "nivel"]
@@ -215,12 +216,29 @@ class SignupView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "signup"
 
+    _PAIS_CONFIG = {
+        "VE": ("VE", "Venezuela", "USD", "VES", "USDT"),
+        "CO": ("CO", "Colombia", "USD", "COP", None),
+        "MX": ("MX", "México", "USD", "MXN", None),
+        "ES": ("ES", "España", "EUR", "EUR", None),
+        "US": ("US", "Estados Unidos", "USD", "USD", None),
+        "GENERIC": ("GEN", "Internacional", "USD", "USD", None),
+    }
+
     def post(self, request):
         serializer = SignupSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
         plan = self._resolver_plan(data.get("plan_nivel"))
+        if plan is None and not Plan.objects.exists():
+            # Fallback defensivo Día 1: si el entorno arrancó sin correr seeds,
+            # sembramos planes base + catálogo de métodos de pago una sola vez.
+            from .seed_data import sembrar_planes_y_metodos_base
+
+            sembrar_planes_y_metodos_base(solo_si_faltan_planes=True)
+            plan = self._resolver_plan(data.get("plan_nivel"))
+
         if plan is None:
             return Response(
                 {"detail": "No hay planes disponibles para el registro. " "Contacte al proveedor."},
@@ -228,7 +246,69 @@ class SignupView(APIView):
             )
 
         from apps.core import rls
-        from apps.core.models import Empresa
+        from apps.core.models import Empresa, Roles, Sucursal, UsuarioRoles
+        from apps.core.services_onboarding import (
+            _PERFIL_MODULOS,
+            inicializar_empresa_operativa,
+            normalizar_slug_modulo,
+        )
+
+        codigo_pais_req = data.get("codigo_pais") or "VE"
+        pais_iso, pais_nombre, mon_base, mon_pais, mon_ref = self._PAIS_CONFIG.get(
+            codigo_pais_req, self._PAIS_CONFIG["VE"]
+        )
+        perfil = data.get("perfil_operativo") or "ERP_COMPLETO"
+        permitidos_raw = getattr(plan, "modulos_permitidos", None) or []
+        permitidos = {normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()}
+        raw_req_data = request.data if isinstance(request.data, dict) else {}
+        if data.get("modulos_activos"):
+            modulos_signup = list(data["modulos_activos"])
+            if permitidos:
+                no_cubiertos = [m for m in modulos_signup if normalizar_slug_modulo(m) not in permitidos]
+                if no_cubiertos:
+                    return Response(
+                        {
+                            "modulos_activos": (
+                                f"El plan '{plan.nombre}' no cubre los módulos solicitados: "
+                                f"{', '.join(no_cubiertos)}."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+        else:
+            if perfil in _PERFIL_MODULOS:
+                modulos_base = list(_PERFIL_MODULOS[perfil])
+            elif perfil == "MICROAPP_STANDALONE":
+                modulos_base = list(_PERFIL_MODULOS["SOLO_VENTAS_POS"])
+            else:
+                modulos_base = list(_PERFIL_MODULOS["COMPLETA_VE"])
+
+            if permitidos:
+                no_cubiertos = [m for m in modulos_base if normalizar_slug_modulo(m) not in permitidos]
+                pidio_plan_y_perfil = "plan_nivel" in raw_req_data and "perfil_operativo" in raw_req_data
+                if no_cubiertos and pidio_plan_y_perfil:
+                    return Response(
+                        {
+                            "perfil_operativo": (
+                                f"El perfil '{perfil}' requiere módulos no cubiertos por el plan "
+                                f"'{plan.nombre}': {', '.join(no_cubiertos)}."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                modulos_signup = [m for m in modulos_base if normalizar_slug_modulo(m) in permitidos]
+                if not modulos_signup:
+                    modulos_signup = [normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()]
+            else:
+                modulos_signup = modulos_base
+
+        es_perfil_standalone = perfil in (
+            "MICROAPP_STANDALONE",
+            "SOLO_COBRANZA",
+            "SOLO_FLOTA",
+            "SOLO_VENTAS_POS",
+            "SOLO_NOMINA",
+        ) or bool(modulos_signup and "contabilidad" not in {normalizar_slug_modulo(m) for m in modulos_signup})
 
         # localdate() (fecha en TIME_ZONE), NO now().date() (UTC con USE_TZ): si no,
         # cerca de medianoche UTC el trial nacería con fecha_inicio=mañana y
@@ -268,6 +348,32 @@ class SignupView(APIView):
                     fecha_fin=hoy + datetime.timedelta(days=TRIAL_DIAS),
                 )
 
+                inicializar_empresa_operativa(
+                    empresa,
+                    pais_codigo_iso=pais_iso,
+                    pais_nombre=pais_nombre,
+                    moneda_base_iso=mon_base,
+                    moneda_pais_iso=mon_pais,
+                    moneda_referencia_iso=mon_ref,
+                    modulos_activos=modulos_signup,
+                    activar_contabilidad=False,
+                    crear_plan_cuentas=not es_perfil_standalone,
+                    marcar_completado=False,
+                )
+
+                sucursal = Sucursal.objects.filter(id_empresa=empresa, activo=True).order_by("fecha_creacion").first()
+                if sucursal is not None:
+                    usuario.sucursales.add(sucursal)
+                    usuario.id_sucursal_predeterminada = sucursal
+                    usuario.save(update_fields=["id_sucursal_predeterminada"])
+
+                rol_admin, _ = Roles.objects.get_or_create(
+                    id_empresa=empresa,
+                    nombre_rol="Administrador",
+                    defaults={"descripcion": "Administrador principal de la empresa"},
+                )
+                UsuarioRoles.objects.get_or_create(id_usuario=usuario, id_rol=rol_admin)
+
         return Response(
             {
                 "empresa_id": str(empresa.id_empresa),
@@ -277,6 +383,8 @@ class SignupView(APIView):
                 "plan": plan.nombre,
                 "estado": suscripcion.estado,
                 "trial_fin": suscripcion.fecha_fin.isoformat(),
+                "codigo_pais": empresa.pais_codigo_iso,
+                "perfil_operativo": perfil,
             },
             status=status.HTTP_201_CREATED,
         )

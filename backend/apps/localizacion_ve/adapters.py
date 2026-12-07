@@ -26,6 +26,7 @@ from apps.localizacion.ports import (
     LibroLegal,
     MetodosPagoLocales,
     MotorImpuestos,
+    PerfilReglasNomina,
     ProveedorTasas,
 )
 
@@ -421,6 +422,29 @@ class GeneradorDocumentoLegalVE(GeneradorDocumentoLegal):
 
 class CalculadoraNominaVE(CalculadoraNomina):
     """Nómina venezolana (LOTTT): delega en el motor puro de apps.nomina (Ola 5.2)."""
+
+    def perfil_reglas(self) -> PerfilReglasNomina:
+        return PerfilReglasNomina(
+            pais="VE",
+            sso_empleado=Decimal("0.04"),
+            faov_empleado=Decimal("0.01"),
+            rpe_empleado=Decimal("0.005"),
+            sso_patronal=Decimal("0.09"),
+            faov_patronal=Decimal("0.02"),
+            inces_patronal=Decimal("0.02"),
+            rpe_patronal=Decimal("0.02"),
+            alicuota_riesgo_laboral=Decimal("0.0075"),
+            recargo_hora_extra_diurna=Decimal("0.50"),
+            recargo_hora_extra_nocturna=Decimal("1.00"),
+            recargo_bono_nocturno=Decimal("0.30"),
+            recargo_feriado=Decimal("1.50"),
+            dias_utilidades_anuales=30,
+            dias_vacaciones_base=15,
+            dias_bono_vacacional_base=15,
+            tasa_interes_prestaciones=Decimal("0.18"),
+            incluir_alicuotas_salario_integral=True,
+            es_lottt=True,
+        )
 
     def calcular(self, *, empleado, periodo, empresa, contexto: dict | None = None) -> dict:
         from apps.nomina.calculo_lottt import EntradaNomina, calcular_nomina

@@ -4,7 +4,7 @@ import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useMemo } from 'react';
 import { buildNavigation } from '../../config/navigation';
-import { useAuth } from '../../contexts/AuthContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 
 // Map en lugar de Record: `seg` viene de la URL (input del usuario) y un
 // objeto plano expondría la cadena de prototipos ("__proto__", "constructor").
@@ -24,19 +24,18 @@ function humanize(seg: string): string {
 
 export default function AppBreadcrumbs() {
   const location = useLocation();
-  const { user } = useAuth();
-  const empresaId = user?.empresas?.[0]?.id_empresa || '';
+  const { empresaId, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
 
   const flat = useMemo(() => {
     const list: { path: string; section: string; item: string }[] = [];
-    for (const section of buildNavigation(empresaId)) {
+    for (const section of buildNavigation(empresaId, { esSuperusuarioOmni, modulosActivos })) {
       if (section.path) list.push({ path: section.path, section: section.label, item: '' });
       for (const it of section.items || []) {
         list.push({ path: it.path, section: section.label, item: it.label });
       }
     }
     return list.sort((a, b) => b.path.length - a.path.length);
-  }, [empresaId]);
+  }, [empresaId, esSuperusuarioOmni, modulosActivos]);
 
   const pathname = location.pathname;
   if (pathname === '/dashboard') {

@@ -125,6 +125,8 @@ services:
         --port 8000
         --workers 2
         --lifespan on
+        --proxy-headers
+        --forwarded-allow-ips="*"
     # Sin puerto expuesto al host: nginx hace de proxy
 
   # ─────────────────────────────────────────

@@ -29,10 +29,14 @@ from __future__ import annotations
 import logging
 import mimetypes
 import os
+import re
 import uuid
 from typing import BinaryIO, Optional, Tuple
 
 logger = logging.getLogger(__name__)
+
+_SAFE_KEY_SEGMENT_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
+_CTRL_HEADER_CHARS_RE = re.compile(r'[\x00-\x1f\x7f";]')
 
 # ── Helpers para leer configuración sin importar Django settings ────────────
 
@@ -54,10 +58,18 @@ def _get_s3_client():
 
 
 def _get_boto_config():
-    """Retorna BotoCoreConfig con path-style (necesario para MinIO en dev)."""
+    """Retorna BotoCoreConfig respetando ``AWS_S3_ADDRESSING_STYLE`` ('path'/'virtual'/'auto')."""
     from botocore.config import Config
+    from django.conf import settings
 
-    return Config(signature_version="s3v4", s3={"addressing_style": "path"})
+    style = getattr(
+        settings,
+        "AWS_S3_ADDRESSING_STYLE",
+        getattr(settings, "S3_ADDRESSING_STYLE", "path"),
+    )
+    if style not in ("path", "virtual", "auto"):
+        style = "path"
+    return Config(signature_version="s3v4", s3={"addressing_style": style})
 
 
 def _settings():
@@ -135,6 +147,13 @@ class StorageService:
             ValueError  — Si la extensión está bloqueada o el archivo supera
                           el tamaño máximo.
         """
+        if not _SAFE_KEY_SEGMENT_RE.fullmatch(str(empresa_id or "")):
+            raise ValueError("Identificador de empresa inválido para almacenamiento.")
+        if not _SAFE_KEY_SEGMENT_RE.fullmatch(str(carpeta or "")):
+            raise ValueError(
+                "Nombre de carpeta inválido: use solo caracteres alfanuméricos, guiones y guiones bajos (máx. 64)."
+            )
+
         self._validate_filename(filename)
 
         safe_name = self._sanitize_filename(filename)
@@ -145,15 +164,23 @@ class StorageService:
             content_type, _ = mimetypes.guess_type(filename)
             content_type = content_type or "application/octet-stream"
 
-        # Leer contenido para medir tamaño
+        max_bytes = self.MAX_FILE_SIZE_MB * 1024 * 1024
+        declared_size = getattr(file_obj, "size", None)
+        if isinstance(declared_size, int) and declared_size > max_bytes:
+            self._validate_size(declared_size, filename)
+
+        # Lectura acotada para evitar cargar archivos excesivos en memoria.
         if hasattr(file_obj, "read"):
-            content = file_obj.read()
+            try:
+                content = file_obj.read(max_bytes + 1)
+            except TypeError:
+                content = file_obj.read()
         else:
             content = file_obj
 
         size_bytes = len(content)
         self._validate_size(size_bytes, filename)
-        self._validate_magic_bytes(content, filename)  # M-SEC-8
+        self._validate_magic_bytes(content, filename, content_type=content_type)  # M-SEC-8
 
         if not self.use_s3:
             logger.debug("StorageService [LOCAL] upload simulado: %s (%d bytes)", s3_key, size_bytes)
@@ -203,7 +230,9 @@ class StorageService:
             # H-SEC-5: forzar descarga (attachment) siempre, para que el navegador
             # nunca renderice inline contenido potencialmente malicioso (SVG/HTML).
             if filename_hint:
-                params["ResponseContentDisposition"] = f'attachment; filename="{filename_hint}"'
+                base_hint = os.path.basename(str(filename_hint).replace("\\", "/"))
+                safe_hint = _CTRL_HEADER_CHARS_RE.sub("", base_hint).strip()[:180] or "archivo"
+                params["ResponseContentDisposition"] = f'attachment; filename="{safe_hint}"'
             else:
                 params["ResponseContentDisposition"] = "attachment"
             url = client.generate_presigned_url(
@@ -295,11 +324,32 @@ class StorageService:
         ".xlsx": [b"PK\x03\x04"],
     }
 
-    def _validate_magic_bytes(self, content: bytes, filename: str) -> None:
-        """M-SEC-8: valida que el contenido coincida con la firma de la extensión."""
-        import os as _os
+    _ALLOWED_MIME_BY_EXT = {
+        ".pdf": {"application/pdf"},
+        ".png": {"image/png"},
+        ".jpg": {"image/jpeg", "image/jpg"},
+        ".jpeg": {"image/jpeg", "image/jpg"},
+        ".gif": {"image/gif"},
+        ".webp": {"image/webp"},
+        ".zip": {"application/zip", "application/x-zip-compressed"},
+        ".docx": {"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip"},
+        ".xlsx": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/zip"},
+        ".doc": {"application/msword"},
+        ".xls": {"application/vnd.ms-excel"},
+        ".csv": {"text/csv", "application/csv", "text/plain"},
+        ".txt": {"text/plain"},
+        ".xml": {"application/xml", "text/xml"},
+    }
 
-        _, ext = _os.path.splitext(filename.lower())
+    def _validate_magic_bytes(self, content: bytes, filename: str, content_type: Optional[str] = None) -> None:
+        """M-SEC-8: valida que el contenido (y MIME) coincida con la firma de la extensión."""
+        _, ext = os.path.splitext(filename.lower())
+        if content_type:
+            mime = str(content_type).split(";", 1)[0].strip().lower()
+            allowed_mimes = self._ALLOWED_MIME_BY_EXT.get(ext)
+            if mime and mime != "application/octet-stream" and allowed_mimes and mime not in allowed_mimes:
+                raise ValueError(f"El Content-Type '{mime}' no corresponde con la extensión '{ext}'.")
+
         firmas = self._MAGIC_SIGNATURES.get(ext)
         if not firmas:
             return  # extensión sin firma fiable — no se valida por magic bytes
@@ -309,6 +359,8 @@ class StorageService:
                 f"El contenido del archivo no coincide con la extensión '{ext}' "
                 "(posible archivo malicioso renombrado)."
             )
+        if ext == ".webp" and (len(cabecera) < 12 or cabecera[8:12] != b"WEBP"):
+            raise ValueError("El contenido del archivo no es un WEBP válido (cabecera RIFF/WEBP inválida).")
 
     def _validate_filename(self, filename: str) -> None:
         """H-SEC-5: solo se permiten extensiones de la whitelist."""

@@ -73,6 +73,20 @@ class TestCuentaPorCobrarViewSetGuard:
         assert resp.status_code == 405
         assert CuentaPorCobrar.objects.filter(pk=cxc_a.pk).exists()
 
+    def test_post_crudo_bloqueado_405(self, empresa_a, client_a):
+        resp = client_a.post(
+            URL,
+            {
+                "empresa": str(empresa_a.pk),
+                "cliente_externo_id": "raw-post",
+                "monto": "100.00",
+                "fecha_emision": str(_today()),
+                "fecha_vencimiento": str(_today() + timedelta(days=30)),
+            },
+            format="json",
+        )
+        assert resp.status_code == 405
+
     def test_get_list_sigue_funcionando(self, cxc_a, client_a):
         resp = client_a.get(URL)
         assert resp.status_code == 200

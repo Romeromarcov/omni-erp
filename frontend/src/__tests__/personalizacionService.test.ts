@@ -9,7 +9,9 @@ vi.mock('../services/api', () => ({
 
 import { get, post, patch, del } from '../services/api';
 import {
+  entidadesInstanciaService,
   personalizacionConfigService,
+  propuestasStudioService,
   type PersonalizacionConfigPayload,
 } from '../services/personalizacionService';
 
@@ -180,5 +182,65 @@ describe('personalizacionConfigService.activar', () => {
   it('propaga el error del backend', async () => {
     vi.mocked(post).mockRejectedValueOnce(new Error('400'));
     await expect(personalizacionConfigService.activar('c1')).rejects.toThrow('400');
+  });
+});
+
+describe('Omni Studio IA — propuestasStudioService & entidadesInstanciaService', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('propuestasStudioService cubre getAll, getById, generar, aprobar, rechazar, aplicar y revertir', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce({ results: [{ id_propuesta: 'p1', nivel: 'L1' }] })
+      .mockResolvedValueOnce({ id_propuesta: 'p1', nivel: 'L1' });
+    vi.mocked(post)
+      .mockResolvedValueOnce({ id_propuesta: 'p1', estado: 'BORRADOR' })
+      .mockResolvedValueOnce({ id_propuesta: 'p1', estado: 'APROBADA' })
+      .mockResolvedValueOnce({ id_propuesta: 'p1', estado: 'RECHAZADA' })
+      .mockResolvedValueOnce({ id_propuesta: 'p1', estado: 'APLICADA' })
+      .mockResolvedValueOnce({ id_propuesta: 'p1', estado: 'REVERTIDA' });
+
+    const lista = await propuestasStudioService.getAll({ nivel: 'L1', estado: 'BORRADOR' });
+    expect(lista).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/personalizacion/propuestas/?nivel=L1&estado=BORRADOR');
+
+    await propuestasStudioService.getById('p1');
+    expect(get).toHaveBeenCalledWith('/personalizacion/propuestas/p1/');
+
+    await propuestasStudioService.generar('Agregar campo placa');
+    await propuestasStudioService.aprobar('p1');
+    await propuestasStudioService.rechazar('p1');
+    await propuestasStudioService.aplicar('p1');
+    await propuestasStudioService.revertir('p1');
+
+    expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/generar/', {
+      prompt: 'Agregar campo placa',
+    });
+    expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/p1/aprobar/', {});
+    expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/p1/rechazar/', {});
+    expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/p1/aplicar/', {});
+    expect(post).toHaveBeenCalledWith('/personalizacion/propuestas/p1/revertir/', {});
+  });
+
+  it('entidadesInstanciaService cubre getAll, create, update, remove, activar, desactivar', async () => {
+    vi.mocked(get).mockResolvedValueOnce([{ id_instancia: 'i1', nombre_entidad: 'Equipo' }]);
+    vi.mocked(post)
+      .mockResolvedValueOnce({ id_instancia: 'i2' })
+      .mockResolvedValueOnce({ id_instancia: 'i2', activo: true })
+      .mockResolvedValueOnce({ id_instancia: 'i2', activo: false });
+    vi.mocked(patch).mockResolvedValueOnce({ id_instancia: 'i2' });
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+
+    expect(
+      await entidadesInstanciaService.getAll({ nombre_entidad: 'Equipo', activo: true }),
+    ).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith(
+      '/personalizacion/instancias/?nombre_entidad=Equipo&activo=true',
+    );
+    await entidadesInstanciaService.create({ nombre_entidad: 'Equipo', datos: { placa: 'ABC' } });
+    await entidadesInstanciaService.update('i2', { datos: { placa: 'XYZ' } });
+    await entidadesInstanciaService.activar('i2');
+    await entidadesInstanciaService.desactivar('i2');
+    await entidadesInstanciaService.remove('i2');
+    expect(del).toHaveBeenCalledWith('/personalizacion/instancias/i2/');
   });
 });

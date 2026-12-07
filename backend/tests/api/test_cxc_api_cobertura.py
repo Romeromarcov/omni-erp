@@ -490,16 +490,42 @@ class TestGestionCobranza:
 
 
 class _FakeAgent:
-    """Doble del CobranzaAgent: streaming sin llamar a Anthropic."""
+    """Doble del CobranzaEstrategaAgent: sugerencias deterministas sin llamar a LLM."""
 
-    def __init__(self, empresa_id):
-        self.empresa_id = empresa_id
+    def __init__(self, empresa):
+        self.empresa = empresa
 
-    async def analizar_cartera(self, top_n=10):
-        yield f"analisis top {top_n}"
+    def analizar(self, persistir=False):
+        from decimal import Decimal
+        from apps.agentes.cobranza import SugerenciaCobranza
 
-    async def gestionar_cliente(self, cliente_id, instrucciones=""):
-        yield f"gestion {cliente_id}: {instrucciones}"
+        return [
+            SugerenciaCobranza(
+                cxc_id=f"cxc-{i}",
+                cliente_nombre=f"Cliente {i}",
+                monto=Decimal("100.00"),
+                dias_vencida=15 * i,
+                prioridad="alta",
+                canal="whatsapp",
+                mensaje_whatsapp=f"Mensaje {i}",
+                razonamiento=f"analisis item {i}",
+            )
+            for i in range(1, 6)
+        ]
+
+    def sugerir(self, cxc_id, cliente_nombre, monto, dias_vencida, persistir=False):
+        from apps.agentes.cobranza import SugerenciaCobranza
+
+        return SugerenciaCobranza(
+            cxc_id=cxc_id,
+            cliente_nombre=cliente_nombre,
+            monto=monto,
+            dias_vencida=dias_vencida,
+            prioridad="media",
+            canal="whatsapp",
+            mensaje_whatsapp="Recordatorio",
+            razonamiento=f"gestion {cxc_id}",
+        )
 
 
 class TestCobranzaAgente:
@@ -510,20 +536,34 @@ class TestCobranzaAgente:
         assert "10 llamadas/hora" in resp.json()["error"]
 
     def test_analizar_cartera_sse(self, client_a, empresa_a, monkeypatch):
-        import apps.cxc.agents.cobranza_agent as agent_mod
+        import apps.cxc.api.agente as agente_view_mod
 
-        monkeypatch.setattr(agent_mod, "CobranzaAgent", _FakeAgent)
+        monkeypatch.setattr(agente_view_mod, "CobranzaEstrategaAgent", _FakeAgent)
         resp = client_a.post(f"{BASE}agente/", {"accion": "analizar_cartera", "top_n": "3"})
         assert resp.status_code == 200
         assert resp["Content-Type"] == "text/event-stream"
         body = b"".join(resp.streaming_content).decode()
-        assert '"text": "analisis top 3"' in body
+        assert "analisis item 1" in body
+        assert "analisis item 3" in body
+        assert "analisis item 4" not in body
         assert "data: [DONE]" in body
 
     def test_gestionar_cliente_sse(self, client_a, empresa_a, monkeypatch):
-        import apps.cxc.agents.cobranza_agent as agent_mod
+        from datetime import date, timedelta
+        from decimal import Decimal
+        import apps.cxc.api.agente as agente_view_mod
+        from apps.cuentas_por_cobrar.models import CuentaPorCobrar
 
-        monkeypatch.setattr(agent_mod, "CobranzaAgent", _FakeAgent)
+        CuentaPorCobrar.objects.create(
+            empresa=empresa_a,
+            cliente_externo_id="CLI-007",
+            cliente_externo_nombre="Cliente 007",
+            monto=Decimal("250.00"),
+            fecha_emision=date.today() - timedelta(days=20),
+            fecha_vencimiento=date.today() - timedelta(days=5),
+            estado="vencida",
+        )
+        monkeypatch.setattr(agente_view_mod, "CobranzaEstrategaAgent", _FakeAgent)
         resp = client_a.post(
             f"{BASE}agente/",
             {
@@ -534,21 +574,21 @@ class TestCobranzaAgente:
         )
         assert resp.status_code == 200
         body = b"".join(resp.streaming_content).decode()
-        assert "gestion CLI-007: tono amable" in body
+        assert "Cliente 007" in body
+        assert "tono amable" in body
         assert "data: [DONE]" in body
 
     def test_error_del_agente_emite_evento_sse_de_error(self, client_a, empresa_a, monkeypatch):
-        import apps.cxc.agents.cobranza_agent as agent_mod
+        import apps.cxc.api.agente as agente_view_mod
 
         class _BrokenAgent:
-            def __init__(self, empresa_id):
+            def __init__(self, empresa):
                 pass
 
-            async def analizar_cartera(self, top_n=10):
+            def analizar(self, persistir=False):
                 raise RuntimeError("agente roto")
-                yield  # pragma: no cover — lo convierte en async generator
 
-        monkeypatch.setattr(agent_mod, "CobranzaAgent", _BrokenAgent)
+        monkeypatch.setattr(agente_view_mod, "CobranzaEstrategaAgent", _BrokenAgent)
         resp = client_a.post(f"{BASE}agente/", {"accion": "analizar_cartera"})
         assert resp.status_code == 200
         body = b"".join(resp.streaming_content).decode()
@@ -557,8 +597,38 @@ class TestCobranzaAgente:
         assert "agente roto" not in body
 
     def test_consume_cuota_del_rate_limit(self, client_a, empresa_a, monkeypatch):
-        import apps.cxc.agents.cobranza_agent as agent_mod
+        import apps.cxc.api.agente as agente_view_mod
 
-        monkeypatch.setattr(agent_mod, "CobranzaAgent", _FakeAgent)
+        monkeypatch.setattr(agente_view_mod, "CobranzaEstrategaAgent", _FakeAgent)
         client_a.post(f"{BASE}agente/", {"accion": "analizar_cartera"})
         assert cache.get(f"cxc:agente:ratelimit:{empresa_a.pk}") == 1
+
+    def test_ramas_vacio_sin_empresa_y_top_n_invalido(self, db, client_a, empresa_a, monkeypatch):
+        import uuid
+        from django.contrib.auth import get_user_model
+        from rest_framework.test import APIClient
+        import apps.cxc.api.agente as agente_view_mod
+
+        User = get_user_model()
+        sin_emp = User.objects.create_user(username="cxc_sin_emp", password="x", is_active=True, is_superuser=True)
+        c_sin = APIClient()
+        c_sin.force_authenticate(user=sin_emp)
+        resp_403 = c_sin.post(f"{BASE}agente/", {"accion": "analizar_cartera"})
+        assert resp_403.status_code == 403
+
+        class _EmptyAgent:
+            def __init__(self, empresa):
+                pass
+
+            def analizar(self, persistir=False):
+                return []
+
+        monkeypatch.setattr(agente_view_mod, "CobranzaEstrategaAgent", _EmptyAgent)
+        resp_vacio = client_a.post(f"{BASE}agente/", {"accion": "analizar_cartera", "top_n": "invalido"})
+        assert resp_vacio.status_code == 200
+        assert "No hay cuentas por cobrar vencidas" in b"".join(resp_vacio.streaming_content).decode()
+
+        uid_inexistente = str(uuid.uuid4())
+        resp_cli = client_a.post(f"{BASE}agente/", {"accion": "gestionar_cliente", "cliente_id": uid_inexistente})
+        assert resp_cli.status_code == 200
+        assert "Sin cuentas pendientes" in b"".join(resp_cli.streaming_content).decode()

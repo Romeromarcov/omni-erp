@@ -4,13 +4,18 @@ vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
+  del: vi.fn(),
 }));
 
-import { get, post, patch } from '../services/api';
+import { get, post, patch, del } from '../services/api';
 import {
+  agentesDefinicionService,
+  autoMejoraService,
+  leccionesAgenteService,
   listarConsumoLLM,
   obtenerResumenConsumoLLM,
   prediccionesService,
+  proveedoresLlmService,
   type EjecucionAgente,
 } from '../services/agentesService';
 
@@ -372,5 +377,91 @@ describe('prediccionesService', () => {
   it('propaga el error del cliente HTTP', async () => {
     vi.mocked(get).mockRejectedValue(new Error('boom'));
     await expect(prediccionesService.getAll()).rejects.toThrow('boom');
+  });
+});
+
+describe('Ola 6 — proveedoresLlmService / lecciones / agentes L2 / autoMejora', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('proveedoresLlmService CRUD, catálogo y testConexion', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce({ results: [{ id_proveedor: 'pr1', nombre: 'Gem' }] })
+      .mockResolvedValueOnce({ proveedores: [{ proveedor: 'gemini', nombre: 'Google Gemini' }] });
+    vi.mocked(post)
+      .mockResolvedValueOnce({ id_proveedor: 'pr1' })
+      .mockResolvedValueOnce({ ok: true, proveedor: 'gemini', modelo: 'flash', latencia_ms: 40, mensaje: 'OK' });
+    vi.mocked(patch).mockResolvedValueOnce({ id_proveedor: 'pr1', activo: false });
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+
+    expect(await proveedoresLlmService.getAll()).toHaveLength(1);
+    expect(await proveedoresLlmService.catalogo()).toHaveLength(1);
+    await proveedoresLlmService.create({ nombre: 'Gem', proveedor: 'gemini' });
+    await proveedoresLlmService.update('pr1', { activo: false });
+    const tc = await proveedoresLlmService.testConexion('pr1');
+    expect(tc.ok).toBe(true);
+    await proveedoresLlmService.remove('pr1');
+
+    expect(get).toHaveBeenCalledWith('/agentes/proveedores-llm/');
+    expect(get).toHaveBeenCalledWith('/agentes/proveedores-llm/catalogo/');
+    expect(post).toHaveBeenCalledWith('/agentes/proveedores-llm/pr1/test-conexion/', {});
+    expect(del).toHaveBeenCalledWith('/agentes/proveedores-llm/pr1/');
+  });
+
+  it('leccionesAgenteService getAll/create/remove', async () => {
+    vi.mocked(get).mockResolvedValueOnce([{ id_leccion: 'l1' }]);
+    vi.mocked(post).mockResolvedValueOnce({ id_leccion: 'l2' });
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+
+    expect(await leccionesAgenteService.getAll({ agente: 'clasificador_gastos' })).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/agentes/lecciones/?agente=clasificador_gastos');
+    await leccionesAgenteService.create({
+      agente: 'clasificador_gastos',
+      contexto_clave: 'diesel',
+      regla_aprendida: 'Asignar a Combustible',
+    });
+    await leccionesAgenteService.remove('l2');
+    expect(del).toHaveBeenCalledWith('/agentes/lecciones/l2/');
+  });
+
+  it('agentesDefinicionService CRUD, toolsDisponibles y ejecutar', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce([{ id_agente: 'a1' }])
+      .mockResolvedValueOnce({ tools: [{ name: 't1', modulo: 'crm', scope: 'crm:read', description: 'T' }] });
+    vi.mocked(post)
+      .mockResolvedValueOnce({ id_agente: 'a1' })
+      .mockResolvedValueOnce({ agente_codigo: 'auditor', empresa_id: 'e1', respuesta: 'Listo' });
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+
+    expect(await agentesDefinicionService.getAll()).toHaveLength(1);
+    expect(await agentesDefinicionService.toolsDisponibles('e1')).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/agentes/definiciones/tools-disponibles/?empresa_id=e1');
+    await agentesDefinicionService.create({
+      codigo: 'auditor',
+      nombre: 'Auditor',
+      instrucciones: 'Revisar CxC',
+    });
+    const res = await agentesDefinicionService.ejecutar('a1', 'Analiza');
+    expect(res.respuesta).toBe('Listo');
+    await agentesDefinicionService.remove('a1');
+    expect(del).toHaveBeenCalledWith('/agentes/definiciones/a1/');
+  });
+
+  it('autoMejoraService diagnosticar, obtenerDiagnostico y aplicarAutonomia', async () => {
+    vi.mocked(get).mockResolvedValueOnce({ empresa_id: 'e1', agentes: [] });
+    vi.mocked(post)
+      .mockResolvedValueOnce({ empresa_id: 'e1', acciones_automaticas: [] })
+      .mockResolvedValueOnce({ agente: 'cobranza_estratega', nivel_autonomia: 'SUGERENCIA', activo: true, empresa_id: 'e1' });
+
+    await autoMejoraService.obtenerDiagnostico('e1');
+    expect(get).toHaveBeenCalledWith('/agentes/auto-mejora/diagnostico/?empresa_id=e1');
+    await autoMejoraService.diagnosticar({ degradar_automatico: true });
+    await autoMejoraService.aplicarAutonomia({
+      agente: 'cobranza_estratega',
+      nivel_autonomia: 'SUGERENCIA',
+    });
+    expect(post).toHaveBeenCalledWith('/agentes/auto-mejora/aplicar-autonomia/', {
+      agente: 'cobranza_estratega',
+      nivel_autonomia: 'SUGERENCIA',
+    });
   });
 });

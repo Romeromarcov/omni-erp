@@ -372,4 +372,94 @@ describe('contabilidadService — reportes canónicos (PR-14 · Ola B2)', () => 
     await contabilidadService.deleteCentroCosto('cc-2');
     expect(del).toHaveBeenCalledWith('/contabilidad/centros-costo/cc-2/');
   });
+
+  it('filtro ambito en asientos, crearAsientoManual con Idempotency-Key y export xlsx', async () => {
+    vi.mocked(get).mockResolvedValueOnce({ count: 0, results: [] });
+    await contabilidadService.getAsientosPaginated(1, 20, { ambito: 'GERENCIAL' });
+    expect(get).toHaveBeenCalledWith(
+      '/contabilidad/asientos-contables/?page=1&page_size=20&ambito=GERENCIAL',
+    );
+
+    vi.mocked(post).mockResolvedValueOnce({ id_asiento: 'man-1', numero_asiento: 'MFIS-000001' });
+    await contabilidadService.crearAsientoManual(
+      {
+        id_empresa: 'e1',
+        fecha_asiento: '2026-06-10',
+        descripcion: 'Manual test',
+        ambito: 'FISCAL',
+        aprobar: true,
+        lineas: [
+          { id_cuenta_contable: 'cta-1', debe: '50.00', haber: '0.00' },
+          { id_cuenta_contable: 'cta-2', debe: '0.00', haber: '50.00' },
+        ],
+      },
+      'manual-key-1',
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/contabilidad/asientos-contables/manual/',
+      expect.objectContaining({ descripcion: 'Manual test', ambito: 'FISCAL' }),
+      { headers: { 'Idempotency-Key': 'manual-key-1' } },
+    );
+
+    const xlsxBlob = new Blob(['xlsx']);
+    vi.mocked(fetchBlob).mockResolvedValueOnce(xlsxBlob);
+    const out = await contabilidadService.exportarReporteBlob('estado-resultados', 'xlsx', {
+      empresa_id: 'e1',
+    });
+    expect(out).toBe(xlsxBlob);
+    expect(fetchBlob).toHaveBeenCalledWith(
+      '/contabilidad/reportes/estado-resultados/?empresa_id=e1&formato=xlsx',
+      { headers: { Accept: '*/*' } },
+    );
+  });
+
+  it('activos fijos, depreciación mensual y revaluación NIC 21 (Ola 2B)', async () => {
+    vi.mocked(get).mockResolvedValueOnce({ count: 1, results: [{ id_activo: 'af-1' }] });
+    const activos = await contabilidadService.listActivosFijos('ACTIVO');
+    expect(activos).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/contabilidad/activos-fijos/?page_size=200&estado=ACTIVO');
+
+    vi.mocked(post).mockResolvedValueOnce({ id_activo: 'af-2' });
+    await contabilidadService.createActivoFijo({
+      id_empresa: 'e1',
+      codigo: 'AF-2',
+      nombre: 'Servidor',
+      fecha_adquisicion: '2026-06-01',
+      fecha_inicio_depreciacion: '2026-06-01',
+      costo_adquisicion: '2400.00',
+      valor_residual: '0.00',
+      vida_util_meses: 24,
+      cuenta_activo: 'c1',
+      cuenta_depreciacion_acumulada: 'c2',
+      cuenta_gasto_depreciacion: 'c3',
+    });
+    expect(post).toHaveBeenCalledWith('/contabilidad/activos-fijos/', expect.objectContaining({ codigo: 'AF-2' }));
+
+    vi.mocked(post).mockResolvedValueOnce({ activos_depreciados: 1, monto_total: '100.00' });
+    await contabilidadService.ejecutarDepreciacionMensual({ id_empresa: 'e1', anio: 2026, mes: 6 });
+    expect(post).toHaveBeenCalledWith('/contabilidad/activos-fijos/depreciar-mensual/', {
+      id_empresa: 'e1',
+      anio: 2026,
+      mes: 6,
+    });
+
+    vi.mocked(post).mockResolvedValueOnce({ id_activo: 'af-1', estado: 'BAJA' });
+    await contabilidadService.darDeBajaActivoFijo('af-1', 'Obsolescencia');
+    expect(post).toHaveBeenCalledWith('/contabilidad/activos-fijos/af-1/dar-de-baja/', {
+      motivo: 'Obsolescencia',
+    });
+
+    vi.mocked(get).mockResolvedValueOnce([{ id_depreciacion: 'd1' }]);
+    const deps = await contabilidadService.listDepreciacionesActivo('af-1');
+    expect(deps).toHaveLength(1);
+    expect(get).toHaveBeenCalledWith('/contabilidad/depreciaciones-activos/?page_size=200&id_activo=af-1');
+
+    vi.mocked(post).mockResolvedValueOnce({ ya_existia: false });
+    await contabilidadService.ejecutarRevaluacionNic21({ id_empresa: 'e1', anio: 2026, mes: 6 });
+    expect(post).toHaveBeenCalledWith('/contabilidad/revaluacion-nic21/', {
+      id_empresa: 'e1',
+      anio: 2026,
+      mes: 6,
+    });
+  });
 });

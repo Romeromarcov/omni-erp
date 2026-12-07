@@ -7,7 +7,7 @@ import { getEmpresaId } from '../utils/empresa';
 import type { Pago } from '../components/Pedidos/ModalPago';
 import { cotizacionService } from '../services/ventas';
 import { useDocumentoVentaBase } from './useDocumentoVentaBase';
-import { subtotalLinea } from '../lib/decimal';
+import { subtotalLinea, toFixedStr } from '../lib/decimal';
 import { cotizacionFormSchema, type CotizacionFormInput } from '../schemas/ventas.schemas';
 
 const initialForm = (): CotizacionFormInput => ({
@@ -69,17 +69,26 @@ export const useCotizacionForm = (cotizacionId?: string) => {
       observaciones: cotizacion.observaciones || '',
       condiciones_comerciales: cotizacion.condiciones_comerciales || '',
       detalles: Array.isArray(cotizacion.detalles)
-        ? cotizacion.detalles.map((d: DetalleCotizacion) => ({
-            id_producto: d.id_producto || '',
-            cantidad: String(d.cantidad ?? 0),
-            precio_unitario: String(d.precio_unitario ?? 0),
-            descuento_porcentaje: String(d.descuento_porcentaje ?? ''),
-            sku: d.sku || '',
-            producto: d.producto || '',
-            comentarios: '',
-          }))
+        ? cotizacion.detalles.map((d: DetalleCotizacion) => {
+            const rawProd = d.id_producto as unknown;
+            const prodObj =
+              rawProd && typeof rawProd === 'object'
+                ? (rawProd as { id_producto?: string; sku?: string; nombre_producto?: string })
+                : null;
+            return {
+              id_producto: prodObj?.id_producto ?? (d.id_producto || ''),
+              cantidad: String(d.cantidad ?? 0),
+              precio_unitario: String(d.precio_unitario ?? 0),
+              descuento_porcentaje: String(d.descuento_porcentaje ?? ''),
+              sku: prodObj?.sku ?? d.sku ?? '',
+              producto: prodObj?.nombre_producto ?? d.producto ?? '',
+              comentarios: d.observaciones || '',
+            };
+          })
         : [],
     });
+    const descGlob = (cotizacion as unknown as { descuento_global_monto?: string | number }).descuento_global_monto;
+    base.setDescuentoGeneral(descGlob && Number(descGlob) > 0 ? String(descGlob) : '');
     base.setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: base cambia cada render; solo rehidratar al cargar cotizacionData
   }, [cotizacionData, isLoadingCotizacion]);
@@ -103,7 +112,12 @@ export const useCotizacionForm = (cotizacionId?: string) => {
       ...d,
       subtotal: subtotalLinea(d.cantidad, d.precio_unitario, d.descuento_porcentaje).toFixed(2),
     }));
-    const payload: Record<string, unknown> = { ...values, id_cliente: idClienteFinal, detalles: detallesConSubtotal };
+    const payload: Record<string, unknown> = {
+      ...values,
+      id_cliente: idClienteFinal,
+      descuento_global_monto: base.descuentoGeneral ? toFixedStr(base.descuentoGeneral) : '0.00',
+      detalles: detallesConSubtotal,
+    };
     if (!cotizacionId) delete payload.numero_cotizacion;
 
     try {

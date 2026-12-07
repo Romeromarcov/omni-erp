@@ -13,6 +13,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.viewsets import ActiveFilterMixin, BaseModelViewSet, get_empresas_visible
 
@@ -21,6 +22,7 @@ from .models import (
     ConciliacionBancaria,
     ConfiguracionConciliacionCuenta,
     DecisionPreconciliacionBancaria,
+    DetalleConciliacionBancaria,
     ExtractoBancarioArchivo,
     MovimientoBancario,
     MovimientoInternoFondo,
@@ -30,9 +32,11 @@ from .models import (
 from .serializers import (
     CajaSerializer,
     ConciliacionBancariaSerializer,
+    ConciliarMovimientosRequestSerializer,
     ConfiguracionConciliacionCuentaSerializer,
     DecidirPropuestaRequestSerializer,
     DecisionPreconciliacionBancariaSerializer,
+    DetalleConciliacionBancariaSerializer,
     ExtractoBancarioArchivoSerializer,
     GenerarPropuestasRequestSerializer,
     GenerarPropuestasResponseSerializer,
@@ -81,6 +85,14 @@ class MovimientoInternoFondoViewSet(BaseModelViewSet):
         # R-CODE-1 — MovimientoInternoFondo no tiene id_empresa directo; llega via caja_origen→Caja
         return MovimientoInternoFondo.objects.filter(caja_origen__empresa__in=_empresas(self.request))
 
+    def create(self, request, *args, **kwargs):
+        from apps.contabilidad.services import AsientoError
+
+        try:
+            return super().create(request, *args, **kwargs)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
+
     def perform_create(self, serializer):
         serializer.save()
 
@@ -128,7 +140,7 @@ class ExtractoBancarioArchivoViewSet(
 
     queryset = ExtractoBancarioArchivo.objects.all()
     serializer_class = ExtractoBancarioArchivoSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["nombre_archivo", "formato_banco", "observaciones"]
@@ -514,6 +526,81 @@ class ConciliacionBancariaViewSet(BaseModelViewSet):
         cerrar_conciliacion(conciliacion, usuario=request.user)
         return Response(ConciliacionBancariaSerializer(conciliacion).data)
 
+    def perform_destroy(self, instance):
+        if instance.estado == "CERRADA":
+            raise ValidationError({"estado": "Una conciliación bancaria CERRADA es inmutable y no puede eliminarse."})
+        super().perform_destroy(instance)
+
+    @swagger_auto_schema(
+        method="post",
+        request_body=ConciliarMovimientosRequestSerializer,
+        responses={201: DetalleConciliacionBancariaSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="conciliar")
+    def conciliar(self, request, pk=None):
+        """Concilia movimientos bancarios con pagos/movimientos contables (1:1, 1:N, N:1)."""
+        from .services import ConciliacionError, conciliar_movimientos
+
+        conciliacion = self.get_object()
+        ser = ConciliarMovimientosRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        datos = ser.validated_data
+        try:
+            detalle = conciliar_movimientos(
+                conciliacion=conciliacion,
+                movimiento_bancario_ids=[str(x) for x in datos["movimiento_bancario_ids"]],
+                pago_ids=[str(x) for x in datos.get("pago_ids", [])],
+                movimiento_caja_banco_ids=[str(x) for x in datos.get("movimiento_caja_banco_ids", [])],
+                tolerancia=datos.get("tolerancia"),
+                observaciones=datos.get("observaciones", ""),
+                usuario=request.user,
+            )
+        except ConciliacionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        return Response(DetalleConciliacionBancariaSerializer(detalle).data, status=status.HTTP_201_CREATED)
+
+
+class DetalleConciliacionBancariaViewSet(BaseModelViewSet):
+    """Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria."""
+
+    queryset = DetalleConciliacionBancaria.objects.all()
+    serializer_class = DetalleConciliacionBancariaSerializer
+
+    def get_queryset(self):
+        return (
+            DetalleConciliacionBancaria.objects.filter(id_empresa__in=_empresas(self.request))
+            .select_related("id_conciliacion", "realizado_por")
+            .prefetch_related("movimientos_bancarios", "pagos", "movimientos_caja_banco")
+        )
+
+    def perform_create(self, serializer):
+        conc = serializer.validated_data.get("id_conciliacion")
+        if conc is not None and conc.estado == "CERRADA":
+            raise ValidationError(
+                {"id_conciliacion": "No se pueden agregar detalles a una conciliación bancaria CERRADA."}
+            )
+        super().perform_create(serializer)
+
+    def perform_update(self, serializer):
+        instancia = serializer.instance
+        if instancia is not None and instancia.id_conciliacion.estado == "CERRADA":
+            raise ValidationError(
+                {"id_conciliacion": "No se pueden modificar detalles de una conciliación bancaria CERRADA."}
+            )
+        nueva_conc = serializer.validated_data.get("id_conciliacion")
+        if nueva_conc is not None and nueva_conc.estado == "CERRADA":
+            raise ValidationError(
+                {"id_conciliacion": "No se pueden mover detalles a una conciliación bancaria CERRADA."}
+            )
+        super().perform_update(serializer)
+
+    def perform_destroy(self, instance):
+        if instance.id_conciliacion.estado == "CERRADA":
+            raise ValidationError(
+                {"id_conciliacion": "No se pueden eliminar detalles de una conciliación bancaria CERRADA."}
+            )
+        super().perform_destroy(instance)
+
 
 @method_decorator(
     name="list",
@@ -628,7 +715,7 @@ class PropuestaConciliacionBancariaViewSet(
 
     queryset = PropuestaConciliacionBancaria.objects.all()
     serializer_class = PropuestaConciliacionBancariaSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = [

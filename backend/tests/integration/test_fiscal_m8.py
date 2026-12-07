@@ -83,6 +83,9 @@ def nota_venta_entregada(db, empresa_a, cliente_m8, moneda_usd):
         id_moneda_precio=moneda_usd,
     )
 
+    empresa_a.contabilidad_activa = True
+    empresa_a.save(update_fields=["contabilidad_activa"])
+
     nota = NotaVenta.objects.create(
         id_empresa=empresa_a,
         id_cliente=cliente_m8,
@@ -275,7 +278,7 @@ class TestEmitirFacturaFiscalAutoNumber:
         """emitir_factura_fiscal sin pasar números los genera automáticamente."""
         from apps.ventas.services import emitir_factura_fiscal
 
-        with patch("apps.ventas.services.generar_asiento") as mock_asiento:
+        with patch("apps.contabilidad.services.generar_asiento") as mock_asiento:
             mock_asiento.return_value = object()
             resultado = emitir_factura_fiscal(nota_venta_entregada, moneda=moneda_usd)
 
@@ -304,6 +307,9 @@ class TestEmitirFacturaFiscalAutoNumber:
         )
 
         def crear_nota(numero):
+            empresa_a.contabilidad_activa = True
+            empresa_a.save(update_fields=["contabilidad_activa"])
+
             nota = NotaVenta.objects.create(
                 id_empresa=empresa_a,
                 id_cliente=cliente_m8,
@@ -323,7 +329,7 @@ class TestEmitirFacturaFiscalAutoNumber:
         nota1 = crear_nota("X-001")
         nota2 = crear_nota("X-002")
 
-        with patch("apps.ventas.services.generar_asiento") as mock_asiento:
+        with patch("apps.contabilidad.services.generar_asiento") as mock_asiento:
             mock_asiento.return_value = object()
             r1 = emitir_factura_fiscal(nota1, moneda=moneda_usd)
             r2 = emitir_factura_fiscal(nota2, moneda=moneda_usd)
@@ -337,7 +343,7 @@ class TestEmitirFacturaFiscalAutoNumber:
         """emitir_factura_fiscal llama generar_asiento."""
         from apps.ventas.services import emitir_factura_fiscal
 
-        with patch("apps.ventas.services.generar_asiento") as mock_asiento:
+        with patch("apps.contabilidad.services.generar_asiento") as mock_asiento:
             mock_asiento.return_value = object()
             emitir_factura_fiscal(nota_venta_entregada, moneda=moneda_usd)
             assert mock_asiento.called
@@ -346,7 +352,7 @@ class TestEmitirFacturaFiscalAutoNumber:
         """Passing explicit numero_control/numero_factura still works (backward compat)."""
         from apps.ventas.services import emitir_factura_fiscal
 
-        with patch("apps.ventas.services.generar_asiento") as mock_asiento:
+        with patch("apps.contabilidad.services.generar_asiento") as mock_asiento:
             mock_asiento.return_value = object()
             resultado = emitir_factura_fiscal(
                 nota_venta_entregada,

@@ -25,26 +25,27 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
         from reportlab.lib.styles import getSampleStyleSheet
         from reportlab.lib.units import cm
         from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        from apps.core.pdf_membrete import (
+            construir_membrete_pdf,
+            construir_pie_pdf,
+            etiqueta_fiscal_empresa,
+            resolver_color_empresa,
+        )
     except ImportError as exc:
         raise ImportError("reportlab no está instalado. Instálelo con: pip install reportlab") from exc
 
+    import html
     import io
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm)
     styles = getSampleStyleSheet()
-    story = []
 
     empresa = cotizacion.id_empresa
     cliente = cotizacion.id_cliente
-
-    # ── Encabezado ────────────────────────────────────────────────────────────
-    story.append(Paragraph(f"<b>{getattr(empresa, 'nombre_legal', str(empresa))}</b>", styles["Title"]))
-    story.append(Paragraph(f"RIF: {getattr(empresa, 'identificador_fiscal', 'N/A')}", styles["Normal"]))
-    story.append(Spacer(1, 0.5 * cm))
-
-    story.append(Paragraph("<b>COTIZACIÓN DE VENTA</b>", styles["Heading1"]))
-    story.append(Spacer(1, 0.3 * cm))
+    color_primario = resolver_color_empresa(empresa)
+    story = construir_membrete_pdf(empresa, styles, titulo_documento="COTIZACIÓN DE VENTA")
 
     # ── Datos del documento ───────────────────────────────────────────────────
     datos_doc = [
@@ -71,9 +72,10 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
     story.append(Paragraph("<b>Cliente</b>", styles["Heading2"]))
     nombre_cliente = getattr(cliente, "razon_social", str(cliente))
     rif_cliente = getattr(cliente, "rif", "")
+    etiqueta_fiscal = etiqueta_fiscal_empresa(empresa)
     datos_cli = [
         ["Razón Social:", nombre_cliente],
-        ["RIF:", rif_cliente],
+        [f"{etiqueta_fiscal}:", rif_cliente],
     ]
     t_cli = Table(datos_cli, colWidths=[5 * cm, 10 * cm])
     t_cli.setStyle(
@@ -113,7 +115,7 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
     t_det.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.grey),
+                ("BACKGROUND", (0, 0), (-1, 0), color_primario),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -147,11 +149,14 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
     if cotizacion.condiciones_comerciales:
         story.append(Spacer(1, 0.5 * cm))
         story.append(Paragraph("<b>Condiciones Comerciales:</b>", styles["Heading3"]))
-        story.append(Paragraph(cotizacion.condiciones_comerciales, styles["Normal"]))
+        story.append(Paragraph(html.escape(str(cotizacion.condiciones_comerciales)), styles["Normal"]))
 
     if cotizacion.observaciones:
         story.append(Spacer(1, 0.3 * cm))
-        story.append(Paragraph(f"<i>Observaciones: {cotizacion.observaciones}</i>", styles["Normal"]))
+        story.append(
+            Paragraph(f"<i>Observaciones: {html.escape(str(cotizacion.observaciones))}</i>", styles["Normal"])
+        )
 
+    story.extend(construir_pie_pdf(empresa, styles))
     doc.build(story)
     return buffer.getvalue()

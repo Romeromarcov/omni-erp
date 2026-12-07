@@ -536,17 +536,17 @@ export const portalConductorService = {
       })}`,
     ),
 
-  escanearBulto: (paradaId: string, payload: EscanearBultoPayload) =>
+  escanearBulto: (paradaId: string, payload: EscanearBultoPayload, idempotencyKey?: string) =>
     post<EscanearBultoResponse>(
       `/despacho/portal-conductor/paradas/${paradaId}/escanear-bulto/`,
       payload as unknown as Record<string, unknown>,
-      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+      { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
     ),
 
-  registrarEpod: (paradaId: string, payload: RegistrarEPODPayload) =>
+  registrarEpod: (paradaId: string, payload: RegistrarEPODPayload, idempotencyKey?: string) =>
     post<RegistrarEPODResponse>(
       `/despacho/portal-conductor/paradas/${paradaId}/epod/`,
       payload as unknown as Record<string, unknown>,
-      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+      { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
     ),
 };

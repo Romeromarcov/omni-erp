@@ -28,6 +28,10 @@ def _setup_contabilidad_nd(empresa):
     """Crea cuentas contables, período abierto y mapeos NOTA_DEBITO_FISCAL* para la empresa."""
     from apps.contabilidad.models import MapeoContable, PeriodoContable, PlanCuentas
 
+    if not empresa.contabilidad_activa:
+        empresa.contabilidad_activa = True
+        empresa.save(update_fields=["contabilidad_activa"])
+
     cta_cxc = PlanCuentas.objects.create(
         id_empresa=empresa,
         codigo_cuenta="1.1.02.01",

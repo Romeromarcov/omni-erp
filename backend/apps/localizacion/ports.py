@@ -12,8 +12,34 @@ legal) y dos de la capa de mercado (tasas, métodos de pago). Implementaciones
 """
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
+
+
+@dataclass(frozen=True)
+class PerfilReglasNomina:
+    """Parámetros legales/parafiscales de nómina por país (cero defaults VE en el núcleo)."""
+
+    pais: str = "GEN"
+    sso_empleado: Decimal = Decimal("0")
+    faov_empleado: Decimal = Decimal("0")
+    rpe_empleado: Decimal = Decimal("0")
+    sso_patronal: Decimal = Decimal("0")
+    faov_patronal: Decimal = Decimal("0")
+    inces_patronal: Decimal = Decimal("0")
+    rpe_patronal: Decimal = Decimal("0")
+    alicuota_riesgo_laboral: Decimal = Decimal("0")
+    recargo_hora_extra_diurna: Decimal = Decimal("0.50")
+    recargo_hora_extra_nocturna: Decimal = Decimal("1.00")
+    recargo_bono_nocturno: Decimal = Decimal("0")
+    recargo_feriado: Decimal = Decimal("1.00")
+    dias_utilidades_anuales: int = 0
+    dias_vacaciones_base: int = 15
+    dias_bono_vacacional_base: int = 0
+    tasa_interes_prestaciones: Decimal = Decimal("0")
+    incluir_alicuotas_salario_integral: bool = False
+    es_lottt: bool = False
 
 
 # ── Capa legal ─────────────────────────────────────────────────────────────
@@ -36,8 +62,35 @@ class GeneradorDocumentoLegal(ABC):
 class CalculadoraNomina(ABC):
     """Conceptos y deducciones obligatorias de nómina del país."""
 
+    def perfil_reglas(self) -> PerfilReglasNomina:
+        """Devuelve el perfil de tasas/reglas laborales aplicables para el país."""
+        return PerfilReglasNomina()
+
     @abstractmethod
     def calcular(self, *, empleado, periodo, empresa, contexto: dict | None = None) -> dict: ...
+
+
+class ValidadorFiscal(ABC):
+    """Valida, normaliza y etiqueta identificadores fiscales por país (Plan 11 Ola 5)."""
+
+    pais_codigo: str = "GEN"
+
+    @abstractmethod
+    def etiqueta(self) -> str: ...
+
+    @abstractmethod
+    def validar(self, valor: str, *, estricto: bool = True) -> bool: ...
+
+    @abstractmethod
+    def normalizar(self, valor: str, *, estricto: bool = True) -> str: ...
+
+    def mensaje_error(self, idioma: str | None = None) -> str:
+        from django.utils.translation import get_language
+
+        lang = (idioma or get_language() or "es").lower()
+        if lang.startswith("en"):
+            return f"Invalid {self.etiqueta()} format."
+        return f"Formato de {self.etiqueta()} inválido."
 
 
 class LibroLegal(ABC):
@@ -132,6 +185,7 @@ class CalculadoraNominaNoOp(CalculadoraNomina):
             "monto_horas_extra_diurnas": cero,
             "monto_horas_extra_nocturnas": cero,
             "monto_bono_nocturno": cero,
+            "monto_horas_feriado": cero,
             "otras_asignaciones": otras_asig,
             "total_devengado_salarial": total_asignaciones,
             "cestaticket": cero,
@@ -139,6 +193,7 @@ class CalculadoraNominaNoOp(CalculadoraNomina):
             "faov": cero,
             "rpe": cero,
             "islr": cero,
+            "descuento_tardanzas": cero,
             "otras_deducciones": otras_ded,
             "total_deducciones": total_deducciones,
             "total_asignaciones": total_asignaciones,
@@ -147,6 +202,7 @@ class CalculadoraNominaNoOp(CalculadoraNomina):
             "provision_vacaciones": cero,
             "provision_bono_vacacional": cero,
             "provision_prestaciones": cero,
+            "salario_integral_mensual": cero,
             "aporte_patronal_sso": cero,
             "aporte_patronal_faov": cero,
             "aporte_patronal_inces": cero,
@@ -177,3 +233,35 @@ class MetodosPagoLocalesNoOp(MetodosPagoLocales):
 
     def listar(self, *, empresa) -> list[dict]:
         return []
+
+
+class ValidadorFiscalNoOp(ValidadorFiscal):
+    """Validador fiscal genérico internacional cuando no hay perfil de país específico."""
+
+    pais_codigo: str = "GEN"
+
+    def etiqueta(self) -> str:
+        return "ID Fiscal"
+
+    def validar(self, valor: str, *, estricto: bool = True) -> bool:
+        import re
+
+        if not isinstance(valor, str) or "\x00" in valor:
+            return False
+        limpio = valor.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9-]{4,32}", limpio):
+            return False
+        return any(ch.isalnum() for ch in limpio)
+
+    def normalizar(self, valor: str, *, estricto: bool = True) -> str:
+        if not self.validar(valor, estricto=estricto):
+            raise ValueError(self.mensaje_error())
+        return valor.strip().upper()
+
+    def mensaje_error(self, idioma: str | None = None) -> str:
+        from django.utils.translation import get_language
+
+        lang = (idioma or get_language() or "es").lower()
+        if lang.startswith("en"):
+            return "Invalid Tax ID: use 4 to 32 alphanumeric characters or hyphens."
+        return "ID Fiscal inválido: use entre 4 y 32 caracteres alfanuméricos o guiones."

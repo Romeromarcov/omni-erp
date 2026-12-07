@@ -2,13 +2,13 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 # Cancela runs anteriores del mismo branch/PR si llega uno nuevo
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -394,11 +394,13 @@ jobs:
           fi
 
       - name: Trivy — CVEs de dependencias e imágenes (fs scan)
-        # Instalación vía script oficial (evita depender de tags de la action).
+        # Instalación con versión explícita pinneada (evita @main móvil).
         # Fase 5: BLOQUEANTE en CRITICAL (--exit-code 1); HIGH se reporta y se
         # escalará al cerrar los CVEs major pendientes (ratchet).
+        env:
+          TRIVY_VERSION: "v0.77.0"
         run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          curl -sfL "https://raw.githubusercontent.com/aquasecurity/trivy/${TRIVY_VERSION}/contrib/install.sh" | sh -s -- -b /usr/local/bin "${TRIVY_VERSION}"
           trivy fs --scanners vuln --severity HIGH --ignore-unfixed --no-progress . || true
           trivy fs --scanners vuln --severity CRITICAL --ignore-unfixed --no-progress --exit-code 1 .
 
@@ -460,14 +462,14 @@ jobs:
         working-directory: backend
         run: ruff format --check apps/ config/ tests/
 
-      - name: Mypy (tipos — django-stubs/drf — BLOQUEANTE en módulos de dinero)
+      - name: Mypy (tipos — django-stubs/drf — BLOQUEANTE en 14 apps críticas)
         working-directory: backend
         # requirements-dev trae django-stubs/djangorestframework-stubs; la config del
-        # plugin vive en setup.cfg [mypy]. Fase 5: con django-stubs el conteo bajó de
-        # ~1368 a 0 en contabilidad/finanzas/nomina/manufactura → ahora BLOQUEANTE.
+        # plugin vive en setup.cfg [mypy]. Plan 11 Ola 7: ampliado de 4 a las 14
+        # apps críticas del core transaccional/financiero/operativo.
         run: |
           pip install -r requirements-dev.txt
-          mypy apps/contabilidad apps/finanzas apps/nomina apps/manufactura
+          mypy --no-incremental apps/contabilidad apps/finanzas apps/nomina apps/manufactura apps/compras apps/ventas apps/inventario apps/almacenes apps/cuentas_por_cobrar apps/cuentas_por_pagar apps/tesoreria apps/fiscal apps/localizacion apps/costos
 
   # ──────────────────────────────────────────────────────────────
   # Contract — OpenAPI (drf-yasg) + schemathesis. BLOQUEANTE desde Fase 5:

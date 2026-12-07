@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -8,7 +9,9 @@ import {
   CircularProgress,
   Divider,
   InputBase,
+  MenuItem,
   Stack,
+  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -28,9 +31,11 @@ import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import PageContainer from '../../components/ui/PageContainer';
 import PageHeader from '../../components/ui/PageHeader';
 import {
-  RECENT_SCANS,
   SCAN_MODES,
+  getRecentScans,
+  recordRecentScan,
   resolveScan,
+  type RecentScan,
   type ScanMode,
   type ScanResult,
 } from '../../services/scannerService';
@@ -42,6 +47,19 @@ import {
   type CameraScanHandle,
 } from '../../services/scannerHardware';
 import { useSnackbar } from '../../contexts/feedbackTypes';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import {
+  enqueueDomainOutbox,
+  isTransientOfflineError,
+  runWithIdempotencyKey,
+  useDomainOutbox,
+} from '../../lib/domainOutbox';
+import { newIdempotencyKey } from '../../lib/idempotency';
+import { almacenesService, type Almacen } from '../../services/almacenesService';
+import { movimientoService } from '../../services/inventarioService';
+import { getEmpresaId } from '../../utils/empresa';
+import { parseDecimalSeguro } from '../../schemas/decimal.schemas';
+import { mensajeDeError } from '../../utils/api';
 import './EscanerPage.css';
 
 const MODE_ICON: Record<ScanMode, React.ReactNode> = {
@@ -102,21 +120,125 @@ const nfcSupported = isNfcSupported();
 export default function EscanerPage() {
   const navigate = useNavigate();
   const snackbar = useSnackbar();
+  const online = useOnlineStatus();
+  const empresaId = getEmpresaId() || '';
+  const { pending: invPending, conflicts: invConflicts } = useDomainOutbox({
+    domain: 'inventario',
+    empresaId,
+  });
   const [mode, setMode] = useState<ScanMode>('barcode');
   const [code, setCode] = useState('');
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScan[]>(() => getRecentScans());
+  const [notFoundMsg, setNotFoundMsg] = useState('');
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
+  const [quickMoveOpen, setQuickMoveOpen] = useState(false);
+  const [quickTipo, setQuickTipo] = useState<'ENTRADA' | 'SALIDA'>('ENTRADA');
+  const [quickCantidad, setQuickCantidad] = useState('1');
+  const [quickAlmacen, setQuickAlmacen] = useState('');
+  const [quickObs, setQuickObs] = useState('');
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const [almacenes, setAlmacenes] = useState<Almacen[]>([]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const handleRef = useRef<CameraScanHandle | null>(null);
   const nfcAbortRef = useRef<AbortController | null>(null);
 
+  const abrirMovimientoRapido = async () => {
+    const nextOpen = !quickMoveOpen;
+    setQuickMoveOpen(nextOpen);
+    if (nextOpen && almacenes.length === 0) {
+      try {
+        const lista = await almacenesService.getAll();
+        const activos = lista.filter((a) => (!a.id_empresa || a.id_empresa === empresaId) && a.activo !== false);
+        setAlmacenes(activos);
+        if (!quickAlmacen && activos[0]) {
+          setQuickAlmacen(activos[0].id_almacen);
+        }
+      } catch {
+        /* sin almacenes en caché/red; el usuario puede ingresar o esperar red */
+      }
+    }
+  };
+
+  const registrarMovimientoRapido = async () => {
+    if (!result || result.entity !== 'producto') return;
+    const cant = parseDecimalSeguro(quickCantidad);
+    if (!cant || cant.lte(0)) {
+      snackbar.warning('Indica una cantidad válida mayor a 0.');
+      return;
+    }
+    if (!quickAlmacen) {
+      snackbar.warning('Selecciona un almacén para el movimiento rápido.');
+      return;
+    }
+    const payload = {
+      id_empresa: empresaId,
+      id_producto: result.entityId,
+      id_almacen_destino: quickAlmacen,
+      tipo_movimiento: 'AJUSTE' as const,
+      cantidad: quickTipo === 'SALIDA' ? cant.negated().toString() : cant.toString(),
+      fecha_hora_movimiento: new Date().toISOString(),
+      observaciones: quickObs.trim() || `Movimiento rápido escáner (${result.code})`,
+      ambito: 'FISCAL' as const,
+    };
+    const idempotencyKey = newIdempotencyKey();
+    const encolar = async () => {
+      await enqueueDomainOutbox({
+        idempotencyKey,
+        domain: 'inventario',
+        action: 'inventario_movimiento_rapido',
+        empresaId,
+        endpoint: '/inventario/movimientos-inventario/',
+        payload: payload as unknown as Record<string, unknown>,
+        label: `${quickTipo} rápida ${result.title} (${payload.cantidad})`,
+      });
+      snackbar.info('Sin conexión — movimiento rápido guardado en cola offline.');
+      setQuickMoveOpen(false);
+      setQuickObs('');
+    };
+
+    setQuickSubmitting(true);
+    try {
+      if (!online) {
+        await encolar();
+        return;
+      }
+      await runWithIdempotencyKey('inventario:ajuste', idempotencyKey, () =>
+        movimientoService.registrarAjuste(payload),
+      );
+      snackbar.success('Movimiento rápido registrado.');
+      setQuickMoveOpen(false);
+      setQuickObs('');
+    } catch (err) {
+      if (isTransientOfflineError(err)) {
+        await encolar();
+      } else {
+        snackbar.error(mensajeDeError(err, 'No se pudo registrar el movimiento rápido.'));
+      }
+    } finally {
+      setQuickSubmitting(false);
+    }
+  };
+
   const resolveAndShow = useCallback(async (m: ScanMode, raw: string) => {
+    const trimmed = raw.trim();
     setCode(raw);
+    if (!trimmed) {
+      setResult(null);
+      setNotFoundMsg('Ingrese o escanee un código para buscar.');
+      return;
+    }
+    setNotFoundMsg('');
     setScanning(true);
     try {
-      const r = await resolveScan(m, raw);
+      const r = await resolveScan(m, trimmed);
       setResult(r);
+      if (r) {
+        setRecentScans(recordRecentScan(r));
+      } else {
+        setNotFoundMsg(`No se encontró ningún registro para "${trimmed}".`);
+      }
     } finally {
       setScanning(false);
     }
@@ -138,7 +260,8 @@ export default function EscanerPage() {
     stopCamera();
     setMode(next);
     setResult(null);
-    setCode(next === 'barcode' ? '7591234008821' : '');
+    setNotFoundMsg('');
+    setCode('');
   };
 
   const doScan = async () => {
@@ -187,14 +310,22 @@ export default function EscanerPage() {
 
   const runAction = () => {
     if (!result) return;
-    if (result.entity === 'documento') navigate('/ventas/facturas-fiscales');
-    else if (result.entity === 'cliente') navigate('/cobranza/dashboard');
-    else navigate('/inventario/stock');
+    navigate(result.route);
   };
 
   return (
     <PageContainer>
       <PageHeader title="Escáner" subtitle="Lector de códigos de barras, QR y etiquetas NFC" />
+      {invPending.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="escaner-outbox-pending">
+          {`${invPending.length} movimiento(s) en cola offline pendiente(s) de sincronizar.`}
+        </Alert>
+      )}
+      {invConflicts.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-testid="escaner-outbox-conflicts">
+          {`${invConflicts.length} movimiento(s) offline requieren revisión o tienen conflicto.`}
+        </Alert>
+      )}
 
       <Box
         sx={{
@@ -347,6 +478,12 @@ export default function EscanerPage() {
             Buscar / Escanear
           </Button>
 
+          {notFoundMsg && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              {notFoundMsg}
+            </Alert>
+          )}
+
           {result ? (
             <Box sx={{ mt: 2 }}>
               <Divider sx={{ mb: 2 }} />
@@ -423,49 +560,138 @@ export default function EscanerPage() {
               <Button fullWidth variant="contained" sx={{ mt: 1.5 }} startIcon={<AddOutlined />} onClick={runAction}>
                 {result.action}
               </Button>
+              {result.entity === 'producto' && (
+                <>
+                  <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                    <Button
+                      fullWidth
+                      size="small"
+                      variant="outlined"
+                      onClick={() => navigate(`/inventario/ajustes?producto=${result.entityId}`)}
+                    >
+                      Ajustar Stock
+                    </Button>
+                    <Button
+                      fullWidth
+                      size="small"
+                      variant="outlined"
+                      onClick={() => void abrirMovimientoRapido()}
+                      data-testid="escaner-movimiento-rapido-btn"
+                    >
+                      Movimiento rápido
+                    </Button>
+                    <Button fullWidth size="small" variant="outlined" onClick={() => navigate('/pos')}>
+                      Ir al POS
+                    </Button>
+                  </Stack>
+                  {quickMoveOpen && (
+                    <Stack spacing={1.25} sx={{ mt: 1.5, p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }} data-testid="escaner-movimiento-rapido-form">
+                      <Typography variant="subtitle2">Movimiento rápido (offline-capable)</Typography>
+                      <Stack direction="row" spacing={1}>
+                        <TextField
+                          select
+                          size="small"
+                          label="Tipo"
+                          value={quickTipo}
+                          onChange={(e) => setQuickTipo(e.target.value as 'ENTRADA' | 'SALIDA')}
+                          sx={{ minWidth: 120 }}
+                        >
+                          <MenuItem value="ENTRADA">Entrada</MenuItem>
+                          <MenuItem value="SALIDA">Salida</MenuItem>
+                        </TextField>
+                        <TextField
+                          size="small"
+                          label="Cantidad"
+                          value={quickCantidad}
+                          onChange={(e) => setQuickCantidad(e.target.value)}
+                          inputProps={{ inputMode: 'decimal' }}
+                          fullWidth
+                        />
+                      </Stack>
+                      <TextField
+                        select
+                        size="small"
+                        label="Almacén"
+                        value={quickAlmacen}
+                        onChange={(e) => setQuickAlmacen(e.target.value)}
+                        fullWidth
+                      >
+                        {almacenes.map((a) => (
+                          <MenuItem key={a.id_almacen} value={a.id_almacen}>
+                            {a.nombre_almacen}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                      <TextField
+                        size="small"
+                        label="Motivo / Observación"
+                        value={quickObs}
+                        onChange={(e) => setQuickObs(e.target.value)}
+                        fullWidth
+                      />
+                      <Button
+                        variant="contained"
+                        size="small"
+                        disabled={quickSubmitting}
+                        onClick={() => void registrarMovimientoRapido()}
+                        data-testid="escaner-movimiento-rapido-submit"
+                      >
+                        {quickSubmitting ? 'Registrando…' : 'Registrar movimiento'}
+                      </Button>
+                    </Stack>
+                  )}
+                </>
+              )}
             </Box>
           ) : (
             <Box sx={{ mt: 2 }}>
               <Typography variant="overline" color="text.secondary">
                 Escaneos recientes
               </Typography>
-              {RECENT_SCANS.map((r) => (
-                <Stack
-                  key={r.code}
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                  sx={{ py: 1.25, borderTop: '1px solid', borderColor: 'divider' }}
-                >
-                  <Box
-                    sx={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: 'background.default',
-                      color: 'text.secondary',
-                    }}
+              {recentScans.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
+                  Aún no hay escaneos en esta sesión.
+                </Typography>
+              ) : (
+                recentScans.map((r) => (
+                  <Stack
+                    key={`${r.entity}-${r.code}`}
+                    direction="row"
+                    alignItems="center"
+                    spacing={1.5}
+                    onClick={() => navigate(r.route)}
+                    sx={{ py: 1.25, borderTop: '1px solid', borderColor: 'divider', cursor: 'pointer' }}
                   >
-                    {ENTITY_ICON[r.entity]}
-                  </Box>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" fontWeight={600} noWrap>
-                      {r.title}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ fontFamily: 'var(--font-mono, monospace)' }}
+                    <Box
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: 'background.default',
+                        color: 'text.secondary',
+                      }}
                     >
-                      {r.code}
-                    </Typography>
-                  </Box>
-                  <ArrowForwardOutlined fontSize="small" sx={{ color: 'grey.400' }} />
-                </Stack>
-              ))}
+                      {ENTITY_ICON[r.entity]}
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={600} noWrap>
+                        {r.title}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ fontFamily: 'var(--font-mono, monospace)' }}
+                      >
+                        {r.code}
+                      </Typography>
+                    </Box>
+                    <ArrowForwardOutlined fontSize="small" sx={{ color: 'grey.400' }} />
+                  </Stack>
+                ))
+              )}
             </Box>
           )}
         </Card>

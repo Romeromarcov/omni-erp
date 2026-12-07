@@ -163,6 +163,13 @@ class OdooXMLRPCClient:
 
     def _authenticate(self):
         """Autentica contra Odoo y almacena el UID."""
+        from apps.core.net_security import SSRFValidationError, validar_url_externa_segura
+
+        try:
+            validar_url_externa_segura(self._host)
+        except SSRFValidationError as exc:
+            raise OdooAuthError(f"Host Odoo no permitido por política de seguridad: {exc}") from None
+
         try:
             common = xmlrpc.client.ServerProxy(
                 self._common_url,
@@ -1071,7 +1078,10 @@ class OdooXMLRPCClient:
             return self.call(self._CRM_LEAD_MODEL, method, domain)
 
         if getattr(self, "_write_uid", None) is None:
+            from apps.core.net_security import SSRFValidationError, validar_url_externa_segura
+
             try:
+                validar_url_externa_segura(self._host)
                 common = xmlrpc.client.ServerProxy(self._common_url, allow_none=True)
                 uid = common.authenticate(self._db, write_user, write_key, {})
                 uid_int = self._m2o_id(uid)
@@ -1080,6 +1090,8 @@ class OdooXMLRPCClient:
                         f"Autenticación de escritura Odoo fallida para '{write_user}' en '{self._host}'."
                     )
                 self._write_uid = uid_int
+            except SSRFValidationError as exc:
+                raise OdooAuthError(f"Host Odoo no permitido por política de seguridad: {exc}") from None
             except OdooAuthError:
                 raise
             except Exception as exc:

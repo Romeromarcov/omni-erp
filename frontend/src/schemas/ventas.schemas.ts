@@ -76,6 +76,8 @@ export const cotizacionFormSchema = z.object({
   id_vendedor: z.string().optional(),
   observaciones: z.string().max(1000).optional(),
   condiciones_comerciales: z.string().max(1000).optional(),
+  descuento_global_monto: z.string().optional(),
+  descuento_global_porcentaje: z.string().optional(),
   detalles: z
     .array(detalleVentaFormSchema)
     .min(1, 'La cotización debe tener al menos un producto'),
@@ -91,6 +93,8 @@ export const pedidoFormSchema = z.object({
   id_caja: z.string().optional(),
   id_vendedor: z.string().optional(),
   observaciones: z.string().max(1000).optional(),
+  descuento_global_monto: z.string().optional(),
+  descuento_global_porcentaje: z.string().optional(),
   detalles: z
     .array(detalleVentaFormSchema)
     .min(1, 'El pedido debe tener al menos un producto'),
@@ -100,12 +104,15 @@ export type PedidoFormInput = z.infer<typeof pedidoFormSchema>;
 export const notaVentaFormSchema = z.object({
   numero_nota_venta: z.string().optional(),
   fecha_emision: z.string().min(1, 'La fecha de emisión es obligatoria'),
+  ambito: z.enum(['FISCAL', 'GERENCIAL']).optional(),
   id_empresa: requiredUUID('Empresa'),
   id_sucursal: requiredUUID('Sucursal'),
   id_cliente: z.string().optional(),
   id_caja: z.string().optional(),
   id_vendedor: z.string().optional(),
   observaciones: z.string().max(1000).optional(),
+  descuento_global_monto: z.string().optional(),
+  descuento_global_porcentaje: z.string().optional(),
   detalles: z
     .array(detalleVentaFormSchema)
     .min(1, 'La nota de venta debe tener al menos un producto'),
@@ -121,6 +128,8 @@ export const facturaFiscalFormSchema = z.object({
   id_caja: z.string().optional(),
   id_vendedor: z.string().optional(),
   observaciones: z.string().max(1000).optional(),
+  descuento_global_monto: z.string().optional(),
+  descuento_global_porcentaje: z.string().optional(),
   detalles: z
     .array(detalleVentaFormSchema)
     .min(1, 'La factura fiscal debe tener al menos un producto'),

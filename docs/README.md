@@ -13,7 +13,7 @@
 
 ## Planes y auditorías
 
-- [`planes/`](planes/) — Planes de ejecución vivos (piloto distribuidora, offline-first, multiplataforma, panel SaaS, cobranza/Odoo, hardening de seguridad, limpieza y estabilización, [Omni Connect](planes/07-omni-connect.md) y [Conciliación N:M y Paridad ERP](planes/08-conciliacion-pagos-y-paridad-odoo.md)).
+- [`planes/`](planes/) — Planes de ejecución (`00`–`11`, incluyendo [Omni Connect](planes/07-omni-connect.md), [Conciliación N:M y Paridad ERP](planes/08-conciliacion-pagos-y-paridad-odoo.md), [ERP Clase Mundial VE](planes/09-erp-clase-mundial-ve.md), [Go-Live Día 1 y Flota](planes/10-golive-paridad-ui-y-flota.md) y [Plan 11 — Blindaje Total e IA-Native v2](planes/11-blindaje-funcional-ia-v2.md)).
 - [`PLAN_AUDITORIA_Y_TESTING_CERO_DUDAS.md`](PLAN_AUDITORIA_Y_TESTING_CERO_DUDAS.md) — Plan de calidad "cero dudas"; estado vivo en [`audit/ESTADO_PLAN_CERO_DUDAS.md`](audit/ESTADO_PLAN_CERO_DUDAS.md).
 - [`AUDITORIA_2026-06-21.md`](AUDITORIA_2026-06-21.md) — **Auditoría integral más reciente** (estado real verificado vs declarado, tabla de verdad, próximos features).
 - [`auditorias/`](auditorias/) — Sin auditoría activa en la raíz; las cerradas viven en [`auditorias/archivo/`](auditorias/archivo/).
@@ -23,14 +23,14 @@
 ## Backend
 
 - [`../backend/README.md`](../backend/README.md) — Setup, stack y comandos del backend.
-- [`../backend/docs/ARQUITECTURA_BACKEND.md`](../backend/docs/ARQUITECTURA_BACKEND.md) — Mapa de las 36 apps, routing y convenciones.
+- [`../backend/docs/ARQUITECTURA_BACKEND.md`](../backend/docs/ARQUITECTURA_BACKEND.md) — Mapa de los 43 paquetes/apps, routing y convenciones.
 - [`../backend/docs/CIRCULAR_IMPORTS_ANALYSIS.md`](../backend/docs/CIRCULAR_IMPORTS_ANALYSIS.md) — Capas de dependencia entre apps.
 - **README por app:** cada `backend/apps/<nombre>/README.md` documenta sus modelos y endpoints.
 - API en vivo (con `DEBUG`): Swagger `/api/docs/` · ReDoc `/api/redoc/`.
 
 ## Frontend
 
-- [`../frontend/README.md`](../frontend/README.md) — Stack, estructura, routing por dominio, páginas, componentes, hooks, i18n, tests y CI. (Refactor en pausa; documentación al día con el árbol actual.)
+- [`../frontend/README.md`](../frontend/README.md) — Stack, estructura, routing por dominio, páginas, componentes, hooks, i18n, tests y CI.
 
 ## Decisiones de arquitectura (ADR)
 
@@ -51,6 +51,10 @@
 - [ADR-013](decisions/ADR-013-cxc-lubrikca-app-dedicada.md) — Subproyecto CxC Lubrikca como app dedicada y aislada (`apps/cxc_lubrikca`).
 - [ADR-014](decisions/ADR-014-omni-connect-nfc-crm-en-omni.md) — Omni Connect (tarjetas NFC + CRM ligero) dentro de Omni.
 - [ADR-015](decisions/ADR-015-omni-tareas-ejecucion-operativa.md) — Omni Tareas (`apps/tareas`) — ejecución operativa y proyectos nativos.
+- [ADR-016](decisions/ADR-016-contabilidad-opcional-microapps-standalone.md) — Contabilidad opcional en Micro-Apps Standalone (enmienda `R-CODE-11` / `ADR-006`).
+- [ADR-017](decisions/ADR-017-ia-native-v2-multiproveedor-automejora-studio.md) — Stack IA-Native v2 — Multiproveedor, Auto-Mejora y Omni Studio IA (reemplaza `ADR-004`).
+- [ADR-018](decisions/ADR-018-shells-unificados-pwa-electron-capacitor.md) — Shells unificados PWA/Electron/Capacitor y Shell único dinámico (reemplaza `ADR-008`).
+- [ADR-019](decisions/ADR-019-aislamiento-extensiones-verticales-l4.md) — Aislamiento y gobierno de extensiones verticales L4 (acota `ADR-013`).
 
 ## Skills (guías de implementación reutilizables)
 

@@ -105,13 +105,29 @@ class TestSignup:
         assert resp.status_code == 400
         assert "password" in resp.json()
 
-    def test_signup_sin_planes_devuelve_503(self):
-        """Sin planes activos no se puede provisionar: 503, y nada se crea."""
+    def test_signup_autosiembra_si_no_hay_planes_y_503_si_todos_inactivos(self):
+        """Sin ningún plan en BD, /signup autosiembra catálogo base (201);
+        si existen planes pero todos están inactivos -> 503 y nada se crea."""
+        from apps.saas.models import Plan
+
         client = APIClient()
-        resp = client.post(SIGNUP_URL, _payload(), format="json")
-        assert resp.status_code == 503
-        assert not Empresa.objects.filter(nombre_legal="Prospecto S.A.").exists()
-        assert not User.objects.filter(username="nuevo_admin").exists()
+        resp_auto = client.post(SIGNUP_URL, _payload(), format="json")
+        assert resp_auto.status_code == 201
+        assert Plan.objects.filter(activo=True).exists()
+
+        Plan.objects.update(activo=False)
+        resp_503 = client.post(
+            SIGNUP_URL,
+            _payload(username="otro_admin_503", email="otro503@prospecto.test"),
+            format="json",
+        )
+        assert resp_503.status_code == 503
+        assert (
+            not Empresa.objects.filter(identificador_fiscal="J-99999999-9")
+            .exclude(id_empresa=resp_auto.json()["empresa_id"])
+            .exists()
+        )
+        assert not User.objects.filter(username="otro_admin_503").exists()
 
     def test_signup_respeta_plan_nivel_solicitado(self, plan_free, plan_pro):
         client = APIClient()

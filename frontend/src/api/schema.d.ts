@@ -149,6 +149,41 @@ export interface paths {
         patch: operations["activaciones_recursos_partial_update"];
         trace?: never;
     };
+    "/agentes/auto-mejora/aplicar-autonomia/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Diagnóstico de precisión vs costo, degradación preventiva y promociones. */
+        post: operations["agentes_auto-mejora_aplicar_autonomia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/auto-mejora/diagnostico/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Diagnóstico de precisión vs costo, degradación preventiva y promociones. */
+        get: operations["agentes_auto-mejora_diagnostico_read"];
+        put?: never;
+        /** @description Diagnóstico de precisión vs costo, degradación preventiva y promociones. */
+        post: operations["agentes_auto-mejora_diagnostico_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agentes/chat/": {
         parameters: {
             query?: never;
@@ -158,7 +193,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Asistente conversacional general con streaming SSE + tool-calling. */
+        /** @description Asistente conversacional general con streaming SSE + tool-calling dinámico. */
         post: operations["agentes_chat_create"];
         delete?: never;
         options?: never;
@@ -234,6 +269,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agentes/definiciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        get: operations["agentes_definiciones_list"];
+        put?: never;
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        post: operations["agentes_definiciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/definiciones/tools-disponibles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista las herramientas MCP disponibles para la empresa activa y el usuario. */
+        get: operations["agentes_definiciones_tools_disponibles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/definiciones/{id_agente}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        get: operations["agentes_definiciones_read"];
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        put: operations["agentes_definiciones_update"];
+        post?: never;
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        delete: operations["agentes_definiciones_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        patch: operations["agentes_definiciones_partial_update"];
+        trace?: never;
+    };
+    "/agentes/definiciones/{id_agente}/ejecutar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ejecuta un agente L2 con su allowlist MCP intersectada con módulos activos y RBAC. */
+        post: operations["agentes_definiciones_ejecutar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agentes/ejecuciones/": {
         parameters: {
             query?: never;
@@ -277,6 +390,47 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/agentes/lecciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        get: operations["agentes_lecciones_list"];
+        put?: never;
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        post: operations["agentes_lecciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/lecciones/{id_leccion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        get: operations["agentes_lecciones_read"];
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        put: operations["agentes_lecciones_update"];
+        post?: never;
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        delete: operations["agentes_lecciones_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        patch: operations["agentes_lecciones_partial_update"];
         trace?: never;
     };
     "/agentes/operativos/catalogo/": {
@@ -644,6 +798,108 @@ export interface paths {
          * @description Registra la respuesta humana a una sugerencia del agente.
          */
         post: operations["agentes_predicciones_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        get: operations["agentes_proveedores-llm_list"];
+        put?: never;
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        post: operations["agentes_proveedores-llm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/catalogo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Devuelve el catálogo de proveedores soportados y sus modelos por defecto. */
+        get: operations["agentes_proveedores-llm_catalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/{id_proveedor}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        get: operations["agentes_proveedores-llm_read"];
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        put: operations["agentes_proveedores-llm_update"];
+        post?: never;
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        delete: operations["agentes_proveedores-llm_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        patch: operations["agentes_proveedores-llm_partial_update"];
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/{id_proveedor}/test-conexion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Prueba la conectividad del proveedor configurado sin exponer secretos ni trazas. */
+        post: operations["agentes_proveedores-llm_test_conexion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2171,6 +2427,58 @@ export interface paths {
         patch: operations["compras_detalles-solicitud-cotizacion_partial_update"];
         trace?: never;
     };
+    "/compras/devoluciones-compra/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compras_devoluciones-compra_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/devoluciones-compra/registrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /devoluciones-compra/registrar/ — Registra devolución a proveedor + NC + reversión. */
+        post: operations["compras_devoluciones-compra_registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/devoluciones-compra/{id_devolucion_compra}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Compra. */
+                id_devolucion_compra: string;
+            };
+            cookie?: never;
+        };
+        get: operations["compras_devoluciones-compra_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/facturas-compra/": {
         parameters: {
             query?: never;
@@ -2221,6 +2529,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["compras_facturas-compra_partial_update"];
+        trace?: never;
+    };
+    "/compras/facturas-compra/{id_factura_compra}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
+                id_factura_compra: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /facturas-compra/{pk}/aprobar/ — Exige 3-Way Matching (si tiene OC) y contabiliza. */
+        post: operations["compras_facturas-compra_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/compras/facturas-compra/{id_factura_compra}/validar-three-way-matching/": {
@@ -2277,6 +2605,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["compras_lineas-costo-destino_partial_update"];
+        trace?: never;
+    };
+    "/compras/notas-credito-proveedor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compras_notas-credito-proveedor_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/notas-credito-proveedor/{id_nota_credito}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Proveedor. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        get: operations["compras_notas-credito-proveedor_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/compras/ofertas-proveedor/": {
@@ -2383,6 +2746,26 @@ export interface paths {
         put?: never;
         /** @description POST /ordenes-compra/{pk}/aprobar/ — Aprueba una OC en estado BORRADOR/ENVIADA. */
         post: operations["compras_ordenes-compra_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/ordenes-compra/{id_orden_compra}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
+                id_orden_compra: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/compras/ordenes-compra/{pk}/pdf/ — Descarga PDF de la orden de compra. */
+        get: operations["compras_ordenes-compra_pdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3019,6 +3402,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contabilidad/activos-fijos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de Activos Fijos y ejecución idempotente de depreciación mensual. */
+        get: operations["contabilidad_activos-fijos_list"];
+        put?: never;
+        /** @description CRUD de Activos Fijos y ejecución idempotente de depreciación mensual. */
+        post: operations["contabilidad_activos-fijos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/activos-fijos/depreciar-mensual/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ejecuta la depreciación lineal mensual idempotente y genera asiento contable. */
+        post: operations["contabilidad_activos-fijos_depreciar_mensual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/activos-fijos/{id_activo}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD de Activos Fijos y ejecución idempotente de depreciación mensual. */
+        get: operations["contabilidad_activos-fijos_read"];
+        /** @description CRUD de Activos Fijos y ejecución idempotente de depreciación mensual. */
+        put: operations["contabilidad_activos-fijos_update"];
+        post?: never;
+        /** @description CRUD de Activos Fijos y ejecución idempotente de depreciación mensual. */
+        delete: operations["contabilidad_activos-fijos_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD de Activos Fijos y ejecución idempotente de depreciación mensual. */
+        patch: operations["contabilidad_activos-fijos_partial_update"];
+        trace?: never;
+    };
+    "/contabilidad/activos-fijos/{id_activo}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["contabilidad_activos-fijos_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/activos-fijos/{id_activo}/dar-de-baja/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Marca un activo fijo como BAJA impidiendo depreciaciones futuras. */
+        post: operations["contabilidad_activos-fijos_dar_de_baja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/activos-fijos/{id_activo}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["contabilidad_activos-fijos_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contabilidad/asientos-contables/": {
         parameters: {
             query?: never;
@@ -3046,6 +3554,23 @@ export interface paths {
         get: operations["contabilidad_asientos-contables_balance_comprobacion"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/asientos-contables/manual/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Crea atómicamente un asiento contable manual cuadrado (FISCAL o GERENCIAL). */
+        post: operations["contabilidad_asientos-contables_manual"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3213,6 +3738,43 @@ export interface paths {
          *     Desactiva (borrado lógico) un registro activo.
          */
         post: operations["contabilidad_centros-costo_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/depreciaciones-activos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Historial de depreciaciones mensuales registradas por activo fijo. */
+        get: operations["contabilidad_depreciaciones-activos_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/depreciaciones-activos/{id_depreciacion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Depreciación de Activo Fijo. */
+                id_depreciacion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Historial de depreciaciones mensuales registradas por activo fijo. */
+        get: operations["contabilidad_depreciaciones-activos_read"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3662,6 +4224,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contabilidad/reportes/flujo-efectivo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado de Flujo de Efectivo (método indirecto NIC 7)
+         * @description GET /api/contabilidad/reportes/flujo-efectivo/
+         */
+        get: operations["contabilidad_reportes_flujo-efectivo_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/reportes/libro-diario/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Libro Diario Legal cronológico y foliado
+         * @description GET /api/contabilidad/reportes/libro-diario/
+         */
+        get: operations["contabilidad_reportes_libro-diario_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contabilidad/reportes/libro-mayor-auxiliar/": {
         parameters: {
             query?: never;
@@ -3676,6 +4278,23 @@ export interface paths {
         get: operations["contabilidad_reportes_libro-mayor-auxiliar_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contabilidad/revaluacion-nic21/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/contabilidad/revaluacion-nic21/ — Revaluación cambiaria mensual NIC 21. */
+        post: operations["contabilidad_revaluacion-nic21_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3769,6 +4388,47 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/control-asistencia/feriados/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        get: operations["control-asistencia_feriados_list"];
+        put?: never;
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        post: operations["control-asistencia_feriados_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control-asistencia/feriados/{id_feriado}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        get: operations["control-asistencia_feriados_read"];
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        put: operations["control-asistencia_feriados_update"];
+        post?: never;
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        delete: operations["control-asistencia_feriados_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD de feriados laborales configurables por empresa. */
+        patch: operations["control-asistencia_feriados_partial_update"];
         trace?: never;
     };
     "/control-asistencia/horarios-trabajo/": {
@@ -3954,7 +4614,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Genera resumen diario de asistencia para una fecha específica */
+        /** @description Genera resumen diario real (Decimal, horario, feriado l10n, licencias/vacaciones, tardanzas). */
         post: operations["control-asistencia_resumenes-asistencia-diario_generar_resumen_diario"];
         delete?: never;
         options?: never;
@@ -3986,7 +4646,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Genera reporte mensual de asistencia */
+        /** @description Genera reporte mensual de asistencia en Decimal exacto. */
         get: operations["control-asistencia_resumenes-asistencia-diario_reporte_mensual"];
         put?: never;
         post?: never;
@@ -4107,7 +4767,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Dashboard KPIs endpoint. */
+        /** @description Dashboard KPIs endpoint (agregados reales acotados al tenant activo). */
         get: operations["core_dashboard_kpis_list"];
         put?: never;
         post?: never;
@@ -4124,7 +4784,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Dashboard statistics endpoint. */
+        /** @description Dashboard statistics endpoint (métricas reales acotadas al tenant activo). */
         get: operations["core_dashboard_stats_list"];
         put?: never;
         post?: never;
@@ -4280,6 +4940,86 @@ export interface paths {
         patch: operations["core_empresas_partial_update"];
         trace?: never;
     };
+    "/core/empresas/{id_empresa}/estado-onboarding/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /core/empresas/{id}/estado-onboarding/ — Estado de preparación Día 1 y micro-apps. */
+        get: operations["core_empresas_estado_onboarding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/empresas/{id_empresa}/inicializar-operacion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /core/empresas/{id}/inicializar-operacion/ — Siembra Plan de Cuentas, Diarios, Mapeos y micro-apps. */
+        post: operations["core_empresas_inicializar_operacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/empresas/{id_empresa}/onboarding-chat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /core/empresas/{id}/onboarding-chat/ — Chat IA para configurar la empresa y sus micro-apps. */
+        post: operations["core_empresas_onboarding_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/empresas/{id_empresa}/preview-membrete-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /core/empresas/{id}/preview-membrete-pdf/ — Vista previa PDF del membrete corporativo. */
+        get: operations["core_empresas_preview_membrete_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/flujo-documentos/": {
         parameters: {
             query?: never;
@@ -4367,6 +5107,26 @@ export interface paths {
          *     Si no existe un registro para un paso, la lógica de negocio asume 'obligatorio=True'.
          */
         patch: operations["core_flujo-documentos_partial_update"];
+        trace?: never;
+    };
+    "/core/i18n/estado/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado del idioma activo (ES/EN) y etiquetas localizadas
+         * @description GET /api/core/i18n/estado/ — Estado del idioma activo y etiquetas localizadas.
+         */
+        get: operations["core_i18n_estado_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/core/notificaciones/": {
@@ -4778,11 +5538,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description POST /{pk}/activar/
-         *     Reactiva un registro que fue desactivado.
-         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
-         */
+        /** @description ViewSet para gestión de Roles. */
         post: operations["core_roles_activar"];
         delete?: never;
         options?: never;
@@ -4842,10 +5598,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description POST /{pk}/desactivar/
-         *     Desactiva (borrado lógico) un registro activo.
-         */
+        /** @description ViewSet para gestión de Roles. */
         post: operations["core_roles_desactivar"];
         delete?: never;
         options?: never;
@@ -4907,6 +5660,61 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["core_sucursales_partial_update"];
+        trace?: never;
+    };
+    "/core/usuario-roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gestión de asignaciones Usuario-Rol acotada al tenant.
+         * @description Permite listar, asignar (POST) y revocar (DELETE) roles de usuarios de la
+         *     propia empresa para administradores del tenant o superusuarios Omni.
+         */
+        get: operations["core_usuario-roles_list"];
+        put?: never;
+        /**
+         * Gestión de asignaciones Usuario-Rol acotada al tenant.
+         * @description Permite listar, asignar (POST) y revocar (DELETE) roles de usuarios de la
+         *     propia empresa para administradores del tenant o superusuarios Omni.
+         */
+        post: operations["core_usuario-roles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/usuario-roles/{id_usuario_rol}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Rol de Usuario. */
+                id_usuario_rol: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Gestión de asignaciones Usuario-Rol acotada al tenant.
+         * @description Permite listar, asignar (POST) y revocar (DELETE) roles de usuarios de la
+         *     propia empresa para administradores del tenant o superusuarios Omni.
+         */
+        get: operations["core_usuario-roles_read"];
+        put?: never;
+        post?: never;
+        /**
+         * Gestión de asignaciones Usuario-Rol acotada al tenant.
+         * @description Permite listar, asignar (POST) y revocar (DELETE) roles de usuarios de la
+         *     propia empresa para administradores del tenant o superusuarios Omni.
+         */
+        delete: operations["core_usuario-roles_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/core/usuario_roles/": {
@@ -4997,6 +5805,46 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["core_usuarios_partial_update"];
+        trace?: never;
+    };
+    "/core/usuarios/{id}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Usuario. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reactiva un usuario de la empresa (solo administradores del tenant). */
+        post: operations["core_usuarios_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/usuarios/{id}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Usuario. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Desactiva un usuario de la empresa (solo administradores del tenant). */
+        post: operations["core_usuarios_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/costos/analisis-variacion-costo/": {
@@ -5800,7 +6648,7 @@ export interface paths {
         };
         get: operations["cuentas-por-pagar_cuentas-por-pagar_list"];
         put?: never;
-        post: operations["cuentas-por-pagar_cuentas-por-pagar_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7137,7 +7985,7 @@ export interface paths {
         };
         get: operations["cxc_cuentas-por-cobrar_list"];
         put?: never;
-        post: operations["cxc_cuentas-por-cobrar_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7288,6 +8136,27 @@ export interface paths {
         put?: never;
         /** @description POST /api/despacho/despachos/desde-nota-venta/ */
         post: operations["despacho_despachos_desde_nota_venta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/despachos/standalone/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/despacho/despachos/standalone/
+         *     Crea un despacho PENDIENTE sin requerir NotaVenta interna, usando
+         *     ``referencia_externa`` y líneas/ítems de una orden de otro ERP.
+         */
+        post: operations["despacho_despachos_standalone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7690,6 +8559,26 @@ export interface paths {
         put?: never;
         /** @description Cancela una ruta en estado PLANIFICADA. */
         post: operations["despacho_rutas_cancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas/{id_ruta}/cerrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cierra la ruta TMS, libera el vehículo y actualiza kilometraje/odómetro en Flota. */
+        post: operations["despacho_rutas_cerrar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8187,6 +9076,26 @@ export interface paths {
          *     El corte queda persistido como MovimientoCajaBanco tipo CIERRE.
          */
         post: operations["finanzas_cajas-fisicas_cierre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzas/cajas-fisicas/{id_caja_fisica}/movimiento-efectivo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Caja Física. */
+                id_caja_fisica: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Registra una entrada o salida de efectivo en la sesión abierta de la caja física. */
+        post: operations["finanzas_cajas-fisicas_movimiento_efectivo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9199,6 +10108,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzas/pagos/procesar-vueltos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/finanzas/pagos/procesar-vueltos/
+         *     Registra egresos reales de cambio/vuelto multimoneda (Pago EGRESO + MovimientoCajaBanco).
+         */
+        post: operations["finanzas_pagos_procesar_vueltos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzas/pagos/tipos_documento/": {
         parameters: {
             query?: never;
@@ -9266,6 +10195,26 @@ export interface paths {
         put?: never;
         /** @description Aplica un ``Pago`` a 1..N documentos abiertos en una transacción atómica. */
         post: operations["finanzas_pagos_conciliar_documentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzas/pagos/{id_pago}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago. */
+                id_pago: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/finanzas/pagos/{pk}/pdf/ — Descarga Recibo de Pago PDF. */
+        get: operations["finanzas_pagos_pdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9405,6 +10354,26 @@ export interface paths {
          *     TypeError 500 en toda invocación.
          */
         post: operations["finanzas_sesiones-caja_cerrar_sesion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzas/sesiones-caja/{id_sesion}/movimiento/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
+                id_sesion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Registra entrada (INGRESO) o salida/retiro (RETIRO/EGRESO) de efectivo en esta sesión. */
+        post: operations["finanzas_sesiones-caja_registrar_movimiento"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9726,6 +10695,80 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["fiscal_configuracion-fiscal_partial_update"];
+        trace?: never;
+    };
+    "/fiscal/declaraciones-iva/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Liquidación y Declaración Mensual de IVA (Forma 30 SENIAT). */
+        get: operations["fiscal_declaraciones-iva_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/declaraciones-iva/calcular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Calcula (y opcionalmente persiste) la liquidación mensual de IVA. */
+        post: operations["fiscal_declaraciones-iva_calcular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/declaraciones-iva/{id_declaracion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
+                id_declaracion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Liquidación y Declaración Mensual de IVA (Forma 30 SENIAT). */
+        get: operations["fiscal_declaraciones-iva_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/declaraciones-iva/{id_declaracion}/contabilizar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
+                id_declaracion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Contabiliza el cierre mensual de IVA dejando el neto por pagar o excedente. */
+        post: operations["fiscal_declaraciones-iva_contabilizar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/fiscal/imprenta-digital/": {
@@ -10274,6 +11317,672 @@ export interface paths {
         patch: operations["fiscal_tasas-iva_partial_update"];
         trace?: never;
     };
+    "/flota/asignaciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flota_asignaciones_list"];
+        put?: never;
+        post: operations["flota_asignaciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/asignaciones/{id_asignacion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        get: operations["flota_asignaciones_read"];
+        put: operations["flota_asignaciones_update"];
+        post?: never;
+        delete: operations["flota_asignaciones_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["flota_asignaciones_partial_update"];
+        trace?: never;
+    };
+    "/flota/asignaciones/{id_asignacion}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["flota_asignaciones_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/asignaciones/{id_asignacion}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["flota_asignaciones_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/cargas-combustible/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flota_cargas-combustible_list"];
+        put?: never;
+        post: operations["flota_cargas-combustible_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/cargas-combustible/{id_carga}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        get: operations["flota_cargas-combustible_read"];
+        put: operations["flota_cargas-combustible_update"];
+        post?: never;
+        delete: operations["flota_cargas-combustible_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["flota_cargas-combustible_partial_update"];
+        trace?: never;
+    };
+    "/flota/cargas-combustible/{id_carga}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["flota_cargas-combustible_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/cargas-combustible/{id_carga}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["flota_cargas-combustible_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/documentos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flota_documentos_list"];
+        put?: never;
+        post: operations["flota_documentos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/documentos/evaluar-vencimientos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Recalcula el semáforo de vencimiento de todos los documentos activos de la empresa. */
+        post: operations["flota_documentos_evaluar_vencimientos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/documentos/{id_documento}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        get: operations["flota_documentos_read"];
+        put: operations["flota_documentos_update"];
+        post?: never;
+        delete: operations["flota_documentos_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["flota_documentos_partial_update"];
+        trace?: never;
+    };
+    "/flota/documentos/{id_documento}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["flota_documentos_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/documentos/{id_documento}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["flota_documentos_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/lecturas-odometro/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flota_lecturas-odometro_list"];
+        put?: never;
+        post: operations["flota_lecturas-odometro_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/lecturas-odometro/{id_lectura}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        get: operations["flota_lecturas-odometro_read"];
+        put: operations["flota_lecturas-odometro_update"];
+        post?: never;
+        delete: operations["flota_lecturas-odometro_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["flota_lecturas-odometro_partial_update"];
+        trace?: never;
+    };
+    "/flota/lecturas-odometro/{id_lectura}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["flota_lecturas-odometro_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/lecturas-odometro/{id_lectura}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["flota_lecturas-odometro_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flota_mantenimientos_list"];
+        put?: never;
+        post: operations["flota_mantenimientos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get: operations["flota_mantenimientos_read"];
+        put: operations["flota_mantenimientos_update"];
+        post?: never;
+        delete: operations["flota_mantenimientos_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["flota_mantenimientos_partial_update"];
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["flota_mantenimientos_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/cancelar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancela un mantenimiento programado o en taller. */
+        post: operations["flota_mantenimientos_cancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/completar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Completa un mantenimiento y opcionalmente contabiliza su gasto. */
+        post: operations["flota_mantenimientos_completar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/consumir-repuestos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Descuenta repuestos del inventario real y los suma al mantenimiento. */
+        post: operations["flota_mantenimientos_consumir_repuestos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["flota_mantenimientos_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/mantenimientos/{id_mantenimiento}/iniciar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Pasa un mantenimiento PROGRAMADO a EN_TALLER. */
+        post: operations["flota_mantenimientos_iniciar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flota_unidades_list"];
+        put?: never;
+        post: operations["flota_unidades_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/tco-resumen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consolida KPIs TCO y alertas de toda la flota de la empresa activa. */
+        get: operations["flota_unidades_tco_resumen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/{id_unidad}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        get: operations["flota_unidades_read"];
+        put: operations["flota_unidades_update"];
+        post?: never;
+        delete: operations["flota_unidades_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["flota_unidades_partial_update"];
+        trace?: never;
+    };
+    "/flota/unidades/{id_unidad}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["flota_unidades_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/{id_unidad}/asignar-conductor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asigna un conductor a la unidad cerrando cualquier asignación vigente previa. */
+        post: operations["flota_unidades_asignar_conductor_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/{id_unidad}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["flota_unidades_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/{id_unidad}/registrar-odometro/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Registra una nueva lectura de odómetro en la unidad. */
+        post: operations["flota_unidades_registrar_odometro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flota/unidades/{id_unidad}/tco/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        /** @description Calcula el Costo Total de Propiedad (TCO) de una unidad de flota. */
+        get: operations["flota_unidades_tco"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gastos/categorias-gasto/": {
         parameters: {
             query?: never;
@@ -10436,6 +12145,27 @@ export interface paths {
         patch: operations["gastos_gastos_partial_update"];
         trace?: never;
     };
+    "/gastos/gastos/{id_gasto}/adjunto/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        /** @description Sube (POST) o descarga (GET) el archivo de respaldo del gasto. */
+        get: operations["gastos_gastos_adjunto_read"];
+        put?: never;
+        /** @description Sube (POST) o descarga (GET) el archivo de respaldo del gasto. */
+        post: operations["gastos_gastos_adjunto_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gastos/gastos/{id_gasto}/aprobar/": {
         parameters: {
             query?: never;
@@ -10454,6 +12184,26 @@ export interface paths {
          *     la generación de asientos viven en ``services.aprobar_gasto`` (atómico).
          */
         post: operations["gastos_gastos_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gastos/gastos/{id_gasto}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Paga un gasto APROBADO/CONTABILIZADO descontando caja o banco con asiento atómico. */
+        post: operations["gastos_gastos_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10564,7 +12314,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Procesa el pago de un reembolso */
+        /** @description Procesa atómicamente el pago de un reembolso, descontando caja/banco si aplica. */
         post: operations["gastos_reembolsos-gasto_procesar_pago"];
         delete?: never;
         options?: never;
@@ -10614,9 +12364,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Bitácora inmutable de decisiones de aprobación (solo lectura). */
         get: operations["gestion-aprobaciones_registros-aprobacion_list"];
         put?: never;
-        post: operations["gestion-aprobaciones_registros-aprobacion_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10633,13 +12384,14 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** @description Bitácora inmutable de decisiones de aprobación (solo lectura). */
         get: operations["gestion-aprobaciones_registros-aprobacion_read"];
-        put: operations["gestion-aprobaciones_registros-aprobacion_update"];
+        put?: never;
         post?: never;
-        delete: operations["gestion-aprobaciones_registros-aprobacion_delete"];
+        delete?: never;
         options?: never;
         head?: never;
-        patch: operations["gestion-aprobaciones_registros-aprobacion_partial_update"];
+        patch?: never;
         trace?: never;
     };
     "/gestion-aprobaciones/solicitudes-aprobacion/": {
@@ -10669,9 +12421,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["gestion-aprobaciones_solicitudes-aprobacion_read"];
-        put: operations["gestion-aprobaciones_solicitudes-aprobacion_update"];
+        put?: never;
         post?: never;
-        delete: operations["gestion-aprobaciones_solicitudes-aprobacion_delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch: operations["gestion-aprobaciones_solicitudes-aprobacion_partial_update"];
@@ -10962,109 +12714,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integracion-b2b/configuracion-integracion/": {
+    "/integration-hub/cutover/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["integracion-b2b_configuracion-integracion_list"];
+        /**
+         * Evalúa la preparación para cutover gradual por micro-app
+         * @description Checklist de preparación y transición gradual por módulo desde ERP externo.
+         */
+        get: operations["integration-hub_cutover_list"];
         put?: never;
-        post: operations["integracion-b2b_configuracion-integracion_create"];
+        /**
+         * Ejecuta la transición gradual activando módulos validados
+         * @description Checklist de preparación y transición gradual por módulo desde ERP externo.
+         */
+        post: operations["integration-hub_cutover_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/configuracion-integracion/{id_configuracion}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_configuracion-integracion_read"];
-        put: operations["integracion-b2b_configuracion-integracion_update"];
-        post?: never;
-        delete: operations["integracion-b2b_configuracion-integracion_delete"];
-        options?: never;
-        head?: never;
-        patch: operations["integracion-b2b_configuracion-integracion_partial_update"];
-        trace?: never;
-    };
-    "/integracion-b2b/logs-integracion/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_logs-integracion_list"];
-        put?: never;
-        post: operations["integracion-b2b_logs-integracion_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/logs-integracion/{id_log_integracion}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_logs-integracion_read"];
-        put: operations["integracion-b2b_logs-integracion_update"];
-        post?: never;
-        delete: operations["integracion-b2b_logs-integracion_delete"];
-        options?: never;
-        head?: never;
-        patch: operations["integracion-b2b_logs-integracion_partial_update"];
-        trace?: never;
-    };
-    "/integracion-b2b/mapeo-campos/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_mapeo-campos_list"];
-        put?: never;
-        post: operations["integracion-b2b_mapeo-campos_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/mapeo-campos/{id_mapeo_campo}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_mapeo-campos_read"];
-        put: operations["integracion-b2b_mapeo-campos_update"];
-        post?: never;
-        delete: operations["integracion-b2b_mapeo-campos_delete"];
-        options?: never;
-        head?: never;
-        patch: operations["integracion-b2b_mapeo-campos_partial_update"];
         trace?: never;
     };
     "/integration-hub/instancias/": {
@@ -11513,6 +13184,64 @@ export interface paths {
         get: operations["integration-hub_status_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration-hub/webhooks-entrantes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta multi-tenant de webhooks entrantes recibidos. */
+        get: operations["integration-hub_webhooks-entrantes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration-hub/webhooks-entrantes/{id_webhook}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_webhook: string;
+            };
+            cookie?: never;
+        };
+        /** @description Consulta multi-tenant de webhooks entrantes recibidos. */
+        get: operations["integration-hub_webhooks-entrantes_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration-hub/webhooks/{id_instancia}/entrante/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recibe un webhook firmado HMAC-SHA256 para un conector de empresa
+         * @description Receptor público firmado HMAC-SHA256 con protección anti-replay e idempotencia.
+         */
+        post: operations["integration-hub_webhooks_entrante_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12201,6 +13930,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventario/requisiciones-internas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventario_requisiciones-internas_list"];
+        put?: never;
+        post: operations["inventario_requisiciones-internas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get: operations["inventario_requisiciones-internas_read"];
+        put: operations["inventario_requisiciones-internas_update"];
+        post?: never;
+        delete: operations["inventario_requisiciones-internas_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["inventario_requisiciones-internas_partial_update"];
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/inventario/requisiciones-internas/{pk}/aprobar/ — Aprueba una requisición BORRADOR. */
+        post: operations["inventario_requisiciones-internas_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/cancelar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/inventario/requisiciones-internas/{pk}/cancelar/ — Cancela una requisición BORRADOR/APROBADA. */
+        post: operations["inventario_requisiciones-internas_cancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/requisiciones-internas/{id_requisicion}/despachar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/inventario/requisiciones-internas/{pk}/despachar/ — Despacha una requisición APROBADA. */
+        post: operations["inventario_requisiciones-internas_despachar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/seriales-producto/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventario_seriales-producto_list"];
+        put?: never;
+        post: operations["inventario_seriales-producto_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventario/seriales-producto/{id_serial}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        get: operations["inventario_seriales-producto_read"];
+        put: operations["inventario_seriales-producto_update"];
+        post?: never;
+        delete: operations["inventario_seriales-producto_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["inventario_seriales-producto_partial_update"];
+        trace?: never;
+    };
     "/inventario/stock-actual/": {
         parameters: {
             query?: never;
@@ -12210,7 +14069,7 @@ export interface paths {
         };
         get: operations["inventario_stock-actual_list"];
         put?: never;
-        post: operations["inventario_stock-actual_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12228,12 +14087,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["inventario_stock-actual_read"];
-        put: operations["inventario_stock-actual_update"];
+        put?: never;
         post?: never;
-        delete: operations["inventario_stock-actual_delete"];
+        delete?: never;
         options?: never;
         head?: never;
-        patch: operations["inventario_stock-actual_partial_update"];
+        patch?: never;
         trace?: never;
     };
     "/inventario/stock-consignacion-cliente/": {
@@ -13350,6 +15209,43 @@ export interface paths {
         patch: operations["nomina_conceptos-nomina_partial_update"];
         trace?: never;
     };
+    "/nomina/cuotas-prestamos-nomina/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta de solo lectura de cuotas descontadas de préstamos en nóminas/liquidaciones. */
+        get: operations["nomina_cuotas-prestamos-nomina_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/cuotas-prestamos-nomina/{id_cuota}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cuota de Préstamo en Nómina. */
+                id_cuota: string;
+            };
+            cookie?: never;
+        };
+        /** @description Consulta de solo lectura de cuotas descontadas de préstamos en nóminas/liquidaciones. */
+        get: operations["nomina_cuotas-prestamos-nomina_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nomina/detalles-nomina/": {
         parameters: {
             query?: never;
@@ -13498,6 +15394,104 @@ export interface paths {
         head?: never;
         /** @description CRUD multi-tenant de Fichas Salariales Duales (LOTTT formal Bs + Paquete Gerencial USD). */
         patch: operations["nomina_fichas-salariales-dual_partial_update"];
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        get: operations["nomina_liquidaciones-empleados_list"];
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        get: operations["nomina_liquidaciones-empleados_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/liquidaciones-empleados/{id_liquidacion}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de liquidaciones/finiquitos LOTTT (Art. 142, 144, 196, 92) con egreso y asiento. */
+        post: operations["nomina_liquidaciones-empleados_pagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/nomina/nominas-extrasalarial/": {
@@ -13766,10 +15760,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         get: operations["nomina_prestamos-empleados_list"];
         put?: never;
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         post: operations["nomina_prestamos-empleados_create"];
         delete?: never;
         options?: never;
@@ -13787,16 +15781,16 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         get: operations["nomina_prestamos-empleados_read"];
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         put: operations["nomina_prestamos-empleados_update"];
         post?: never;
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         delete: operations["nomina_prestamos-empleados_delete"];
         options?: never;
         head?: never;
-        /** @description Gestión de préstamos/adelantos con amortización automática por ámbito. */
+        /** @description Gestión de préstamos/adelantos y anticipos Art. 144 con amortización automática. */
         patch: operations["nomina_prestamos-empleados_partial_update"];
         trace?: never;
     };
@@ -13887,7 +15881,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Procesa nómina extrasalarial */
+        /** @description Calcula y contabiliza nómina extrasalarial LOTTT real (utilidades/vacaciones/Art. 142/liquidación). */
         post: operations["nomina_procesos-nomina-extrasalarial_procesar"];
         delete?: never;
         options?: never;
@@ -13947,6 +15941,26 @@ export interface paths {
         patch: operations["nomina_procesos-nomina_partial_update"];
         trace?: never;
     };
+    "/nomina/procesos-nomina/{id_proceso_nomina}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Anula un proceso EN_PROCESO/COMPLETADO revirtiendo cuotas de préstamos, dispersiones y asiento. */
+        post: operations["nomina_procesos-nomina_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nomina/procesos-nomina/{id_proceso_nomina}/aprobar/": {
         parameters: {
             query?: never;
@@ -13959,8 +15973,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Aprueba un proceso de nómina */
+        /** @description Aprueba el proceso de nómina y genera/aprueba asiento contable compuesto (VES <-> USD). */
         post: operations["nomina_procesos-nomina_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/procesos-nomina/{id_proceso_nomina}/ejecutar-pago/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Alias de pagar/ para ejecución de pago de nómina APROBADA. */
+        post: operations["nomina_procesos-nomina_ejecutar_pago"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14001,6 +16035,26 @@ export interface paths {
         get: operations["nomina_procesos-nomina_exportar_parafiscal"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/procesos-nomina/{id_proceso_nomina}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ejecuta el pago bancario del proceso APROBADO (2.1.04/2.1.06 -> Banco). */
+        post: operations["nomina_procesos-nomina_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14066,8 +16120,106 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 92 y préstamos. */
+        /** @description POST /api/nomina/simulador-liquidacion/ — calcula Art. 142 LOTTT, Art. 144, Art. 196 y Art. 92. */
         post: operations["nomina_simulador-liquidacion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        get: operations["nomina_vacaciones-individuales_list"];
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        get: operations["nomina_vacaciones-individuales_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/nomina/vacaciones-individuales/{id_vacacion}/pagar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Gestión de vacaciones individuales LOTTT (cálculo Salario Normal, ledger, asiento y pago). */
+        post: operations["nomina_vacaciones-individuales_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14236,6 +16388,249 @@ export interface paths {
         put?: never;
         /** @description Activa esta versión de configuración y desactiva las demás de la misma empresa */
         post: operations["personalizacion_configuraciones_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/instancias/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        get: operations["personalizacion_instancias_list"];
+        put?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        post: operations["personalizacion_instancias_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/instancias/{id_instancia}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        get: operations["personalizacion_instancias_read"];
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        put: operations["personalizacion_instancias_update"];
+        post?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        delete: operations["personalizacion_instancias_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        patch: operations["personalizacion_instancias_partial_update"];
+        trace?: never;
+    };
+    "/personalizacion/instancias/{id_instancia}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        post: operations["personalizacion_instancias_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/instancias/{id_instancia}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        post: operations["personalizacion_instancias_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        get: operations["personalizacion_propuestas_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/generar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_generar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        get: operations["personalizacion_propuestas_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/aplicar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/rechazar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_rechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/revertir/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_revertir"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15268,6 +17663,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/servicio-cliente/tickets-soporte/evaluar-sla/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Evalúa el estado SLA de los tickets abiertos del tenant. */
+        post: operations["servicio-cliente_tickets-soporte_evaluar_sla"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/servicio-cliente/tickets-soporte/por_prioridad/": {
         parameters: {
             query?: never;
@@ -15358,6 +17770,26 @@ export interface paths {
         put?: never;
         /** @description Escala un ticket */
         post: operations["servicio-cliente_tickets-soporte_escalar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/servicio-cliente/tickets-soporte/{id_ticket}/vincular-rma/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
+                id_ticket: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Vincula o crea una devolución/RMA de ventas asociada al ticket. */
+        post: operations["servicio-cliente_tickets-soporte_vincular_rma"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15985,6 +18417,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tesoreria/conciliaciones-bancarias/{id}/conciliar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Concilia movimientos bancarios con pagos/movimientos contables (1:1, 1:N, N:1). */
+        post: operations["tesoreria_conciliaciones-bancarias_conciliar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tesoreria/configuraciones-conciliacion/": {
         parameters: {
             query?: never;
@@ -16024,6 +18476,47 @@ export interface paths {
         head?: never;
         /** @description Configuración multi-tenant de cuentas contables y diario externo por cuenta bancaria. */
         patch: operations["tesoreria_configuraciones-conciliacion_partial_update"];
+        trace?: never;
+    };
+    "/tesoreria/detalles-conciliacion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria. */
+        get: operations["tesoreria_detalles-conciliacion_list"];
+        put?: never;
+        /** @description Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria. */
+        post: operations["tesoreria_detalles-conciliacion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tesoreria/detalles-conciliacion/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria. */
+        get: operations["tesoreria_detalles-conciliacion_read"];
+        /** @description Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria. */
+        put: operations["tesoreria_detalles-conciliacion_update"];
+        post?: never;
+        /** @description Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria. */
+        delete: operations["tesoreria_detalles-conciliacion_delete"];
+        options?: never;
+        head?: never;
+        /** @description Detalles de cruce 1:1, 1:N y N:1 de conciliación bancaria. */
+        patch: operations["tesoreria_detalles-conciliacion_partial_update"];
         trace?: never;
     };
     "/tesoreria/extractos-bancarios/": {
@@ -16631,6 +19124,26 @@ export interface paths {
         patch: operations["ventas_cotizaciones_partial_update"];
         trace?: never;
     };
+    "/ventas/cotizaciones/{id_cotizacion}/convertir-pedido/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cotización. */
+                id_cotizacion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/cotizaciones/{pk}/convertir-pedido/ — Convierte cotización vigente en Pedido. */
+        post: operations["ventas_cotizaciones_convertir_pedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/cotizaciones/{id_cotizacion}/pdf/": {
         parameters: {
             query?: never;
@@ -17001,6 +19514,46 @@ export interface paths {
         patch: operations["ventas_devoluciones-venta_partial_update"];
         trace?: never;
     };
+    "/ventas/devoluciones-venta/{id_devolucion}/generar-nota-credito/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/devoluciones-venta/{pk}/generar-nota-credito/ — Genera NotaCreditoVenta desde devolución. */
+        post: operations["ventas_devoluciones-venta_generar_nota_credito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/devoluciones-venta/{id_devolucion}/procesar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/devoluciones-venta/{pk}/procesar/ — Reingresa inventario y contabiliza (R-CODE-11). */
+        post: operations["ventas_devoluciones-venta_procesar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/esquemas-comision-categorias/": {
         parameters: {
             query?: never;
@@ -17129,6 +19682,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ventas/facturas-fiscales/consolidar-notas-venta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/ventas/facturas-fiscales/consolidar-notas-venta/
+         *     Emite 1 FacturaFiscal consolidada desde N Notas de Venta del mismo cliente y moneda.
+         */
+        post: operations["ventas_facturas-fiscales_consolidar_notas_venta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/facturas-fiscales/{id_factura}/": {
         parameters: {
             query?: never;
@@ -17146,6 +19719,29 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["ventas_facturas-fiscales_partial_update"];
+        trace?: never;
+    };
+    "/ventas/facturas-fiscales/{id_factura}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
+                id_factura: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /api/ventas/facturas-fiscales/{pk}/anular/
+         *     Anula de forma controlada una FacturaFiscal emitida y compensa su asiento.
+         */
+        post: operations["ventas_facturas-fiscales_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/ventas/facturas-fiscales/{id_factura}/pdf/": {
@@ -17263,6 +19859,26 @@ export interface paths {
         patch: operations["ventas_notas-credito-fiscal_partial_update"];
         trace?: never;
     };
+    "/ventas/notas-credito-fiscal/{id_nota_credito_fiscal}/aplicar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
+                id_nota_credito_fiscal: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/notas-credito-fiscal/{pk}/aplicar/ — Aplica NC fiscal, abona CxC y contabiliza. */
+        post: operations["ventas_notas-credito-fiscal_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/notas-credito-venta/": {
         parameters: {
             query?: never;
@@ -17296,6 +19912,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["ventas_notas-credito-venta_partial_update"];
+        trace?: never;
+    };
+    "/ventas/notas-credito-venta/{id_nota_credito}/aplicar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/notas-credito-venta/{pk}/aplicar/ — Aplica NC a CxC y contabiliza (R-CODE-11). */
+        post: operations["ventas_notas-credito-venta_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/ventas/notas-debito-fiscales/": {
@@ -17482,6 +20118,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ventas/notas-venta/{id_nota_venta}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
+                id_nota_venta: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/ventas/notas-venta/{pk}/pdf/ — Descarga PDF de la nota de venta. */
+        get: operations["ventas_notas-venta_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/pagos-portal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Gestión y conciliación de pagos reportados en Portal Cliente / SFA. */
+        get: operations["ventas_pagos-portal_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/pagos-portal/{id_pago_portal}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
+                id_pago_portal: string;
+            };
+            cookie?: never;
+        };
+        /** @description Gestión y conciliación de pagos reportados en Portal Cliente / SFA. */
+        get: operations["ventas_pagos-portal_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/pagos-portal/{id_pago_portal}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
+                id_pago_portal: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/pagos-portal/{pk}/aprobar/ — Aprueba, registra movimiento y concilia CxC. */
+        post: operations["ventas_pagos-portal_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/pagos-portal/{id_pago_portal}/rechazar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
+                id_pago_portal: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/pagos-portal/{pk}/rechazar/ — Rechaza pago reportado sin impactar CxC ni bancos. */
+        post: operations["ventas_pagos-portal_rechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/pedidos/": {
         parameters: {
             query?: never;
@@ -17574,6 +20307,26 @@ export interface paths {
         };
         /** @description GET /api/ventas/pedidos/{pk}/evaluar-credito/ — Evalúa mora real y límite del cliente. */
         get: operations["ventas_pedidos_evaluar_credito"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/pedidos/{id_pedido}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pedido. */
+                id_pedido: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/ventas/pedidos/{pk}/pdf/ — Descarga PDF del pedido. */
+        get: operations["ventas_pedidos_pdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17786,6 +20539,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ventas/pos/cobrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/ventas/pos/cobrar/ — Cobro POS minorista atómico, idempotente y protegido por RBAC. */
+        post: operations["ventas_pos_cobrar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/reglas-precio-dinamico/": {
         parameters: {
             query?: never;
@@ -17990,6 +20760,37 @@ export interface components {
              */
             activo?: boolean;
         };
+        AplicarAutonomiaInput: {
+            /**
+             * Empresa id
+             * Format: uuid
+             */
+            empresa_id?: string | null;
+            /** Agente */
+            agente: string;
+            /**
+             * Nivel autonomia
+             * @enum {string}
+             */
+            nivel_autonomia: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+        };
+        DiagnosticoAutoMejoraInput: {
+            /**
+             * Empresa id
+             * Format: uuid
+             */
+            empresa_id?: string | null;
+            /**
+             * Min muestras
+             * @default 5
+             */
+            min_muestras: number;
+            /**
+             * Degradar automatico
+             * @default true
+             */
+            degradar_automatico: boolean;
+        };
         ConsumoLLM: {
             /**
              * Id consumo
@@ -18071,6 +20872,71 @@ export interface components {
             readonly por_modelo?: components["schemas"]["ConsumoLLMPorModelo"][];
             readonly por_uso?: components["schemas"]["ConsumoLLMPorUso"][];
         };
+        AgenteDefinicion: {
+            /**
+             * Id agente
+             * Format: uuid
+             */
+            readonly id_agente?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Codigo */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /** Descripcion */
+            descripcion?: string;
+            /** Instrucciones */
+            instrucciones: string;
+            /** Tools mcp permitidas */
+            tools_mcp_permitidas?: Record<string, never>;
+            /** Modelo preferido */
+            modelo_preferido?: string;
+            /**
+             * Nivel autonomia
+             * @enum {string}
+             */
+            nivel_autonomia?: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+            /**
+             * Trigger tipo
+             * @enum {string}
+             */
+            trigger_tipo?: "CONVERSACIONAL" | "PROGRAMADO" | "EVENTO";
+            /**
+             * Presupuesto tokens max
+             * @default 4096
+             */
+            presupuesto_tokens_max: number;
+            /**
+             * Rate limit por hora
+             * @default 30
+             */
+            rate_limit_por_hora: number;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Creado por
+             * Format: uuid
+             */
+            readonly creado_por?: string | null;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        EjecutarAgenteL2Input: {
+            /** Prompt */
+            prompt: string;
+        };
         EjecucionAgente: {
             /**
              * Id ejecucion
@@ -18120,6 +20986,54 @@ export interface components {
              * Format: uuid
              */
             readonly id_empresa?: string;
+        };
+        LeccionAgenteEmpresa: {
+            /**
+             * Id leccion
+             * Format: uuid
+             */
+            readonly id_leccion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Agente */
+            agente: string;
+            /**
+             * Prediccion
+             * Format: uuid
+             */
+            prediccion?: string | null;
+            /** Contexto clave */
+            contexto_clave: string;
+            /** Categoria predicha */
+            categoria_predicha?: string;
+            /** Categoria correcta */
+            categoria_correcta?: string;
+            /**
+             * Tipo feedback
+             * @enum {string}
+             */
+            tipo_feedback?: "aceptada" | "rechazada" | "corregida";
+            /** Regla aprendida */
+            regla_aprendida: string;
+            /** Es obligatoria */
+            es_obligatoria?: boolean;
+            /** Veces aplicada */
+            readonly veces_aplicada?: number;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
         };
         EjecutarAgenteOperativoInput: {
             /**
@@ -18256,6 +21170,80 @@ export interface components {
              * Format: uuid
              */
             lead_id: string;
+        };
+        ProveedorLLMEmpresa: {
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            readonly id_proveedor?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Proveedor
+             * @enum {string}
+             */
+            proveedor: "anthropic" | "gemini" | "openai" | "openrouter" | "groq" | "deepseek" | "zai" | "kimi" | "nvidia" | "mistral" | "xai" | "together" | "ollama" | "openai_compatible";
+            /** Modelo defecto */
+            modelo_defecto?: string;
+            /** Modelo fallback */
+            modelo_fallback?: string;
+            /** Base url */
+            base_url?: string;
+            /**
+             * Api key
+             * @description Clave API secreta (solo escritura; nunca se devuelve en lectura).
+             */
+            api_key?: string;
+            /** Tiene api key */
+            readonly tiene_api_key?: boolean;
+            /** Api key enmascarada */
+            readonly api_key_enmascarada?: string;
+            /**
+             * Modo facturacion
+             * @enum {string}
+             */
+            modo_facturacion?: "BYO_KEY" | "OMNI_METERED";
+            /** Usos permitidos */
+            usos_permitidos?: Record<string, never>;
+            /**
+             * Prioridad
+             * @default 10
+             */
+            prioridad: number;
+            /**
+             * Presupuesto mensual usd
+             * Format: decimal
+             */
+            presupuesto_mensual_usd?: string | null;
+            /** Consumo mes usd */
+            readonly consumo_mes_usd?: string;
+            /** Activo */
+            activo?: boolean;
+            /** Ultimo test ok */
+            readonly ultimo_test_ok?: boolean | null;
+            /**
+             * Ultimo test fecha
+             * Format: date-time
+             */
+            readonly ultimo_test_fecha?: string | null;
+            /** Ultimo test mensaje */
+            readonly ultimo_test_mensaje?: string;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
         };
         Almacen: {
             /**
@@ -18478,6 +21466,13 @@ export interface components {
              */
             readonly id_variante?: string | null;
             /**
+             * Id lote
+             * Format: uuid
+             */
+            readonly id_lote?: string | null;
+            /** Lotes despacho json */
+            readonly lotes_despacho_json?: Record<string, never>;
+            /**
              * Cantidad despachada
              * Format: decimal
              */
@@ -18600,6 +21595,10 @@ export interface components {
              * Format: decimal
              */
             cantidad: string;
+            /** Lote */
+            lote?: string | null;
+            /** Numero lote */
+            numero_lote?: string | null;
         };
         DespacharTransferenciaTransitoInput: {
             /**
@@ -19668,6 +22667,11 @@ export interface components {
              */
             readonly id_detalle_factura?: string;
             /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
              * Id factura compra
              * Format: uuid
              */
@@ -19677,6 +22681,11 @@ export interface components {
              * Format: uuid
              */
             id_producto: string;
+            /**
+             * Id detalle recepcion
+             * Format: uuid
+             */
+            id_detalle_recepcion?: string | null;
             /**
              * Cantidad
              * Format: decimal
@@ -19697,6 +22706,18 @@ export interface components {
              * Format: decimal
              */
             descuento_monto?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Subtotal
              * Format: decimal
@@ -19768,6 +22789,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad
              * Format: decimal
              */
@@ -19777,6 +22803,18 @@ export interface components {
              * Format: decimal
              */
             precio_unitario: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Subtotal
              * Format: decimal
@@ -19802,6 +22840,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad esperada
              * Format: decimal
              */
@@ -19816,6 +22859,18 @@ export interface components {
              * Format: decimal
              */
             costo_unitario?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Subtotal
              * Format: decimal
@@ -19886,6 +22941,214 @@ export interface components {
             /** Observaciones */
             observaciones?: string | null;
         };
+        DetalleDevolucionCompra: {
+            /**
+             * Id detalle devolucion
+             * Format: uuid
+             */
+            readonly id_detalle_devolucion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id devolucion compra
+             * Format: uuid
+             */
+            id_devolucion_compra: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /**
+             * Id detalle recepcion
+             * Format: uuid
+             */
+            id_detalle_recepcion?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Costo unitario
+             * Format: decimal
+             */
+            costo_unitario: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal: string;
+            /**
+             * Total linea
+             * Format: decimal
+             */
+            total_linea: string;
+        };
+        DevolucionCompra: {
+            /**
+             * Id devolucion compra
+             * Format: uuid
+             */
+            readonly id_devolucion_compra?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id recepcion
+             * Format: uuid
+             */
+            id_recepcion: string;
+            /**
+             * Id factura compra
+             * Format: uuid
+             */
+            id_factura_compra?: string | null;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor: string;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen: string;
+            /** Numero devolucion */
+            numero_devolucion: string;
+            /** Numero nota credito */
+            numero_nota_credito?: string;
+            /**
+             * Fecha devolucion
+             * Format: date
+             */
+            fecha_devolucion: string;
+            /** Motivo */
+            motivo: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total?: string;
+            /**
+             * Monto aplicado cxp
+             * Format: decimal
+             */
+            monto_aplicado_cxp?: string;
+            /**
+             * Monto anticipo proveedor
+             * Format: decimal
+             */
+            monto_anticipo_proveedor?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "PROCESADA" | "ANULADA";
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /**
+             * Id asiento
+             * Format: uuid
+             */
+            readonly id_asiento?: string | null;
+            readonly detalles?: components["schemas"]["DetalleDevolucionCompra"][];
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
+        RegistrarDevolucionCompraItemInput: {
+            /**
+             * Producto id
+             * Format: uuid
+             */
+            producto_id: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string | null;
+        };
+        RegistrarDevolucionCompraInput: {
+            /**
+             * Recepcion id
+             * Format: uuid
+             */
+            recepcion_id: string;
+            /**
+             * Almacen id
+             * Format: uuid
+             */
+            almacen_id: string;
+            /**
+             * Factura compra id
+             * Format: uuid
+             */
+            factura_compra_id?: string | null;
+            /** Motivo */
+            motivo: string;
+            /**
+             * Numero devolucion
+             * @default
+             */
+            numero_devolucion: string;
+            /**
+             * Numero nota credito
+             * @default
+             */
+            numero_nota_credito: string;
+            /**
+             * Fecha devolucion
+             * Format: date
+             */
+            fecha_devolucion?: string | null;
+            items: components["schemas"]["RegistrarDevolucionCompraItemInput"][];
+        };
         FacturaCompra: {
             /**
              * Id factura compra
@@ -19914,16 +23177,55 @@ export interface components {
             id_recepcion?: string | null;
             /** Numero factura */
             numero_factura: string;
+            /** Numero control */
+            numero_control?: string;
             /**
              * Fecha emision
              * Format: date
              */
             fecha_emision: string;
             /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
+            /**
              * Monto total
              * Format: decimal
              */
             monto_total: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "CONTABILIZADA" | "ANULADA";
+            /**
+             * Id asiento
+             * Format: uuid
+             */
+            readonly id_asiento?: string | null;
             /**
              * Ambito
              * @enum {string}
@@ -19938,6 +23240,101 @@ export interface components {
             /**
              * Fecha creacion
              * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+        };
+        AprobarFacturaCompraInput: {
+            /**
+             * Tolerancia cantidad pct
+             * Format: decimal
+             * @default 0.00
+             */
+            tolerancia_cantidad_pct: string;
+            /**
+             * Tolerancia precio pct
+             * Format: decimal
+             * @default 1.00
+             */
+            tolerancia_precio_pct: string;
+        };
+        NotaCreditoProveedor: {
+            /**
+             * Id nota credito
+             * Format: uuid
+             */
+            readonly id_nota_credito?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor: string;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string;
+            /**
+             * Id devolucion compra
+             * Format: uuid
+             */
+            id_devolucion_compra?: string | null;
+            /**
+             * Id factura compra
+             * Format: uuid
+             */
+            id_factura_compra?: string | null;
+            /** Numero nota credito */
+            numero_nota_credito: string;
+            /** Numero control */
+            numero_control?: string;
+            /**
+             * Fecha emision
+             * Format: date
+             */
+            fecha_emision: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total: string;
+            /**
+             * Saldo disponible
+             * Format: decimal
+             */
+            saldo_disponible?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado?: "ACTIVA" | "APLICADA" | "ANULADA";
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
              */
             readonly fecha_creacion?: string;
         };
@@ -20069,7 +23466,7 @@ export interface components {
              * Estado
              * @enum {string}
              */
-            estado?: "BORRADOR" | "ENVIADA" | "APROBADA" | "RECHAZADA" | "CERRADA" | "ANULADA";
+            readonly estado?: "BORRADOR" | "ENVIADA" | "APROBADA" | "RECHAZADA" | "CERRADA" | "ANULADA";
             /**
              * Ambito
              * @enum {string}
@@ -20077,6 +23474,33 @@ export interface components {
             ambito?: "FISCAL" | "GERENCIAL";
             /** Observaciones */
             observaciones?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /** Activo */
             activo?: boolean;
             /**
@@ -20104,6 +23528,11 @@ export interface components {
              * Format: uuid
              */
             id_almacen_destino?: string | null;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
         };
         RecepcionMercancia: {
             /**
@@ -20116,6 +23545,28 @@ export interface components {
              * Format: date
              */
             fecha_recepcion: string;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            monto_iva?: string;
+            /** Es exento */
+            es_exento?: boolean;
             /**
              * Monto total
              * Format: decimal
@@ -20145,6 +23596,11 @@ export interface components {
              * Format: uuid
              */
             id_orden_compra: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
         };
         RequisicionCompra: {
             /**
@@ -20666,6 +24122,225 @@ export interface components {
              */
             activar: boolean;
         };
+        ActivoFijo: {
+            /**
+             * Id activo
+             * Format: uuid
+             */
+            readonly id_activo?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa: string;
+            /** Codigo */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /** Descripcion */
+            descripcion?: string;
+            /**
+             * Fecha adquisicion
+             * Format: date
+             */
+            fecha_adquisicion: string;
+            /**
+             * Fecha inicio depreciacion
+             * Format: date
+             */
+            fecha_inicio_depreciacion?: string | null;
+            /**
+             * Costo adquisicion
+             * Format: decimal
+             */
+            costo_adquisicion: string;
+            /**
+             * Valor residual
+             * Format: decimal
+             */
+            valor_residual?: string;
+            /** Vida util meses */
+            vida_util_meses: number;
+            /**
+             * Depreciacion acumulada
+             * Format: decimal
+             */
+            readonly depreciacion_acumulada?: string;
+            /**
+             * Valor en libros
+             * Format: decimal
+             */
+            readonly valor_en_libros?: string;
+            /**
+             * Metodo depreciacion
+             * @enum {string}
+             */
+            metodo_depreciacion?: "LINEAL";
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "ACTIVO" | "DEPRECIADO" | "BAJA";
+            /** Estado display */
+            readonly estado_display?: string;
+            /**
+             * Cuenta activo
+             * Format: uuid
+             */
+            cuenta_activo: string;
+            /** Cuenta activo nombre */
+            readonly cuenta_activo_nombre?: string;
+            /**
+             * Cuenta depreciacion acumulada
+             * Format: uuid
+             */
+            cuenta_depreciacion_acumulada: string;
+            /** Cuenta dep acum nombre */
+            readonly cuenta_dep_acum_nombre?: string;
+            /**
+             * Cuenta gasto depreciacion
+             * Format: uuid
+             */
+            cuenta_gasto_depreciacion: string;
+            /** Cuenta gasto dep nombre */
+            readonly cuenta_gasto_dep_nombre?: string;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            id_centro_costo?: string | null;
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        EjecutarDepreciacionInput: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /** Anio */
+            anio: number;
+            /** Mes */
+            mes: number;
+        };
+        DepreciacionActivo: {
+            /**
+             * Id depreciacion
+             * Format: uuid
+             */
+            readonly id_depreciacion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id activo
+             * Format: uuid
+             */
+            readonly id_activo?: string;
+            /** Activo codigo */
+            readonly activo_codigo?: string;
+            /** Activo nombre */
+            readonly activo_nombre?: string;
+            /** Anio */
+            readonly anio?: number;
+            /** Mes */
+            readonly mes?: number;
+            /**
+             * Fecha depreciacion
+             * Format: date
+             */
+            readonly fecha_depreciacion?: string;
+            /**
+             * Monto depreciado
+             * Format: decimal
+             */
+            readonly monto_depreciado?: string;
+            /**
+             * Depreciacion acumulada posterior
+             * Format: decimal
+             */
+            readonly depreciacion_acumulada_posterior?: string;
+            /**
+             * Valor libros posterior
+             * Format: decimal
+             */
+            readonly valor_libros_posterior?: string;
+            /**
+             * Asiento contable
+             * Format: uuid
+             */
+            readonly asiento_contable?: string | null;
+            /**
+             * Asiento numero
+             * @default
+             */
+            readonly asiento_numero: string | null;
+            /**
+             * Usuario
+             * Format: uuid
+             */
+            readonly usuario?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
+        EjecutarDepreciacionResponse: {
+            /** Anio */
+            readonly anio?: number;
+            /** Mes */
+            readonly mes?: number;
+            /**
+             * Fecha depreciacion
+             * Format: date
+             */
+            readonly fecha_depreciacion?: string;
+            /** Activos depreciados */
+            readonly activos_depreciados?: number;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            readonly monto_total?: string;
+            readonly asientos?: string[];
+            readonly depreciaciones?: components["schemas"]["DepreciacionActivo"][];
+        };
+        DarDeBajaActivoInput: {
+            /**
+             * Motivo
+             * @default
+             */
+            motivo: string;
+        };
         DetalleAsiento: {
             /**
              * Id detalle asiento
@@ -20839,6 +24514,76 @@ export interface components {
             /** Es cierre */
             readonly es_cierre?: boolean;
         };
+        DetalleAsientoManualInput: {
+            /**
+             * Id cuenta contable
+             * Format: uuid
+             */
+            id_cuenta_contable: string;
+            /**
+             * Debe
+             * Format: decimal
+             * @default 0.00
+             */
+            debe: string;
+            /**
+             * Haber
+             * Format: decimal
+             * @default 0.00
+             */
+            haber: string;
+            /**
+             * Descripcion detalle
+             * @default
+             */
+            descripcion_detalle: string;
+            /**
+             * Id contacto
+             * Format: uuid
+             */
+            id_contacto?: string | null;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            id_centro_costo?: string | null;
+        };
+        AsientoManualCreate: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /**
+             * Fecha asiento
+             * Format: date
+             */
+            fecha_asiento: string;
+            /** Descripcion */
+            descripcion: string;
+            /**
+             * Ambito
+             * @default FISCAL
+             * @enum {string}
+             */
+            ambito: "FISCAL" | "GERENCIAL";
+            /**
+             * Id diario
+             * Format: uuid
+             */
+            id_diario?: string | null;
+            /**
+             * Numero asiento
+             * @default
+             */
+            numero_asiento: string;
+            /**
+             * Aprobar
+             * @default false
+             */
+            aprobar: boolean;
+            lineas: components["schemas"]["DetalleAsientoManualInput"][];
+        };
         RevertirAsientoInput: {
             /**
              * Fecha reversion
@@ -20999,7 +24744,7 @@ export interface components {
              * Tipo asiento
              * @enum {string}
              */
-            tipo_asiento: "FACTURA_VENTA" | "DEVOLUCION_VENTA" | "DEVOLUCION_VENTA_IVA" | "NOTA_DEBITO_FISCAL" | "NOTA_DEBITO_FISCAL_IVA" | "FACTURA_COMPRA" | "GASTO" | "GASTO_IVA" | "RECEPCION_MERCANCIA" | "COSTO_VENTA" | "AJUSTE_INVENTARIO" | "SALIDA_INTERNA" | "PAGO_CXC" | "PAGO_CXP" | "GANANCIA_CAMBIARIA" | "PERDIDA_CAMBIARIA" | "NOMINA" | "NOMINA_GERENCIAL" | "PROVISION_NOMINA" | "CAMBIO_DIVISA" | "PAGO_TERCERO" | "PAGO_PARAFISCAL" | "RETENCION_IVA_COMPRA" | "RETENCION_IVA_VENTA" | "RETENCION_ISLR" | "COSTO_DESTINO" | "AJUSTE_CONTEO";
+            tipo_asiento: "FACTURA_VENTA" | "FACTURA_VENTA_IVA" | "FACTURA_VENTA_IGTF" | "NOTA_VENTA" | "DEVOLUCION_VENTA" | "DEVOLUCION_VENTA_IVA" | "NOTA_DEBITO_FISCAL" | "NOTA_DEBITO_FISCAL_IVA" | "FACTURA_COMPRA" | "FACTURA_COMPRA_IVA" | "DEVOLUCION_COMPRA" | "DEVOLUCION_COMPRA_IVA" | "GASTO" | "GASTO_IVA" | "RECEPCION_MERCANCIA" | "COSTO_VENTA" | "AJUSTE_INVENTARIO" | "SALIDA_INTERNA" | "PAGO_CXC" | "PAGO_CXP" | "GANANCIA_CAMBIARIA" | "PERDIDA_CAMBIARIA" | "SOBRANTE_CAJA" | "FALTANTE_CAJA" | "NOMINA" | "NOMINA_GERENCIAL" | "PROVISION_NOMINA" | "CAMBIO_DIVISA" | "PAGO_TERCERO" | "PAGO_PARAFISCAL" | "RETENCION_IVA_COMPRA" | "RETENCION_IVA_VENTA" | "RETENCION_ISLR" | "RETENCION_ISLR_VENTA" | "DEPRECIACION_ACTIVO" | "COSTO_DESTINO" | "COSTO_DESTINO_COGS" | "MERMA_TRANSITO" | "CONSUMO_WIP" | "MOD_WIP" | "CIF_WIP" | "PRODUCCION_TERMINADA_WIP" | "VARIACION_COSTO_WIP" | "AJUSTE_CONTEO";
             /**
              * Descripcion plantilla
              * @description Plantilla de descripción. Use {tipo}, {numero}.
@@ -21191,6 +24936,17 @@ export interface components {
             naturaleza: "DEUDORA" | "ACREEDORA";
             /** Nivel */
             nivel: number;
+            /**
+             * Es imputable
+             * @description Si es False, es una cuenta padre/agrupadora y no admite imputaciones directas.
+             */
+            es_imputable?: boolean;
+            /**
+             * Id moneda
+             * Format: uuid
+             * @description Moneda asociada a la cuenta monetaria para revaluación cambiaria NIC 21 (opcional).
+             */
+            id_moneda?: string | null;
             /** Activo */
             activo?: boolean;
             /**
@@ -21230,6 +24986,10 @@ export interface components {
             readonly naturaleza?: string;
             /** Nivel */
             readonly nivel?: number;
+            /** Es imputable */
+            readonly es_imputable?: boolean;
+            /** Es totalizador */
+            readonly es_totalizador?: boolean;
             /**
              * Debe inicial
              * Format: decimal
@@ -21290,6 +25050,11 @@ export interface components {
              * Format: decimal
              */
             readonly saldo?: string;
+            /**
+             * Saldo naturaleza
+             * Format: decimal
+             */
+            readonly saldo_naturaleza?: string;
             /**
              * Saldo final deudor
              * Format: decimal
@@ -21487,6 +25252,10 @@ export interface components {
             readonly naturaleza?: string;
             /** Nivel */
             readonly nivel?: number;
+            /** Es imputable */
+            readonly es_imputable?: boolean;
+            /** Es totalizador */
+            readonly es_totalizador?: boolean;
             /**
              * Debe
              * Format: decimal
@@ -21647,6 +25416,8 @@ export interface components {
              * Format: date
              */
             readonly fecha_hasta?: string;
+            /** Incluir cierre */
+            readonly incluir_cierre?: boolean;
             readonly ingresos?: components["schemas"]["EstadoFinancieroCuenta"][];
             readonly costos?: components["schemas"]["EstadoFinancieroCuenta"][];
             readonly gastos?: components["schemas"]["EstadoFinancieroCuenta"][];
@@ -21700,6 +25471,285 @@ export interface components {
              * Format: decimal
              */
             readonly resultado_neto_usd?: string | null;
+        };
+        FlujoEfectivoLinea: {
+            /**
+             * Id cuenta contable
+             * Format: uuid
+             */
+            readonly id_cuenta_contable?: string;
+            /** Codigo cuenta */
+            readonly codigo_cuenta?: string;
+            /** Nombre cuenta */
+            readonly nombre_cuenta?: string;
+            /** Tipo cuenta */
+            readonly tipo_cuenta?: string;
+            /**
+             * Monto
+             * Format: decimal
+             */
+            readonly monto?: string;
+        };
+        FlujoEfectivoResponse: {
+            /**
+             * Empresa id
+             * Format: uuid
+             */
+            readonly empresa_id?: string;
+            /** Ambito */
+            readonly ambito?: string;
+            /** Moneda reporte */
+            readonly moneda_reporte?: string;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            readonly id_centro_costo?: string | null;
+            /** Centro costo nombre */
+            readonly centro_costo_nombre?: string;
+            /** Moneda base */
+            readonly moneda_base?: string;
+            /** Moneda base simbolo */
+            readonly moneda_base_simbolo?: string;
+            /** Incluir equivalentes usd */
+            readonly incluir_equivalentes_usd?: boolean;
+            /** Usd disponible */
+            readonly usd_disponible?: boolean;
+            /**
+             * Tasa usd
+             * Format: decimal
+             */
+            readonly tasa_usd?: string | null;
+            /** Tasa usd inversa */
+            readonly tasa_usd_inversa?: boolean;
+            /** Usd mensaje */
+            readonly usd_mensaje?: string;
+            /**
+             * Fecha desde
+             * Format: date
+             */
+            readonly fecha_desde?: string;
+            /**
+             * Fecha hasta
+             * Format: date
+             */
+            readonly fecha_hasta?: string;
+            /** Metodo */
+            readonly metodo?: string;
+            /**
+             * Efectivo inicial
+             * Format: decimal
+             */
+            readonly efectivo_inicial?: string;
+            /**
+             * Utilidad neta
+             * Format: decimal
+             */
+            readonly utilidad_neta?: string;
+            /**
+             * Ajustes no monetarios
+             * Format: decimal
+             */
+            readonly ajustes_no_monetarios?: string;
+            /**
+             * Variacion capital trabajo
+             * Format: decimal
+             */
+            readonly variacion_capital_trabajo?: string;
+            /**
+             * Flujo operacion
+             * Format: decimal
+             */
+            readonly flujo_operacion?: string;
+            /**
+             * Flujo inversion
+             * Format: decimal
+             */
+            readonly flujo_inversion?: string;
+            /**
+             * Flujo financiamiento
+             * Format: decimal
+             */
+            readonly flujo_financiamiento?: string;
+            /**
+             * Flujo neto efectivo
+             * Format: decimal
+             */
+            readonly flujo_neto_efectivo?: string;
+            /**
+             * Variacion efectivo directa
+             * Format: decimal
+             */
+            readonly variacion_efectivo_directa?: string;
+            /**
+             * Efectivo final
+             * Format: decimal
+             */
+            readonly efectivo_final?: string;
+            /** Cuadrado */
+            readonly cuadrado?: boolean;
+            readonly detalle_operacion?: components["schemas"]["FlujoEfectivoLinea"][];
+            readonly detalle_inversion?: components["schemas"]["FlujoEfectivoLinea"][];
+            readonly detalle_financiamiento?: components["schemas"]["FlujoEfectivoLinea"][];
+        };
+        LibroDiarioLinea: {
+            /**
+             * Id detalle asiento
+             * Format: uuid
+             */
+            readonly id_detalle_asiento?: string;
+            /**
+             * Id cuenta contable
+             * Format: uuid
+             */
+            readonly id_cuenta_contable?: string;
+            /** Codigo cuenta */
+            readonly codigo_cuenta?: string;
+            /** Nombre cuenta */
+            readonly nombre_cuenta?: string;
+            /**
+             * Id contacto
+             * Format: uuid
+             */
+            readonly id_contacto?: string | null;
+            /** Contacto nombre */
+            readonly contacto_nombre?: string;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            readonly id_centro_costo?: string | null;
+            /** Centro costo nombre */
+            readonly centro_costo_nombre?: string;
+            /** Descripcion detalle */
+            readonly descripcion_detalle?: string;
+            /**
+             * Debe
+             * Format: decimal
+             */
+            readonly debe?: string;
+            /**
+             * Haber
+             * Format: decimal
+             */
+            readonly haber?: string;
+        };
+        LibroDiarioAsiento: {
+            /** Folio */
+            readonly folio?: number;
+            /**
+             * Id asiento
+             * Format: uuid
+             */
+            readonly id_asiento?: string;
+            /** Numero asiento */
+            readonly numero_asiento?: string;
+            /**
+             * Fecha asiento
+             * Format: date
+             */
+            readonly fecha_asiento?: string;
+            /** Descripcion */
+            readonly descripcion?: string;
+            /** Ambito */
+            readonly ambito?: string;
+            /** Es cierre */
+            readonly es_cierre?: boolean;
+            /**
+             * Id diario
+             * Format: uuid
+             */
+            readonly id_diario?: string | null;
+            /** Diario codigo */
+            readonly diario_codigo?: string;
+            /** Diario nombre */
+            readonly diario_nombre?: string;
+            /**
+             * Total debe
+             * Format: decimal
+             */
+            readonly total_debe?: string;
+            /**
+             * Total haber
+             * Format: decimal
+             */
+            readonly total_haber?: string;
+            /** Cuadrado */
+            readonly cuadrado?: boolean;
+            readonly lineas?: components["schemas"]["LibroDiarioLinea"][];
+        };
+        LibroDiarioLegalResponse: {
+            /**
+             * Empresa id
+             * Format: uuid
+             */
+            readonly empresa_id?: string;
+            /** Ambito */
+            readonly ambito?: string;
+            /** Moneda reporte */
+            readonly moneda_reporte?: string;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            readonly id_centro_costo?: string | null;
+            /** Centro costo nombre */
+            readonly centro_costo_nombre?: string;
+            /** Moneda base */
+            readonly moneda_base?: string;
+            /** Moneda base simbolo */
+            readonly moneda_base_simbolo?: string;
+            /** Incluir equivalentes usd */
+            readonly incluir_equivalentes_usd?: boolean;
+            /** Usd disponible */
+            readonly usd_disponible?: boolean;
+            /**
+             * Tasa usd
+             * Format: decimal
+             */
+            readonly tasa_usd?: string | null;
+            /** Tasa usd inversa */
+            readonly tasa_usd_inversa?: boolean;
+            /** Usd mensaje */
+            readonly usd_mensaje?: string;
+            /**
+             * Fecha desde
+             * Format: date
+             */
+            readonly fecha_desde?: string | null;
+            /**
+             * Fecha hasta
+             * Format: date
+             */
+            readonly fecha_hasta?: string | null;
+            /**
+             * Id diario
+             * Format: uuid
+             */
+            readonly id_diario?: string | null;
+            /** Diario nombre */
+            readonly diario_nombre?: string;
+            /** Incluir cierre */
+            readonly incluir_cierre?: boolean;
+            /** Folio inicial */
+            readonly folio_inicial?: number;
+            /** Folio final */
+            readonly folio_final?: number;
+            /** Total asientos */
+            readonly total_asientos?: number;
+            /**
+             * Total debe
+             * Format: decimal
+             */
+            readonly total_debe?: string;
+            /**
+             * Total haber
+             * Format: decimal
+             */
+            readonly total_haber?: string;
+            /** Cuadrado */
+            readonly cuadrado?: boolean;
+            readonly asientos?: components["schemas"]["LibroDiarioAsiento"][];
         };
         LibroMayorMovimiento: {
             /**
@@ -21899,6 +25949,97 @@ export interface components {
              */
             readonly saldo_final_usd?: string | null;
         };
+        RevaluacionNIC21Input: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /** Anio */
+            anio: number;
+            /** Mes */
+            mes: number;
+            /**
+             * Ambito
+             * @default FISCAL
+             * @enum {string}
+             */
+            ambito: "FISCAL" | "GERENCIAL";
+            /**
+             * Tasa cierre
+             * Format: decimal
+             */
+            tasa_cierre?: string | null;
+            cuentas_ids?: string[];
+        };
+        RevaluacionNIC21Detalle: {
+            /**
+             * Id cuenta contable
+             * Format: uuid
+             */
+            readonly id_cuenta_contable?: string;
+            /** Codigo cuenta */
+            readonly codigo_cuenta?: string;
+            /** Nombre cuenta */
+            readonly nombre_cuenta?: string;
+            /** Moneda iso */
+            readonly moneda_iso?: string;
+            /**
+             * Saldo me
+             * Format: decimal
+             */
+            readonly saldo_me?: string;
+            /**
+             * Saldo libros
+             * Format: decimal
+             */
+            readonly saldo_libros?: string;
+            /**
+             * Saldo cierre
+             * Format: decimal
+             */
+            readonly saldo_cierre?: string;
+            /**
+             * Ajuste
+             * Format: decimal
+             */
+            readonly ajuste?: string;
+            /**
+             * Tasa cierre
+             * Format: decimal
+             */
+            readonly tasa_cierre?: string;
+        };
+        RevaluacionNIC21Response: {
+            /** Anio */
+            readonly anio?: number;
+            /** Mes */
+            readonly mes?: number;
+            /**
+             * Fecha corte
+             * Format: date
+             */
+            readonly fecha_corte?: string;
+            /** Ambito */
+            readonly ambito?: string;
+            /** Ya existia */
+            readonly ya_existia?: boolean;
+            /**
+             * Asiento id
+             * Format: uuid
+             */
+            readonly asiento_id?: string | null;
+            /** Numero asiento */
+            readonly numero_asiento?: string | null;
+            /** Cuentas revaluadas */
+            readonly cuentas_revaluadas?: number;
+            /**
+             * Diferencia neta
+             * Format: decimal
+             */
+            readonly diferencia_neta?: string;
+            readonly detalles?: components["schemas"]["RevaluacionNIC21Detalle"][];
+        };
         AsignacionHorario: {
             /**
              * Id asignacion horario
@@ -21925,6 +26066,34 @@ export interface components {
              */
             id_horario: string;
         };
+        FeriadoLaboral: {
+            /**
+             * Id feriado
+             * Format: uuid
+             */
+            readonly id_feriado?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Nombre */
+            nombre: string;
+            /** Es recurrente anual */
+            es_recurrente_anual?: boolean;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+        };
         HorarioTrabajo: {
             /**
              * Id horario
@@ -21942,6 +26111,20 @@ export interface components {
              * Format: decimal
              */
             total_horas_semanales: string;
+            /** Hora entrada default */
+            hora_entrada_default?: string | null;
+            /** Hora salida default */
+            hora_salida_default?: string | null;
+            /** Minutos descanso default */
+            minutos_descanso_default?: number;
+            /** Tolerancia tardanza minutos */
+            tolerancia_tardanza_minutos?: number;
+            /** Dias descanso json */
+            dias_descanso_json?: Record<string, never>;
+            /** Inicio jornada nocturna */
+            inicio_jornada_nocturna?: string;
+            /** Fin jornada nocturna */
+            fin_jornada_nocturna?: string;
             /** Activo */
             activo?: boolean;
             /**
@@ -21999,6 +26182,11 @@ export interface components {
             /** Hora salida real */
             hora_salida_real?: string | null;
             /**
+             * Horas ordinarias
+             * Format: decimal
+             */
+            horas_ordinarias?: string;
+            /**
              * Horas trabajadas netas
              * Format: decimal
              */
@@ -22009,14 +26197,31 @@ export interface components {
              */
             horas_extras_normal?: string;
             /**
+             * Horas extras nocturnas
+             * Format: decimal
+             */
+            horas_extras_nocturnas?: string;
+            /**
              * Horas extras feriado
              * Format: decimal
              */
             horas_extras_feriado?: string;
+            /**
+             * Horas nocturnas
+             * Format: decimal
+             */
+            horas_nocturnas?: string;
             /** Minutos tardanza */
             minutos_tardanza?: number;
             /** Es ausencia */
             es_ausencia?: boolean;
+            /** Ausencia justificada */
+            ausencia_justificada?: boolean;
+            /**
+             * Tipo dia
+             * @enum {string}
+             */
+            tipo_dia?: "LABORAL" | "DESCANSO" | "FERIADO" | "LICENCIA" | "VACACION";
             /**
              * Estado revision
              * @enum {string}
@@ -22316,7 +26521,7 @@ export interface components {
              * Id moneda pais
              * Format: uuid
              */
-            readonly id_moneda_pais?: string;
+            id_moneda_pais?: string | null;
             /** Moneda pais codigo iso */
             readonly moneda_pais_codigo_iso?: string;
             /** Moneda pais nombre */
@@ -22400,6 +26605,31 @@ export interface components {
              */
             requerir_mfa_admins?: boolean;
             /**
+             * Modulos activos
+             * @description Lista de IDs de micro-apps habilitadas para esta empresa (vacío = todas habilitadas).
+             */
+            modulos_activos?: Record<string, never>;
+            /**
+             * Onboarding completado
+             * @description Indica si la empresa completó la inicialización operativa Día 1.
+             */
+            onboarding_completado?: boolean;
+            /**
+             * Color primario pdf
+             * @description Color primario hexadecimal (#RRGGBB) para membretes PDF.
+             */
+            color_primario_pdf?: string;
+            /**
+             * Slogan pdf
+             * @description Eslogan o subtítulo opcional para el membrete de reportes PDF.
+             */
+            slogan_pdf?: string;
+            /**
+             * Pie pagina pdf
+             * @description Texto institucional opcional en el pie de página de reportes PDF.
+             */
+            pie_pagina_pdf?: string;
+            /**
              * Empresa Matriz
              * Format: uuid
              */
@@ -22458,6 +26688,27 @@ export interface components {
              * @description Fecha y hora de la última modificación del registro.
              */
             readonly fecha_actualizacion?: string;
+        };
+        I18nEstadoEtiquetas: {
+            /** Guardar */
+            guardar: string;
+            /** Cancelar */
+            cancelar: string;
+            /** Empresa */
+            empresa: string;
+            /** Cerrar sesion */
+            cerrar_sesion: string;
+        };
+        I18nEstadoResponse: {
+            /**
+             * Idioma
+             * @enum {string}
+             */
+            idioma: "es" | "en";
+            idiomas_soportados: string[];
+            /** Saludo */
+            saludo: string;
+            etiquetas: components["schemas"]["I18nEstadoEtiquetas"];
         };
         NotificacionCore: {
             /**
@@ -22708,6 +26959,32 @@ export interface components {
              * @description Payload raw del documento externo (para auditoría/reprocesamiento).
              */
             documento_json?: Record<string, never> | null;
+        };
+        UsuarioRoles: {
+            /**
+             * Id usuario rol
+             * Format: uuid
+             */
+            readonly id_usuario_rol?: string;
+            /**
+             * Usuario
+             * Format: uuid
+             */
+            id_usuario: string;
+            /**
+             * Rol
+             * Format: uuid
+             */
+            id_rol: string;
+            /** Id usuario username */
+            readonly id_usuario_username?: string;
+            /** Id rol nombre */
+            readonly id_rol_nombre?: string;
+            /**
+             * Fecha de Asignación
+             * Format: date-time
+             */
+            readonly fecha_asignacion?: string;
         };
         Usuarios: {
             /**
@@ -23622,6 +27899,16 @@ export interface components {
              */
             monto_pendiente: string;
             /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string | null;
+            /**
              * Fecha emision
              * Format: date
              */
@@ -24389,6 +28676,21 @@ export interface components {
             /** Descripcion */
             descripcion?: string | null;
             /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string | null;
+            /**
+             * Id factura fiscal
+             * Format: uuid
+             */
+            id_factura_fiscal?: string | null;
+            /**
              * Cliente
              * Format: uuid
              */
@@ -24482,6 +28784,16 @@ export interface components {
              */
             readonly cantidad_despachada?: string;
             /**
+             * Cantidad entregada
+             * Format: decimal
+             */
+            readonly cantidad_entregada?: string | null;
+            /**
+             * Cantidad rechazada
+             * Format: decimal
+             */
+            readonly cantidad_rechazada?: string;
+            /**
              * Id unidad medida
              * Format: uuid
              */
@@ -24527,7 +28839,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-11-26T23:26:20.316928-04:00
+             * @default 2026-12-07T02:04:16.546253-04:00
              */
             fecha_despacho: string;
             /**
@@ -24548,7 +28860,7 @@ export interface components {
              * Estado despacho
              * @enum {string}
              */
-            readonly estado_despacho?: "PENDIENTE" | "EN_RUTA" | "ENTREGADO" | "DEVUELTO" | "CANCELADO";
+            readonly estado_despacho?: "PENDIENTE" | "EN_RUTA" | "ENTREGADO" | "ENTREGA_PARCIAL" | "DEVUELTO" | "CANCELADO";
             /**
              * Fecha entrega estimada
              * Format: date-time
@@ -24751,7 +29063,36 @@ export interface components {
              * @default
              */
             referencia: string;
+            /**
+             * Id caja virtual
+             * Format: uuid
+             */
+            id_caja_virtual?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /** Id cuenta por cobrar */
+            id_cuenta_por_cobrar?: number | null;
         } | null;
+        DetalleEPODInput: {
+            /**
+             * Id detalle despacho
+             * Format: uuid
+             */
+            id_detalle_despacho?: string | null;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto?: string | null;
+            /**
+             * Cantidad entregada
+             * Format: decimal
+             */
+            cantidad_entregada: string;
+        };
         RegistrarEPODInput: {
             /**
              * Resultado
@@ -24800,6 +29141,13 @@ export interface components {
              */
             motivo_rechazo: string;
             cobro?: components["schemas"]["CobroEnSitioInput"];
+            /** @default [] */
+            detalles_entrega: components["schemas"]["DetalleEPODInput"][];
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
         };
         EscanearBultoInput: {
             /** Codigo bulto */
@@ -24921,6 +29269,11 @@ export interface components {
              * Format: date-time
              */
             readonly fecha_fin?: string | null;
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
             /** Observaciones */
             observaciones?: string;
             readonly paradas?: components["schemas"]["ParadaEntrega"][];
@@ -25009,6 +29362,18 @@ export interface components {
              * Format: uuid
              */
             id_zona?: string | null;
+        };
+        CerrarRutaInput: {
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
         };
         EmitirGuiaSeniatInput: {
             /**
@@ -25145,6 +29510,11 @@ export interface components {
              * @enum {string}
              */
             estado?: "DISPONIBLE" | "EN_RUTA" | "MANTENIMIENTO" | "INACTIVO";
+            /**
+             * Kilometraje actual
+             * Format: decimal
+             */
+            kilometraje_actual?: string;
             /**
              * Latitud actual
              * Format: decimal
@@ -27291,6 +31661,83 @@ export interface components {
              */
             id_empresa: string;
         };
+        DeclaracionIVA: {
+            /**
+             * Id declaracion
+             * Format: uuid
+             */
+            readonly id_declaracion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Anio */
+            readonly anio?: number;
+            /** Mes */
+            readonly mes?: number;
+            /** Periodo impositivo */
+            readonly periodo_impositivo?: string;
+            /**
+             * Debito fiscal
+             * Format: decimal
+             */
+            readonly debito_fiscal?: string;
+            /**
+             * Credito fiscal
+             * Format: decimal
+             */
+            readonly credito_fiscal?: string;
+            /**
+             * Retenciones iva clientes
+             * Format: decimal
+             */
+            readonly retenciones_iva_clientes?: string;
+            /**
+             * Excedente anterior
+             * Format: decimal
+             */
+            readonly excedente_anterior?: string;
+            /**
+             * Iva por pagar
+             * Format: decimal
+             */
+            readonly iva_por_pagar?: string;
+            /**
+             * Excedente trasladable
+             * Format: decimal
+             */
+            readonly excedente_trasladable?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "PRESENTADA" | "CONTABILIZADA";
+            /**
+             * Asiento contable
+             * Format: uuid
+             */
+            readonly asiento_contable?: string | null;
+            /**
+             * Fecha presentacion
+             * Format: date
+             */
+            readonly fecha_presentacion?: string | null;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
         DocumentoImprentaDigital: {
             /**
              * Id emision
@@ -27461,6 +31908,11 @@ export interface components {
             /** Numero comprobante */
             readonly numero_comprobante?: string;
             /**
+             * Tipo operacion
+             * @enum {string}
+             */
+            readonly tipo_operacion?: "COMPRA" | "VENTA";
+            /**
              * Contacto
              * Format: uuid
              */
@@ -27483,6 +31935,11 @@ export interface components {
              * Format: uuid
              */
             readonly factura_compra?: string | null;
+            /**
+             * Factura venta
+             * Format: uuid
+             */
+            readonly factura_venta?: string | null;
             /**
              * Fecha emision
              * Format: date
@@ -27686,6 +32143,829 @@ export interface components {
              */
             id_empresa: string;
         };
+        HistorialAsignacionConductor: {
+            /**
+             * Id asignacion
+             * Format: uuid
+             */
+            readonly id_asignacion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id unidad
+             * Format: uuid
+             */
+            id_unidad: string;
+            /** Unidad codigo */
+            readonly unidad_codigo?: string;
+            /** Unidad placa */
+            readonly unidad_placa?: string;
+            /** Id empleado */
+            id_empleado?: number | null;
+            /**
+             * Id conductor tms
+             * Format: uuid
+             */
+            id_conductor_tms?: string | null;
+            /** Conductor nombre */
+            conductor_nombre: string;
+            /** Conductor cedula */
+            conductor_cedula?: string;
+            /**
+             * Fecha inicio
+             * Format: date-time
+             */
+            fecha_inicio: string;
+            /**
+             * Fecha fin
+             * Format: date-time
+             */
+            readonly fecha_fin?: string | null;
+            /**
+             * Odometro inicio km
+             * Format: decimal
+             */
+            odometro_inicio_km?: string;
+            /**
+             * Odometro fin km
+             * Format: decimal
+             */
+            readonly odometro_fin_km?: string | null;
+            /** Vigente */
+            readonly vigente?: boolean;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        CargaCombustible: {
+            /**
+             * Id carga
+             * Format: uuid
+             */
+            readonly id_carga?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id unidad
+             * Format: uuid
+             */
+            id_unidad: string;
+            /** Unidad codigo */
+            readonly unidad_codigo?: string;
+            /** Unidad placa */
+            readonly unidad_placa?: string;
+            /**
+             * Fecha carga
+             * Format: date
+             */
+            fecha_carga: string;
+            /**
+             * Tipo combustible
+             * @enum {string}
+             */
+            tipo_combustible?: "GASOLINA" | "DIESEL" | "GAS_GNV" | "ELECTRICO" | "HIBRIDO";
+            /**
+             * Litros
+             * Format: decimal
+             */
+            litros: string;
+            /**
+             * Precio unitario usd
+             * Format: decimal
+             */
+            precio_unitario_usd?: string;
+            /**
+             * Monto total usd
+             * Format: decimal
+             */
+            monto_total_usd?: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /** Moneda codigo */
+            readonly moneda_codigo?: string;
+            /**
+             * Monto moneda original
+             * Format: decimal
+             */
+            monto_moneda_original?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string;
+            /**
+             * Odometro km
+             * Format: decimal
+             */
+            odometro_km: string;
+            /**
+             * Odometro anterior km
+             * Format: decimal
+             */
+            readonly odometro_anterior_km?: string | null;
+            /**
+             * Km recorridos
+             * Format: decimal
+             */
+            readonly km_recorridos?: string | null;
+            /**
+             * Rendimiento kml
+             * Format: decimal
+             */
+            readonly rendimiento_kml?: string | null;
+            /** Tanque lleno */
+            tanque_lleno?: boolean;
+            /** Alerta consumo */
+            readonly alerta_consumo?: boolean;
+            /** Motivo alerta */
+            readonly motivo_alerta?: string;
+            /** Estacion servicio */
+            estacion_servicio?: string;
+            /** Numero comprobante */
+            numero_comprobante?: string;
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /**
+             * Id gasto
+             * Format: uuid
+             */
+            readonly id_gasto?: string | null;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Generar gasto
+             * @default false
+             */
+            generar_gasto: boolean;
+            /**
+             * Aprobar gasto auto
+             * @default false
+             */
+            aprobar_gasto_auto: boolean;
+            /**
+             * Id categoria gasto
+             * Format: uuid
+             */
+            id_categoria_gasto?: string | null;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        DocumentoVehiculo: {
+            /**
+             * Id documento
+             * Format: uuid
+             */
+            readonly id_documento?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id unidad
+             * Format: uuid
+             */
+            id_unidad: string;
+            /** Unidad codigo */
+            readonly unidad_codigo?: string;
+            /** Unidad placa */
+            readonly unidad_placa?: string;
+            /**
+             * Tipo documento
+             * @enum {string}
+             */
+            tipo_documento: "RCV" | "SEGURO_CASCO" | "TRIMESTRE_MUNICIPAL" | "CERTIFICADO_CIRCULACION" | "PERMISO_SADA" | "PERMISO_RACDA" | "INSPECCION_INTT" | "OTRO";
+            /** Numero documento */
+            numero_documento: string;
+            /** Entidad emisora */
+            entidad_emisora?: string;
+            /**
+             * Fecha emision
+             * Format: date
+             */
+            fecha_emision?: string | null;
+            /**
+             * Fecha vencimiento
+             * Format: date
+             */
+            fecha_vencimiento: string;
+            /** Dias alerta previa */
+            dias_alerta_previa?: number;
+            /**
+             * Costo prima usd
+             * Format: decimal
+             */
+            costo_prima_usd?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado?: "VIGENTE" | "POR_VENCER" | "VENCIDO" | "RENOVADO";
+            /**
+             * Ultima alerta en
+             * Format: date-time
+             */
+            readonly ultima_alerta_en?: string | null;
+            /** Archivo url */
+            archivo_url?: string;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        FlotaEvaluarVencimientosInput: {
+            /**
+             * Fecha referencia
+             * Format: date
+             */
+            fecha_referencia?: string | null;
+        };
+        LecturaOdometro: {
+            /**
+             * Id lectura
+             * Format: uuid
+             */
+            readonly id_lectura?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id unidad
+             * Format: uuid
+             */
+            id_unidad: string;
+            /** Unidad codigo */
+            readonly unidad_codigo?: string;
+            /** Unidad placa */
+            readonly unidad_placa?: string;
+            /**
+             * Fecha lectura
+             * Format: date-time
+             */
+            fecha_lectura: string;
+            /**
+             * Odometro km
+             * Format: decimal
+             */
+            odometro_km: string;
+            /**
+             * Origen
+             * @enum {string}
+             */
+            origen?: "MANUAL" | "COMBUSTIBLE" | "MANTENIMIENTO" | "GPS" | "RUTA_TMS";
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Registrado por
+             * Format: uuid
+             */
+            readonly registrado_por?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        DetalleRepuestoMantenimiento: {
+            /**
+             * Id detalle repuesto
+             * Format: uuid
+             */
+            readonly id_detalle_repuesto?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id mantenimiento
+             * Format: uuid
+             */
+            readonly id_mantenimiento?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            readonly id_producto?: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            readonly id_almacen?: string;
+            /** Almacen nombre */
+            readonly almacen_nombre?: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            readonly cantidad?: string;
+            /**
+             * Costo unitario usd
+             * Format: decimal
+             */
+            readonly costo_unitario_usd?: string;
+            /**
+             * Costo total usd
+             * Format: decimal
+             */
+            readonly costo_total_usd?: string;
+            /**
+             * Id movimiento inventario
+             * Format: uuid
+             */
+            readonly id_movimiento_inventario?: string | null;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
+        MantenimientoVehiculo: {
+            /**
+             * Id mantenimiento
+             * Format: uuid
+             */
+            readonly id_mantenimiento?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id unidad
+             * Format: uuid
+             */
+            id_unidad: string;
+            /** Unidad codigo */
+            readonly unidad_codigo?: string;
+            /** Unidad placa */
+            readonly unidad_placa?: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo?: "PREVENTIVO" | "CORRECTIVO" | "INSPECCION" | "CAUCHO_BATERIA";
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "PROGRAMADO" | "EN_TALLER" | "COMPLETADO" | "CANCELADO";
+            /** Titulo */
+            titulo: string;
+            /** Descripcion */
+            descripcion?: string;
+            /**
+             * Fecha programada
+             * Format: date
+             */
+            fecha_programada: string;
+            /**
+             * Fecha inicio
+             * Format: date
+             */
+            readonly fecha_inicio?: string | null;
+            /**
+             * Fecha completado
+             * Format: date
+             */
+            readonly fecha_completado?: string | null;
+            /**
+             * Odometro km
+             * Format: decimal
+             */
+            odometro_km?: string | null;
+            /**
+             * Proximo servicio km
+             * Format: decimal
+             */
+            proximo_servicio_km?: string | null;
+            /**
+             * Costo mano obra usd
+             * Format: decimal
+             */
+            costo_mano_obra_usd?: string;
+            /**
+             * Costo repuestos usd
+             * Format: decimal
+             */
+            costo_repuestos_usd?: string;
+            /**
+             * Costo total usd
+             * Format: decimal
+             */
+            readonly costo_total_usd?: string;
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            ambito?: "FISCAL" | "GERENCIAL";
+            /** Taller externo */
+            taller_externo?: string;
+            /** Numero factura */
+            numero_factura?: string;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor?: string | null;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string;
+            /**
+             * Id gasto
+             * Format: uuid
+             */
+            readonly id_gasto?: string | null;
+            /**
+             * Id factura compra
+             * Format: uuid
+             */
+            id_factura_compra?: string | null;
+            /**
+             * Id cuenta por pagar
+             * Format: uuid
+             */
+            id_cuenta_por_pagar?: string | null;
+            readonly repuestos?: components["schemas"]["DetalleRepuestoMantenimiento"][];
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        FlotaRepuestoItemInput: {
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
+        FlotaCompletarMantenimientoInput: {
+            /**
+             * Fecha completado
+             * Format: date
+             */
+            fecha_completado?: string | null;
+            /**
+             * Odometro km
+             * Format: decimal
+             */
+            odometro_km?: string | null;
+            /**
+             * Costo mano obra usd
+             * Format: decimal
+             */
+            costo_mano_obra_usd?: string | null;
+            /**
+             * Costo repuestos usd
+             * Format: decimal
+             */
+            costo_repuestos_usd?: string | null;
+            /**
+             * Proximo servicio km
+             * Format: decimal
+             */
+            proximo_servicio_km?: string | null;
+            /** Taller externo */
+            taller_externo?: string | null;
+            /** Numero factura */
+            numero_factura?: string | null;
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            id_proveedor?: string | null;
+            /**
+             * Generar gasto
+             * @default false
+             */
+            generar_gasto: boolean;
+            /**
+             * Aprobar gasto auto
+             * @default false
+             */
+            aprobar_gasto_auto: boolean;
+            /**
+             * Id categoria gasto
+             * Format: uuid
+             */
+            id_categoria_gasto?: string | null;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             * @default 1.000000
+             */
+            tasa_cambio: string;
+            /** @default [] */
+            repuestos: components["schemas"]["FlotaRepuestoItemInput"][];
+        };
+        FlotaConsumirRepuestosInput: {
+            repuestos: components["schemas"]["FlotaRepuestoItemInput"][];
+        };
+        FlotaIniciarMantenimientoInput: {
+            /**
+             * Fecha inicio
+             * Format: date
+             */
+            fecha_inicio?: string | null;
+        };
+        UnidadFlota: {
+            /**
+             * Id unidad
+             * Format: uuid
+             */
+            readonly id_unidad?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Codigo */
+            codigo: string;
+            /** Placa */
+            placa: string;
+            /** Marca */
+            marca: string;
+            /** Modelo */
+            modelo: string;
+            /** Anio */
+            anio?: number;
+            /** Vin serial carroceria */
+            vin_serial_carroceria?: string;
+            /** Serial motor */
+            serial_motor?: string;
+            /** Color */
+            color?: string;
+            /**
+             * Tipo unidad
+             * @enum {string}
+             */
+            tipo_unidad?: "SEDAN" | "PICKUP" | "PANEL" | "CAMION_350" | "CAMION_750" | "GANDOLA" | "MOTO" | "MAQUINARIA" | "OTRO";
+            /**
+             * Tipo combustible
+             * @enum {string}
+             */
+            tipo_combustible?: "GASOLINA" | "DIESEL" | "GAS_GNV" | "ELECTRICO" | "HIBRIDO";
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado?: "ACTIVA" | "EN_MANTENIMIENTO" | "INACTIVA" | "DESINCORPORADA";
+            /**
+             * Odometro actual km
+             * Format: decimal
+             */
+            odometro_actual_km?: string;
+            /**
+             * Capacidad tanque litros
+             * Format: decimal
+             */
+            capacidad_tanque_litros?: string;
+            /**
+             * Rendimiento esperado kml
+             * Format: decimal
+             */
+            rendimiento_esperado_kml?: string;
+            /**
+             * Tolerancia rendimiento pct
+             * Format: decimal
+             */
+            tolerancia_rendimiento_pct?: string;
+            /**
+             * Fecha adquisicion
+             * Format: date
+             */
+            fecha_adquisicion?: string | null;
+            /**
+             * Costo adquisicion usd
+             * Format: decimal
+             */
+            costo_adquisicion_usd?: string;
+            /** Intervalo mantenimiento km */
+            intervalo_mantenimiento_km?: number;
+            /**
+             * Proximo mantenimiento km
+             * Format: decimal
+             */
+            proximo_mantenimiento_km?: string | null;
+            /**
+             * Id vehiculo tms
+             * Format: uuid
+             */
+            id_vehiculo_tms?: string | null;
+            /** Vehiculo tms placa */
+            readonly vehiculo_tms_placa?: string;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            id_centro_costo?: string | null;
+            /** Centro costo nombre */
+            readonly centro_costo_nombre?: string;
+            /** Id empleado asignado */
+            id_empleado_asignado?: number | null;
+            /** Conductor asignado nombre */
+            conductor_asignado_nombre?: string;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Referencia externa
+             * @description Identificador del registro en el sistema externo de origen.
+             */
+            referencia_externa?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        FlotaAsignarConductorInput: {
+            /**
+             * Conductor nombre
+             * @default
+             */
+            conductor_nombre: string;
+            /**
+             * Conductor cedula
+             * @default
+             */
+            conductor_cedula: string;
+            /** Id empleado */
+            id_empleado?: number | null;
+            /**
+             * Id conductor tms
+             * Format: uuid
+             */
+            id_conductor_tms?: string | null;
+            /**
+             * Fecha inicio
+             * Format: date-time
+             */
+            fecha_inicio?: string | null;
+            /**
+             * Odometro inicio km
+             * Format: decimal
+             */
+            odometro_inicio_km?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
+        FlotaRegistrarOdometroInput: {
+            /**
+             * Odometro km
+             * Format: decimal
+             */
+            odometro_km: string;
+            /**
+             * Fecha lectura
+             * Format: date-time
+             */
+            fecha_lectura?: string | null;
+            /**
+             * Origen
+             * @default MANUAL
+             * @enum {string}
+             */
+            origen: "MANUAL" | "COMBUSTIBLE" | "MANTENIMIENTO" | "GPS" | "RUTA_TMS";
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
         CategoriaGasto: {
             /**
              * Id categoria gasto
@@ -27773,6 +33053,15 @@ export interface components {
              * Format: uuid
              */
             id_proveedor?: string | null;
+            /** Proveedor nombre */
+            readonly proveedor_nombre?: string | null;
+            /**
+             * Id centro costo
+             * Format: uuid
+             */
+            id_centro_costo?: string | null;
+            /** Centro costo nombre */
+            readonly centro_costo_nombre?: string | null;
             /**
              * Id producto
              * Format: uuid
@@ -27784,6 +33073,20 @@ export interface components {
             numero_factura?: string | null;
             /** Sin respaldo */
             readonly sin_respaldo?: boolean;
+            /** Adjunto nombre */
+            readonly adjunto_nombre?: string | null;
+            /** Tiene adjunto */
+            readonly tiene_adjunto?: boolean;
+            /**
+             * Id movimiento pago
+             * Format: uuid
+             */
+            readonly id_movimiento_pago?: string | null;
+            /**
+             * Fecha pago
+             * Format: date
+             */
+            readonly fecha_pago?: string | null;
             /**
              * Ambito
              * @enum {string}
@@ -27802,7 +33105,7 @@ export interface components {
              * Estado gasto
              * @enum {string}
              */
-            readonly estado_gasto?: "PENDIENTE_APROBACION" | "APROBADO" | "RECHAZADO" | "REEMBOLSADO" | "CONTABILIZADO";
+            readonly estado_gasto?: "PENDIENTE_APROBACION" | "APROBADO" | "RECHAZADO" | "REEMBOLSADO" | "CONTABILIZADO" | "PAGADO";
             /** Estado gasto display */
             readonly estado_gasto_display?: string;
             /**
@@ -27890,6 +33193,8 @@ export interface components {
              * Format: uuid
              */
             id_gasto: string;
+            /** Gasto descripcion */
+            readonly gasto_descripcion?: string | null;
             /**
              * Id moneda
              * Format: uuid
@@ -27900,6 +33205,21 @@ export interface components {
              * Format: uuid
              */
             id_metodo_pago: string;
+            /**
+             * Id caja
+             * Format: uuid
+             */
+            id_caja?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /**
+             * Id movimiento pago
+             * Format: uuid
+             */
+            readonly id_movimiento_pago?: string | null;
         };
         FlujoAprobacion: {
             /**
@@ -27997,9 +33317,9 @@ export interface components {
              * Id entidad origen
              * Format: uuid
              */
-            id_entidad_origen: string;
+            readonly id_entidad_origen?: string;
             /** Nombre modelo origen */
-            nombre_modelo_origen: string;
+            readonly nombre_modelo_origen?: string;
             /**
              * Fecha solicitud
              * Format: date-time
@@ -28018,7 +33338,7 @@ export interface components {
              * Id tipo aprobacion
              * Format: uuid
              */
-            id_tipo_aprobacion: string;
+            readonly id_tipo_aprobacion?: string;
             /**
              * Id departamento
              * Format: uuid
@@ -28028,7 +33348,7 @@ export interface components {
              * Id usuario solicitante
              * Format: uuid
              */
-            id_usuario_solicitante: string;
+            readonly id_usuario_solicitante?: string;
             /**
              * Etapa actual flujo
              * Format: uuid
@@ -28075,6 +33395,11 @@ export interface components {
             descripcion?: string | null;
             /** Modulo origen */
             modulo_origen: string;
+            /**
+             * Permitir autoaprobacion
+             * @description Si es True, permite al solicitante aprobar su propia solicitud (desactivado por defecto por SoD).
+             */
+            permitir_autoaprobacion?: boolean;
             /** Activo */
             activo?: boolean;
             /**
@@ -28150,7 +33475,7 @@ export interface components {
              * Id usuario subida
              * Format: uuid
              */
-            id_usuario_subida: string;
+            readonly id_usuario_subida?: string;
             /**
              * Id carpeta
              * Format: uuid
@@ -28216,91 +33541,18 @@ export interface components {
              */
             id_documento: string;
         };
-        ConfiguracionIntegracion: {
+        CutoverTransicion: {
+            modulos_activar: string[];
             /**
-             * Id configuracion
-             * Format: uuid
+             * Forzar sin conector
+             * @default false
              */
-            readonly id_configuracion?: string;
-            /** Nombre integracion */
-            nombre_integracion: string;
-            /** Tipo integracion */
-            tipo_integracion: string;
+            forzar_sin_conector: boolean;
             /**
-             * Url endpoint
-             * Format: uri
+             * Crear plan cuentas si falta
+             * @default false
              */
-            url_endpoint?: string | null;
-            /** Credenciales json */
-            credenciales_json?: Record<string, never> | null;
-            /** Formato datos */
-            formato_datos: string;
-            /** Activo */
-            activo?: boolean;
-            /**
-             * Fecha creacion
-             * Format: date-time
-             */
-            readonly fecha_creacion?: string;
-            /**
-             * Id empresa
-             * Format: uuid
-             */
-            id_empresa: string;
-        };
-        LogIntegracion: {
-            /**
-             * Id log integracion
-             * Format: uuid
-             */
-            readonly id_log_integracion?: string;
-            /**
-             * Fecha hora
-             * Format: date-time
-             */
-            readonly fecha_hora?: string;
-            /** Tipo transaccion */
-            tipo_transaccion: string;
-            /**
-             * Id entidad origen
-             * Format: uuid
-             */
-            id_entidad_origen?: string | null;
-            /** Nombre modelo origen */
-            nombre_modelo_origen?: string | null;
-            /** Request payload json */
-            request_payload_json?: Record<string, never> | null;
-            /** Response payload json */
-            response_payload_json?: Record<string, never> | null;
-            /** Estado integracion */
-            estado_integracion: string;
-            /** Mensaje error */
-            mensaje_error?: string | null;
-            /** Duracion ms */
-            duracion_ms?: number | null;
-            /**
-             * Id configuracion
-             * Format: uuid
-             */
-            id_configuracion: string;
-        };
-        MapeoCampo: {
-            /**
-             * Id mapeo campo
-             * Format: uuid
-             */
-            readonly id_mapeo_campo?: string;
-            /** Nombre campo interno */
-            nombre_campo_interno: string;
-            /** Nombre campo externo */
-            nombre_campo_externo: string;
-            /** Activo */
-            activo?: boolean;
-            /**
-             * Id configuracion integracion
-             * Format: uuid
-             */
-            id_configuracion_integracion: string;
+            crear_plan_cuentas_si_falta: boolean;
         };
         ConectorInstancia: {
             /**
@@ -28637,6 +33889,60 @@ export interface components {
             activo?: boolean;
             /** Orden */
             orden?: number;
+        };
+        WebhookEntranteEvento: {
+            /**
+             * Id webhook
+             * Format: uuid
+             */
+            readonly id_webhook?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id instancia
+             * Format: uuid
+             */
+            readonly id_instancia?: string;
+            /** Delivery id */
+            readonly delivery_id?: string;
+            /** Tipo evento */
+            readonly tipo_evento?: string;
+            /** Entidad tipo */
+            readonly entidad_tipo?: string;
+            /** Entidad externa id */
+            readonly entidad_externa_id?: string;
+            /** Payload */
+            readonly payload?: Record<string, never>;
+            /** Firma valida */
+            readonly firma_valida?: boolean;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "RECIBIDO" | "PROCESADO" | "ERROR" | "DUPLICADO";
+            /** Ip origen */
+            readonly ip_origen?: string;
+            /**
+             * Procesado en
+             * Format: date-time
+             */
+            readonly procesado_en?: string | null;
+            /**
+             * Id evento outbox
+             * Format: uuid
+             */
+            readonly id_evento_outbox?: string | null;
+            /** Error detalle */
+            readonly error_detalle?: string;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
         };
         CategoriaProducto: {
             /**
@@ -29035,6 +34341,20 @@ export interface components {
              * @description Costo de recepción; en entregas lo calcula la valoración.
              */
             costo_unitario?: string | null;
+            /** Numero lote */
+            numero_lote?: string | null;
+            /**
+             * Fecha fabricacion
+             * Format: date
+             */
+            fecha_fabricacion?: string | null;
+            /**
+             * Fecha vencimiento
+             * Format: date
+             */
+            fecha_vencimiento?: string | null;
+            /** Seriales json */
+            seriales_json?: Record<string, never>;
         };
         OperacionInventario: {
             /**
@@ -29271,6 +34591,11 @@ export interface components {
              * Format: uuid
              */
             id_lote?: string | null;
+            /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
             /** Lote numero */
             readonly lote_numero?: string | null;
             /** Numero lote */
@@ -29285,6 +34610,8 @@ export interface components {
              * Format: date
              */
             fecha_vencimiento?: string | null;
+            /** @default [] */
+            seriales: string[];
             /**
              * Id usuario registro
              * Format: uuid
@@ -29396,6 +34723,11 @@ export interface components {
             maneja_lotes?: boolean;
             /** Maneja seriales */
             maneja_seriales?: boolean;
+            /**
+             * Requiere serial
+             * @description Si True, exige validar números de serie exactos en recepciones y despachos.
+             */
+            requiere_serial?: boolean;
             /**
              * Estrategia salida
              * @description Estrategia automática de descarga de lotes cuando maneja_lotes=True.
@@ -29687,6 +35019,186 @@ export interface components {
              */
             lista_materiales_id?: string | null;
         };
+        DetalleRequisicionNested: {
+            /**
+             * Id detalle
+             * Format: uuid
+             */
+            readonly id_detalle?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /** Producto sku */
+            readonly producto_sku?: string | null;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad solicitada
+             * Format: decimal
+             */
+            cantidad_solicitada: string;
+            /**
+             * Cantidad despachada
+             * Format: decimal
+             */
+            readonly cantidad_despachada?: string;
+        };
+        RequisicionInterna: {
+            /**
+             * Id requisicion
+             * Format: uuid
+             */
+            readonly id_requisicion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Numero requisicion */
+            numero_requisicion?: string;
+            /**
+             * Id almacen origen
+             * Format: uuid
+             */
+            id_almacen_origen: string;
+            /** Almacen origen nombre */
+            readonly almacen_origen_nombre?: string;
+            /**
+             * Id departamento destino
+             * Format: uuid
+             */
+            id_departamento_destino?: string | null;
+            /** Departamento nombre */
+            readonly departamento_nombre?: string | null;
+            /**
+             * Solicitado por
+             * Format: uuid
+             */
+            readonly solicitado_por?: string;
+            /** Solicitado por nombre */
+            readonly solicitado_por_nombre?: string;
+            /**
+             * Aprobado por
+             * Format: uuid
+             */
+            readonly aprobado_por?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "DESPACHADA" | "CANCELADA";
+            /**
+             * Fecha solicitud
+             * Format: date
+             */
+            readonly fecha_solicitud?: string;
+            /**
+             * Fecha aprobacion
+             * Format: date
+             */
+            readonly fecha_aprobacion?: string | null;
+            /** Observaciones */
+            observaciones?: string;
+            detalles?: components["schemas"]["DetalleRequisicionNested"][];
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        SerialProducto: {
+            /**
+             * Id serial
+             * Format: uuid
+             */
+            readonly id_serial?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /** Producto nombre */
+            readonly producto_nombre?: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen?: string | null;
+            /** Almacen nombre */
+            readonly almacen_nombre?: string | null;
+            /**
+             * Id lote
+             * Format: uuid
+             */
+            id_lote?: string | null;
+            /** Lote numero */
+            readonly lote_numero?: string | null;
+            /** Numero serie */
+            numero_serie: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado?: "DISPONIBLE" | "RESERVADO" | "VENDIDO" | "GARANTIA" | "BAJA";
+            /**
+             * Id recepcion
+             * Format: uuid
+             */
+            id_recepcion?: string | null;
+            /**
+             * Id venta
+             * Format: uuid
+             */
+            id_venta?: string | null;
+            /**
+             * Fecha garantia fin
+             * Format: date
+             */
+            fecha_garantia_fin?: string | null;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
         StockActual: {
             /**
              * Id stock actual
@@ -29707,6 +35219,8 @@ export interface components {
              * Format: decimal
              */
             cantidad_comprometida?: string;
+            /** Cantidad libre */
+            readonly cantidad_libre?: string;
             /**
              * Cantidad en transito
              * Format: decimal
@@ -30011,6 +35525,10 @@ export interface components {
             readonly localizacion_legal_activa?: boolean;
             /** Localizacion mercado activa */
             readonly localizacion_mercado_activa?: boolean;
+            /** Etiqueta fiscal */
+            readonly etiqueta_fiscal?: string;
+            /** Idioma */
+            readonly idioma?: string;
             /** Puertos */
             readonly puertos?: {
                 [key: string]: components["schemas"]["PuertoLocalizacionEstado"];
@@ -30157,6 +35675,11 @@ export interface components {
             cantidad_requerida: string;
             /** Es opcional */
             es_opcional?: boolean;
+            /**
+             * Porcentaje merma
+             * Format: decimal
+             */
+            porcentaje_merma?: string;
             /** Observaciones */
             observaciones?: string;
             /**
@@ -30189,6 +35712,8 @@ export interface components {
             nombre: string;
             /** Descripcion */
             descripcion?: string;
+            /** Activo */
+            activo?: boolean;
             /**
              * Empresa
              * Format: uuid
@@ -30697,6 +36222,76 @@ export interface components {
              */
             id_empresa: string;
         };
+        CuotaPrestamoNomina: {
+            /**
+             * Id cuota
+             * Format: uuid
+             */
+            readonly id_cuota?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id prestamo
+             * Format: uuid
+             */
+            readonly id_prestamo?: string;
+            /**
+             * Id proceso nomina
+             * Format: uuid
+             */
+            readonly id_proceso_nomina?: string | null;
+            /**
+             * Id nomina
+             * Format: uuid
+             */
+            readonly id_nomina?: string | null;
+            /**
+             * Id liquidacion
+             * Format: uuid
+             */
+            readonly id_liquidacion?: string | null;
+            /** Empleado nombre */
+            readonly empleado_nombre?: string;
+            /** Numero cuota */
+            readonly numero_cuota?: number;
+            /**
+             * Ambito
+             * @enum {string}
+             */
+            readonly ambito?: "FISCAL" | "GERENCIAL";
+            /**
+             * Moneda
+             * Format: uuid
+             */
+            readonly moneda?: string | null;
+            /**
+             * Monto cuota
+             * Format: decimal
+             */
+            readonly monto_cuota?: string;
+            /**
+             * Estado
+             * @default DESCONTADA
+             * @enum {string}
+             */
+            readonly estado: "DESCONTADA" | "ANULADA";
+            /**
+             * Fecha descuento
+             * Format: date
+             */
+            readonly fecha_descuento?: string;
+            /** Activo */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+        };
         DetalleNomina: {
             /**
              * Id detalle nomina
@@ -30882,6 +36477,249 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        LiquidacionEmpleado: {
+            /**
+             * Id liquidacion
+             * Format: uuid
+             */
+            readonly id_liquidacion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Id empleado */
+            readonly id_empleado?: number;
+            /** Empleado nombre */
+            readonly empleado_nombre?: string;
+            /** Empleado cedula */
+            readonly empleado_cedula?: string;
+            /**
+             * Fecha ingreso
+             * Format: date
+             */
+            readonly fecha_ingreso?: string;
+            /**
+             * Fecha egreso
+             * Format: date
+             */
+            readonly fecha_egreso?: string;
+            /**
+             * Motivo egreso
+             * @enum {string}
+             */
+            readonly motivo_egreso?: "RENUNCIA" | "DESPIDO_JUSTIFICADO" | "DESPIDO_INJUSTIFICADO" | "MUTUO_ACUERDO" | "JUBILACION" | "OTRO";
+            /** Despido injustificado */
+            readonly despido_injustificado?: boolean;
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            readonly salario_normal_mensual?: string;
+            /**
+             * Salario integral mensual
+             * Format: decimal
+             */
+            readonly salario_integral_mensual?: string;
+            /**
+             * Salario diario normal
+             * Format: decimal
+             */
+            readonly salario_diario_normal?: string;
+            /**
+             * Salario diario integral
+             * Format: decimal
+             */
+            readonly salario_diario_integral?: string;
+            /** Dias servicio */
+            readonly dias_servicio?: number;
+            /** Anios antiguedad completos */
+            readonly anios_antiguedad_completos?: number;
+            /** Regimen aplicado */
+            readonly regimen_aplicado?: string;
+            /**
+             * Garantia art142 capital
+             * Format: decimal
+             */
+            readonly garantia_art142_capital?: string;
+            /**
+             * Intereses prestaciones
+             * Format: decimal
+             */
+            readonly intereses_prestaciones?: string;
+            /**
+             * Retroactividad art142 c
+             * Format: decimal
+             */
+            readonly retroactividad_art142_c?: string;
+            /**
+             * Prestaciones aplicadas
+             * Format: decimal
+             */
+            readonly prestaciones_aplicadas?: string;
+            /**
+             * Vacaciones pendientes dias
+             * Format: decimal
+             */
+            readonly vacaciones_pendientes_dias?: string;
+            /**
+             * Vacaciones pendientes monto
+             * Format: decimal
+             */
+            readonly vacaciones_pendientes_monto?: string;
+            /**
+             * Vacaciones fraccionadas
+             * Format: decimal
+             */
+            readonly vacaciones_fraccionadas?: string;
+            /**
+             * Bono vacacional fraccionado
+             * Format: decimal
+             */
+            readonly bono_vacacional_fraccionado?: string;
+            /**
+             * Utilidades fraccionadas
+             * Format: decimal
+             */
+            readonly utilidades_fraccionadas?: string;
+            /**
+             * Indemnizacion art92
+             * Format: decimal
+             */
+            readonly indemnizacion_art92?: string;
+            /**
+             * Deduccion anticipos art144
+             * Format: decimal
+             */
+            readonly deduccion_anticipos_art144?: string;
+            /**
+             * Deduccion prestamos
+             * Format: decimal
+             */
+            readonly deduccion_prestamos?: string;
+            /**
+             * Otras deducciones
+             * Format: decimal
+             */
+            readonly otras_deducciones?: string;
+            /**
+             * Total bruto
+             * Format: decimal
+             */
+            readonly total_bruto?: string;
+            /**
+             * Total deducciones
+             * Format: decimal
+             */
+            readonly total_deducciones?: string;
+            /**
+             * Neto pagar
+             * Format: decimal
+             */
+            readonly neto_pagar?: string;
+            /**
+             * Moneda
+             * Format: uuid
+             */
+            readonly moneda?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "PAGADA" | "ANULADA";
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria?: string | null;
+            /**
+             * Fecha pago
+             * Format: date
+             */
+            readonly fecha_pago?: string | null;
+            /** Detalle calculo json */
+            readonly detalle_calculo_json?: Record<string, never>;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /** Activo */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        LiquidacionEmpleadoCreate: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /** Id empleado */
+            id_empleado: number;
+            /**
+             * Fecha egreso
+             * Format: date
+             */
+            fecha_egreso: string;
+            /**
+             * Motivo egreso
+             * @default RENUNCIA
+             * @enum {string}
+             */
+            motivo_egreso: "RENUNCIA" | "DESPIDO_JUSTIFICADO" | "DESPIDO_INJUSTIFICADO" | "MUTUO_ACUERDO" | "JUBILACION" | "OTRO";
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            salario_normal_mensual?: string | null;
+            /**
+             * Salario integral mensual
+             * Format: decimal
+             */
+            salario_integral_mensual?: string | null;
+            /**
+             * Dias vacaciones pendientes
+             * Format: decimal
+             */
+            dias_vacaciones_pendientes?: string | null;
+            /** Despido injustificado */
+            despido_injustificado?: boolean | null;
+            /**
+             * Tasa interes prestaciones
+             * Format: decimal
+             * @default 0.1800
+             */
+            tasa_interes_prestaciones: string;
+            /**
+             * Otras deducciones
+             * Format: decimal
+             * @default 0.0000
+             */
+            otras_deducciones: string;
+            /**
+             * Tasa bcv
+             * Format: decimal
+             */
+            tasa_bcv?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
         NominaExtrasalarial: {
             /**
              * Id nomina extrasalarial
@@ -31062,6 +36900,11 @@ export interface components {
             /** Empleado nombre */
             readonly empleado_nombre?: string;
             /**
+             * Tipo credito
+             * @enum {string}
+             */
+            tipo_credito?: "PRESTAMO" | "ANTICIPO_PRESTACIONES";
+            /**
              * Ambito descuento
              * @enum {string}
              */
@@ -31199,7 +37042,7 @@ export interface components {
              * Estado
              * @enum {string}
              */
-            estado?: "EN_PROCESO" | "COMPLETADO" | "APROBADO" | "CANCELADO";
+            estado?: "EN_PROCESO" | "COMPLETADO" | "APROBADO" | "PAGADO" | "CANCELADO";
             /**
              * Ambito
              * @enum {string}
@@ -31207,6 +37050,26 @@ export interface components {
             ambito?: "FISCAL" | "GERENCIAL";
             /** Ambito display */
             readonly ambito_display?: string;
+            /**
+             * Tasa cambio aplicada
+             * Format: decimal
+             */
+            readonly tasa_cambio_aplicada?: string | null;
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Id cuenta bancaria pago
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria_pago?: string | null;
+            /**
+             * Fecha pago real
+             * Format: date
+             */
+            readonly fecha_pago_real?: string | null;
             /** Observaciones */
             observaciones?: string | null;
             /**
@@ -31224,6 +37087,171 @@ export interface components {
              * Format: uuid
              */
             id_periodo_nomina: string;
+        };
+        VacacionIndividual: {
+            /**
+             * Id vacacion
+             * Format: uuid
+             */
+            readonly id_vacacion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Id empleado */
+            readonly id_empleado?: number;
+            /** Empleado nombre */
+            readonly empleado_nombre?: string;
+            /** Empleado cedula */
+            readonly empleado_cedula?: string;
+            /** Periodo correspondiente anio */
+            readonly periodo_correspondiente_anio?: number;
+            /**
+             * Fecha inicio
+             * Format: date
+             */
+            readonly fecha_inicio?: string;
+            /**
+             * Fecha fin
+             * Format: date
+             */
+            readonly fecha_fin?: string;
+            /**
+             * Fecha reintegro
+             * Format: date
+             */
+            readonly fecha_reintegro?: string | null;
+            /** Dias base */
+            readonly dias_base?: number;
+            /** Dias adicionales */
+            readonly dias_adicionales?: number;
+            /**
+             * Dias disfrute
+             * Format: decimal
+             */
+            readonly dias_disfrute?: string;
+            /**
+             * Dias bono vacacional
+             * Format: decimal
+             */
+            readonly dias_bono_vacacional?: string;
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            readonly salario_normal_mensual?: string;
+            /**
+             * Salario normal diario
+             * Format: decimal
+             */
+            readonly salario_normal_diario?: string;
+            /**
+             * Monto vacaciones
+             * Format: decimal
+             */
+            readonly monto_vacaciones?: string;
+            /**
+             * Monto bono vacacional
+             * Format: decimal
+             */
+            readonly monto_bono_vacacional?: string;
+            /**
+             * Deducciones
+             * Format: decimal
+             */
+            readonly deducciones?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            readonly monto_total?: string;
+            /**
+             * Moneda
+             * Format: uuid
+             */
+            readonly moneda?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "PAGADA" | "ANULADA";
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria?: string | null;
+            /**
+             * Fecha pago
+             * Format: date
+             */
+            readonly fecha_pago?: string | null;
+            /** Observaciones */
+            readonly observaciones?: string;
+            /** Activo */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        VacacionIndividualCreate: {
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa?: string | null;
+            /** Id empleado */
+            id_empleado: number;
+            /**
+             * Fecha inicio
+             * Format: date
+             */
+            fecha_inicio: string;
+            /**
+             * Fecha fin
+             * Format: date
+             */
+            fecha_fin: string;
+            /**
+             * Dias disfrute
+             * Format: decimal
+             */
+            dias_disfrute?: string | null;
+            /**
+             * Dias bono vacacional
+             * Format: decimal
+             */
+            dias_bono_vacacional?: string | null;
+            /**
+             * Salario normal mensual
+             * Format: decimal
+             */
+            salario_normal_mensual?: string | null;
+            /**
+             * Deducciones
+             * Format: decimal
+             * @default 0.0000
+             */
+            deducciones: string;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
         };
         CrearChatterInput: {
             /**
@@ -31425,6 +37453,117 @@ export interface components {
              * Format: uuid
              */
             id_empresa: string;
+        };
+        EntidadInstancia: {
+            /**
+             * Id instancia
+             * Format: uuid
+             */
+            readonly id_instancia?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Nombre entidad
+             * @description Nombre de la entidad DSL (ej: 'Equipo', 'Contrato')
+             */
+            nombre_entidad: string;
+            /**
+             * Datos
+             * @description Campos de la instancia según la definición DSL de la entidad
+             */
+            datos?: Record<string, never>;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha modificacion
+             * Format: date-time
+             */
+            readonly fecha_modificacion?: string;
+        };
+        PropuestaCambioERP: {
+            /**
+             * Id propuesta
+             * Format: uuid
+             */
+            readonly id_propuesta?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Nivel
+             * @enum {string}
+             */
+            readonly nivel?: "L0" | "L1" | "L2" | "L3" | "L4";
+            /**
+             * Riesgo
+             * @enum {string}
+             */
+            readonly riesgo?: "LOW" | "MEDIUM" | "HIGH";
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "APLICADA" | "RECHAZADA" | "REVERTIDA" | "DESPACHADA_L4";
+            /** Prompt usuario */
+            readonly prompt_usuario?: string;
+            /** Titulo */
+            readonly titulo?: string;
+            /** Resumen preview */
+            readonly resumen_preview?: string;
+            /** Propuesta json */
+            readonly propuesta_json?: Record<string, never>;
+            /** Diff estructurado */
+            readonly diff_estructurado?: Record<string, never>;
+            /** Snapshot previo */
+            readonly snapshot_previo?: Record<string, never>;
+            /** L4 spec */
+            readonly l4_spec?: Record<string, never>;
+            /** L4 dispatch info */
+            readonly l4_dispatch_info?: Record<string, never>;
+            /**
+             * Solicitado por
+             * Format: uuid
+             */
+            readonly solicitado_por?: string | null;
+            /**
+             * Aprobado por
+             * Format: uuid
+             */
+            readonly aprobado_por?: string | null;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha aprobacion
+             * Format: date-time
+             */
+            readonly fecha_aprobacion?: string | null;
+            /**
+             * Fecha aplicacion
+             * Format: date-time
+             */
+            readonly fecha_aplicacion?: string | null;
+            /**
+             * Fecha reversion
+             * Format: date-time
+             */
+            readonly fecha_reversion?: string | null;
+        };
+        GenerarPropuestaInput: {
+            /** Prompt */
+            prompt: string;
         };
         ContactoProveedor: {
             /**
@@ -31804,6 +37943,52 @@ export interface components {
              * Format: date
              */
             fecha_ingreso: string;
+            /**
+             * Salario mensual
+             * Format: decimal
+             */
+            salario_mensual?: string | null;
+            /**
+             * Fecha egreso
+             * Format: date
+             */
+            fecha_egreso?: string | null;
+            /**
+             * Motivo egreso
+             * @enum {string}
+             */
+            motivo_egreso?: "RENUNCIA" | "DESPIDO_JUSTIFICADO" | "DESPIDO_INJUSTIFICADO" | "MUTUO_ACUERDO" | "JUBILACION" | "OTRO";
+            /**
+             * Estado laboral
+             * @enum {string}
+             */
+            estado_laboral?: "ACTIVO" | "VACACIONES" | "SUSPENDIDO" | "EGRESADO";
+            /**
+             * Dias vacaciones acumulados
+             * Format: decimal
+             */
+            dias_vacaciones_acumulados?: string;
+            /**
+             * Dias vacaciones disfrutados
+             * Format: decimal
+             */
+            dias_vacaciones_disfrutados?: string;
+            /**
+             * Dias vacaciones disponibles
+             * Format: decimal
+             */
+            readonly dias_vacaciones_disponibles?: string;
+            /** Banco */
+            banco?: string;
+            /** Numero cuenta */
+            numero_cuenta?: string;
+            /**
+             * Tipo cuenta
+             * @enum {string}
+             */
+            tipo_cuenta?: "CORRIENTE" | "AHORRO";
+            /** Telefono pago movil */
+            telefono_pago_movil?: string;
             /** Activo */
             activo?: boolean;
             /**
@@ -31949,6 +38134,11 @@ export interface components {
             permite_reportes_avanzados?: boolean;
             /** Permite multimoneda */
             permite_multimoneda?: boolean;
+            /**
+             * Modulos permitidos
+             * @description Módulos permitidos por el plan (lista vacía = todos los habilitados en el tenant).
+             */
+            modulos_permitidos?: Record<string, never>;
             /**
              * Soporte
              * @enum {string}
@@ -32108,6 +38298,11 @@ export interface components {
              */
             id_feedback?: string;
             /**
+             * Id cliente
+             * Format: uuid
+             */
+            id_cliente?: string | null;
+            /**
              * Id cliente temp
              * Format: uuid
              */
@@ -32184,10 +38379,46 @@ export interface components {
             /** Descripcion */
             descripcion: string;
             /**
+             * Id cliente
+             * Format: uuid
+             */
+            id_cliente?: string | null;
+            /**
+             * Id contacto
+             * Format: uuid
+             */
+            id_contacto?: string | null;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto?: string | null;
+            /**
+             * Id factura
+             * Format: uuid
+             */
+            id_factura?: string | null;
+            /**
+             * Id pedido
+             * Format: uuid
+             */
+            id_pedido?: string | null;
+            /**
+             * Id devolucion
+             * Format: uuid
+             * @description Devolución / RMA de ventas vinculada al ticket.
+             */
+            id_devolucion?: string | null;
+            /**
              * Id cliente temp
              * Format: uuid
              */
             id_cliente_temp?: string | null;
+            /**
+             * Id usuario reporta
+             * Format: uuid
+             */
+            id_usuario_reporta?: string | null;
             /**
              * Id usuario reporta temp
              * Format: uuid
@@ -32203,6 +38434,8 @@ export interface components {
              * @enum {string}
              */
             estado_ticket: "ABIERTO" | "ASIGNADO" | "EN_PROGRESO" | "PENDIENTE_CLIENTE" | "RESUELTO" | "CERRADO" | "ESCALADO";
+            /** Id agente asignado */
+            id_agente_asignado?: number | null;
             /**
              * Id agente asignado temp
              * Format: uuid
@@ -32224,10 +38457,17 @@ export interface components {
              */
             fecha_cierre?: string | null;
             /**
+             * Fecha limite sla
+             * Format: date-time
+             */
+            fecha_limite_sla?: string | null;
+            /**
              * Sla vencimiento
              * Format: date-time
              */
             sla_vencimiento?: string | null;
+            /** Sla incumplido */
+            readonly sla_incumplido?: boolean;
             /**
              * Id empresa
              * Format: uuid
@@ -32892,6 +39132,76 @@ export interface components {
             /** Observaciones */
             observaciones?: string;
         };
+        ConciliarMovimientosRequest: {
+            movimiento_bancario_ids: string[];
+            /** @default [] */
+            pago_ids: string[];
+            /** @default [] */
+            movimiento_caja_banco_ids: string[];
+            /**
+             * Tolerancia
+             * Format: decimal
+             * @default 0.01
+             */
+            tolerancia: string;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
+        DetalleConciliacionBancaria: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            id_empresa: string;
+            /**
+             * Id conciliacion
+             * Format: uuid
+             */
+            id_conciliacion: string;
+            movimientos_bancarios: string[];
+            pagos?: string[];
+            movimientos_caja_banco?: string[];
+            /**
+             * Tipo relacion
+             * @enum {string}
+             */
+            tipo_relacion?: "UNO_A_UNO" | "UNO_A_MUCHOS" | "MUCHOS_A_UNO";
+            /**
+             * Monto extracto
+             * Format: decimal
+             */
+            monto_extracto: string;
+            /**
+             * Monto contable
+             * Format: decimal
+             */
+            monto_contable: string;
+            /**
+             * Diferencia
+             * Format: decimal
+             */
+            readonly diferencia?: string;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Realizado por
+             * Format: uuid
+             */
+            readonly realizado_por?: string | null;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+        };
         ConfiguracionConciliacionCuenta: {
             /**
              * Id
@@ -33206,6 +39516,16 @@ export interface components {
              */
             monto: string;
             /**
+             * Comision
+             * Format: decimal
+             */
+            comision?: string;
+            /**
+             * Asiento contable
+             * Format: uuid
+             */
+            readonly asiento_contable?: string | null;
+            /**
              * Fecha
              * Format: date-time
              */
@@ -33242,6 +39562,11 @@ export interface components {
              * Format: uuid
              */
             usuario?: string | null;
+            /**
+             * Validar fondos
+             * @default false
+             */
+            validar_fondos: boolean;
         };
         OperacionCambioDivisa: {
             /** ID */
@@ -33683,31 +40008,86 @@ export interface components {
              */
             readonly id_empresa?: string;
         };
+        DetalleCotizacionNested: {
+            /**
+             * Id detalle cotizacion
+             * Format: uuid
+             */
+            readonly id_detalle_cotizacion?: string;
+            /**
+             * Id cotizacion
+             * Format: uuid
+             */
+            id_cotizacion?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario?: string;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             */
+            descuento_porcentaje?: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             */
+            descuento_monto?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal?: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
         Cotizacion: {
             /**
              * Id cotizacion
              * Format: uuid
              */
             readonly id_cotizacion?: string;
+            detalles?: components["schemas"]["DetalleCotizacionNested"][];
             /**
              * Id cliente
              * Format: uuid
              */
             id_cliente: string;
-            /** Convertido a pedido */
-            convertido_a_pedido?: boolean;
-            /** Numero cotizacion */
-            readonly numero_cotizacion?: string;
             /**
              * Fecha cotizacion
              * Format: date
              */
-            fecha_cotizacion: string;
+            fecha_cotizacion?: string;
             /**
              * Fecha vencimiento
              * Format: date
              */
-            fecha_vencimiento: string;
+            fecha_vencimiento?: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string;
+            /** Convertido a pedido */
+            convertido_a_pedido?: boolean;
+            /** Numero cotizacion */
+            readonly numero_cotizacion?: string;
             /**
              * Estado
              * @enum {string}
@@ -33718,6 +40098,16 @@ export interface components {
              * Format: decimal
              */
             monto_total?: string;
+            /**
+             * Descuento global porcentaje
+             * Format: decimal
+             */
+            descuento_global_porcentaje?: string;
+            /**
+             * Descuento global monto
+             * Format: decimal
+             */
+            descuento_global_monto?: string;
             /** Observaciones */
             observaciones?: string | null;
             /** Condiciones comerciales */
@@ -33744,11 +40134,6 @@ export interface components {
              * Format: uuid
              */
             id_pedido_resultante?: string | null;
-            /**
-             * Id moneda
-             * Format: uuid
-             */
-            id_moneda: string;
         };
         DetalleCotizacion: {
             /**
@@ -34083,6 +40468,11 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad
              * Format: decimal
              */
@@ -34338,32 +40728,99 @@ export interface components {
              */
             readonly id_empresa?: string;
         };
+        DetalleFacturaFiscalNested: {
+            /**
+             * Id detalle factura
+             * Format: uuid
+             */
+            readonly id_detalle_factura?: string;
+            /**
+             * Id factura
+             * Format: uuid
+             */
+            id_factura?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario: string;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             */
+            descuento_porcentaje?: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             */
+            descuento_monto?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal?: string;
+            /**
+             * Monto impuesto
+             * Format: decimal
+             */
+            monto_impuesto?: string;
+            /**
+             * Total linea
+             * Format: decimal
+             */
+            total_linea?: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
         FacturaFiscal: {
             /**
              * Id factura
              * Format: uuid
              */
             readonly id_factura?: string;
+            detalles?: components["schemas"]["DetalleFacturaFiscalNested"][];
             /**
              * Id cliente
              * Format: uuid
              */
             id_cliente: string;
-            /**
-             * Numero control
-             * @description Número de control compartido con notas de crédito
-             */
-            numero_control: string;
-            /**
-             * Numero factura
-             * @description Número individual de la factura
-             */
-            numero_factura: string;
+            /** Numero control */
+            numero_control?: string;
+            /** Numero factura */
+            numero_factura?: string;
             /**
              * Fecha emision
              * Format: date
              */
-            fecha_emision: string;
+            fecha_emision?: string;
+            /**
+             * Monto total
+             * Format: decimal
+             */
+            monto_total?: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string;
+            /** @description Notas de venta entregadas a consolidar en esta factura fiscal. */
+            notas_venta_ids?: string[];
+            readonly notas_venta_consolidadas?: string[];
             /**
              * Fecha vencimiento
              * Format: date
@@ -34375,6 +40832,16 @@ export interface components {
              */
             base_imponible?: string;
             /**
+             * Descuento global porcentaje
+             * Format: decimal
+             */
+            descuento_global_porcentaje?: string;
+            /**
+             * Descuento global monto
+             * Format: decimal
+             */
+            descuento_global_monto?: string;
+            /**
              * Monto iva
              * Format: decimal
              */
@@ -34384,11 +40851,6 @@ export interface components {
              * Format: decimal
              */
             monto_igtf?: string;
-            /**
-             * Monto total
-             * Format: decimal
-             */
-            monto_total: string;
             /**
              * Tasa cambio
              * Format: decimal
@@ -34416,15 +40878,15 @@ export interface components {
              */
             readonly id_empresa?: string;
             /**
+             * Id cotizacion origen
+             * Format: uuid
+             */
+            id_cotizacion_origen?: string | null;
+            /**
              * Id nota venta origen
              * Format: uuid
              */
             id_nota_venta_origen?: string | null;
-            /**
-             * Id moneda
-             * Format: uuid
-             */
-            id_moneda: string;
         };
         ListaPrecio: {
             /**
@@ -34709,33 +41171,105 @@ export interface components {
             readonly fecha_creacion?: string;
             readonly detalles?: components["schemas"]["DetalleNotaDebitoFiscal"][];
         };
+        DetalleNotaVentaNested: {
+            /**
+             * Id detalle nota venta
+             * Format: uuid
+             */
+            readonly id_detalle_nota_venta?: string;
+            /**
+             * Id nota venta
+             * Format: uuid
+             */
+            id_nota_venta?: string;
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Cantidad entregada
+             * Format: decimal
+             */
+            readonly cantidad_entregada?: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario?: string;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             */
+            descuento_porcentaje?: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             */
+            descuento_monto?: string;
+            /**
+             * Subtotal
+             * Format: decimal
+             */
+            subtotal?: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
         NotaVenta: {
             /**
              * Id nota venta
              * Format: uuid
              */
             readonly id_nota_venta?: string;
+            detalles?: components["schemas"]["DetalleNotaVentaNested"][];
             /** Ambito display */
             readonly ambito_display?: string;
+            /** Numero nota venta */
+            readonly numero_nota_venta?: string;
+            /**
+             * Fecha nota venta
+             * Format: date
+             */
+            readonly fecha_nota_venta?: string;
             /**
              * Id cliente
              * Format: uuid
              */
             id_cliente: string;
-            /** Convertido a factura */
-            convertido_a_factura?: boolean;
             /** Numero nota */
-            numero_nota: string;
+            numero_nota?: string;
             /**
              * Fecha nota
              * Format: date
              */
-            fecha_nota: string;
+            fecha_nota?: string;
+            /** Convertido a factura */
+            convertido_a_factura?: boolean;
             /**
              * Estado
              * @enum {string}
              */
-            estado?: "BORRADOR" | "ENTREGADA" | "FACTURADA" | "ANULADA";
+            estado?: "BORRADOR" | "PARCIALMENTE_ENTREGADA" | "ENTREGADA" | "FACTURADA" | "ANULADA";
+            /**
+             * Descuento global porcentaje
+             * Format: decimal
+             */
+            descuento_global_porcentaje?: string;
+            /**
+             * Descuento global monto
+             * Format: decimal
+             */
+            descuento_global_monto?: string;
             /** Observaciones */
             observaciones?: string | null;
             /**
@@ -34756,10 +41290,20 @@ export interface components {
              */
             readonly id_empresa?: string;
             /**
+             * Id cotizacion origen
+             * Format: uuid
+             */
+            id_cotizacion_origen?: string | null;
+            /**
              * Id pedido origen
              * Format: uuid
              */
             id_pedido_origen?: string | null;
+            /**
+             * Id almacen reserva
+             * Format: uuid
+             */
+            id_almacen_reserva?: string | null;
             /**
              * Id factura resultante
              * Format: uuid
@@ -34771,6 +41315,149 @@ export interface components {
              * @description Vendedor de la venta; al entregar se devenga su comisión.
              */
             id_vendedor?: string | null;
+        };
+        PagoPortalCliente: {
+            /**
+             * Id pago portal
+             * Format: uuid
+             */
+            readonly id_pago_portal?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id cliente
+             * Format: uuid
+             */
+            readonly id_cliente?: string;
+            /** Cliente nombre */
+            readonly cliente_nombre?: string;
+            /**
+             * Id vendedor reporta
+             * Format: uuid
+             */
+            readonly id_vendedor_reporta?: string | null;
+            /**
+             * Monto
+             * Format: decimal
+             */
+            readonly monto?: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            readonly id_moneda?: string;
+            /** Moneda iso */
+            readonly moneda_iso?: string;
+            /**
+             * Id metodo pago
+             * Format: uuid
+             */
+            readonly id_metodo_pago?: string;
+            /** Metodo pago nombre */
+            readonly metodo_pago_nombre?: string;
+            /**
+             * Tasa
+             * Format: decimal
+             */
+            readonly tasa?: string;
+            /** Referencia */
+            readonly referencia?: string;
+            /** Comprobante url */
+            readonly comprobante_url?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "PENDIENTE_VALIDACION" | "APROBADO" | "RECHAZADO";
+            /** Observaciones */
+            readonly observaciones?: string;
+            /**
+             * Id pago finanzas
+             * Format: uuid
+             */
+            readonly id_pago_finanzas?: string | null;
+            /**
+             * Id usuario validacion
+             * Format: uuid
+             */
+            readonly id_usuario_validacion?: string | null;
+            /**
+             * Fecha validacion
+             * Format: date-time
+             */
+            readonly fecha_validacion?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            readonly id_cuenta_bancaria?: string | null;
+            /**
+             * Id caja virtual
+             * Format: uuid
+             */
+            readonly id_caja_virtual?: string | null;
+            /**
+             * Id caja fisica
+             * Format: uuid
+             */
+            readonly id_caja_fisica?: string | null;
+            /**
+             * Id factura destino
+             * Format: uuid
+             */
+            readonly id_factura_destino?: string | null;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        AprobarPagoPortalInput: {
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /**
+             * Id caja virtual
+             * Format: uuid
+             */
+            id_caja_virtual?: string | null;
+            /**
+             * Id caja fisica
+             * Format: uuid
+             */
+            id_caja_fisica?: string | null;
+            /**
+             * Id factura destino
+             * Format: uuid
+             */
+            id_factura_destino?: string | null;
+            /** Id cxc destino */
+            id_cxc_destino?: number | null;
+            /**
+             * Tasa
+             * Format: decimal
+             */
+            tasa?: string | null;
+            /**
+             * Aplicar fifo
+             * @default true
+             */
+            aplicar_fifo: boolean;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
         };
         DetallePedidoNested: {
             /**
@@ -34789,20 +41476,40 @@ export interface components {
              */
             id_producto: string;
             /**
+             * Id unidad medida
+             * Format: uuid
+             */
+            id_unidad_medida?: string | null;
+            /**
              * Cantidad
              * Format: decimal
              */
             cantidad: string;
             /**
+             * Cantidad entregada
+             * Format: decimal
+             */
+            readonly cantidad_entregada?: string;
+            /**
              * Precio unitario
              * Format: decimal
              */
-            precio_unitario: string;
+            precio_unitario?: string;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             */
+            descuento_porcentaje?: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             */
+            descuento_monto?: string;
             /**
              * Subtotal
              * Format: decimal
              */
-            subtotal: string;
+            subtotal?: string;
             /** Observaciones */
             observaciones?: string | null;
         };
@@ -34838,7 +41545,17 @@ export interface components {
              * Estado
              * @enum {string}
              */
-            estado?: "PENDIENTE" | "ENVIADO" | "APROBADO" | "RECHAZADO" | "ANULADO";
+            estado?: "PENDIENTE" | "ENVIADO" | "APROBADO" | "PARCIALMENTE_ENTREGADO" | "ENTREGADO" | "RECHAZADO" | "ANULADO";
+            /**
+             * Descuento global porcentaje
+             * Format: decimal
+             */
+            descuento_global_porcentaje?: string;
+            /**
+             * Descuento global monto
+             * Format: decimal
+             */
+            descuento_global_monto?: string;
             /** Observaciones */
             observaciones?: string | null;
             /** Activo */
@@ -34864,6 +41581,12 @@ export interface components {
              * Format: uuid
              */
             id_cotizacion_origen?: string | null;
+            /**
+             * Id almacen reserva
+             * Format: uuid
+             * @description Almacén asignado para reserva de inventario al confirmar el pedido.
+             */
+            id_almacen_reserva?: string | null;
             /**
              * Id nota venta resultante
              * Format: uuid
@@ -35081,6 +41804,195 @@ export interface components {
             referencia_externa: string;
             lineas: components["schemas"]["LineaPedidoPortalInput"][];
         };
+        PosLineaInput: {
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto: string;
+            /**
+             * Id variante
+             * Format: uuid
+             */
+            id_variante?: string | null;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /**
+             * Precio unitario
+             * Format: decimal
+             */
+            precio_unitario?: string | null;
+            /**
+             * Descuento porcentaje
+             * Format: decimal
+             * @default 0.00
+             */
+            descuento_porcentaje: string;
+            /**
+             * Descuento monto
+             * Format: decimal
+             * @default 0.0000
+             */
+            descuento_monto: string;
+        };
+        PosPagoInput: {
+            /**
+             * Id metodo pago
+             * Format: uuid
+             */
+            id_metodo_pago: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda: string;
+            /**
+             * Monto
+             * Format: decimal
+             */
+            monto: string;
+            /**
+             * Tasa
+             * Format: decimal
+             * @default 1.0000
+             */
+            tasa: string;
+            /**
+             * Id caja virtual
+             * Format: uuid
+             */
+            id_caja_virtual?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /**
+             * Id datafono
+             * Format: uuid
+             */
+            id_datafono?: string | null;
+            /**
+             * Referencia
+             * @default
+             */
+            referencia: string;
+        };
+        PosVueltoInput: {
+            /**
+             * Id metodo pago
+             * Format: uuid
+             */
+            id_metodo_pago: string;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda: string;
+            /**
+             * Monto
+             * Format: decimal
+             */
+            monto: string;
+            /**
+             * Tasa
+             * Format: decimal
+             * @default 1.0000
+             */
+            tasa: string;
+            /**
+             * Id caja virtual
+             * Format: uuid
+             */
+            id_caja_virtual?: string | null;
+            /**
+             * Id cuenta bancaria
+             * Format: uuid
+             */
+            id_cuenta_bancaria?: string | null;
+            /**
+             * Referencia
+             * @default
+             */
+            referencia: string;
+        };
+        PosCobrarInput: {
+            /**
+             * Id cliente
+             * Format: uuid
+             */
+            id_cliente: string;
+            /**
+             * Id almacen
+             * Format: uuid
+             */
+            id_almacen: string;
+            /**
+             * Id caja fisica
+             * Format: uuid
+             */
+            id_caja_fisica?: string | null;
+            /**
+             * Id sesion caja
+             * Format: uuid
+             */
+            id_sesion_caja?: string | null;
+            /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string | null;
+            /**
+             * Ambito
+             * @default FISCAL
+             * @enum {string}
+             */
+            ambito: "FISCAL" | "GERENCIAL";
+            /**
+             * Emitir factura
+             * @default true
+             */
+            emitir_factura: boolean;
+            /**
+             * Descuento global porcentaje
+             * Format: decimal
+             * @default 0.00
+             */
+            descuento_global_porcentaje: string;
+            /**
+             * Descuento global monto
+             * Format: decimal
+             * @default 0.0000
+             */
+            descuento_global_monto: string;
+            /**
+             * Omitir piso precio
+             * @default false
+             */
+            omitir_piso_precio: boolean;
+            /**
+             * Id solicitud aprobacion
+             * Format: uuid
+             */
+            id_solicitud_aprobacion?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+            lineas: components["schemas"]["PosLineaInput"][];
+            pagos: components["schemas"]["PosPagoInput"][];
+            /** @default [] */
+            vueltos: components["schemas"]["PosVueltoInput"][];
+        };
         ReglaPrecioDinamico: {
             /**
              * Id regla
@@ -35175,6 +42087,11 @@ export interface components {
         CajaMetodoPagoOverride: {
             content: {
                 "application/json": components["schemas"]["CajaMetodoPagoOverride"];
+            };
+        };
+        HistorialAsignacionConductor: {
+            content: {
+                "application/json": components["schemas"]["HistorialAsignacionConductor"];
             };
         };
         PersonalizacionConfig: {
@@ -35387,6 +42304,11 @@ export interface components {
                 "application/json": components["schemas"]["ListaMaterialesDetalle"];
             };
         };
+        DetalleConciliacionBancaria: {
+            content: {
+                "application/json": components["schemas"]["DetalleConciliacionBancaria"];
+            };
+        };
         TipoTasaCambio: {
             content: {
                 "application/json": components["schemas"]["TipoTasaCambio"];
@@ -35432,9 +42354,19 @@ export interface components {
                 "application/json": components["schemas"]["Proyecto"];
             };
         };
+        SerialProducto: {
+            content: {
+                "application/json": components["schemas"]["SerialProducto"];
+            };
+        };
         CajaTesoreria: {
             content: {
                 "application/json": components["schemas"]["CajaTesoreria"];
+            };
+        };
+        ProveedorLLMEmpresa: {
+            content: {
+                "application/json": components["schemas"]["ProveedorLLMEmpresa"];
             };
         };
         DevolucionVenta: {
@@ -35445,25 +42377,6 @@ export interface components {
         AreaOperativa: {
             content: {
                 "application/json": components["schemas"]["AreaOperativa"];
-            };
-        };
-        "gestion-documental_documentos_create": {
-            content: {
-                "multipart/form-data": {
-                    nombre_archivo: string;
-                    tipo_contenido: string;
-                    tamano_bytes: number;
-                    ruta_almacenamiento: string;
-                    descripcion?: string;
-                    activo?: boolean;
-                    version?: number;
-                    /** Format: uuid */
-                    id_empresa: string;
-                    /** Format: uuid */
-                    id_usuario_subida: string;
-                    /** Format: uuid */
-                    id_carpeta?: string;
-                };
             };
         };
         CajaFisicaUsuario: {
@@ -35489,6 +42402,11 @@ export interface components {
         Tarea: {
             content: {
                 "application/json": components["schemas"]["Tarea"];
+            };
+        };
+        MantenimientoVehiculo: {
+            content: {
+                "application/json": components["schemas"]["MantenimientoVehiculo"];
             };
         };
         DetallePedido: {
@@ -35586,11 +42504,6 @@ export interface components {
                 "application/json": components["schemas"]["Despacho"];
             };
         };
-        RegistroAprobacion: {
-            content: {
-                "application/json": components["schemas"]["RegistroAprobacion"];
-            };
-        };
         SeccionProyecto: {
             content: {
                 "application/json": components["schemas"]["SeccionProyecto"];
@@ -35631,9 +42544,19 @@ export interface components {
                 "application/json": components["schemas"]["NotificacionCore"];
             };
         };
+        UnidadFlota: {
+            content: {
+                "application/json": components["schemas"]["UnidadFlota"];
+            };
+        };
         ProcesoNomina: {
             content: {
                 "application/json": components["schemas"]["ProcesoNomina"];
+            };
+        };
+        CargaCombustible: {
+            content: {
+                "application/json": components["schemas"]["CargaCombustible"];
             };
         };
         CajaVirtualUsuario: {
@@ -35646,9 +42569,9 @@ export interface components {
                 "application/json": components["schemas"]["BaseConocimientoArticulo"];
             };
         };
-        CuentaPorCobrar: {
+        PropuestaCambioERP: {
             content: {
-                "application/json": components["schemas"]["CuentaPorCobrar"];
+                "application/json": components["schemas"]["PropuestaCambioERP"];
             };
         };
         NotaCreditoVenta: {
@@ -35659,6 +42582,11 @@ export interface components {
         LoteFraccionado: {
             content: {
                 "application/json": components["schemas"]["LoteFraccionado"];
+            };
+        };
+        ActivoFijo: {
+            content: {
+                "application/json": components["schemas"]["ActivoFijo"];
             };
         };
         PrediccionAgente: {
@@ -35741,6 +42669,11 @@ export interface components {
                 "application/json": components["schemas"]["CuentaBancariaEmpresaFinanzas"];
             };
         };
+        VacacionIndividual: {
+            content: {
+                "application/json": components["schemas"]["VacacionIndividual"];
+            };
+        };
         DetalleRecepcionMercancia: {
             content: {
                 "application/json": components["schemas"]["DetalleRecepcionMercancia"];
@@ -35789,6 +42722,16 @@ export interface components {
         RecursoActivacion: {
             content: {
                 "application/json": components["schemas"]["RecursoActivacion"];
+            };
+        };
+        AgenteDefinicion: {
+            content: {
+                "application/json": components["schemas"]["AgenteDefinicion"];
+            };
+        };
+        LeccionAgenteEmpresa: {
+            content: {
+                "application/json": components["schemas"]["LeccionAgenteEmpresa"];
             };
         };
         BotUsuario: {
@@ -35871,6 +42814,11 @@ export interface components {
                 "application/json": components["schemas"]["AsignacionHorario"];
             };
         };
+        FeriadoLaboral: {
+            content: {
+                "application/json": components["schemas"]["FeriadoLaboral"];
+            };
+        };
         RegistroAsistencia: {
             content: {
                 "application/json": components["schemas"]["RegistroAsistencia"];
@@ -35919,11 +42867,6 @@ export interface components {
         Lead: {
             content: {
                 "application/json": components["schemas"]["Lead"];
-            };
-        };
-        CuentaPorPagar: {
-            content: {
-                "application/json": components["schemas"]["CuentaPorPagar"];
             };
         };
         ConciliacionLubrikca: {
@@ -36026,6 +42969,11 @@ export interface components {
                 "application/json": components["schemas"]["ConfiguracionFiscalEmpresa"];
             };
         };
+        DeclaracionIVA: {
+            content: {
+                "application/json": components["schemas"]["DeclaracionIVA"];
+            };
+        };
         DocumentoImprentaDigital: {
             content: {
                 "application/json": components["schemas"]["DocumentoImprentaDigital"];
@@ -36039,6 +42987,16 @@ export interface components {
         TasaIVAEmpresa: {
             content: {
                 "application/json": components["schemas"]["TasaIVAEmpresa"];
+            };
+        };
+        DocumentoVehiculo: {
+            content: {
+                "application/json": components["schemas"]["DocumentoVehiculo"];
+            };
+        };
+        LecturaOdometro: {
+            content: {
+                "application/json": components["schemas"]["LecturaOdometro"];
             };
         };
         Gasto: {
@@ -36066,24 +43024,14 @@ export interface components {
                 "application/json": components["schemas"]["Carpeta"];
             };
         };
+        Documento: {
+            content: {
+                "application/json": components["schemas"]["Documento"];
+            };
+        };
         PermisoDocumento: {
             content: {
                 "application/json": components["schemas"]["PermisoDocumento"];
-            };
-        };
-        ConfiguracionIntegracion: {
-            content: {
-                "application/json": components["schemas"]["ConfiguracionIntegracion"];
-            };
-        };
-        LogIntegracion: {
-            content: {
-                "application/json": components["schemas"]["LogIntegracion"];
-            };
-        };
-        MapeoCampo: {
-            content: {
-                "application/json": components["schemas"]["MapeoCampo"];
             };
         };
         ConectorInstanciaCreate: {
@@ -36116,9 +43064,9 @@ export interface components {
                 "application/json": components["schemas"]["LoteProducto"];
             };
         };
-        StockActual: {
+        RequisicionInterna: {
             content: {
-                "application/json": components["schemas"]["StockActual"];
+                "application/json": components["schemas"]["RequisicionInterna"];
             };
         };
         StockConsignacionCliente: {
@@ -36171,6 +43119,11 @@ export interface components {
                 "application/json": components["schemas"]["ConceptoNomina"];
             };
         };
+        LiquidacionEmpleado: {
+            content: {
+                "application/json": components["schemas"]["LiquidacionEmpleado"];
+            };
+        };
         NominaExtrasalarial: {
             content: {
                 "application/json": components["schemas"]["NominaExtrasalarial"];
@@ -36194,6 +43147,11 @@ export interface components {
         ProcesoNominaExtrasalarial: {
             content: {
                 "application/json": components["schemas"]["ProcesoNominaExtrasalarial"];
+            };
+        };
+        EntidadInstancia: {
+            content: {
+                "application/json": components["schemas"]["EntidadInstancia"];
             };
         };
         ContactoProveedor: {
@@ -36675,6 +43633,72 @@ export interface operations {
             };
         };
     };
+    "agentes_auto-mejora_aplicar_autonomia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarAutonomiaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AplicarAutonomiaInput"];
+                };
+            };
+        };
+    };
+    "agentes_auto-mejora_diagnostico_read": {
+        parameters: {
+            query?: {
+                /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
+                empresa_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "agentes_auto-mejora_diagnostico_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticoAutoMejoraInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticoAutoMejoraInput"];
+                };
+            };
+        };
+    };
     agentes_chat_create: {
         parameters: {
             query?: never;
@@ -36793,6 +43817,215 @@ export interface operations {
             };
         };
     };
+    agentes_definiciones_list: {
+        parameters: {
+            query?: {
+                /** @description nivel_autonomia */
+                nivel_autonomia?: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+                /** @description trigger_tipo */
+                trigger_tipo?: "CONVERSACIONAL" | "PROGRAMADO" | "EVENTO";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["AgenteDefinicion"][];
+                    };
+                };
+            };
+        };
+    };
+    agentes_definiciones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AgenteDefinicion"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_tools_disponibles: {
+        parameters: {
+            query?: {
+                /** @description nivel_autonomia */
+                nivel_autonomia?: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+                /** @description trigger_tipo */
+                trigger_tipo?: "CONVERSACIONAL" | "PROGRAMADO" | "EVENTO";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["AgenteDefinicion"][];
+                    };
+                };
+            };
+        };
+    };
+    agentes_definiciones_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AgenteDefinicion"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agentes_definiciones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AgenteDefinicion"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_ejecutar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EjecutarAgenteL2Input"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EjecutarAgenteL2Input"];
+                };
+            };
+        };
+    };
     agentes_ejecuciones_list: {
         parameters: {
             query?: {
@@ -36844,6 +44077,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EjecucionAgente"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_list: {
+        parameters: {
+            query?: {
+                /** @description agente */
+                agente?: string;
+                /** @description tipo_feedback */
+                tipo_feedback?: "aceptada" | "rechazada" | "corregida";
+                /** @description es_obligatoria */
+                es_obligatoria?: string;
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["LeccionAgenteEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    agentes_lecciones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LeccionAgenteEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LeccionAgenteEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agentes_lecciones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LeccionAgenteEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
                 };
             };
         };
@@ -37304,6 +44683,211 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrediccionAgente"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_list": {
+        parameters: {
+            query?: {
+                /** @description proveedor */
+                proveedor?: "anthropic" | "gemini" | "openai" | "openrouter" | "groq" | "deepseek" | "zai" | "kimi" | "nvidia" | "mistral" | "xai" | "together" | "ollama" | "openai_compatible";
+                /** @description modo_facturacion */
+                modo_facturacion?: "BYO_KEY" | "OMNI_METERED";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ProveedorLLMEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_catalogo": {
+        parameters: {
+            query?: {
+                /** @description proveedor */
+                proveedor?: "anthropic" | "gemini" | "openai" | "openrouter" | "groq" | "deepseek" | "zai" | "kimi" | "nvidia" | "mistral" | "xai" | "together" | "ollama" | "openai_compatible";
+                /** @description modo_facturacion */
+                modo_facturacion?: "BYO_KEY" | "OMNI_METERED";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ProveedorLLMEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "agentes_proveedores-llm_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_test_conexion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
                 };
             };
         };
@@ -40663,6 +48247,84 @@ export interface operations {
             };
         };
     };
+    "compras_devoluciones-compra_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DevolucionCompra"][];
+                    };
+                };
+            };
+        };
+    };
+    "compras_devoluciones-compra_registrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrarDevolucionCompraInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionCompra"];
+                };
+            };
+        };
+    };
+    "compras_devoluciones-compra_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Compra. */
+                id_devolucion_compra: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionCompra"];
+                };
+            };
+        };
+    };
     "compras_facturas-compra_list": {
         parameters: {
             query?: {
@@ -40816,6 +48478,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FacturaCompra"];
+                };
+            };
+        };
+    };
+    "compras_facturas-compra_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Factura de Compra. */
+                id_factura_compra: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AprobarFacturaCompraInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AprobarFacturaCompraInput"];
                 };
             };
         };
@@ -40998,6 +48686,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineaCostoDestino"];
+                };
+            };
+        };
+    };
+    "compras_notas-credito-proveedor_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["NotaCreditoProveedor"][];
+                    };
+                };
+            };
+        };
+    };
+    "compras_notas-credito-proveedor_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Proveedor. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoProveedor"];
                 };
             };
         };
@@ -41317,6 +49060,28 @@ export interface operations {
         requestBody: components["requestBodies"]["OrdenCompra"];
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdenCompra"];
+                };
+            };
+        };
+    };
+    "compras_ordenes-compra_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Orden de Compra. */
+                id_orden_compra: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42979,6 +50744,237 @@ export interface operations {
             };
         };
     };
+    "contabilidad_activos-fijos_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ActivoFijo"][];
+                    };
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActivoFijo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_depreciar_mensual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EjecutarDepreciacionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EjecutarDepreciacionResponse"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActivoFijo"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "contabilidad_activos-fijos_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActivoFijo"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActivoFijo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_dar_de_baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DarDeBajaActivoInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
+    "contabilidad_activos-fijos_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Activo Fijo. */
+                id_activo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActivoFijo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoFijo"];
+                };
+            };
+        };
+    };
     "contabilidad_asientos-contables_list": {
         parameters: {
             query?: {
@@ -43060,6 +51056,29 @@ export interface operations {
                         previous?: string | null;
                         results: components["schemas"]["AsientoContable"][];
                     };
+                };
+            };
+        };
+    };
+    "contabilidad_asientos-contables_manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsientoManualCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsientoContable"];
                 };
             };
         };
@@ -43398,6 +51417,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CentroCosto"];
+                };
+            };
+        };
+    };
+    "contabilidad_depreciaciones-activos_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DepreciacionActivo"][];
+                    };
+                };
+            };
+        };
+    };
+    "contabilidad_depreciaciones-activos_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Depreciación de Activo Fijo. */
+                id_depreciacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepreciacionActivo"];
                 };
             };
         };
@@ -44341,16 +52415,18 @@ export interface operations {
                 fecha_desde?: string;
                 fecha_hasta?: string;
                 id_diario?: string;
-                /** @description Libro contable: CONSOLIDADO (default), FISCAL o GERENCIAL. */
-                ambito?: "CONSOLIDADO" | "FISCAL" | "GERENCIAL";
+                /** @description Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO. */
+                ambito?: "FISCAL" | "GERENCIAL" | "CONSOLIDADO";
                 /** @description Moneda de agregación: BASE (default), PAIS o REFERENCIA. */
                 moneda?: "BASE" | "PAIS" | "REFERENCIA";
                 /** @description UUID de Centro de Costo analítico (opcional). */
                 id_centro_costo?: string;
+                /** @description Si true, incluye asientos de cierre anual (es_cierre=True). Default false. */
+                incluir_cierre?: boolean;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -44374,16 +52450,16 @@ export interface operations {
                 /** @description UUID de la empresa (requerido). */
                 empresa_id: string;
                 fecha_corte?: string;
-                /** @description Libro contable: CONSOLIDADO (default), FISCAL o GERENCIAL. */
-                ambito?: "CONSOLIDADO" | "FISCAL" | "GERENCIAL";
+                /** @description Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO. */
+                ambito?: "FISCAL" | "GERENCIAL" | "CONSOLIDADO";
                 /** @description Moneda de agregación: BASE (default), PAIS o REFERENCIA. */
                 moneda?: "BASE" | "PAIS" | "REFERENCIA";
                 /** @description UUID de Centro de Costo analítico (opcional). */
                 id_centro_costo?: string;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -44408,16 +52484,18 @@ export interface operations {
                 empresa_id: string;
                 fecha_desde?: string;
                 fecha_hasta?: string;
-                /** @description Libro contable: CONSOLIDADO (default), FISCAL o GERENCIAL. */
-                ambito?: "CONSOLIDADO" | "FISCAL" | "GERENCIAL";
+                /** @description Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO. */
+                ambito?: "FISCAL" | "GERENCIAL" | "CONSOLIDADO";
                 /** @description Moneda de agregación: BASE (default), PAIS o REFERENCIA. */
                 moneda?: "BASE" | "PAIS" | "REFERENCIA";
                 /** @description UUID de Centro de Costo analítico (opcional). */
                 id_centro_costo?: string;
+                /** @description Si true, incluye asientos de cierre anual (es_cierre=True). Default false. */
+                incluir_cierre?: boolean;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -44435,6 +52513,78 @@ export interface operations {
             };
         };
     };
+    "contabilidad_reportes_flujo-efectivo_list": {
+        parameters: {
+            query: {
+                /** @description UUID de la empresa (requerido). */
+                empresa_id: string;
+                fecha_desde?: string;
+                fecha_hasta?: string;
+                /** @description Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO. */
+                ambito?: "FISCAL" | "GERENCIAL" | "CONSOLIDADO";
+                /** @description Moneda de agregación: BASE (default), PAIS o REFERENCIA. */
+                moneda?: "BASE" | "PAIS" | "REFERENCIA";
+                /** @description UUID de Centro de Costo analítico (opcional). */
+                id_centro_costo?: string;
+                /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
+                incluir_equivalentes_usd?: boolean;
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlujoEfectivoResponse"];
+                };
+            };
+        };
+    };
+    "contabilidad_reportes_libro-diario_list": {
+        parameters: {
+            query: {
+                /** @description UUID de la empresa (requerido). */
+                empresa_id: string;
+                fecha_desde?: string;
+                fecha_hasta?: string;
+                id_diario?: string;
+                folio_inicial?: number;
+                /** @description Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO. */
+                ambito?: "FISCAL" | "GERENCIAL" | "CONSOLIDADO";
+                /** @description Moneda de agregación: BASE (default), PAIS o REFERENCIA. */
+                moneda?: "BASE" | "PAIS" | "REFERENCIA";
+                /** @description UUID de Centro de Costo analítico (opcional). */
+                id_centro_costo?: string;
+                /** @description Si true, incluye asientos de cierre anual (es_cierre=True). Default false. */
+                incluir_cierre?: boolean;
+                /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
+                incluir_equivalentes_usd?: boolean;
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibroDiarioLegalResponse"];
+                };
+            };
+        };
+    };
     "contabilidad_reportes_libro-mayor-auxiliar_list": {
         parameters: {
             query: {
@@ -44446,16 +52596,16 @@ export interface operations {
                 fecha_desde?: string;
                 fecha_hasta?: string;
                 limit?: number;
-                /** @description Libro contable: CONSOLIDADO (default), FISCAL o GERENCIAL. */
-                ambito?: "CONSOLIDADO" | "FISCAL" | "GERENCIAL";
+                /** @description Libro contable: FISCAL (default), GERENCIAL o CONSOLIDADO. */
+                ambito?: "FISCAL" | "GERENCIAL" | "CONSOLIDADO";
                 /** @description Moneda de agregación: BASE (default), PAIS o REFERENCIA. */
                 moneda?: "BASE" | "PAIS" | "REFERENCIA";
                 /** @description UUID de Centro de Costo analítico (opcional). */
                 id_centro_costo?: string;
                 /** @description Si true, incluye equivalentes convertidos a USD cuando existe tasa disponible. */
                 incluir_equivalentes_usd?: boolean;
-                /** @description Formato de salida: json (default), csv o pdf. */
-                formato?: "json" | "csv" | "pdf";
+                /** @description Formato de salida: json (default), csv, pdf o xlsx. */
+                formato?: "json" | "csv" | "pdf" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -44469,6 +52619,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibroMayorAuxiliarResponse"];
+                };
+            };
+        };
+    };
+    "contabilidad_revaluacion-nic21_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevaluacionNIC21Input"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevaluacionNIC21Response"];
                 };
             };
         };
@@ -44695,6 +52868,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AsignacionHorario"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["FeriadoLaboral"][];
+                    };
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FeriadoLaboral"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FeriadoLaboral"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
+                };
+            };
+        };
+    };
+    "control-asistencia_feriados_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "control-asistencia_feriados_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Feriado Laboral. */
+                id_feriado: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FeriadoLaboral"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeriadoLaboral"];
                 };
             };
         };
@@ -45963,6 +54274,94 @@ export interface operations {
             };
         };
     };
+    core_empresas_estado_onboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
+    core_empresas_inicializar_operacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Empresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
+    core_empresas_onboarding_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Empresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
+    core_empresas_preview_membrete_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Empresa. */
+                id_empresa: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empresa"];
+                };
+            };
+        };
+    };
     "core_flujo-documentos_list": {
         parameters: {
             query?: {
@@ -46097,6 +54496,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfiguracionFlujoDocumentos"];
+                };
+            };
+        };
+    };
+    core_i18n_estado_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["I18nEstadoResponse"];
                 };
             };
         };
@@ -47170,6 +55588,104 @@ export interface operations {
             };
         };
     };
+    "core_usuario-roles_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["UsuarioRoles"][];
+                    };
+                };
+            };
+        };
+    };
+    "core_usuario-roles_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioRoles"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioRoles"];
+                };
+            };
+        };
+    };
+    "core_usuario-roles_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Rol de Usuario. */
+                id_usuario_rol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioRoles"];
+                };
+            };
+        };
+    };
+    "core_usuario-roles_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Rol de Usuario. */
+                id_usuario_rol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     core_usuario_roles_list: {
         parameters: {
             query?: never;
@@ -47350,6 +55866,50 @@ export interface operations {
         requestBody: components["requestBodies"]["Usuarios"];
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usuarios"];
+                };
+            };
+        };
+    };
+    core_usuarios_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Usuario. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Usuarios"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usuarios"];
+                };
+            };
+        };
+    };
+    core_usuarios_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Usuario. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Usuarios"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -49320,25 +57880,6 @@ export interface operations {
             };
         };
     };
-    "cuentas-por-pagar_cuentas-por-pagar_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CuentaPorPagar"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CuentaPorPagar"];
-                };
-            };
-        };
-    };
     "cuentas-por-pagar_cuentas-por-pagar_aging": {
         parameters: {
             query?: {
@@ -49404,7 +57945,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["CuentaPorPagar"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaPorPagar"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -51916,25 +60461,6 @@ export interface operations {
             };
         };
     };
-    "cxc_cuentas-por-cobrar_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CuentaPorCobrar"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CuentaPorCobrar"];
-                };
-            };
-        };
-    };
     "cxc_cuentas-por-cobrar_aging": {
         parameters: {
             query?: {
@@ -52035,7 +60561,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["CuentaPorCobrar"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaPorCobrar"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -52238,6 +60768,25 @@ export interface operations {
         };
     };
     despacho_despachos_desde_nota_venta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Despacho"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Despacho"];
+                };
+            };
+        };
+    };
+    despacho_despachos_standalone: {
         parameters: {
             query?: never;
             header?: never;
@@ -52904,6 +61453,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    despacho_rutas_cerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CerrarRutaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CerrarRutaInput"];
                 };
             };
         };
@@ -54014,6 +62589,28 @@ export interface operations {
         };
     };
     "finanzas_cajas-fisicas_cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Caja Física. */
+                id_caja_fisica: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CajaFisica"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CajaFisica"];
+                };
+            };
+        };
+    };
+    "finanzas_cajas-fisicas_movimiento_efectivo": {
         parameters: {
             query?: never;
             header?: never;
@@ -56705,6 +65302,25 @@ export interface operations {
             };
         };
     };
+    finanzas_pagos_procesar_vueltos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Pago"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pago"];
+                };
+            };
+        };
+    };
     finanzas_pagos_tipos_documento: {
         parameters: {
             query?: {
@@ -56879,6 +65495,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConciliarDocumentosResponse"];
+                };
+            };
+        };
+    };
+    finanzas_pagos_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago. */
+                id_pago: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pago"];
                 };
             };
         };
@@ -57207,6 +65845,28 @@ export interface operations {
         };
     };
     "finanzas_sesiones-caja_cerrar_sesion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Caja Física. */
+                id_sesion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SesionCajaFisica"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SesionCajaFisica"];
+                };
+            };
+        };
+    };
+    "finanzas_sesiones-caja_registrar_movimiento": {
         parameters: {
             query?: never;
             header?: never;
@@ -57826,6 +66486,8 @@ export interface operations {
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -57838,7 +66500,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransaccionFinanciera"][];
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["TransaccionFinanciera"][];
+                    };
                 };
             };
         };
@@ -58154,6 +66823,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfiguracionFiscalEmpresa"];
+                };
+            };
+        };
+    };
+    "fiscal_declaraciones-iva_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DeclaracionIVA"][];
+                    };
+                };
+            };
+        };
+    };
+    "fiscal_declaraciones-iva_calcular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DeclaracionIVA"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclaracionIVA"];
+                };
+            };
+        };
+    };
+    "fiscal_declaraciones-iva_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
+                id_declaracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclaracionIVA"];
+                };
+            };
+        };
+    };
+    "fiscal_declaraciones-iva_contabilizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Declaración Mensual IVA. */
+                id_declaracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DeclaracionIVA"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclaracionIVA"];
                 };
             };
         };
@@ -59017,6 +67782,1328 @@ export interface operations {
             };
         };
     };
+    flota_asignaciones_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["HistorialAsignacionConductor"][];
+                    };
+                };
+            };
+        };
+    };
+    flota_asignaciones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["HistorialAsignacionConductor"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialAsignacionConductor"];
+                };
+            };
+        };
+    };
+    flota_asignaciones_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialAsignacionConductor"];
+                };
+            };
+        };
+    };
+    flota_asignaciones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["HistorialAsignacionConductor"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialAsignacionConductor"];
+                };
+            };
+        };
+    };
+    flota_asignaciones_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    flota_asignaciones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["HistorialAsignacionConductor"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialAsignacionConductor"];
+                };
+            };
+        };
+    };
+    flota_asignaciones_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["HistorialAsignacionConductor"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialAsignacionConductor"];
+                };
+            };
+        };
+    };
+    flota_asignaciones_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Historial de Asignación de Conductor. */
+                id_asignacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["HistorialAsignacionConductor"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialAsignacionConductor"];
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["CargaCombustible"][];
+                    };
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CargaCombustible"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaCombustible"];
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaCombustible"];
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CargaCombustible"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaCombustible"];
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "flota_cargas-combustible_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CargaCombustible"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaCombustible"];
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CargaCombustible"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaCombustible"];
+                };
+            };
+        };
+    };
+    "flota_cargas-combustible_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Carga de Combustible. */
+                id_carga: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CargaCombustible"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargaCombustible"];
+                };
+            };
+        };
+    };
+    flota_documentos_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DocumentoVehiculo"][];
+                    };
+                };
+            };
+        };
+    };
+    flota_documentos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DocumentoVehiculo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_documentos_evaluar_vencimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaEvaluarVencimientosInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaEvaluarVencimientosInput"];
+                };
+            };
+        };
+    };
+    flota_documentos_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_documentos_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DocumentoVehiculo"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_documentos_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    flota_documentos_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DocumentoVehiculo"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_documentos_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DocumentoVehiculo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_documentos_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Documento de Vehículo. */
+                id_documento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DocumentoVehiculo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoVehiculo"];
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["LecturaOdometro"][];
+                    };
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LecturaOdometro"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LecturaOdometro"];
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LecturaOdometro"];
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LecturaOdometro"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LecturaOdometro"];
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "flota_lecturas-odometro_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LecturaOdometro"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LecturaOdometro"];
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LecturaOdometro"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LecturaOdometro"];
+                };
+            };
+        };
+    };
+    "flota_lecturas-odometro_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lectura de Odómetro. */
+                id_lectura: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LecturaOdometro"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LecturaOdometro"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["MantenimientoVehiculo"][];
+                    };
+                };
+            };
+        };
+    };
+    flota_mantenimientos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MantenimientoVehiculo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MantenimientoVehiculo"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    flota_mantenimientos_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MantenimientoVehiculo"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MantenimientoVehiculo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_cancelar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_completar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaCompletarMantenimientoInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaCompletarMantenimientoInput"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_consumir_repuestos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaConsumirRepuestosInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaConsumirRepuestosInput"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MantenimientoVehiculo"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MantenimientoVehiculo"];
+                };
+            };
+        };
+    };
+    flota_mantenimientos_iniciar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Mantenimiento de Vehículo. */
+                id_mantenimiento: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaIniciarMantenimientoInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaIniciarMantenimientoInput"];
+                };
+            };
+        };
+    };
+    flota_unidades_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["UnidadFlota"][];
+                    };
+                };
+            };
+        };
+    };
+    flota_unidades_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadFlota"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
+    flota_unidades_tco_resumen: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["UnidadFlota"][];
+                    };
+                };
+            };
+        };
+    };
+    flota_unidades_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
+    flota_unidades_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadFlota"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
+    flota_unidades_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    flota_unidades_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadFlota"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
+    flota_unidades_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadFlota"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
+    flota_unidades_asignar_conductor_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaAsignarConductorInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaAsignarConductorInput"];
+                };
+            };
+        };
+    };
+    flota_unidades_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadFlota"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
+    flota_unidades_registrar_odometro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlotaRegistrarOdometroInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlotaRegistrarOdometroInput"];
+                };
+            };
+        };
+    };
+    flota_unidades_tco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad de Flota. */
+                id_unidad: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadFlota"];
+                };
+            };
+        };
+    };
     "gastos_categorias-gasto_list": {
         parameters: {
             query?: {
@@ -59530,7 +69617,112 @@ export interface operations {
             };
         };
     };
+    gastos_gastos_adjunto_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gasto"];
+                };
+            };
+        };
+    };
+    gastos_gastos_adjunto_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: uuid */
+                    id_gasto?: string;
+                    /** Format: date */
+                    fecha_gasto: string;
+                    descripcion: string;
+                    /** Format: decimal */
+                    monto: string;
+                    /** Format: decimal */
+                    monto_iva?: string;
+                    /** Format: decimal */
+                    tasa_cambio?: string;
+                    /** Format: uuid */
+                    id_proveedor?: string;
+                    /** Format: uuid */
+                    id_centro_costo?: string;
+                    /** Format: uuid */
+                    id_producto?: string;
+                    tiene_factura?: boolean;
+                    numero_factura?: string;
+                    /** @enum {string} */
+                    ambito?: "FISCAL" | "GERENCIAL";
+                    id_empleado_responsable?: number;
+                    /** Format: uuid */
+                    id_empleado_responsable_temp?: string;
+                    /** Format: uuid */
+                    id_usuario_registro?: string;
+                    /** Format: uuid */
+                    id_usuario_registro_temp?: string;
+                    /** Format: uuid */
+                    id_empresa: string;
+                    /** Format: uuid */
+                    id_moneda: string;
+                    /** Format: uuid */
+                    id_categoria_gasto: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gasto"];
+                };
+            };
+        };
+    };
     gastos_gastos_aprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este gasto. */
+                id_gasto: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Gasto"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gasto"];
+                };
+            };
+        };
+    };
+    gastos_gastos_pagar: {
         parameters: {
             query?: never;
             header?: never;
@@ -59960,25 +70152,6 @@ export interface operations {
             };
         };
     };
-    "gestion-aprobaciones_registros-aprobacion_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["RegistroAprobacion"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistroAprobacion"];
-                };
-            };
-        };
-    };
     "gestion-aprobaciones_registros-aprobacion_read": {
         parameters: {
             query?: never;
@@ -59990,70 +70163,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistroAprobacion"];
-                };
-            };
-        };
-    };
-    "gestion-aprobaciones_registros-aprobacion_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este registro aprobacion. */
-                id_registro_aprobacion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["RegistroAprobacion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistroAprobacion"];
-                };
-            };
-        };
-    };
-    "gestion-aprobaciones_registros-aprobacion_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este registro aprobacion. */
-                id_registro_aprobacion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "gestion-aprobaciones_registros-aprobacion_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este registro aprobacion. */
-                id_registro_aprobacion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["RegistroAprobacion"];
         responses: {
             200: {
                 headers: {
@@ -60136,48 +70245,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SolicitudAprobacion"];
                 };
-            };
-        };
-    };
-    "gestion-aprobaciones_solicitudes-aprobacion_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
-                id_solicitud_aprobacion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["SolicitudAprobacion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SolicitudAprobacion"];
-                };
-            };
-        };
-    };
-    "gestion-aprobaciones_solicitudes-aprobacion_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este solicitud aprobacion. */
-                id_solicitud_aprobacion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -60545,7 +70612,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["gestion-documental_documentos_create"];
+        requestBody: components["requestBodies"]["Documento"];
         responses: {
             201: {
                 headers: {
@@ -60564,7 +70631,23 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["gestion-documental_documentos_create"];
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    nombre_archivo: string;
+                    tipo_contenido: string;
+                    tamano_bytes: number;
+                    ruta_almacenamiento: string;
+                    descripcion?: string;
+                    activo?: boolean;
+                    version?: number;
+                    /** Format: uuid */
+                    id_empresa: string;
+                    /** Format: uuid */
+                    id_carpeta?: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -60608,7 +70691,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["gestion-documental_documentos_create"];
+        requestBody: components["requestBodies"]["Documento"];
         responses: {
             200: {
                 headers: {
@@ -60650,7 +70733,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["gestion-documental_documentos_create"];
+        requestBody: components["requestBodies"]["Documento"];
         responses: {
             200: {
                 headers: {
@@ -60997,115 +71080,16 @@ export interface operations {
             };
         };
     };
-    "integracion-b2b_configuracion-integracion_list": {
-        parameters: {
-            query?: {
-                /** @description Un término de búsqueda. */
-                search?: string;
-                /** @description Qué campo usar para ordenar los resultados. */
-                ordering?: string;
-                /** @description Un número de página dentro del conjunto de resultados paginado. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                        /** Format: uri */
-                        next?: string | null;
-                        /** Format: uri */
-                        previous?: string | null;
-                        results: components["schemas"]["ConfiguracionIntegracion"][];
-                    };
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_create": {
+    "integration-hub_cutover_list": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["ConfiguracionIntegracion"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
         requestBody?: never;
         responses: {
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["ConfiguracionIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -61113,300 +71097,25 @@ export interface operations {
             };
         };
     };
-    "integracion-b2b_configuracion-integracion_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["ConfiguracionIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_list": {
-        parameters: {
-            query?: {
-                /** @description Un término de búsqueda. */
-                search?: string;
-                /** @description Qué campo usar para ordenar los resultados. */
-                ordering?: string;
-                /** @description Un número de página dentro del conjunto de resultados paginado. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                        /** Format: uri */
-                        next?: string | null;
-                        /** Format: uri */
-                        previous?: string | null;
-                        results: components["schemas"]["LogIntegracion"][];
-                    };
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_create": {
+    "integration-hub_cutover_create": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["LogIntegracion"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutoverTransicion"];
+            };
+        };
         responses: {
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["LogIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["LogIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_list": {
-        parameters: {
-            query?: {
-                /** @description Un término de búsqueda. */
-                search?: string;
-                /** @description Qué campo usar para ordenar los resultados. */
-                ordering?: string;
-                /** @description Un número de página dentro del conjunto de resultados paginado. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                        /** Format: uri */
-                        next?: string | null;
-                        /** Format: uri */
-                        previous?: string | null;
-                        results: components["schemas"]["MapeoCampo"][];
-                    };
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["MapeoCampo"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["MapeoCampo"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["MapeoCampo"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
+                    "application/json": components["schemas"]["CutoverTransicion"];
                 };
             };
         };
@@ -62030,6 +71739,94 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "integration-hub_webhooks-entrantes_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["WebhookEntranteEvento"][];
+                    };
+                };
+            };
+        };
+    };
+    "integration-hub_webhooks-entrantes_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_webhook: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEntranteEvento"];
+                };
+            };
+        };
+    };
+    "integration-hub_webhooks_entrante_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Duplicado idempotente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Webhook aceptado y procesado */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Firma inválida */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -63619,6 +73416,348 @@ export interface operations {
             };
         };
     };
+    "inventario_requisiciones-internas_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["RequisicionInterna"][];
+                    };
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "inventario_requisiciones-internas_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_requisiciones-internas_despachar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Requisición Interna. */
+                id_requisicion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RequisicionInterna"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisicionInterna"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["SerialProducto"][];
+                    };
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SerialProducto"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SerialProducto"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
+    "inventario_seriales-producto_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "inventario_seriales-producto_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Serial de Producto. */
+                id_serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SerialProducto"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialProducto"];
+                };
+            };
+        };
+    };
     "inventario_stock-actual_list": {
         parameters: {
             query?: {
@@ -63652,25 +73791,6 @@ export interface operations {
             };
         };
     };
-    "inventario_stock-actual_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StockActual"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockActual"];
-                };
-            };
-        };
-    };
     "inventario_stock-actual_read": {
         parameters: {
             query?: never;
@@ -63682,70 +73802,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockActual"];
-                };
-            };
-        };
-    };
-    "inventario_stock-actual_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este Stock Actual. */
-                id_stock_actual: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StockActual"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockActual"];
-                };
-            };
-        };
-    };
-    "inventario_stock-actual_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este Stock Actual. */
-                id_stock_actual: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "inventario_stock-actual_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este Stock Actual. */
-                id_stock_actual: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StockActual"];
         responses: {
             200: {
                 headers: {
@@ -66898,6 +76954,61 @@ export interface operations {
             };
         };
     };
+    "nomina_cuotas-prestamos-nomina_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["CuotaPrestamoNomina"][];
+                    };
+                };
+            };
+        };
+    };
+    "nomina_cuotas-prestamos-nomina_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cuota de Préstamo en Nómina. */
+                id_cuota: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuotaPrestamoNomina"];
+                };
+            };
+        };
+    };
     "nomina_detalles-nomina_list": {
         parameters: {
             query?: {
@@ -67284,6 +77395,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FichaSalarialDual"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["LiquidacionEmpleado"][];
+                    };
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiquidacionEmpleadoCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleadoCreate"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LiquidacionEmpleado"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LiquidacionEmpleado"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
+                };
+            };
+        };
+    };
+    "nomina_liquidaciones-empleados_pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Liquidación de Empleado. */
+                id_liquidacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LiquidacionEmpleado"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidacionEmpleado"];
                 };
             };
         };
@@ -68399,7 +78654,51 @@ export interface operations {
             };
         };
     };
+    "nomina_procesos-nomina_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProcesoNomina"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcesoNomina"];
+                };
+            };
+        };
+    };
     "nomina_procesos-nomina_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProcesoNomina"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcesoNomina"];
+                };
+            };
+        };
+    };
+    "nomina_procesos-nomina_ejecutar_pago": {
         parameters: {
             query?: never;
             header?: never;
@@ -68456,6 +78755,28 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcesoNomina"];
+                };
+            };
+        };
+    };
+    "nomina_procesos-nomina_pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proceso de Nómina. */
+                id_proceso_nomina: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProcesoNomina"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -68523,6 +78844,150 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["VacacionIndividual"][];
+                    };
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VacacionIndividualCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividualCreate"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VacacionIndividual"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VacacionIndividual"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
+            };
+        };
+    };
+    "nomina_vacaciones-individuales_pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Vacación Individual. */
+                id_vacacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VacacionIndividual"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VacacionIndividual"];
+                };
             };
         };
     };
@@ -68650,6 +79115,10 @@ export interface operations {
     personalizacion_configuraciones_list: {
         parameters: {
             query?: {
+                /** @description activo */
+                activo?: string;
+                /** @description id_empresa */
+                id_empresa?: string;
                 /** @description Un término de búsqueda. */
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
@@ -68702,6 +79171,10 @@ export interface operations {
     personalizacion_configuraciones_activa: {
         parameters: {
             query?: {
+                /** @description activo */
+                activo?: string;
+                /** @description id_empresa */
+                id_empresa?: string;
                 /** @description Un término de búsqueda. */
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
@@ -68735,6 +79208,10 @@ export interface operations {
     personalizacion_configuraciones_historial: {
         parameters: {
             query?: {
+                /** @description activo */
+                activo?: string;
+                /** @description id_empresa */
+                id_empresa?: string;
                 /** @description Un término de búsqueda. */
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
@@ -68869,6 +79346,364 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonalizacionConfig"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_list: {
+        parameters: {
+            query?: {
+                /** @description nombre_entidad */
+                nombre_entidad?: string;
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["EntidadInstancia"][];
+                    };
+                };
+            };
+        };
+    };
+    personalizacion_instancias_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    personalizacion_instancias_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_list: {
+        parameters: {
+            query?: {
+                /** @description nivel */
+                nivel?: "L0" | "L1" | "L2" | "L3" | "L4";
+                /** @description riesgo */
+                riesgo?: "LOW" | "MEDIUM" | "HIGH";
+                /** @description estado */
+                estado?: "BORRADOR" | "APROBADA" | "APLICADA" | "RECHAZADA" | "REVERTIDA" | "DESPACHADA_L4";
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["PropuestaCambioERP"][];
+                    };
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_generar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerarPropuestaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_aplicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_aprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_rechazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_revertir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
                 };
             };
         };
@@ -71580,6 +82415,25 @@ export interface operations {
             };
         };
     };
+    "servicio-cliente_tickets-soporte_evaluar_sla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TicketSoporte"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketSoporte"];
+                };
+            };
+        };
+    };
     "servicio-cliente_tickets-soporte_por_prioridad": {
         parameters: {
             query?: {
@@ -71744,6 +82598,28 @@ export interface operations {
         };
     };
     "servicio-cliente_tickets-soporte_escalar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ticket de Soporte. */
+                id_ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TicketSoporte"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketSoporte"];
+                };
+            };
+        };
+    };
+    "servicio-cliente_tickets-soporte_vincular_rma": {
         parameters: {
             query?: never;
             header?: never;
@@ -73210,6 +84086,32 @@ export interface operations {
             };
         };
     };
+    "tesoreria_conciliaciones-bancarias_conciliar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConciliarMovimientosRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConciliacionBancaria"];
+                };
+            };
+        };
+    };
     "tesoreria_configuraciones-conciliacion_list": {
         parameters: {
             query?: {
@@ -73346,6 +84248,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfiguracionConciliacionCuenta"];
+                };
+            };
+        };
+    };
+    "tesoreria_detalles-conciliacion_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DetalleConciliacionBancaria"][];
+                    };
+                };
+            };
+        };
+    };
+    "tesoreria_detalles-conciliacion_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DetalleConciliacionBancaria"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConciliacionBancaria"];
+                };
+            };
+        };
+    };
+    "tesoreria_detalles-conciliacion_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConciliacionBancaria"];
+                };
+            };
+        };
+    };
+    "tesoreria_detalles-conciliacion_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DetalleConciliacionBancaria"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConciliacionBancaria"];
+                };
+            };
+        };
+    };
+    "tesoreria_detalles-conciliacion_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "tesoreria_detalles-conciliacion_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este detalle conciliacion bancaria. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DetalleConciliacionBancaria"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleConciliacionBancaria"];
                 };
             };
         };
@@ -74405,6 +85445,28 @@ export interface operations {
         requestBody: components["requestBodies"]["Cotizacion"];
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cotizacion"];
+                };
+            };
+        };
+    };
+    ventas_cotizaciones_convertir_pedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Cotización. */
+                id_cotizacion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Cotizacion"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -75816,6 +86878,50 @@ export interface operations {
             };
         };
     };
+    "ventas_devoluciones-venta_generar_nota_credito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DevolucionVenta"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionVenta"];
+                };
+            };
+        };
+    };
+    "ventas_devoluciones-venta_procesar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución de Venta. */
+                id_devolucion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DevolucionVenta"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionVenta"];
+                };
+            };
+        };
+    };
     "ventas_esquemas-comision-categorias_list": {
         parameters: {
             query?: {
@@ -76144,6 +87250,25 @@ export interface operations {
             };
         };
     };
+    "ventas_facturas-fiscales_consolidar_notas_venta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FacturaFiscal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacturaFiscal"];
+                };
+            };
+        };
+    };
     "ventas_facturas-fiscales_read": {
         parameters: {
             query?: never;
@@ -76221,6 +87346,28 @@ export interface operations {
         requestBody: components["requestBodies"]["FacturaFiscal"];
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacturaFiscal"];
+                };
+            };
+        };
+    };
+    "ventas_facturas-fiscales_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Factura Fiscal. */
+                id_factura: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FacturaFiscal"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -76550,6 +87697,28 @@ export interface operations {
             };
         };
     };
+    "ventas_notas-credito-fiscal_aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
+                id_nota_credito_fiscal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["NotaCreditoFiscal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoFiscal"];
+                };
+            };
+        };
+    };
     "ventas_notas-credito-venta_list": {
         parameters: {
             query?: {
@@ -76679,6 +87848,28 @@ export interface operations {
         requestBody: components["requestBodies"]["NotaCreditoVenta"];
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoVenta"];
+                };
+            };
+        };
+    };
+    "ventas_notas-credito-venta_aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito de Venta. */
+                id_nota_credito: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["NotaCreditoVenta"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -77074,6 +88265,135 @@ export interface operations {
             };
         };
     };
+    "ventas_notas-venta_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Venta. */
+                id_nota_venta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaVenta"];
+                };
+            };
+        };
+    };
+    "ventas_pagos-portal_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["PagoPortalCliente"][];
+                    };
+                };
+            };
+        };
+    };
+    "ventas_pagos-portal_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
+                id_pago_portal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoPortalCliente"];
+                };
+            };
+        };
+    };
+    "ventas_pagos-portal_aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
+                id_pago_portal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AprobarPagoPortalInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AprobarPagoPortalInput"];
+                };
+            };
+        };
+    };
+    "ventas_pagos-portal_rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago Reportado Portal. */
+                id_pago_portal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagoPortalCliente"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoPortalCliente"];
+                };
+            };
+        };
+    };
     ventas_pedidos_list: {
         parameters: {
             query?: {
@@ -77257,6 +88577,28 @@ export interface operations {
         };
     };
     ventas_pedidos_evaluar_credito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pedido. */
+                id_pedido: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    ventas_pedidos_pdf: {
         parameters: {
             query?: never;
             header?: never;
@@ -77520,6 +88862,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PedidoVendedorInput"];
+                };
+            };
+        };
+    };
+    ventas_pos_cobrar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosCobrarInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosCobrarInput"];
                 };
             };
         };

@@ -13,6 +13,7 @@ from .models import (
     EventoOutbox,
     JobSincronizacion,
     LogDetalleSincronizacion,
+    WebhookEntranteEvento,
 )
 
 
@@ -124,8 +125,43 @@ class ConectorInstanciaSerializer(serializers.ModelSerializer):
             "write_user": cfg.get("write_user", "") or "",
             "tiene_write_api_key": bool(str(cfg.get("write_api_key") or "").strip()),
             "diario_pagos_default_id": diario_default if diario_default not in ("", None) else None,
-            # api_key, write_api_key, password, service_account: nunca (R-CODE-8)
+            # api_key, write_api_key, password, hmac_secret, webhook_secret, service_account: nunca (R-CODE-8)
         }
+        prov_codigo = getattr(getattr(obj, "id_proveedor", None), "codigo", "")
+        prov_clase = getattr(getattr(obj, "id_proveedor", None), "clase_conector", "") or ""
+        usa_campos_universales = (
+            prov_codigo == "generic_rest"
+            or prov_clase.endswith("GenericRestConnector")
+            or any(
+                k in cfg
+                for k in (
+                    "base_url",
+                    "auth_type",
+                    "outbox_habilitado",
+                    "outbox_eventos",
+                    "outbox_endpoint",
+                    "webhook_habilitado",
+                    "hmac_secret",
+                    "webhook_secret",
+                )
+            )
+        )
+        if usa_campos_universales:
+            pub.update(
+                {
+                    "base_url": cfg.get("base_url", ""),
+                    "auth_type": cfg.get("auth_type", ""),
+                    "outbox_habilitado": bool(cfg.get("outbox_habilitado", False)),
+                    "outbox_eventos": (
+                        list(cfg.get("outbox_eventos") or []) if isinstance(cfg.get("outbox_eventos"), list) else []
+                    ),
+                    "outbox_endpoint": cfg.get("outbox_endpoint", ""),
+                    "webhook_habilitado": bool(cfg.get("webhook_habilitado", False)),
+                    "tiene_api_key": bool(str(cfg.get("api_key") or "").strip()),
+                    "tiene_hmac_secret": bool(str(cfg.get("hmac_secret") or "").strip()),
+                    "tiene_webhook_secret": bool(str(cfg.get("webhook_secret") or "").strip()),
+                }
+            )
         if "empujar_connect_leads" in cfg:
             pub["empujar_connect_leads"] = cfg.get("empujar_connect_leads") is True
         return pub
@@ -136,7 +172,7 @@ class ConectorInstanciaCreateSerializer(serializers.ModelSerializer):
 
     # Claves secretas que nunca se devuelven al cliente (R-CODE-8). Al editar, si
     # llegan vacías se conserva el valor cifrado existente (no se sobreescriben).
-    SECRET_KEYS = ("api_key", "write_api_key", "password", "service_account")
+    SECRET_KEYS = ("api_key", "write_api_key", "password", "service_account", "hmac_secret", "webhook_secret")
 
     id_empresa = serializers.PrimaryKeyRelatedField(
         queryset=Empresa.objects.filter(activo=True),
@@ -241,10 +277,62 @@ class ConectorInstanciaCreateSerializer(serializers.ModelSerializer):
                         )
                     }
                 )
+        elif codigo == "generic_rest" or (getattr(proveedor, "clase_conector", "") or "").endswith(
+            "GenericRestConnector"
+        ):
+            from apps.core.net_security import SSRFValidationError, validar_url_externa_segura
+
+            if not presente("base_url"):
+                raise serializers.ValidationError({"configuracion": "Se requiere el campo 'base_url'."})
+            base_url_final = str(
+                configuracion.get("base_url") if "base_url" in configuracion else existente.get("base_url") or ""
+            ).strip()
+            try:
+                validar_url_externa_segura(base_url_final)
+            except SSRFValidationError as exc:
+                raise serializers.ValidationError(
+                    {"configuracion": f"URL externa insegura en 'base_url': {exc}"}
+                ) from exc
+
+            auth_type = configuracion.get("auth_type", existente.get("auth_type"))
+            if auth_type is not None and str(auth_type).strip().lower() not in (
+                "",
+                "none",
+                "bearer",
+                "api_key",
+                "hmac_sha256",
+            ):
+                raise serializers.ValidationError(
+                    {"configuracion": "auth_type debe ser 'none', 'bearer', 'api_key' o 'hmac_sha256'."}
+                )
+            if str(auth_type or "").strip().lower() == "hmac_sha256" and not presente("hmac_secret"):
+                raise serializers.ValidationError(
+                    {"configuracion": "Se requiere 'hmac_secret' cuando auth_type es 'hmac_sha256'."}
+                )
+            for ep_field in ("test_endpoint", "outbox_endpoint"):
+                ep_val = configuracion.get(ep_field)
+                if ep_val is not None and "://" in str(ep_val):
+                    raise serializers.ValidationError(
+                        {"configuracion": f"'{ep_field}' debe ser una ruta relativa a 'base_url'."}
+                    )
         else:
             for campo in ("host", "user", "api_key"):
                 if not presente(campo):
                     raise serializers.ValidationError({"configuracion": f"Se requiere el campo '{campo}'."})
+
+        if "outbox_habilitado" in configuracion and not isinstance(configuracion.get("outbox_habilitado"), bool):
+            raise serializers.ValidationError({"configuracion": "outbox_habilitado debe ser un valor booleano."})
+
+        if "webhook_habilitado" in configuracion and not isinstance(configuracion.get("webhook_habilitado"), bool):
+            raise serializers.ValidationError({"configuracion": "webhook_habilitado debe ser un valor booleano."})
+
+        if "outbox_eventos" in configuracion and configuracion.get("outbox_eventos") is not None:
+            if not isinstance(configuracion.get("outbox_eventos"), list) or any(
+                not isinstance(ev, str) for ev in configuracion.get("outbox_eventos")
+            ):
+                raise serializers.ValidationError(
+                    {"configuracion": "outbox_eventos debe ser una lista de cadenas de texto."}
+                )
 
         # Fail-closed: simetría estricta entre write_user y write_api_key.
         if "write_user" in configuracion:
@@ -524,3 +612,40 @@ class EventoOutboxSerializer(serializers.ModelSerializer):
             "fecha_actualizacion",
         ]
         read_only_fields = fields
+
+
+class WebhookEntranteEventoSerializer(serializers.ModelSerializer):
+    """Serializer de solo lectura para eventos recibidos por webhook firmado."""
+
+    class Meta:
+        model = WebhookEntranteEvento
+        fields = [
+            "id_webhook",
+            "id_empresa",
+            "id_instancia",
+            "delivery_id",
+            "tipo_evento",
+            "entidad_tipo",
+            "entidad_externa_id",
+            "payload",
+            "firma_valida",
+            "estado",
+            "ip_origen",
+            "procesado_en",
+            "id_evento_outbox",
+            "error_detalle",
+            "fecha_creacion",
+        ]
+        read_only_fields = fields
+
+
+class CutoverTransicionSerializer(serializers.Serializer):
+    """Serializer de entrada para transición progresiva en el asistente de cutover."""
+
+    modulos_activar = serializers.ListField(
+        child=serializers.CharField(max_length=60),
+        min_length=1,
+        max_length=50,
+    )
+    forzar_sin_conector = serializers.BooleanField(default=False, required=False)
+    crear_plan_cuentas_si_falta = serializers.BooleanField(default=False, required=False)

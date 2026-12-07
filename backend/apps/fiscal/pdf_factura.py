@@ -72,7 +72,11 @@ def generar_pdf_factura(factura) -> bytes:
     )
 
     styles = getSampleStyleSheet()
-    AZUL_OSCURO = colors.HexColor("#003366")
+    import html
+
+    from apps.core.pdf_membrete import construir_pie_pdf, etiqueta_fiscal_empresa, resolver_color_empresa
+
+    AZUL_OSCURO = resolver_color_empresa(empresa, default="#003366")
     GRIS_CLARO = colors.HexColor("#f5f5f5")
 
     estilo_centro = ParagraphStyle("centro", parent=styles["Normal"], alignment=TA_CENTER)
@@ -87,27 +91,41 @@ def generar_pdf_factura(factura) -> bytes:
 
     elements = []
 
-    nombre_empresa = getattr(empresa, "nombre_legal", str(empresa))
-    rif_empresa = getattr(empresa, "identificador_fiscal", "")
-    direccion_empresa = getattr(empresa, "direccion_fiscal", "") or getattr(empresa, "direccion", "")
-    etiqueta_fiscal_emisor = "RIF" if requiere_pie_seniat else "ID Fiscal"
-    etiqueta_fiscal_receptor = "RIF Receptor:" if requiere_pie_seniat else "ID Fiscal Receptor:"
+    nombre_empresa = html.escape(str(getattr(empresa, "nombre_legal", str(empresa)) or ""))
+    rif_empresa = html.escape(str(getattr(empresa, "identificador_fiscal", "") or ""))
+    direccion_empresa = html.escape(
+        str(getattr(empresa, "direccion_fiscal", "") or getattr(empresa, "direccion", "") or "")
+    )
+    slogan_empresa = html.escape(str(getattr(empresa, "slogan_pdf", "") or "").strip())
+    contacto_empresa = " | ".join(
+        html.escape(str(v).strip())
+        for v in (
+            getattr(empresa, "telefono", ""),
+            getattr(empresa, "email_contacto", ""),
+            getattr(empresa, "web_url", ""),
+        )
+        if v and str(v).strip()
+    )
+    etiqueta_fiscal = html.escape(etiqueta_fiscal_empresa(empresa))
+    etiqueta_fiscal_emisor = etiqueta_fiscal
+    etiqueta_fiscal_receptor = f"{etiqueta_fiscal} Receptor:"
 
     # ── Datos del cliente ─────────────────────────────────────────────────────
     cliente = factura.id_cliente
-    nombre_cliente = getattr(cliente, "razon_social", str(cliente))
-    rif_cliente = getattr(cliente, "rif", "") or ""
+    nombre_cliente = html.escape(str(getattr(cliente, "razon_social", str(cliente)) or ""))
+    rif_cliente = html.escape(str(getattr(cliente, "rif", "") or ""))
     direccion_cliente = ""
     try:
         direccion_obj = cliente.direcciones.filter(activo=True).first()
         if direccion_obj:
-            direccion_cliente = getattr(direccion_obj, "direccion", "")
+            direccion_cliente = html.escape(str(getattr(direccion_obj, "direccion", "") or ""))
     except Exception:
         pass
 
     # ══════════════════════════════════════════════════════════════════════════
     # BLOQUE 1: Encabezado empresa + número de factura (layout 2 columnas)
     # ══════════════════════════════════════════════════════════════════════════
+    dir_y_contacto = "<br/>".join(parte for parte in (slogan_empresa, direccion_empresa, contacto_empresa) if parte)
     encabezado_empresa = [
         [
             Paragraph(f"<b>{nombre_empresa}</b>", estilo_titulo),
@@ -118,15 +136,15 @@ def generar_pdf_factura(factura) -> bytes:
         ],
         [
             Paragraph(f"{etiqueta_fiscal_emisor}: <b>{rif_empresa}</b>", styles["Normal"]),
-            Paragraph(f"N° Control: <b>{factura.numero_control}</b>", estilo_centro),
+            Paragraph(f"N° Control: <b>{html.escape(str(factura.numero_control or ''))}</b>", estilo_centro),
         ],
         [
             Paragraph(
-                direccion_empresa, ParagraphStyle("dir", parent=styles["Normal"], fontSize=8, textColor=colors.grey)
+                dir_y_contacto, ParagraphStyle("dir", parent=styles["Normal"], fontSize=8, textColor=colors.grey)
             ),
-            Paragraph(f"N° Factura: <b>{factura.numero_factura}</b>", estilo_centro),
+            Paragraph(f"N° Factura: <b>{html.escape(str(factura.numero_factura or ''))}</b>", estilo_centro),
         ],
-        ["", Paragraph(f"Fecha: <b>{factura.fecha_emision}</b>", estilo_centro)],
+        ["", Paragraph(f"Fecha: <b>{html.escape(str(factura.fecha_emision))}</b>", estilo_centro)],
     ]
 
     t_enc = Table(encabezado_empresa, colWidths=[10 * cm, 7 * cm])
@@ -260,7 +278,7 @@ def generar_pdf_factura(factura) -> bytes:
     # ══════════════════════════════════════════════════════════════════════════
     observaciones = getattr(factura, "observaciones", "")
     if observaciones:
-        elements.append(Paragraph(f"<b>Observaciones:</b> {observaciones}", styles["Normal"]))
+        elements.append(Paragraph(f"<b>Observaciones:</b> {html.escape(str(observaciones))}", styles["Normal"]))
         elements.append(Spacer(1, 0.3 * cm))
 
     # ══════════════════════════════════════════════════════════════════════════
@@ -278,5 +296,6 @@ def generar_pdf_factura(factura) -> bytes:
         )
         elements.append(Paragraph(pie_texto, estilo_pie))
 
+    elements.extend(construir_pie_pdf(empresa, styles))
     doc.build(elements)
     return buffer.getvalue()

@@ -189,10 +189,13 @@ class TestSourceToPOServicios:
         assert SolicitudAprobacion.objects.count() == 0
 
     def test_requisicion_con_regla_aprobacion_pasa_pendiente_y_confirma(self, empresa_a, user_a, productos_a):
+        from tests.factories import UsuariosFactory
+
         prod_1, _prod_2, _prod_3 = productos_a
         dep = Departamento.objects.create(id_empresa=empresa_a, nombre_departamento="Compras IT")
         rol = Roles.objects.create(id_empresa=empresa_a, nombre_rol="Gerente Compras")
-        UsuarioRoles.objects.create(id_usuario=user_a, id_rol=rol)
+        aprobador = UsuariosFactory(username="aprob_req_1", email="aprob_req@alpha.test", empresa=empresa_a)
+        UsuarioRoles.objects.create(id_usuario=aprobador, id_rol=rol)
         tipo = TipoAprobacion.objects.create(
             id_empresa=empresa_a,
             codigo_tipo="REQUISICION_COMPRA",
@@ -221,8 +224,8 @@ class TestSourceToPOServicios:
         with pytest.raises(CompraError, match="aún no ha sido aprobada"):
             confirmar_aprobacion_requisicion(pendiente, user_a)
 
-        registrar_decision(sol, user_a, aprobado=True, comentarios="Conforme")
-        aprobada = confirmar_aprobacion_requisicion(pendiente, user_a)
+        registrar_decision(sol, aprobador, aprobado=True, comentarios="Conforme")
+        aprobada = confirmar_aprobacion_requisicion(pendiente, aprobador)
         assert aprobada.estado == "APROBADA"
 
         with pytest.raises(CompraError, match="PENDIENTE"):
@@ -574,10 +577,14 @@ class TestSourceToPORestAPI:
         proveedor_b,
         productos_a,
     ):
+        from rest_framework.test import APIClient
+        from tests.factories import UsuariosFactory
+
         prod_1, prod_2, _p3 = productos_a
         hoy = _hoy()
         rol = Roles.objects.create(id_empresa=empresa_a, nombre_rol="Aprobador API Compras")
-        UsuarioRoles.objects.create(id_usuario=user_a, id_rol=rol)
+        aprobador_api = UsuariosFactory(username="aprob_api_po", email="aprob_api@alpha.test", empresa=empresa_a)
+        UsuarioRoles.objects.create(id_usuario=aprobador_api, id_rol=rol)
         tipo = TipoAprobacion.objects.create(
             id_empresa=empresa_a,
             codigo_tipo="REQUISICION_COMPRA",
@@ -639,7 +646,9 @@ class TestSourceToPORestAPI:
         assert r_conf_bad.status_code == 400
 
         sol = SolicitudAprobacion.objects.get(id_entidad_origen=req_id, nombre_modelo_origen="RequisicionCompra")
-        r_dec = client_a.post(
+        client_aprob = APIClient()
+        client_aprob.force_authenticate(user=aprobador_api)
+        r_dec = client_aprob.post(
             f"/api/gestion-aprobaciones/solicitudes-aprobacion/{sol.pk}/decidir/",
             {"aprobado": True, "comentarios": "OK API"},
             format="json",

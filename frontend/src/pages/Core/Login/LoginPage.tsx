@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import LoginForm from '../../../components/LoginForm';
 import { DeviceActionModal } from '../../../components/DeviceActionModal';
+import LanguageSwitcher from '../../../components/LanguageSwitcher';
 import { get } from '../../../services/api';
+import { updateOfflineActiveEmpresa } from '../../../lib/offlineSessionMeta';
 import { useAuth } from '../../../contexts/AuthContext';
 import type { DispositivoInfo } from '../../../types/dispositivos';
 import { Alert, Box, Button, FormControl, InputLabel, Select, MenuItem, TextField, Typography } from '@mui/material';
@@ -23,6 +26,7 @@ function extraerRetoMfa(err: unknown): { mfaToken: string; metodo: string } | nu
 
 
 const LoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { login, verifyMfaLogin, setDispositivoInfo: setAuthDispositivoInfo } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -213,13 +217,16 @@ const LoginPage: React.FC = () => {
         </svg>
 
         <div style={cardStyle}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: -1 }}>
+            <LanguageSwitcher />
+          </Box>
           {step === 'login' && (
             <>
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.25, mb: 1 }}>
                 <BrandMark size={56} />
                 <Wordmark size={26} />
                 <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-                  Gestión empresarial integral · multimoneda
+                  {t('auth.subtitulo', 'Gestión empresarial integral · multimoneda')}
                 </Typography>
               </Box>
               <Typography
@@ -227,11 +234,11 @@ const LoginPage: React.FC = () => {
                 component="h1"
                 sx={{ textAlign: 'center', fontWeight: 700, color: '#1a237e' }}
               >
-                Iniciar sesión
+                {t('auth.login', 'Iniciar sesión')}
               </Typography>
               <LoginForm onSubmit={handleLogin} loading={loading} error={error} />
               <Button variant="text" fullWidth onClick={() => navigate('/signup')} disabled={loading}>
-                ¿No tienes cuenta? Regístrate gratis
+                {t('auth.noTienesCuenta', '¿No tienes cuenta?')} {t('auth.registrateGratis', 'Regístrate gratis')}
               </Button>
             </>
           )}
@@ -240,15 +247,15 @@ const LoginPage: React.FC = () => {
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, mb: 1 }}>
                 <BrandMark size={44} />
                 <Typography variant="h6" sx={{ textAlign: 'center', fontWeight: 700, color: '#1a237e' }}>
-                  Verificación en dos pasos (2FA)
+                  {t('auth.verificacionMfa', 'Verificación en dos pasos (2FA)')}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-                  Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.
+                  {t('auth.codigoMfaHelper', 'Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.')}
                 </Typography>
               </Box>
               {error && <Alert severity="error">{error}</Alert>}
               <TextField
-                label="Código 2FA o respaldo"
+                label={t('auth.codigoAutenticacion', 'Código 2FA o respaldo')}
                 value={mfaCode}
                 onChange={(e) => setMfaCode(e.target.value)}
                 autoFocus
@@ -257,7 +264,7 @@ const LoginPage: React.FC = () => {
                 inputProps={{ autoComplete: 'one-time-code' }}
               />
               <Button type="submit" variant="contained" fullWidth disabled={loading}>
-                {loading ? 'Verificando...' : 'Verificar y continuar'}
+                {loading ? t('auth.verificando', 'Verificando...') : t('auth.verificar', 'Verificar y continuar')}
               </Button>
               <Button
                 variant="text"
@@ -270,7 +277,7 @@ const LoginPage: React.FC = () => {
                   setError('');
                 }}
               >
-                Volver al inicio de sesión
+                {t('auth.volver', 'Volver al inicio de sesión')}
               </Button>
             </form>
           )}
@@ -283,6 +290,7 @@ const LoginPage: React.FC = () => {
                   if (empresaObj) {
                     // Solo la selección de UI (no PII) se persiste.
                     localStorage.setItem('id_empresa', empresaObj.id_empresa);
+                    updateOfflineActiveEmpresa(empresaObj.id_empresa);
                   }
                 }
                 if (sucursal) {
@@ -302,15 +310,15 @@ const LoginPage: React.FC = () => {
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, mb: 1 }}>
                 <BrandMark size={44} />
                 <Typography variant="h6" sx={{ textAlign: 'center' }}>
-                  Selecciona empresa y sucursal
+                  {t('auth.seleccionarEmpresa', 'Selecciona empresa y sucursal')}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-                  Tu sesión se abrirá en este contexto
+                  {t('auth.seleccionarEmpresaDesc', 'Tu sesión se abrirá en este contexto')}
                 </Typography>
               </Box>
               <FormControl fullWidth size="small">
-                <InputLabel>Empresa</InputLabel>
-                <Select value={empresa} label="Empresa" onChange={e => setEmpresa(e.target.value)}>
+                <InputLabel>{t('auth.empresa', 'Empresa')}</InputLabel>
+                <Select value={empresa} label={t('auth.empresa', 'Empresa')} onChange={e => setEmpresa(e.target.value)}>
                   <MenuItem value=""><em>Seleccione una empresa</em></MenuItem>
                   {(Array.isArray(empresas) ? empresas : []).map(emp => (
                     <MenuItem key={emp.id_empresa} value={String(emp.id_empresa)}>{emp.nombre_legal}</MenuItem>
@@ -318,8 +326,8 @@ const LoginPage: React.FC = () => {
                 </Select>
               </FormControl>
               <FormControl fullWidth size="small" disabled={!empresa}>
-                <InputLabel>Sucursal</InputLabel>
-                <Select value={sucursal} label="Sucursal" onChange={e => setSucursal(e.target.value)}>
+                <InputLabel>{t('auth.sucursal', 'Sucursal')}</InputLabel>
+                <Select value={sucursal} label={t('auth.sucursal', 'Sucursal')} onChange={e => setSucursal(e.target.value)}>
                   <MenuItem value=""><em>Seleccione una sucursal</em></MenuItem>
                   {sucursales
                     .filter(suc => suc && String(suc.id_empresa) === String(empresa))
@@ -329,7 +337,7 @@ const LoginPage: React.FC = () => {
                   }
                 </Select>
               </FormControl>
-              <Button type="submit" variant="contained" fullWidth>Continuar</Button>
+              <Button type="submit" variant="contained" fullWidth>{t('auth.continuar', 'Continuar')}</Button>
             </form>
           )}
         </div>

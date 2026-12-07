@@ -20,6 +20,7 @@
     "errorSave": "Error saving"
   },
   "nav": {
+    "inicio": "Home",
     "dashboard": "Dashboard",
     "empresas": "Companies",
     "sucursales": "Branches",
@@ -29,13 +30,97 @@
     "configuracion": "Configuration",
     "logout": "Log out",
     "manufactura": "Manufacturing",
-    "compras": "Purchasing"
+    "compras": "Purchasing",
+    "ventasFacturacion": "Sales & Invoicing",
+    "comprasProveedores": "Purchasing & Vendors",
+    "inventarioLogistica": "Inventory & Logistics",
+    "crm": "CRM",
+    "finanzasTesoreria": "Finance & Treasury",
+    "rrhh": "HR & Payroll",
+    "fiscal": "Tax & Compliance",
+    "contabilidad": "Accounting",
+    "manufacturaCalidad": "Manufacturing & Quality",
+    "administracion": "Administration",
+    "asistenteIa": "AI Assistant",
+    "onboardingIa": "Day-1 AI Onboarding"
+  },
+  "topbar": {
+    "menu": "Menu",
+    "buscarModulo": "Search module…",
+    "buscarModuloLabel": "Search module",
+    "aplicaciones": "Applications",
+    "escaner": "Scanner",
+    "asistenteIa": "AI Assistant",
+    "cambiarIdioma": "Language (ES / EN)",
+    "miPerfil": "My profile",
+    "cambiarEmpresa": "Switch company / branch",
+    "cerrarSesion": "Log out"
   },
   "auth": {
     "login": "Sign in",
+    "subtitulo": "Comprehensive multi-currency ERP management",
     "username": "Username",
     "password": "Password",
-    "loginError": "Invalid credentials"
+    "loginError": "Invalid credentials",
+    "ingresar": "Sign in",
+    "ingresando": "Signing in...",
+    "noTienesCuenta": "Don't have an account?",
+    "registrateGratis": "Sign up free",
+    "verificacionMfa": "Two-factor verification (MFA)",
+    "codigoAutenticacion": "Authentication code",
+    "codigoMfaHelper": "Enter your 6-digit TOTP code or a backup code.",
+    "verificar": "Verify",
+    "verificando": "Verifying...",
+    "volver": "Back",
+    "seleccionarEmpresa": "Select company and branch",
+    "seleccionarEmpresaDesc": "Choose the company and branch you want to work with.",
+    "empresa": "Company",
+    "sucursal": "Branch",
+    "todasSucursales": "All branches",
+    "continuar": "Continue",
+    "cambiarCuenta": "Switch account",
+    "errorIniciarSesion": "Error signing in.",
+    "errorMfa": "Invalid MFA code.",
+    "errorSeleccionarEmpresa": "Error selecting company."
+  },
+  "onboarding": {
+    "titulo": "Day-1 AI Onboarding Assistant",
+    "subtitulo": "Describe your operation and enable micro-apps, currencies, and your company chart of accounts.",
+    "aplicar": "Apply configuration",
+    "planCuentasVe": "VEN-NIF chart of accounts",
+    "planCuentasGenerico": "Accounting chart of accounts (IFRS)",
+    "pais": "Country / Localization"
+  },
+  "fiscal": {
+    "titulo": "Tax Configuration",
+    "subtitulo": "Tax parameters, rates, and compliance settings for the company",
+    "soloVenezuelaTitle": "Venezuela-only localization module (VE)",
+    "soloVenezuelaDesc": "This SENIAT / Art. 72 / Art. 177 / IGTF VE tax view only applies to companies using Venezuela (VE) localization.",
+    "contribuyenteIva": "VAT / Tax Registered",
+    "contribuyenteIvaVeDesc": "The company is registered as a VAT taxpayer before SENIAT.",
+    "contribuyenteIvaIntlDesc": "The company operates as an indirect tax (VAT/Sales Tax) taxpayer according to its country.",
+    "igtfTitulo": "Financial Transactions Tax (IGTF VE)",
+    "guardarConfig": "Save Configuration",
+    "volverConfig": "Go to Tax Configuration"
+  },
+  "crm": {
+    "clientesTitulo": "Customers",
+    "nuevoCliente": "New Customer",
+    "editarCliente": "Edit Customer"
+  },
+  "proveedores": {
+    "titulo": "Vendors",
+    "nuevoProveedor": "New Vendor",
+    "editarProveedor": "Edit Vendor"
+  },
+  "empresas": {
+    "identificadorFiscal": "Tax ID",
+    "paisLocalizacion": "Country / Localization"
+  },
+  "errors": {
+    "generic": "An unexpected error occurred. Please try again.",
+    "unauthorized": "Your session has expired or you lack sufficient permissions.",
+    "network": "Could not connect to the server."
   },
   "ventas": {
     "tabla": {
@@ -449,7 +534,10 @@
     "pending_one": "1 pending change will be sent when back online",
     "pending_other": "{{count}} pending changes will be sent when back online",
     "restored": "Connection restored — syncing…",
-    "stale": "Data may be outdated"
+    "stale": "Data may be outdated",
+    "resolveConflicts": "Resolve conflicts",
+    "conflictsDetected_one": "1 offline operation needs review or conflict resolution.",
+    "conflictsDetected_other": "{{count}} offline operations need review or conflict resolution."
   },
   "contabilidad": {
     "plan": {
@@ -740,6 +828,35 @@
       "creada": "Exchange operation recorded",
       "errorCrear": "Error recording the operation",
       "irAMapeos": "Configure the CAMBIO_DIVISA mapping in Accounting Mappings →"
+    },
+    "agentesV2": {
+      "tabOperaciones": "Operations & Usage",
+      "tabProveedores": "LLM Providers (BYO-Key)",
+      "tabAgentesL2": "L2 Agents (MCP)",
+      "tabAutoMejora": "Self-Improvement & Lessons",
+      "nuevoProveedor": "Configure LLM Provider",
+      "probarConexion": "Test connection",
+      "sinProveedores": "No LLM providers configured. Omni uses the default global pool.",
+      "nuevoAgenteL2": "New L2 agent",
+      "ejecutarAgenteL2": "Run L2 agent",
+      "sinAgentesL2": "No declarative L2 agents configured.",
+      "ejecutarDiagnostico": "Run diagnostics",
+      "nuevaLeccion": "Record lesson",
+      "sinLecciones": "No lessons recorded for this company."
+    },
+    "studioIa": {
+      "tabStudio": "Omni Studio AI (L0–L4)",
+      "tabDsl": "DSL Versions",
+      "tabEntidades": "Custom Entities (L1–L3)",
+      "promptLabel": "Describe the ERP change you need",
+      "generarPropuesta": "Generate proposal",
+      "aprobar": "Approve",
+      "rechazar": "Reject",
+      "aplicar": "Apply",
+      "revertir": "Rollback (1-click)",
+      "sinPropuestas": "No change proposals generated yet.",
+      "nuevaInstancia": "New custom record",
+      "sinInstancias": "No custom entity records yet."
     }
 
   }

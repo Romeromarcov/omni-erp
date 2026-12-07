@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 
 from rest_framework import serializers
 
@@ -28,7 +29,7 @@ class AlmacenSerializer(serializers.ModelSerializer):
             "id_empresa",
             "id_sucursal",
         ]
-        validators = []
+        validators: list[Any] = []
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -83,7 +84,7 @@ class UbicacionAlmacenSerializer(serializers.ModelSerializer):
             "id_empresa",
             "id_almacen",
         ]
-        validators = []
+        validators: list[Any] = []
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -161,7 +162,7 @@ class StockUbicacionSerializer(serializers.ModelSerializer):
             "fecha_creacion",
             "fecha_actualizacion",
         ]
-        validators = []
+        validators: list[Any] = []
 
     def get_cantidad_libre(self, obj: StockUbicacion) -> str:
         libre = (obj.cantidad_disponible or Decimal("0")) - (obj.cantidad_reservada or Decimal("0"))

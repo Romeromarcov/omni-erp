@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isPaisVE } from '../utils/localizacion';
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined';
 import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
@@ -8,6 +9,7 @@ import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufac
 import CalculateOutlined from '@mui/icons-material/CalculateOutlined';
 import ShoppingCartOutlined from '@mui/icons-material/ShoppingCartOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import DirectionsCarOutlined from '@mui/icons-material/DirectionsCarOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined';
 import LocalGasStationOutlined from '@mui/icons-material/LocalGasStationOutlined';
@@ -22,7 +24,6 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import HubOutlined from '@mui/icons-material/HubOutlined';
-import SyncAltOutlined from '@mui/icons-material/SyncAltOutlined';
 import CloudUploadOutlined from '@mui/icons-material/CloudUploadOutlined';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
@@ -54,7 +55,26 @@ export interface NavSection {
 export interface NavOptions {
   /** Si el usuario es el dueño del software (Omni), se muestra el Panel SaaS. */
   esSuperusuarioOmni?: boolean;
+  /** Lista de micro-apps activas en la empresa (vacío/null = todas habilitadas). */
+  modulosActivos?: string[] | null;
+  /** Código ISO del país de la empresa activa (por defecto 'VE'). */
+  paisCodigo?: string | null;
+  /** Función de traducción opcional (i18next). */
+  t?: (key: string, defaultValue: string) => string;
 }
+
+/** Secciones base del shell que nunca se ocultan por configuración modular. */
+export const CORE_SHELL_MODULES = new Set([
+  'core',
+  'inicio',
+  'dashboard',
+  'empresas',
+  'usuarios',
+  'configuracion',
+  'integraciones',
+  'notificaciones',
+  'admin-saas',
+]);
 
 /**
  * Fuente única de verdad de la navegación del ERP.
@@ -63,32 +83,37 @@ export interface NavOptions {
  */
 export function buildNavigation(empresaId: string, options: NavOptions = {}): NavSection[] {
   const emp = empresaId || '_';
+  const esVE = isPaisVE(options.paisCodigo);
+  const tr = options.t ?? ((_key: string, defaultValue: string) => defaultValue);
   const sections: NavSection[] = [
     {
       id: 'inicio',
-      label: 'Aplicaciones',
+      label: tr('topbar.aplicaciones', 'Aplicaciones'),
       icon: <AppsOutlined />,
       path: '/inicio',
     },
     {
       id: 'dashboard',
-      label: 'Inicio',
+      label: tr('nav.inicio', 'Inicio'),
       icon: <SpaceDashboardOutlined />,
       path: '/dashboard',
     },
     {
       id: 'ventas',
-      label: 'Ventas',
+      label: tr('nav.ventas', 'Ventas'),
       icon: <PointOfSaleOutlined />,
       items: [
+        { label: 'Punto de Venta (POS)', path: '/pos' },
         { label: 'Cotizaciones', path: '/ventas/cotizaciones' },
         { label: 'Pedidos', path: '/ventas/pedidos' },
         { label: 'Notas de Venta', path: '/ventas/notas-venta' },
         { label: 'Notas de Crédito', path: '/ventas/notas-credito-venta' },
         { label: 'Notas de Crédito Fiscal', path: '/ventas/notas-credito-fiscal' },
+        { label: 'Notas de Débito Fiscal', path: '/ventas/notas-debito-fiscal' },
         { label: 'Devoluciones', path: '/ventas/devoluciones-venta' },
         { label: 'Facturas Fiscales', path: '/ventas/facturas-fiscales' },
         { label: 'Listas de Precio', path: '/ventas/listas-precio' },
+        { label: 'Precios Dinámicos / Brecha', path: '/ventas/reglas-precio-dinamico' },
         { label: 'Comisiones', path: '/ventas/comisiones' },
         { label: 'Portal Vendedores (SFA)', path: '/ventas/portal-vendedor' },
       ],
@@ -135,9 +160,18 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       icon: <Inventory2Outlined />,
       items: [
         { label: 'Dashboard', path: '/inventario' },
+        { label: 'Productos', path: '/inventario/productos' },
         { label: 'Stock Actual', path: '/inventario/stock' },
+        { label: 'Almacenes', path: '/inventario/almacenes' },
         { label: 'Ubicaciones', path: '/inventario/ubicaciones' },
+        { label: 'Recepciones', path: '/inventario/recepciones' },
+        { label: 'Entregas', path: '/inventario/entregas' },
+        { label: 'Requisiciones Internas', path: '/inventario/requisiciones' },
+        { label: 'Transferencias en Tránsito', path: '/inventario/transferencias-transito' },
+        { label: 'Conteo Cíclico Dual', path: '/inventario/conteos' },
         { label: 'Ajuste Manual', path: '/inventario/ajustes' },
+        { label: 'Valoración', path: '/inventario/valoracion' },
+        { label: 'Pasos de Operación', path: '/inventario/pasos-operacion' },
         { label: 'Datos Maestros', path: '/inventario/maestros' },
       ],
     },
@@ -147,8 +181,15 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       icon: <LocalShippingOutlined />,
       items: [
         { label: 'Despachos', path: '/despacho' },
+        { label: 'Torre TMS y Rutas VRP', path: '/despacho/tms' },
         { label: 'Portal Conductores', path: '/despacho/portal-conductor' },
       ],
+    },
+    {
+      id: 'flota',
+      label: 'Flota Patrimonial',
+      icon: <DirectionsCarOutlined />,
+      path: '/flota',
     },
     {
       id: 'manufactura',
@@ -172,6 +213,7 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       items: [
         { label: 'Aprovisionamiento', path: '/compras/aprovisionamiento' },
         { label: 'Órdenes de Compra', path: '/compras/ordenes' },
+        { label: 'Costos en Destino y 3-Way', path: '/compras/costos-destino' },
         { label: 'Cuentas por Pagar', path: '/compras/cuentas-por-pagar' },
       ],
     },
@@ -216,6 +258,8 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
         { label: 'Plan de Cuentas', path: '/contabilidad/plan-cuentas' },
         { label: 'Diarios Contables', path: '/contabilidad/diarios' },
         { label: 'Asientos Contables', path: '/contabilidad/asientos' },
+        { label: 'Centros de Costo', path: '/contabilidad/centros-costo' },
+        { label: 'Activos Fijos', path: '/contabilidad/activos-fijos' },
         { label: 'Períodos y Cierre', path: '/contabilidad/periodos' },
         { label: 'Reportes Financieros', path: '/contabilidad/reportes' },
         { label: 'Mapeos Contables', path: '/contabilidad/mapeos' },
@@ -223,11 +267,14 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'tesoreria',
-      label: 'Tesorería',
+      label: tr('nav.finanzasTesoreria', 'Tesorería'),
       icon: <SavingsOutlined />,
       items: [
         { label: 'Movimientos Bancarios', path: '/tesoreria/movimientos-bancarios' },
         { label: 'Conciliación Bancaria', path: '/tesoreria/conciliaciones' },
+        ...(esVE
+          ? [{ label: 'Extractos VE y Pre-conciliación', path: '/tesoreria/extractos-preconciliacion' }]
+          : []),
         { label: 'Cambio de Divisa', path: '/tesoreria/cambio-divisa' },
         { label: 'Movimientos Internos', path: '/tesoreria/movimientos-internos' },
       ],
@@ -265,12 +312,13 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'rrhh',
-      label: 'RRHH',
+      label: tr('nav.rrhh', 'RRHH'),
       icon: <BadgeOutlined />,
       items: [
         { label: 'Empleados', path: '/rrhh/empleados' },
         { label: 'Beneficios y Licencias', path: '/rrhh/beneficios' },
         { label: 'Nómina', path: '/nomina/procesos' },
+        ...(esVE ? [{ label: 'Nómina Dual VE', path: '/nomina/dual' }] : []),
         { label: 'Conceptos de Nómina', path: '/nomina/conceptos' },
         { label: 'Nómina Extrasalarial', path: '/nomina/extrasalarial' },
       ],
@@ -283,28 +331,40 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'fiscal',
-      label: 'Fiscal',
+      label: tr('nav.fiscal', 'Fiscal'),
       icon: <ReceiptLongOutlined />,
       items: [
-        { label: 'Configuración', path: '/configuracion/fiscal' },
-        { label: 'Libro de Ventas', path: '/fiscal/libro-ventas' },
-        { label: 'Libro de Compras', path: '/fiscal/libro-compras' },
-        { label: 'Pagos Parafiscales', path: '/fiscal/pagos-parafiscales' },
+        { label: tr('nav.configuracion', 'Configuración'), path: '/configuracion/fiscal' },
+        ...(esVE
+          ? [
+              { label: 'Libro de Ventas', path: '/fiscal/libro-ventas' },
+              { label: 'Libro de Compras', path: '/fiscal/libro-compras' },
+              { label: 'Libro Inventario Art. 177', path: '/fiscal/libro-inventario-art177' },
+              { label: 'Retenciones IVA / ISLR', path: '/fiscal/retenciones' },
+            ]
+          : []),
+        { label: 'Períodos Fiscales', path: '/fiscal/periodos' },
+        ...(esVE
+          ? [
+              { label: 'Imprenta Digital SENIAT', path: '/fiscal/imprenta-digital' },
+              { label: 'Pagos Parafiscales', path: '/fiscal/pagos-parafiscales' },
+            ]
+          : []),
       ],
     },
     {
       id: 'empresas',
-      label: 'Empresas',
+      label: tr('nav.empresas', 'Empresas'),
       icon: <BusinessOutlined />,
       items: [
         { label: 'Listado de Empresas', path: '/empresas' },
-        { label: 'Sucursales', path: `/empresas/${emp}/sucursales` },
+        { label: tr('nav.sucursales', 'Sucursales'), path: `/empresas/${emp}/sucursales` },
         { label: 'Departamentos', path: '/departamentos' },
       ],
     },
     {
       id: 'usuarios',
-      label: 'Usuarios',
+      label: tr('nav.usuarios', 'Usuarios'),
       icon: <GroupOutlined />,
       items: [
         { label: 'Listado de Usuarios', path: `/empresas/${emp}/usuarios` },
@@ -330,9 +390,10 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
     },
     {
       id: 'configuracion',
-      label: 'Configuración',
+      label: tr('nav.configuracion', 'Configuración'),
       icon: <SettingsOutlined />,
       items: [
+        { label: tr('nav.onboardingIa', 'Asistente IA (Día 1)'), path: '/onboarding' },
         { label: 'Tipos de Documento', path: '/configuracion/tipos-documento' },
         { label: 'Parámetros del Sistema', path: '/configuracion/parametros-sistema' },
         { label: 'Catálogos de Valor', path: '/configuracion/catalogos-valor' },
@@ -349,12 +410,6 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       label: 'Integraciones',
       icon: <HubOutlined />,
       items: [{ label: 'Hub de Integraciones', path: '/integraciones' }],
-    },
-    {
-      id: 'integracion-b2b',
-      label: 'Integración B2B',
-      icon: <SyncAltOutlined />,
-      items: [{ label: 'Integración B2B', path: '/integracion-b2b' }],
     },
     {
       id: 'migracion-datos',
@@ -410,10 +465,18 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
   // imprescindibles (ventas, inventario, fiscal, escáner). En 'full' pasa todo.
   // Además, CxC Lubrikca (subproyecto de un cliente) solo se ve para las empresas
   // habilitadas o el admin del sistema (no para toda empresa en el build 'full').
+  const activosList = (options.modulosActivos ?? [])
+    .map((m) => String(m ?? '').trim().toLowerCase().replace(/_/g, '-'))
+    .filter(Boolean);
+  const activos = activosList.length > 0 ? new Set(activosList) : null;
+
   return sections.filter((s) => {
     if (!isModuleEnabled(s.id)) return false;
     if (s.id === 'cxc-lubrikca') {
-      return isCxcLubrikcaVisible(empresaId, options.esSuperusuarioOmni ?? false);
+      return isCxcLubrikcaVisible(empresaId, options.esSuperusuarioOmni ?? false, options.modulosActivos);
+    }
+    if (activos && !CORE_SHELL_MODULES.has(s.id) && !activos.has(s.id)) {
+      return false;
     }
     return true;
   });

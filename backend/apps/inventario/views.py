@@ -7,12 +7,16 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
+from apps.core.idempotency import IdempotentCreateMixin, idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     BaseModelViewSet,
+    BaseReadOnlyViewSet,
     EmpresaInjectMixin,
     NulSafeFilterMixin,
     filtrar_ambito_queryset,
@@ -25,12 +29,15 @@ from apps.almacenes.models import Almacen
 from .models import (
     CategoriaProducto,
     ConversionUnidadMedida,
+    DetalleRequisicion,
     LoteProducto,
     MovimientoInventario,
     OperacionInventario,
     PasoOperacion,
     Producto,
     ReglaReabastecimiento,
+    RequisicionInterna,
+    SerialProducto,
     StockActual,
     StockConsignacionCliente,
     StockConsignacionProveedor,
@@ -51,6 +58,8 @@ from .serializers import (
     PasoOperacionSerializer,
     ProductoSerializer,
     ReglaReabastecimientoSerializer,
+    RequisicionInternaSerializer,
+    SerialProductoSerializer,
     StockActualSerializer,
     StockConsignacionClienteSerializer,
     StockConsignacionProveedorSerializer,
@@ -228,30 +237,32 @@ class VarianteProductoViewSet(BaseModelViewSet):
 # ── Stock ─────────────────────────────────────────────────────────────────────
 
 
-class StockActualViewSet(BaseModelViewSet):
+class StockActualViewSet(BaseReadOnlyViewSet):
     queryset = StockActual.objects.all()
     serializer_class = StockActualSerializer
+    rbac_modulo = "inventario"
 
     def get_queryset(self):
         qs = StockActual.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
-            "id_producto", "id_almacen"
+            "id_producto", "id_almacen", "id_variante"
         )
         producto_id = self.request.query_params.get("producto")
         almacen_id = self.request.query_params.get("almacen")
         empresa_id = self.request.query_params.get("empresa")
         if producto_id:
-            qs = qs.filter(id_producto=producto_id)
+            qs = qs.filter(id_producto_id=validar_uuid_param(producto_id, "producto"))
         if almacen_id:
-            qs = qs.filter(id_almacen=almacen_id)
+            qs = qs.filter(id_almacen_id=validar_uuid_param(almacen_id, "almacen"))
         if empresa_id:
-            qs = qs.filter(id_empresa=empresa_id)
+            qs = qs.filter(id_empresa_id=validar_uuid_param(empresa_id, "empresa"))
         return qs.order_by("id_producto", "id_almacen")
 
 
 # ── Movimientos ───────────────────────────────────────────────────────────────
 
 
-class MovimientoInventarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
+class MovimientoInventarioViewSet(IdempotentCreateMixin, NulSafeFilterMixin, BaseModelViewSet):
+    idempotency_scope = "inventario:movimiento_create"
     queryset = MovimientoInventario.objects.all()
     serializer_class = MovimientoInventarioSerializer
     http_method_names = ["get", "post", "head", "options"]
@@ -262,7 +273,7 @@ class MovimientoInventarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
     def get_queryset(self):
         qs = (
             MovimientoInventario.objects.filter(id_empresa__in=_empresas(self.request))
-            .select_related("id_producto", "id_almacen_origen", "id_almacen_destino", "id_lote")
+            .select_related("id_producto", "id_almacen_origen", "id_almacen_destino", "id_lote", "id_unidad_medida")
             .order_by("-fecha_hora_movimiento")
         )
         return filtrar_ambito_queryset(qs, self.request)
@@ -290,6 +301,8 @@ class MovimientoInventarioViewSet(NulSafeFilterMixin, BaseModelViewSet):
                 lote=lote_arg,
                 fecha_fabricacion=vd.get("fecha_fabricacion"),
                 fecha_vencimiento=vd.get("fecha_vencimiento"),
+                unidad_medida=vd.get("id_unidad_medida"),
+                seriales=vd.get("seriales") or None,
                 ambito=vd.get("ambito", "FISCAL"),
             )
         except (StockInsuficienteError, MovimientoInvalidoError) as exc:
@@ -347,7 +360,7 @@ class _OperacionInventarioBaseViewSet(BaseModelViewSet):
     """Base de recepciones/entregas con stepper. Las subclases fijan `tipo_operacion`."""
 
     serializer_class = OperacionInventarioSerializer
-    tipo_operacion = None  # "RECEPCION" | "ENTREGA"
+    tipo_operacion: str | None = None  # "RECEPCION" | "ENTREGA"
 
     def get_queryset(self):
         # R-CODE-1
@@ -400,6 +413,10 @@ class _OperacionInventarioBaseViewSet(BaseModelViewSet):
                     "variante": variante,
                     "cantidad": ln["cantidad"],
                     "costo_unitario": ln.get("costo_unitario"),
+                    "numero_lote": ln.get("numero_lote"),
+                    "fecha_fabricacion": ln.get("fecha_fabricacion"),
+                    "fecha_vencimiento": ln.get("fecha_vencimiento"),
+                    "seriales_json": ln.get("seriales_json") or [],
                 }
             )
 
@@ -475,6 +492,9 @@ class EntregaViewSet(_OperacionInventarioBaseViewSet):
 
 class ReportesInventarioViewSet(viewsets.ViewSet):
     """Reportes de inventario: existencias, movimientos y valoración (R-CODE-1)."""
+
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "inventario"
 
     def _empresas(self):
         return _empresas(self.request)
@@ -740,3 +760,109 @@ class LoteProductoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewS
             qs = qs.filter(cantidad_disponible__gt=0)
 
         return qs.order_by(F("fecha_vencimiento").asc(nulls_last=True), "numero_lote", "pk")
+
+
+class RequisicionInternaViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
+    queryset = RequisicionInterna.objects.all()
+    serializer_class = RequisicionInternaSerializer
+    search_fields = ["numero_requisicion", "observaciones"]
+    ordering_fields = ["fecha_solicitud", "numero_requisicion", "estado", "fecha_creacion"]
+
+    def get_queryset(self):
+        qs = (
+            RequisicionInterna.objects.filter(id_empresa__in=_empresas(self.request))
+            .select_related("id_almacen_origen", "id_departamento_destino", "solicitado_por", "aprobado_por")
+            .prefetch_related(
+                Prefetch("detalles", queryset=DetalleRequisicion.objects.select_related("id_producto", "id_variante"))
+            )
+        )
+        estado = self.request.query_params.get("estado")
+        if estado is not None and estado != "":
+            if "\x00" in estado:
+                raise ValidationError({"estado": "Parámetro inválido."})
+            estado_norm = estado.strip().upper()
+            validos = {"BORRADOR", "APROBADA", "DESPACHADA", "CANCELADA"}
+            if estado_norm not in validos:
+                raise ValidationError({"estado": f"Estado inválido. Opciones: {', '.join(sorted(validos))}."})
+            qs = qs.filter(estado=estado_norm)
+
+        raw_almacen = self.request.query_params.get("id_almacen_origen")
+        if raw_almacen is not None and raw_almacen != "":
+            qs = qs.filter(id_almacen_origen_id=validar_uuid_param(raw_almacen, "id_almacen_origen"))
+
+        raw_depto = self.request.query_params.get("id_departamento_destino")
+        if raw_depto is not None and raw_depto != "":
+            qs = qs.filter(id_departamento_destino_id=validar_uuid_param(raw_depto, "id_departamento_destino"))
+
+        return qs.order_by("-fecha_solicitud", "-fecha_creacion")
+
+    def perform_create(self, serializer):
+        empresa = get_empresa_primaria(self.request.user)
+        if empresa is None:
+            raise PermissionDenied("El usuario no tiene empresa asignada.")
+        serializer.save(id_empresa=empresa, solicitado_por=self.request.user)
+
+    @idempotent("inventario:aprobar-requisicion")
+    @action(detail=True, methods=["post"], url_path="aprobar")
+    def aprobar(self, request, pk=None):
+        """POST /api/inventario/requisiciones-internas/{pk}/aprobar/ — Aprueba una requisición BORRADOR."""
+        from .services import RequisicionError, aprobar_requisicion
+
+        req = self.get_object()
+        try:
+            aprobar_requisicion(req, request.user)
+        except RequisicionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        req.refresh_from_db()
+        return Response(RequisicionInternaSerializer(req, context={"request": request}).data)
+
+    @idempotent("inventario:despachar-requisicion")
+    @action(detail=True, methods=["post"], url_path="despachar")
+    def despachar(self, request, pk=None):
+        """POST /api/inventario/requisiciones-internas/{pk}/despachar/ — Despacha una requisición APROBADA."""
+        from .services import RequisicionError, despachar_requisicion_interna
+
+        req = self.get_object()
+        try:
+            despachar_requisicion_interna(req, request.user)
+        except RequisicionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        req.refresh_from_db()
+        return Response(RequisicionInternaSerializer(req, context={"request": request}).data)
+
+    @idempotent("inventario:cancelar-requisicion")
+    @action(detail=True, methods=["post"], url_path="cancelar")
+    def cancelar(self, request, pk=None):
+        """POST /api/inventario/requisiciones-internas/{pk}/cancelar/ — Cancela una requisición BORRADOR/APROBADA."""
+        from .services import RequisicionError, cancelar_requisicion
+
+        req = self.get_object()
+        try:
+            cancelar_requisicion(req)
+        except RequisicionError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        req.refresh_from_db()
+        return Response(RequisicionInternaSerializer(req, context={"request": request}).data)
+
+
+class SerialProductoViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
+    queryset = SerialProducto.objects.all()
+    serializer_class = SerialProductoSerializer
+    rbac_modulo = "inventario"
+    search_fields = ["numero_serie", "id_producto__nombre_producto", "id_producto__sku"]
+    ordering_fields = ["numero_serie", "estado", "fecha_garantia_fin", "fecha_creacion"]
+
+    def get_queryset(self):
+        qs = SerialProducto.objects.filter(id_empresa__in=_empresas(self.request)).select_related(
+            "id_producto", "id_almacen", "id_lote"
+        )
+        producto_id = self.request.query_params.get("producto")
+        almacen_id = self.request.query_params.get("almacen")
+        estado = self.request.query_params.get("estado")
+        if producto_id:
+            qs = qs.filter(id_producto_id=validar_uuid_param(producto_id, "producto"))
+        if almacen_id:
+            qs = qs.filter(id_almacen_id=validar_uuid_param(almacen_id, "almacen"))
+        if estado:
+            qs = qs.filter(estado=estado.strip().upper())
+        return qs.order_by("id_producto__nombre_producto", "numero_serie", "pk")

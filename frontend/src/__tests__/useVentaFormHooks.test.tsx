@@ -280,7 +280,7 @@ describe('useNotaVentaForm.submitNotaVenta', () => {
     detalles: [DETALLE],
   };
 
-  it('crea la nota con detalles como string decimal exacto e id_cliente anidado', async () => {
+  it('crea la nota con detalles como string decimal exacto e id_cliente UUID', async () => {
     const { result } = renderHook(() => useNotaVentaForm(), { wrapper: createWrapper() });
 
     let numero: string | null = null;
@@ -295,7 +295,7 @@ describe('useNotaVentaForm.submitNotaVenta', () => {
     });
     expect(numero).toBe('NV-1');
     const [payload] = notaVentaCreateMock.mock.calls[0] as [Record<string, unknown>];
-    expect(payload.id_cliente).toEqual({ id_cliente: 'cli-1' });
+    expect(payload.id_cliente).toBe('cli-1');
     const detalles = payload.detalles as Array<Record<string, unknown>>;
     expect(detalles[0]).toMatchObject({ cantidad: '3', precio_unitario: '0.1', subtotal: '0.30' });
     expect(createPagoDocumentoMock).toHaveBeenCalledWith('NOTA_VENTA', 'nv-1', PAGO);

@@ -40,6 +40,8 @@ class DocumentoSerializer(serializers.ModelSerializer):
             "id_usuario_subida",
             "id_carpeta",
         ]
+        # El servidor siempre inyecta id_usuario_subida desde request.user.
+        read_only_fields = ["id_usuario_subida"]
 
 
 class VinculoDocumentoSerializer(serializers.ModelSerializer):

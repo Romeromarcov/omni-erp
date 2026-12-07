@@ -89,6 +89,8 @@ export interface MrpFaltante {
   /** Cantidades como string decimal (R-CODE-4). */
   requerido: string;
   disponible: string;
+  esperado_oc?: string;
+  comprometido?: string;
   a_comprar: string;
 }
 

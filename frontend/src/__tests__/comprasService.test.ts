@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post } from '../services/api';
+import { get, post, fetchBlob } from '../services/api';
 import { comprasService } from '../services/comprasService';
 
 const orden = {
@@ -211,6 +212,61 @@ describe('comprasService', () => {
     expect(post).toHaveBeenNthCalledWith(4, '/compras/ofertas-proveedor/ofe-1/adjudicar/', {
       id_almacen_destino: 'alm-1',
       rechazar_competidoras: true,
+    });
+  });
+
+  it('descargarOrdenCompraPdf usa fetchBlob autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:oc'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await comprasService.descargarOrdenCompraPdf('oc-1', 'OC-001');
+    expect(fetchBlob).toHaveBeenCalledWith('/compras/ordenes-compra/oc-1/pdf/', { headers: { Accept: '*/*' } });
+    clickSpy.mockRestore();
+  });
+
+  it('soporta ámbito en getOrdenesPaginated, crearOrden, facturar y getFacturasCompra', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce({ count: 1, next: null, previous: null, results: [orden] })
+      .mockResolvedValueOnce({ results: [{ id_factura_compra: 'fc-1', numero_factura: 'FC-01' }] })
+      .mockResolvedValueOnce([{ id_factura_compra: 'fc-2', numero_factura: 'FC-02' }]);
+    vi.mocked(post)
+      .mockResolvedValueOnce({ ...orden, ambito: 'GERENCIAL' })
+      .mockResolvedValueOnce({ factura_id: 'fc-1', numero_factura: 'FC-01', monto_total: '100.00' });
+
+    await comprasService.getOrdenesPaginated(1, 20, 'GERENCIAL');
+    expect(get).toHaveBeenNthCalledWith(1, '/compras/ordenes-compra/?page=1&page_size=20&ambito=GERENCIAL');
+
+    await comprasService.getFacturasCompra({ ambito: 'FISCAL', page_size: 50 });
+    expect(get).toHaveBeenNthCalledWith(2, '/compras/facturas-compra/?ambito=FISCAL&page_size=50');
+
+    const fcs = await comprasService.getFacturasCompra();
+    expect(get).toHaveBeenNthCalledWith(3, '/compras/facturas-compra/?page_size=100');
+    expect(fcs).toHaveLength(1);
+
+    await comprasService.crearOrden({
+      id_proveedor: 'prov-1',
+      numero_orden: 'OC-G1',
+      fecha_orden: '2026-12-01',
+      ambito: 'GERENCIAL',
+    });
+    expect(post).toHaveBeenNthCalledWith(1, '/compras/ordenes-compra/', {
+      id_proveedor: 'prov-1',
+      numero_orden: 'OC-G1',
+      fecha_orden: '2026-12-01',
+      ambito: 'GERENCIAL',
+    });
+
+    await comprasService.facturar({
+      recepcion_id: 'rec-1',
+      numero_factura: 'FC-01',
+      ambito: 'GERENCIAL',
+    });
+    expect(post).toHaveBeenNthCalledWith(2, '/compras/facturas-compra/facturar/', {
+      recepcion_id: 'rec-1',
+      numero_factura: 'FC-01',
+      ambito: 'GERENCIAL',
     });
   });
 });

@@ -11,7 +11,7 @@ import { toList, toCount } from '../../../utils/api';
 import { fetchMonedas } from '../../../services/monedas';
 import type { Moneda } from '../../../services/monedas';
 import { Alert, Box, Button, Card, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { PageContainer, PageHeader } from '../../../components/ui';
+import { PageContainer, PageHeader, TasaTipoChip } from '../../../components/ui';
 import { formatoDecimal } from '../../../lib/decimal';
 
 interface TasaCambio {
@@ -21,7 +21,10 @@ interface TasaCambio {
   id_moneda_origen__codigo_iso?: string;
   id_moneda_destino: string;
   id_moneda_destino__codigo_iso?: string;
+  id_tipo_tasa?: string | null;
   tipo_tasa: string;
+  tipo_tasa_codigo?: string;
+  tipo_tasa_nombre?: string | null;
   valor_tasa: string;
   id_usuario_registro__username?: string;
   moneda_origen_nombre?: string;
@@ -75,6 +78,7 @@ const TasaCambioListPage: React.FC = () => {
           <Typography color="text.secondary">Cargando tasa oficial BCV...</Typography>
         ) : tasaOficial ? (
           <>
+            <TasaTipoChip codigo="OFICIAL_BCV" size="medium" />
             <Typography fontWeight={600} color="primary">
               Tasa Oficial BCV USD/VES hoy ({tasaOficial.fecha_tasa}):
             </Typography>
@@ -156,7 +160,12 @@ const TasaCambioListPage: React.FC = () => {
                   <TableCell>{tc.fecha_tasa}</TableCell>
                   <TableCell>{tc.moneda_origen_nombre || tc.id_moneda_origen__codigo_iso || tc.id_moneda_origen}</TableCell>
                   <TableCell>{tc.moneda_destino_nombre || tc.id_moneda_destino__codigo_iso || tc.id_moneda_destino}</TableCell>
-                  <TableCell>{tc.tipo_tasa}</TableCell>
+                  <TableCell>
+                    <TasaTipoChip
+                      codigo={tc.tipo_tasa_codigo || tc.tipo_tasa}
+                      nombre={tc.tipo_tasa_nombre}
+                    />
+                  </TableCell>
                   <TableCell align="right">{tc.valor_tasa}</TableCell>
                   <TableCell>{tc.usuario_registro_username || tc.id_usuario_registro__username || ''}</TableCell>
                   <TableCell align="center">

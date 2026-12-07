@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Collapse,
@@ -16,8 +17,8 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import { buildNavigation } from '../../config/navigation';
 import type { NavSection } from '../../config/navigation';
-import { useAuth } from '../../contexts/AuthContext';
 import { useAssistant } from '../../contexts/AssistantContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 import { BRAND_NAME } from './constants';
 
 interface SidebarProps {
@@ -31,12 +32,17 @@ function sectionMatchesPath(section: NavSection, pathname: string): boolean {
 }
 
 export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
-  const empresaId = user?.empresas?.[0]?.id_empresa || '';
-  const sections = buildNavigation(empresaId, { esSuperusuarioOmni: user?.es_superusuario_omni ?? false });
+  const { empresaId, paisCodigo, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
+  const sections = buildNavigation(empresaId, {
+    esSuperusuarioOmni,
+    modulosActivos,
+    paisCodigo,
+    t,
+  });
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
@@ -187,7 +193,7 @@ export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
       {/* Assistant CTA */}
       <Divider />
       <Box sx={{ p: 1 }}>
-        <Tooltip title={collapsed ? 'Asistente IA' : ''} placement="right">
+        <Tooltip title={collapsed ? t('nav.asistenteIa', 'Asistente IA') : ''} placement="right">
           <ListItemButton
             onClick={() => {
               setAssistantOpen(true);
@@ -205,7 +211,7 @@ export default function Sidebar({ collapsed, onNavigate }: SidebarProps) {
             </ListItemIcon>
             {!collapsed && (
               <ListItemText
-                primary="Asistente IA"
+                primary={t('nav.asistenteIa', 'Asistente IA')}
                 primaryTypographyProps={{ fontWeight: 600, color: 'primary.main' }}
               />
             )}

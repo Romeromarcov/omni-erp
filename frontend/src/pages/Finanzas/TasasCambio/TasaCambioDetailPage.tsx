@@ -7,7 +7,8 @@ import { fetchMonedas } from '../../../services/monedas';
 import type { Moneda } from '../../../services/monedas';
 import { fetchEmpresas } from '../../../services/empresas';
 import type { Empresa } from '../../../services/empresas';
-import { PageContainer, PageHeader } from '../../../components/ui';
+import { OPCIONES_TIPO_TASA_VE } from '../../../utils/tasasVE';
+import { PageContainer, PageHeader, TasaTipoChip } from '../../../components/ui';
 import {
   Alert,
   Box,
@@ -24,6 +25,8 @@ type TasaCambioDetail = {
   id_moneda_origen: string;
   id_moneda_destino: string;
   tipo_tasa: string;
+  tipo_tasa_codigo?: string;
+  tipo_tasa_nombre?: string | null;
   valor_tasa: string;
   fecha_tasa: string;
   hora_tasa?: string;
@@ -109,7 +112,10 @@ const TasaCambioDetailPage: React.FC = () => {
           <Box><Typography component="span" fontWeight="bold">Empresa:</Typography> {empresa ? (empresa.nombre_comercial || empresa.nombre_legal) : (tasa.empresa_nombre || tasa.id_empresa)}</Box>
           <Box><Typography component="span" fontWeight="bold">Moneda Origen:</Typography> {monedaOrigen ? `${monedaOrigen.nombre} (${monedaOrigen.codigo_iso})` : tasa.id_moneda_origen}</Box>
           <Box><Typography component="span" fontWeight="bold">Moneda Destino:</Typography> {monedaDestino ? `${monedaDestino.nombre} (${monedaDestino.codigo_iso})` : tasa.id_moneda_destino}</Box>
-          <Box><Typography component="span" fontWeight="bold">Tipo Tasa:</Typography> {tasa.tipo_tasa}</Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography component="span" fontWeight="bold">Tipo Tasa:</Typography>
+            <TasaTipoChip codigo={tasa.tipo_tasa_codigo || tasa.tipo_tasa} nombre={tasa.tipo_tasa_nombre} />
+          </Box>
           <Box><Typography component="span" fontWeight="bold">Valor:</Typography> {tasa.valor_tasa}</Box>
           <Box><Typography component="span" fontWeight="bold">Fecha:</Typography> {tasa.fecha_tasa}</Box>
           <Box><Typography component="span" fontWeight="bold">Hora:</Typography> {tasa.hora_tasa || '-'}</Box>
@@ -154,10 +160,9 @@ const TasaCambioDetailPage: React.FC = () => {
               fullWidth
             >
               <MenuItem value="">Seleccione tipo</MenuItem>
-              <MenuItem value="OFICIAL_BCV">Oficial BCV</MenuItem>
-              <MenuItem value="ESPECIAL_USUARIO">Especial Usuario</MenuItem>
-              <MenuItem value="PROMEDIO_MERCADO">Promedio Mercado</MenuItem>
-              <MenuItem value="FIJA">Fija</MenuItem>
+              {OPCIONES_TIPO_TASA_VE.map(opt => (
+                <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+              ))}
             </TextField>
             <TextField
               label="Valor"

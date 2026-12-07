@@ -239,7 +239,7 @@ class PersonalizacionCapa2Agent:
     def __init__(self, empresa, llm_client=None, gateway=None):
         self.empresa = empresa
         self._llm_client = llm_client
-        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client)
+        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client, empresa=empresa)
         self._usar_llm = self._gateway.disponible()
 
     def analizar(self) -> ResultadoPersonalizacionCapa2:
@@ -295,7 +295,7 @@ class PersonalizacionCapa2Agent:
         if tasa_mora > Decimal("0.30"):
             sugerido = (limite_actual * Decimal("0.70")).quantize(Decimal("0.01"))
             riesgo = "alto"
-            razon = f"Tasa de mora: {float(tasa_mora):.0%}. Límite reducido en 30%."
+            razon = f"Tasa de mora: {tasa_mora:.0%}. Límite reducido en 30%."
         elif tasa_mora == 0 and cxc_pagadas >= 5:
             sugerido = (limite_actual * Decimal("1.25")).quantize(Decimal("0.01"))
             riesgo = "bajo"

@@ -6,10 +6,12 @@ from drf_yasg.utils import no_body, swagger_auto_schema
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
+from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     ActiveFilterMixin,
@@ -36,6 +38,8 @@ from .services_transito import (
 
 
 class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "inventario"
     queryset = TransferenciaTransito.objects.all()
     serializer_class = TransferenciaTransitoSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -46,8 +50,8 @@ class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewse
     def get_queryset(self):
         qs = (
             TransferenciaTransito.objects.filter(id_empresa__in=get_empresas_visible(self.request.user))
-            .select_related("id_almacen_origen", "id_almacen_destino", "id_ubicacion_transito")
-            .prefetch_related("detalles__id_producto")
+            .select_related("id_almacen_origen", "id_almacen_destino", "id_ubicacion_transito", "id_asiento_merma")
+            .prefetch_related("detalles__id_producto", "detalles__id_lote")
         )
         estado = self.request.query_params.get("estado")
         if estado:
@@ -112,7 +116,14 @@ class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewse
                         {"items": f"Variante {it['variante']} no corresponde al producto."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-            items_resueltos.append({"producto": prod, "variante": var, "cantidad": it["cantidad"]})
+            items_resueltos.append(
+                {
+                    "producto": prod,
+                    "variante": var,
+                    "cantidad": it["cantidad"],
+                    "lote": it.get("lote") or it.get("numero_lote"),
+                }
+            )
 
         try:
             trans = despachar_transferencia_transito(
@@ -164,6 +175,8 @@ class TransferenciaTransitoViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewse
                 "transferencia": TransferenciaTransitoSerializer(trans, context={"request": request}).data,
                 "movimientos_entrada": res["movimientos_entrada"],
                 "mermas": res["mermas"],
+                "movimientos_merma": res.get("movimientos_merma", []),
+                "asiento_merma_id": res.get("asiento_merma_id"),
             },
             status=status.HTTP_200_OK,
         )

@@ -404,16 +404,24 @@ class TestPortalClienteSelfService:
         )
         assert r_missing.status_code == 200
 
+        from django.core.cache import cache
+
+        cache.clear()
         r_otp = anon.post(
             "/api/ventas/portal-cliente/auth/solicitar-otp/",
             {"rif": ctx_a["cliente"].rif, "id_empresa": str(empresa_a.pk), "canal": "WHATSAPP"},
             format="json",
         )
-        assert r_otp.status_code == 201
+        assert r_otp.status_code == 200
         assert "codigo" not in r_otp.data
 
         # Setear código conocido en BD para test determinista de intentos y verificación
-        tok = TokenPortalCliente.objects.get(pk=r_otp.data["id_token"])
+        tok = (
+            TokenPortalCliente.objects.filter(id_empresa=empresa_a, id_cliente=ctx_a["cliente"], revocado=False)
+            .order_by("-fecha_creacion")
+            .first()
+        )
+        assert tok is not None
         tok.codigo_hash = make_password("654321")
         tok.save(update_fields=["codigo_hash"])
 
@@ -635,13 +643,22 @@ class TestPortalConductorLogistica:
         )
 
         # OTP 5 intentos fallidos -> revoca token; + PagoPortalCliente errores URL/MetodoPago + __str__
+        from django.core.cache import cache
+
         anon = APIClient()
+        cache.clear()
         r_otp = anon.post(
             "/api/ventas/portal-cliente/auth/solicitar-otp/",
             {"rif": ctx_a["cliente"].rif, "id_empresa": str(empresa_a.pk), "canal": "EMAIL"},
             format="json",
         )
-        tok = TokenPortalCliente.objects.get(pk=r_otp.data["id_token"])
+        assert r_otp.status_code == 200
+        tok = (
+            TokenPortalCliente.objects.filter(id_empresa=empresa_a, id_cliente=ctx_a["cliente"], revocado=False)
+            .order_by("-fecha_creacion")
+            .first()
+        )
+        assert tok is not None
         tok.codigo_hash = make_password("112233")
         tok.save(update_fields=["codigo_hash"])
         for _ in range(5):
@@ -654,12 +671,19 @@ class TestPortalConductorLogistica:
         assert tok.revocado is True
 
         # Crear sesión válida nueva para probar errores en pagos portal cliente + __str__
+        cache.clear()
         r_otp2 = anon.post(
             "/api/ventas/portal-cliente/auth/solicitar-otp/",
             {"rif": ctx_a["cliente"].rif, "id_empresa": str(empresa_a.pk)},
             format="json",
         )
-        tok2 = TokenPortalCliente.objects.get(pk=r_otp2.data["id_token"])
+        assert r_otp2.status_code == 200
+        tok2 = (
+            TokenPortalCliente.objects.filter(id_empresa=empresa_a, id_cliente=ctx_a["cliente"], revocado=False)
+            .order_by("-fecha_creacion")
+            .first()
+        )
+        assert tok2 is not None
         tok2.codigo_hash = make_password("445566")
         tok2.save(update_fields=["codigo_hash"])
         sess = anon.post(
@@ -799,14 +823,23 @@ class TestCierreHallazgosRevisionPortales:
         from apps.core.models import ClaveIdempotencia
         from apps.ventas.models import PagoPortalCliente, Pedido, TokenPortalCliente
 
+        from django.core.cache import cache
+
         ctx = _setup_portal_base(empresa_a, moneda_usd)
         anon = APIClient()
+        cache.clear()
         r_otp = anon.post(
             "/api/ventas/portal-cliente/auth/solicitar-otp/",
             {"rif": ctx["cliente"].rif, "id_empresa": str(empresa_a.pk), "canal": "EMAIL"},
             format="json",
         )
-        tok = TokenPortalCliente.objects.get(pk=r_otp.data["id_token"])
+        assert r_otp.status_code == 200
+        tok = (
+            TokenPortalCliente.objects.filter(id_empresa=empresa_a, id_cliente=ctx["cliente"], revocado=False)
+            .order_by("-fecha_creacion")
+            .first()
+        )
+        assert tok is not None
         tok.codigo_hash = make_password("123123")
         tok.save(update_fields=["codigo_hash"])
         sess = anon.post(
@@ -933,13 +966,22 @@ class TestCierreHallazgosRevisionPortales:
         assert row["cuentas_vencidas"] == 0
         assert row["bloquear_por_mora"] is False
 
+        from django.core.cache import cache
+
         anon = APIClient()
+        cache.clear()
         r_otp = anon.post(
             "/api/ventas/portal-cliente/auth/solicitar-otp/",
             {"rif": cli.rif, "id_empresa": str(empresa_a.pk)},
             format="json",
         )
-        tok = TokenPortalCliente.objects.get(pk=r_otp.data["id_token"])
+        assert r_otp.status_code == 200
+        tok = (
+            TokenPortalCliente.objects.filter(id_empresa=empresa_a, id_cliente=cli, revocado=False)
+            .order_by("-fecha_creacion")
+            .first()
+        )
+        assert tok is not None
         tok.codigo_hash = make_password("654321")
         tok.save(update_fields=["codigo_hash"])
         sess = anon.post(

@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
-import { get, post } from '../services/api';
+import { get, post, fetchBlob } from '../services/api';
 import { nominaService } from '../services/nominaService';
 import type { ProcesoNomina, ReciboNomina } from '../services/nominaService';
 
@@ -178,5 +179,45 @@ describe('nominaService', () => {
       fecha_pago: '2026-07-31',
       tipo_periodo: 'MENSUAL',
     });
+  });
+
+  it('descargarReciboPdf descarga recibo autenticado con modo', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:nom'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await nominaService.descargarReciboPdf('nom-1', 'CONSOLIDADO');
+    expect(fetchBlob).toHaveBeenCalledWith('/nomina/nominas/nom-1/recibo-pdf/?modo=CONSOLIDADO', {
+      headers: { Accept: '*/*' },
+    });
+    clickSpy.mockRestore();
+  });
+
+  it('anularProceso y pagarProceso invocan las acciones del proceso', async () => {
+    vi.mocked(post).mockResolvedValueOnce({ ...proceso, estado: 'CANCELADO' });
+    const anulado = await nominaService.anularProceso('proc-1');
+    expect(post).toHaveBeenCalledWith('/nomina/procesos-nomina/proc-1/anular/', {});
+    expect(anulado.estado).toBe('CANCELADO');
+
+    vi.mocked(post).mockResolvedValueOnce({
+      ...proceso,
+      estado: 'PAGADA',
+      movimiento_id: 'mov-1',
+      asiento_pago_id: 'as-p1',
+    });
+    const pagado = await nominaService.pagarProceso('proc-1', {
+      id_cuenta_bancaria: 'cta-1',
+      fecha_pago: '2026-06-30',
+      referencia: 'TRF-001',
+      tasa_bcv: '45.00',
+    });
+    expect(post).toHaveBeenCalledWith('/nomina/procesos-nomina/proc-1/pagar/', {
+      id_cuenta_bancaria: 'cta-1',
+      fecha_pago: '2026-06-30',
+      referencia: 'TRF-001',
+      tasa_bcv: '45.00',
+    });
+    expect(pagado.movimiento_id).toBe('mov-1');
   });
 });

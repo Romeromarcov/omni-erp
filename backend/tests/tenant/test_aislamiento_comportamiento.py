@@ -36,7 +36,6 @@ from apps.despacho.models import Despacho
 from apps.finanzas.models import Caja, CuentaBancariaEmpresa, Pago
 from apps.gastos.models import CategoriaGasto
 from apps.gestion_aprobaciones.models import TipoAprobacion
-from apps.integracion_b2b.models import ConfiguracionIntegracion
 from apps.inventario.models import CategoriaProducto
 from apps.manufactura.models import CentroTrabajo
 from apps.nomina.models import PeriodoNomina
@@ -138,15 +137,6 @@ def _build_tipo_aprobacion(empresa, label, env):
         codigo_tipo=f"APRO-{label}",
         nombre_tipo=f"Aprobación {label}",
         modulo_origen="ventas",
-    )
-
-
-def _build_config_integracion(empresa, label, env):
-    return ConfiguracionIntegracion.objects.create(
-        id_empresa=empresa,
-        nombre_integracion=f"Integración {label}",
-        tipo_integracion="REST",
-        formato_datos="JSON",
     )
 
 
@@ -346,14 +336,6 @@ CASES: list[IsolationCase] = [
         _build_tipo_aprobacion,
         {"nombre_tipo": "Hackeado"},
         "nombre_tipo",
-    ),
-    IsolationCase(
-        "integracion_b2b.ConfiguracionIntegracion",
-        "/api/integracion-b2b/configuracion-integracion/",
-        "id_configuracion",
-        _build_config_integracion,
-        {"nombre_integracion": "Hackeado"},
-        "nombre_integracion",
     ),
     IsolationCase(
         "banca_electronica.LotePagoBancario",

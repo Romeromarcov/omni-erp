@@ -13,6 +13,8 @@ import {
   fetchBlob,
   streamSSE,
   API_URL,
+  SUBSCRIPTION_REQUIRED_EVENT,
+  resetSubscriptionWarningGuard,
 } from '../services/api';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -319,12 +321,16 @@ describe('api verbs (post/patch/put/del) y resolución de URL', () => {
     expect(init.body).toBe(JSON.stringify({ a: 1 }));
   });
 
-  it('del usa el método DELETE', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
+  it('del usa el método DELETE y tolera 204 No Content sin body', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ ok: true }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     await del('/x/1/');
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(init.method).toBe('DELETE');
+    await expect(del('/x/2/')).resolves.toBeUndefined();
   });
 
   it('pasa URLs absolutas sin prefijar API_URL', async () => {
@@ -434,5 +440,64 @@ describe('api error status (workstream F: 422 mapeo NOMINA vs 400 negocio)', () 
 
     const err = await post('/nomina/procesos-nomina/p1/procesar/', {}).catch((e: unknown) => e);
     expect((err as Error & { status?: number }).status).toBe(400);
+  });
+});
+
+describe('api 402 subscription handling (Ola 2A)', () => {
+  beforeEach(() => {
+    clearAccessToken();
+    setUnauthorizedHandler(null);
+    resetSubscriptionWarningGuard();
+    vi.restoreAllMocks();
+  });
+  afterEach(() => {
+    clearAccessToken();
+    setUnauthorizedHandler(null);
+    resetSubscriptionWarningGuard();
+  });
+
+  it('emite evento omni:subscription-required una sola vez sin entrar en bucle de reintentos', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(jsonResponse({ detail: 'Suscripción vencida.' }, 402)),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const handler = vi.fn();
+    window.addEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+
+    const err1 = await get('/ventas/pedidos/').catch((e: unknown) => e);
+    const err2 = await get('/ventas/facturas/').catch((e: unknown) => e);
+
+    expect((err1 as Error & { status?: number }).status).toBe(402);
+    expect((err2 as Error & { status?: number }).status).toBe(402);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect((handler.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      status: 402,
+      endpoint: '/ventas/pedidos/',
+    });
+
+    resetSubscriptionWarningGuard();
+    await get('/ventas/cotizaciones/').catch(() => null);
+    expect(handler).toHaveBeenCalledTimes(2);
+
+    window.removeEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+  });
+
+  it('emite omni:subscription-required si un retry tras 401 refresh devuelve 402', async () => {
+    setAccessToken('expired-token');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ detail: 'Token expirado' }, 401))
+      .mockResolvedValueOnce(jsonResponse({ access: 'new-token' }, 200))
+      .mockResolvedValueOnce(jsonResponse({ detail: 'Suscripción vencida' }, 402));
+    vi.stubGlobal('fetch', fetchMock);
+    const handler = vi.fn();
+    window.addEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
+
+    const err = await get('/ventas/pedidos/').catch((e: unknown) => e);
+    expect((err as Error & { status?: number }).status).toBe(402);
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener(SUBSCRIPTION_REQUIRED_EVENT, handler);
   });
 });

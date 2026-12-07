@@ -110,9 +110,9 @@ describe('useFacturaFiscalForm.submitFacturaFiscal', () => {
     expect(numero).toBe('FF-1');
     expect(facturaCreateMock).toHaveBeenCalledTimes(1);
     const [payload] = facturaCreateMock.mock.calls[0] as [Record<string, unknown>];
-    // El número lo asigna el backend; el cliente va anidado.
+    // El número lo asigna el backend; el cliente va como UUID plano.
     expect(payload).not.toHaveProperty('numero_factura');
-    expect(payload.id_cliente).toEqual({ id_cliente: 'cli-1' });
+    expect(payload.id_cliente).toBe('cli-1');
     const detalles = payload.detalles as Array<Record<string, unknown>>;
     // 3 × 10.10 = 30.30 exacto (decimal.js, sin error binario) y campos como string decimal.
     expect(detalles[0]).toMatchObject({
@@ -183,7 +183,7 @@ describe('useFacturaFiscalForm.submitFacturaFiscal', () => {
     });
     expect(crearClienteConEmpresaMock).toHaveBeenCalledWith(expect.objectContaining({ id_empresa: 'emp-1' }));
     const [payload] = facturaCreateMock.mock.calls[0] as [Record<string, unknown>];
-    expect(payload.id_cliente).toEqual({ id_cliente: 'cli-auto' });
+    expect(payload.id_cliente).toBe('cli-auto');
   });
 
   it('en edición llama update y NO resetea el formulario', async () => {

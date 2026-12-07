@@ -188,6 +188,20 @@ export const conceptosNominaService = {
 
 // ── Procesos de Nómina Extrasalarial (CRUD + workflow) ───────────────────────
 
+/** Parámetros opcionales de cálculo LOTTT al procesar una nómina extrasalarial. */
+export interface ProcesarExtrasalarialParams {
+  dias_utilidades?: number;
+  dias_vacaciones?: number;
+  dias_vacaciones_pendientes?: number;
+  despido_injustificado?: boolean;
+  monto_bono?: string;
+}
+
+export interface ProcesoNominaExtrasalarialProcesadoResponse extends ProcesoNominaExtrasalarial {
+  asiento_contable?: string | null;
+  advertencia_asiento?: string;
+}
+
 export const procesosNominaExtrasalarialService = {
   /** Lista todos los procesos (normaliza lista directa o DRF paginada). */
   getAll: async (): Promise<ProcesoNominaExtrasalarial[]> => {
@@ -218,9 +232,15 @@ export const procesosNominaExtrasalarialService = {
     await del<void>(`${PROCESOS}/${id}/`);
   },
 
-  /** Procesa el proceso (POST .../procesar/): EN_PROCESO → COMPLETADO. 400 en otro estado. */
-  procesar: async (id: string): Promise<ProcesoNominaExtrasalarial> =>
-    post<ProcesoNominaExtrasalarial>(`${PROCESOS}/${id}/procesar/`, {}),
+  /** Procesa el proceso (POST .../procesar/): EN_PROCESO → COMPLETADO. 400 en otro estado, 422 si falta mapeo NOMINA. */
+  procesar: async (
+    id: string,
+    params?: ProcesarExtrasalarialParams,
+  ): Promise<ProcesoNominaExtrasalarialProcesadoResponse> =>
+    post<ProcesoNominaExtrasalarialProcesadoResponse>(
+      `${PROCESOS}/${id}/procesar/`,
+      (params ?? {}) as Record<string, unknown>,
+    ),
 
   /** Aprueba el proceso (POST .../aprobar/): COMPLETADO → APROBADO. 400 en otro estado. */
   aprobar: async (id: string): Promise<ProcesoNominaExtrasalarial> =>

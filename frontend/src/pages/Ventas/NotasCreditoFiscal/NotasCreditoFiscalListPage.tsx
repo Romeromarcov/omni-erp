@@ -8,7 +8,7 @@ import { notaCreditoFiscalService } from '../../../services/ventas';
 import type { NotaCreditoFiscal } from '../../../types/ventas';
 import type { PaginatedResponse } from '../../../services/ventas';
 import Pagination from '../../../components/Pagination';
-import { PageContainer, PageHeader, DataTable } from '../../../components/ui';
+import { AmbitoChip, PageContainer, PageHeader, DataTable } from '../../../components/ui';
 import type { Column } from '../../../components/ui';
 import { formatoDecimal } from '../../../lib/decimal';
 
@@ -29,6 +29,7 @@ export default function NotasCreditoFiscalListPage() {
 
   const columns: Column<NotaCreditoFiscal>[] = [
     { key: 'numero', header: t('ventas.tabla.numero'), render: (n) => n.numero_nota_credito },
+    { key: 'ambito', header: 'Ámbito', render: () => <AmbitoChip value="FISCAL" /> },
     { key: 'control', header: t('ventas.facturasFiscales.tabla.control'), render: (n) => n.numero_control },
     { key: 'fecha', header: t('ventas.tabla.fecha'), render: (n) => new Date(n.fecha_emision).toLocaleDateString() },
     { key: 'motivo', header: t('ventas.notasCreditoFiscal.tabla.motivo'), render: (n) => n.motivo },

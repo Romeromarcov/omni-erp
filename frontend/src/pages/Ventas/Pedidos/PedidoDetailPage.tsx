@@ -2,7 +2,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get } from '../../../services/api';
 import { pagosService } from '../../../services/pagosService';
-import { pedidoService } from '../../../services/ventas';
+import {
+  pedidoService,
+  resolverEmpresaId,
+  resolverEmpresaNombre,
+  type EmpresaRef,
+} from '../../../services/ventas';
 import { almacenesService } from '../../../services/almacenesService';
 import { useParams, useNavigate } from 'react-router-dom';
 import TablaProductos from '../../../components/Pedidos/TablaProductos';
@@ -22,6 +27,7 @@ import {
   Box,
   Button,
   Card,
+  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -29,17 +35,19 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
+  FormControlLabel,
   List,
   ListItem,
   ListItemText,
   MenuItem,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import ModalPago from '../../../components/Pedidos/ModalPago';
 import type { Pago, NotaCredito } from '../../../components/Pedidos/ModalPago';
 import type { Pago as PagoFinanzas } from '../../../services/pagosService';
-import { PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
+import { ChatterDocumentoPanel, PageContainer, PageHeader, SectionTitle, StatusChip } from '../../../components/ui';
 
 interface PedidoDetalle {
   id_detalle_pedido: string;
@@ -55,7 +63,7 @@ interface Pedido {
   numero_pedido: string;
   fecha_pedido: string;
   estado: string;
-  id_empresa: { id_empresa: string; nombre: string };
+  id_empresa: EmpresaRef;
   id_sucursal?: { id_sucursal: string; nombre: string };
   id_caja?: { id_caja: string; nombre: string };
   id_usuario?: { id: number; username: string; first_name: string; last_name: string };
@@ -110,6 +118,8 @@ const PedidoDetailPage: React.FC = () => {
   // Confirmación de pedido (gap E2E PR #76: no existía botón en la UI)
   const [showConfirmarDialog, setShowConfirmarDialog] = useState(false);
   const [almacenSeleccionado, setAlmacenSeleccionado] = useState('');
+  const [validarCredito, setValidarCredito] = useState(false);
+  const [omitirBloqueoCredito, setOmitirBloqueoCredito] = useState(false);
   const [confirmarError, setConfirmarError] = useState('');
   const navigate = useNavigate();
 
@@ -131,12 +141,28 @@ const PedidoDetailPage: React.FC = () => {
     enabled: showConfirmarDialog,
   });
 
+  const { data: evaluacionCredito } = useQuery({
+    queryKey: ['ventas', 'pedidos', 'evaluar-credito', id_pedido ?? ''],
+    queryFn: () => pedidoService.evaluarCredito(id_pedido!),
+    enabled: showConfirmarDialog && Boolean(id_pedido) && typeof pedidoService.evaluarCredito === 'function',
+    retry: false,
+  });
+
+  const pedidoEmpresaId = resolverEmpresaId(pedido?.id_empresa);
   const almacenesEmpresa = almacenes.filter(
-    (a) => !pedido?.id_empresa?.id_empresa || a.id_empresa === pedido.id_empresa.id_empresa,
+    (a) => !pedidoEmpresaId || a.id_empresa === pedidoEmpresaId,
   );
 
   const confirmarMutation = useMutation({
-    mutationFn: () => pedidoService.confirmar(id_pedido!, almacenSeleccionado),
+    mutationFn: () => {
+      if (validarCredito || omitirBloqueoCredito) {
+        return pedidoService.confirmar(id_pedido!, almacenSeleccionado, {
+          validar_credito: validarCredito,
+          ...(omitirBloqueoCredito ? { omitir_bloqueo_credito: true } : {}),
+        });
+      }
+      return pedidoService.confirmar(id_pedido!, almacenSeleccionado);
+    },
     onSuccess: (res) => {
       setShowConfirmarDialog(false);
       setConfirmarError('');
@@ -157,8 +183,9 @@ const PedidoDetailPage: React.FC = () => {
   const puedeConfirmar = pedido?.estado === 'PENDIENTE' || pedido?.estado === 'ENVIADO';
 
   useEffect(() => {
-    if (pedido?.id_empresa && pedido.id_empresa.id_empresa) {
-      fetchProductos(pedido.id_empresa.id_empresa)
+    const empId = resolverEmpresaId(pedido?.id_empresa);
+    if (empId) {
+      fetchProductos(empId)
         .then((res) => {
           setProductos(toList<ProductoItem>(res));
         })
@@ -251,7 +278,7 @@ const PedidoDetailPage: React.FC = () => {
         <>
           <PageHeader
             title={`Pedido ${pedido.numero_pedido}`}
-            subtitle={`${pedido.fecha_pedido} · ${pedido.id_empresa?.nombre || ''}`}
+            subtitle={`${pedido.fecha_pedido}${resolverEmpresaNombre(pedido.id_empresa) !== '-' ? ` · ${resolverEmpresaNombre(pedido.id_empresa)}` : ''}`}
             actions={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 {puedeConfirmar && (
@@ -266,6 +293,16 @@ const PedidoDetailPage: React.FC = () => {
                     Confirmar pedido
                   </Button>
                 )}
+                <Button
+                  variant="outlined"
+                  onClick={() =>
+                    void pedidoService
+                      .descargarPdf(pedido.id_pedido, pedido.numero_pedido)
+                      .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el PDF.')))
+                  }
+                >
+                  Descargar PDF
+                </Button>
                 <Button variant="outlined" color="secondary" onClick={() => navigate(-1)}>Volver</Button>
               </Box>
             }
@@ -282,7 +319,7 @@ const PedidoDetailPage: React.FC = () => {
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Empresa</Typography>
-                <Typography variant="body1">{pedido.id_empresa?.nombre || '-'}</Typography>
+                <Typography variant="body1">{resolverEmpresaNombre(pedido.id_empresa)}</Typography>
               </Box>
               <Box sx={{ flex: '1 1 200px' }}>
                 <Typography variant="body2" color="text.secondary">Sucursal</Typography>
@@ -348,9 +385,22 @@ const PedidoDetailPage: React.FC = () => {
                       secondary={pago.referencia ? `Ref: ${pago.referencia}` : undefined}
                     />
                     {pago.observaciones && (
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
                         Obs: {pago.observaciones}
                       </Typography>
+                    )}
+                    {pago.id_pago && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          void pagosService
+                            .descargarReciboPdf(pago.id_pago!)
+                            .catch((err) => snackbar.error(mensajeDeError(err, 'No se pudo descargar el recibo.')))
+                        }
+                      >
+                        Recibo PDF
+                      </Button>
                     )}
                   </ListItem>
                 ))}
@@ -359,6 +409,13 @@ const PedidoDetailPage: React.FC = () => {
               <Typography>No hay pagos registrados para este pedido.</Typography>
             )}
           </Card>
+
+          <ChatterDocumentoPanel
+            tipoDocumento="PEDIDO"
+            documentoId={pedido.id_pedido}
+            empresaId={pedidoEmpresaId || undefined}
+            referenciaDocumento={pedido.numero_pedido}
+          />
         </>
       )}
       <Dialog
@@ -396,6 +453,43 @@ const PedidoDetailPage: React.FC = () => {
               </MenuItem>
             ))}
           </TextField>
+          {evaluacionCredito && typeof evaluacionCredito.saldo_pendiente === 'string' && (
+            <Alert
+              severity={evaluacionCredito.bloqueado ? 'warning' : 'info'}
+              sx={{ mt: 2 }}
+            >
+              <Stack spacing={0.5}>
+                <Typography variant="body2">
+                  Saldo pendiente: {evaluacionCredito.saldo_pendiente} · Vencido: {evaluacionCredito.monto_vencido} ({evaluacionCredito.dias_mora_max} d mora)
+                </Typography>
+                {evaluacionCredito.bloqueado && evaluacionCredito.motivo_bloqueo && (
+                  <Typography variant="caption">{evaluacionCredito.motivo_bloqueo}</Typography>
+                )}
+              </Stack>
+            </Alert>
+          )}
+          <Stack spacing={0.5} sx={{ mt: 1.5 }}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={validarCredito}
+                  onChange={(e) => setValidarCredito(e.target.checked)}
+                />
+              }
+              label="Validar crédito y mora antes de confirmar"
+            />
+            {(evaluacionCredito?.bloqueado || validarCredito) && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={omitirBloqueoCredito}
+                    onChange={(e) => setOmitirBloqueoCredito(e.target.checked)}
+                  />
+                }
+                label="Omitir bloqueo de crédito (solo administradores)"
+              />
+            )}
+          </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setShowConfirmarDialog(false)} disabled={confirmarMutation.isPending}>
@@ -417,7 +511,7 @@ const PedidoDetailPage: React.FC = () => {
           monto={calcularTotalPedido()}
           onClose={() => setShowPagoModal(false)}
           onConfirm={handleConfirmPago}
-          empresaId={pedido?.id_empresa?.id_empresa}
+          empresaId={pedidoEmpresaId}
           tipoDocumento="PEDIDO"
           idDocumento={pedido?.id_pedido}
           idCliente={pedido?.id_cliente?.id_cliente || undefined}

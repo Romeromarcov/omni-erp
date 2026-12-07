@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import AsientoContable, DetalleAsiento, DiarioContable, MapeoContable, PeriodoContable, PlanCuentas
+from .models import (
+    ActivoFijo,
+    AsientoContable,
+    DepreciacionActivo,
+    DetalleAsiento,
+    DiarioContable,
+    MapeoContable,
+    PeriodoContable,
+    PlanCuentas,
+)
 
 
 @admin.register(PlanCuentas)
@@ -49,3 +58,16 @@ class DetalleAsientoAdmin(admin.ModelAdmin):
 class MapeoContableAdmin(admin.ModelAdmin):
     list_display = ["id_empresa", "tipo_asiento", "id_diario", "activo", "fecha_creacion"]
     list_filter = ["tipo_asiento", "activo"]
+
+
+@admin.register(ActivoFijo)
+class ActivoFijoAdmin(admin.ModelAdmin):
+    list_display = ["codigo", "nombre", "costo_adquisicion", "depreciacion_acumulada", "estado", "activo"]
+    list_filter = ["estado", "ambito", "activo"]
+    search_fields = ["codigo", "nombre"]
+
+
+@admin.register(DepreciacionActivo)
+class DepreciacionActivoAdmin(admin.ModelAdmin):
+    list_display = ["id_activo", "anio", "mes", "monto_depreciado", "fecha_depreciacion"]
+    list_filter = ["anio", "mes", "activo"]

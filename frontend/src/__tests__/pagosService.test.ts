@@ -10,9 +10,10 @@ vi.mock('../services/api', () => ({
   post: vi.fn(() => Promise.resolve({})),
   put: vi.fn(() => Promise.resolve({})),
   del: vi.fn(() => Promise.resolve()),
+  fetchBlob: vi.fn(() => Promise.resolve(new Blob(['%PDF-']))),
 }));
 
-import { get, post, put, del } from '../services/api';
+import { get, post, put, del, fetchBlob } from '../services/api';
 import { pagosService } from '../services/pagosService';
 
 const basePago = {
@@ -95,8 +96,36 @@ describe('pagosService — mutaciones', () => {
     expect(vi.mocked(del).mock.calls[0][0]).toBe('/finanzas/pagos/p-x/');
   });
 
-  it('procesarVueltos es un stub que resuelve', async () => {
+  it('procesarVueltos omite POST cuando la lista está vacía y postea con Idempotency-Key cuando hay vueltos', async () => {
     await expect(pagosService.procesarVueltos([])).resolves.toBeUndefined();
+    expect(vi.mocked(post)).not.toHaveBeenCalled();
+
+    await expect(
+      pagosService.procesarVueltos(
+        [{ id_metodo_pago: 'mp-1', id_moneda: 'mon-1', monto: '50.00', tasa: '40' }],
+        { id_documento: 'doc-1', tipo_documento: 'NOTA_VENTA' },
+      ),
+    ).resolves.toBeUndefined();
+    expect(vi.mocked(post)).toHaveBeenCalledTimes(1);
+    const [url, body, opts] = vi.mocked(post).mock.calls[0];
+    expect(url).toBe('/finanzas/pagos/procesar-vueltos/');
+    expect((body as { id_documento: string }).id_documento).toBe('doc-1');
+    expect((opts as { headers: Record<string, string> }).headers['Idempotency-Key']).toBeTruthy();
+  });
+
+  it('posCobrar envía payload atómico a /ventas/pos/cobrar/ con Idempotency-Key', async () => {
+    await pagosService.posCobrar(
+      {
+        id_cliente: 'cli-1',
+        id_almacen: 'alm-1',
+        lineas: [{ id_producto: 'p-1', cantidad: '1', precio_unitario: '10' }],
+        pagos: [{ id_metodo_pago: 'mp-1', id_moneda: 'mon-1', monto: '10', tasa: '1' }],
+      },
+      'pos-key-1',
+    );
+    const [url, , opts] = vi.mocked(post).mock.calls[0];
+    expect(url).toBe('/ventas/pos/cobrar/');
+    expect((opts as { headers: Record<string, string> }).headers['Idempotency-Key']).toBe('pos-key-1');
   });
 
   it('conciliarNotasCredito marca cada nota como UTILIZADA', async () => {
@@ -209,5 +238,16 @@ describe('pagosService — info de documento/método/moneda', () => {
     expect(pago.metodo).toBe('Efectivo');
     expect(pago.moneda).toBe('USD');
     expect((opts as { headers: Record<string, string> }).headers['Idempotency-Key']).toBe('clave-x');
+  });
+
+  it('descargarReciboPdf descarga el recibo PDF autenticado', async () => {
+    vi.mocked(fetchBlob).mockResolvedValueOnce(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:pago'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await pagosService.descargarReciboPdf('pago-1');
+    expect(fetchBlob).toHaveBeenCalledWith('/finanzas/pagos/pago-1/pdf/', { headers: { Accept: '*/*' } });
+    clickSpy.mockRestore();
   });
 });

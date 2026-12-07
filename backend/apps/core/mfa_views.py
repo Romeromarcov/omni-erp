@@ -12,8 +12,10 @@ Montados bajo ``/api/auth/mfa/``:
 
 from __future__ import annotations
 
+import hashlib
 import logging
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
@@ -26,6 +28,7 @@ from rest_framework.response import Response
 from .auth_views import LOCKOUT_MESSAGE, _esta_bloqueado_por_axes, _uref, emitir_sesion_login_response
 from .exceptions import DomainError, domain_error_response
 from .mfa import (
+    MFA_CHALLENGE_TTL_SECONDS,
     construir_otpauth_uri,
     consumir_codigo_respaldo,
     generar_codigos_respaldo,
@@ -36,6 +39,9 @@ from .mfa import (
     verificar_totp,
 )
 from .models import ConfiguracionMFA, Usuarios
+from .net_security import get_client_ip
+
+MAX_MFA_TOKEN_FAILURES = 5
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +256,7 @@ def mfa_regenerar_codigos_view(request):
 
 
 def _ratelimit_ip_key(group: str, request) -> str:
-    return str(request.META.get("REMOTE_ADDR") or "127.0.0.1")
+    return get_client_ip(request)
 
 
 @swagger_auto_schema(method="post", request_body=MfaVerificarInputSerializer)
@@ -285,6 +291,21 @@ def mfa_verificar_view(request):
             status=status.HTTP_401_UNAUTHORIZED,
         )
 
+    token_digest = hashlib.sha256(mfa_token.encode("utf-8")).hexdigest()
+    revoked_key = f"mfa_token_revoked:{token_digest}"
+    used_key = f"mfa_token_used:{token_digest}"
+    fail_key = f"mfa_token_fails:{token_digest}"
+    if cache.get(revoked_key):
+        return Response(
+            {"error": "El token de verificación 2FA fue revocado por demasiados intentos fallidos."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    if cache.get(used_key):
+        return Response(
+            {"error": "El token de verificación 2FA ya fue utilizado."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
     user = Usuarios.objects.filter(pk=user_id, is_active=True).first()
     if user is None:
         return Response(
@@ -309,11 +330,23 @@ def mfa_verificar_view(request):
             config.ultimo_paso_totp = paso
             config.save(update_fields=["ultimo_paso_totp", "fecha_actualizacion"])
         elif not consumir_codigo_respaldo(config, codigo):
-            logger.warning("Failed MFA verification attempt for %s", _uref(user.username))
+            fails = int(cache.get(fail_key, 0)) + 1
+            cache.set(fail_key, fails, timeout=MFA_CHALLENGE_TTL_SECONDS)
+            logger.warning(
+                "Failed MFA verification attempt %d/%d for %s", fails, MAX_MFA_TOKEN_FAILURES, _uref(user.username)
+            )
+            if fails >= MAX_MFA_TOKEN_FAILURES:
+                cache.set(revoked_key, True, timeout=MFA_CHALLENGE_TTL_SECONDS)
+                return Response(
+                    {"error": "Demasiados intentos fallidos. Token de verificación 2FA revocado."},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
             return Response(
                 {"error": "Código de verificación 2FA inválido."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+    cache.delete(fail_key)
+    cache.set(used_key, True, timeout=MFA_CHALLENGE_TTL_SECONDS)
     logger.info("Successful MFA login for %s", _uref(user.username))
     return emitir_sesion_login_response(request, user)

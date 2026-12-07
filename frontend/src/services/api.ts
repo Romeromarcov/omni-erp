@@ -1,3 +1,6 @@
+import { readOfflineSessionMeta } from '../lib/offlineSessionMeta';
+import { getActiveLanguage } from '../i18n/language';
+
 // FE-LOW-S2: el default a localhost solo es válido en desarrollo. En un build de
 // producción sin VITE_API_URL configurada apuntaríamos a localhost (bug silente);
 // por eso hacemos fail-fast al cargar el módulo. En dev/test mantenemos el fallback.
@@ -52,6 +55,32 @@ function signalLogout(): void {
   }
 }
 
+// ── 402 Subscription required / plan limit handler ────────────────────────────
+export const SUBSCRIPTION_REQUIRED_EVENT = 'omni:subscription-required';
+
+export interface SubscriptionRequiredDetail {
+  status: 402;
+  endpoint: string;
+}
+
+let subscriptionNoticeDispatched = false;
+
+export function resetSubscriptionWarningGuard(): void {
+  subscriptionNoticeDispatched = false;
+}
+
+function notifySubscriptionRequired(endpoint: string): void {
+  if (subscriptionNoticeDispatched || typeof window === 'undefined') {
+    return;
+  }
+  subscriptionNoticeDispatched = true;
+  window.dispatchEvent(
+    new CustomEvent<SubscriptionRequiredDetail>(SUBSCRIPTION_REQUIRED_EVENT, {
+      detail: { status: 402, endpoint },
+    }),
+  );
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function isAuthEndpoint(endpoint: string): boolean {
   // Solo los endpoints de INTERCAMBIO de credenciales van sin Bearer y no deben
@@ -70,6 +99,7 @@ function resolveUrl(endpoint: string): string {
 function authHeaders(endpoint: string, extra?: HeadersInit): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'Accept-Language': getActiveLanguage(),
   };
   if (!isAuthEndpoint(endpoint) && accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
@@ -173,6 +203,14 @@ async function request(endpoint: string, options: RequestOptions = {}): Promise<
   let res = await rawFetch(endpoint, options);
 
   if (res.status === 401 && !isAuthEndpoint(endpoint)) {
+    const offlineSessionActive =
+      !accessToken &&
+      typeof navigator !== 'undefined' &&
+      navigator.onLine === false &&
+      readOfflineSessionMeta() !== null;
+    if (offlineSessionActive) {
+      throw new TypeError('Sin conexión — sesión offline activa');
+    }
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       // Retry the original request exactly once with the new token.
@@ -183,6 +221,9 @@ async function request(endpoint: string, options: RequestOptions = {}): Promise<
     } else {
       signalLogout();
     }
+  }
+  if (res.status === 402) {
+    notifySubscriptionRequired(endpoint);
   }
   return res;
 }
@@ -226,6 +267,9 @@ export async function fetcher<T>(endpoint: string, options?: RequestOptions): Pr
       throw new Error('Sesión expirada. Redirigiendo al login...');
     }
     throw await buildError(res, resolveUrl(endpoint));
+  }
+  if (res.status === 204 || res.status === 205) {
+    return undefined as T;
   }
   return res.json() as Promise<T>;
 }
@@ -307,37 +351,47 @@ export async function get<T>(endpoint: string, options?: RequestOptions): Promis
   return fetcher<T>(endpoint, options);
 }
 
-export async function post<T>(
+export async function post<T, TBody = unknown>(
   endpoint: string,
-  data: Record<string, unknown>,
+  data?: TBody,
   options?: RequestOptions,
 ): Promise<T> {
   return fetcher<T>(endpoint, {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
-    body: JSON.stringify(data),
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
 
-export async function patch<T>(endpoint: string, data: Record<string, unknown>): Promise<T> {
+export async function patch<T, TBody = unknown>(
+  endpoint: string,
+  data?: TBody,
+  options?: RequestOptions,
+): Promise<T> {
   return fetcher<T>(endpoint, {
+    ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
 
-export async function put<T>(endpoint: string, data: Record<string, unknown>): Promise<T> {
+export async function put<T, TBody = unknown>(
+  endpoint: string,
+  data?: TBody,
+  options?: RequestOptions,
+): Promise<T> {
   return fetcher<T>(endpoint, {
+    ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
 }
 
-export async function del<T>(endpoint: string): Promise<T> {
-  return fetcher<T>(endpoint, { method: 'DELETE' });
+export async function del<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+  return fetcher<T>(endpoint, { ...options, method: 'DELETE' });
 }
 
 /**
@@ -348,6 +402,9 @@ export async function postForm<T>(endpoint: string, form: FormData): Promise<T> 
   const res = await request(endpoint, { method: 'POST', body: form });
   if (!res.ok) {
     throw await buildError(res, resolveUrl(endpoint));
+  }
+  if (res.status === 204 || res.status === 205) {
+    return undefined as T;
   }
   return res.json() as Promise<T>;
 }

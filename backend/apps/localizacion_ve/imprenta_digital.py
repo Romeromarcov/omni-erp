@@ -7,10 +7,11 @@ import json
 from abc import ABC, abstractmethod
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from django.db import transaction
+
+from apps.core.net_security import SSRFValidationError, abrir_url_sin_redirects, validar_url_externa_segura
 
 
 class ImprentaDigitalError(ValueError):
@@ -84,16 +85,17 @@ class SimuladoImprentaAdapter(ProveedorImprentaDigital):
 def _default_https_transport(
     url: str, payload: dict[str, Any], headers: dict[str, str], timeout: int = 15
 ) -> dict[str, Any]:
-    parsed = urlparse(url)
-    if parsed.scheme != "https":
-        raise ImprentaDigitalError("El endpoint de Imprenta Digital debe usar HTTPS.")
+    try:
+        validar_url_externa_segura(url, require_https=True)
+    except SSRFValidationError as exc:
+        raise ImprentaDigitalError(f"El endpoint de Imprenta Digital no es válido o seguro: {exc}") from exc
     body = json.dumps(payload).encode("utf-8")
     req = Request(url, data=body, headers=headers, method="POST")
     try:
-        with urlopen(req, timeout=timeout) as resp:  # nosec B310 — scheme validado a https arriba
+        with abrir_url_sin_redirects(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else {}
-    except (HTTPError, URLError, ValueError) as exc:
+    except (SSRFValidationError, HTTPError, URLError, ValueError) as exc:
         raise ImprentaDigitalError(f"Error al comunicarse con Imprenta Digital: {exc}") from exc
 
 
@@ -122,7 +124,12 @@ class UnidigitalImprentaAdapter(ProveedorImprentaDigital):
             raise ImprentaDigitalError(
                 "No hay URL configurada para el proveedor Unidigital en ConfiguracionFiscalEmpresa."
             )
-        return f"{url}/{suffix.lstrip('/')}"
+        endpoint = f"{url}/{suffix.lstrip('/')}"
+        try:
+            validar_url_externa_segura(endpoint, require_https=True)
+        except SSRFValidationError as exc:
+            raise ImprentaDigitalError(f"El endpoint de Imprenta Digital no es válido o seguro: {exc}") from exc
+        return endpoint
 
     def emitir_documento(
         self,
@@ -203,7 +210,6 @@ def obtener_proveedor_imprenta_digital(
     raise ImprentaDigitalError(f"Proveedor de Imprenta Digital no soportado aún: '{prov}'.")
 
 
-@transaction.atomic
 def emitir_en_imprenta_digital(
     *,
     empresa,
@@ -219,6 +225,7 @@ def emitir_en_imprenta_digital(
     if tipo_u not in {"FACTURA", "NOTA_CREDITO", "NOTA_DEBITO", "GUIA_DESPACHO"}:
         raise ImprentaDigitalError(f"Tipo de documento inválido para imprenta digital: '{tipo_documento}'.")
 
+    # Llamada externa fuera de transaction.atomic() para no retener locks/conexiones de BD esperando red.
     adapter = obtener_proveedor_imprenta_digital(empresa, proveedor_override=proveedor_override, transport=transport)
     res = adapter.emitir_documento(
         empresa=empresa,
@@ -226,22 +233,22 @@ def emitir_en_imprenta_digital(
         referencia_documento=str(referencia_documento).strip(),
         payload=dict(payload or {}),
     )
-    doc = DocumentoImprentaDigital.objects.create(
-        id_empresa=empresa,
-        proveedor=res["proveedor"],
-        tipo_documento=tipo_u,
-        referencia_documento=str(referencia_documento).strip(),
-        numero_control_asignado=res["numero_control"],
-        codigo_validacion=res["codigo_validacion"],
-        url_verificacion=res["url_verificacion"],
-        estado="EMITIDO",
-        payload_enviado=res["payload_enviado"],
-        respuesta_proveedor=res["respuesta_proveedor"],
-    )
+    with transaction.atomic():
+        doc = DocumentoImprentaDigital.objects.create(
+            id_empresa=empresa,
+            proveedor=res["proveedor"],
+            tipo_documento=tipo_u,
+            referencia_documento=str(referencia_documento).strip(),
+            numero_control_asignado=res["numero_control"],
+            codigo_validacion=res["codigo_validacion"],
+            url_verificacion=res["url_verificacion"],
+            estado="EMITIDO",
+            payload_enviado=res["payload_enviado"],
+            respuesta_proveedor=res["respuesta_proveedor"],
+        )
     return doc
 
 
-@transaction.atomic
 def anular_en_imprenta_digital(
     documento,
     *,
@@ -250,17 +257,22 @@ def anular_en_imprenta_digital(
 ):
     from apps.fiscal.models import DocumentoImprentaDigital
 
-    locked = DocumentoImprentaDigital.objects.select_for_update().get(pk=documento.pk)
-    if locked.estado == "ANULADO":
+    if documento.estado == "ANULADO":
         raise ImprentaDigitalError("El documento de imprenta digital ya está anulado.")
+
+    # Llamada externa fuera de select_for_update() para no retener lock de fila esperando red externa.
     adapter = obtener_proveedor_imprenta_digital(
-        locked.id_empresa, proveedor_override=locked.proveedor, transport=transport
+        documento.id_empresa, proveedor_override=documento.proveedor, transport=transport
     )
     adapter.anular_documento(
-        empresa=locked.id_empresa,
-        numero_control=locked.numero_control_asignado,
+        empresa=documento.id_empresa,
+        numero_control=documento.numero_control_asignado,
         motivo=motivo,
     )
-    locked.estado = "ANULADO"
-    locked.save(update_fields=["estado", "fecha_actualizacion"])
-    return locked
+    with transaction.atomic():
+        locked = DocumentoImprentaDigital.objects.select_for_update().get(pk=documento.pk)
+        if locked.estado == "ANULADO":
+            raise ImprentaDigitalError("El documento de imprenta digital ya está anulado.")
+        locked.estado = "ANULADO"
+        locked.save(update_fields=["estado", "fecha_actualizacion"])
+        return locked

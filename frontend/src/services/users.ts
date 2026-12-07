@@ -10,6 +10,12 @@ export interface EmpresaRef {
   nombre: string;
   nombre_legal?: string;
   nombre_comercial?: string;
+  pais_codigo_iso?: string | null;
+  pais_nombre?: string | null;
+  localizacion_legal_activa?: boolean;
+  localizacion_mercado_activa?: boolean;
+  modulos_activos?: string[];
+  onboarding_completado?: boolean;
 }
 
 export interface SucursalRef {

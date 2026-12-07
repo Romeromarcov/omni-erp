@@ -1,14 +1,17 @@
+from decimal import InvalidOperation
+
 from django.db.models import Sum
 from django.http import HttpResponse
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
-from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
-from apps.core.viewsets import filtrar_ambito_queryset, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, filtrar_ambito_queryset, get_empresas_visible
+
+from .formula_ast import FormulaInvalidaError
 
 from .models import (
     ConceptoNomina,
@@ -34,7 +37,7 @@ def _empresas(request):
     return get_empresas_visible(request.user)
 
 
-class PeriodoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class PeriodoNominaViewSet(BaseModelViewSet):
     queryset = PeriodoNomina.objects.all()
     serializer_class = PeriodoNominaSerializer
     filterset_fields = ["estado", "tipo_periodo", "id_empresa", "activo"]
@@ -78,7 +81,7 @@ class PeriodoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class ConceptoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ConceptoNominaViewSet(BaseModelViewSet):
     queryset = ConceptoNomina.objects.all()
     serializer_class = ConceptoNominaSerializer
     filterset_fields = ["tipo_concepto", "categoria", "activo", "id_empresa", "es_fijo", "es_porcentaje"]
@@ -118,7 +121,7 @@ class ConceptoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ProcesoNominaViewSet(BaseModelViewSet):
     queryset = ProcesoNomina.objects.all()
     serializer_class = ProcesoNominaSerializer
     filterset_fields = ["estado", "ambito", "id_empresa", "id_periodo_nomina"]
@@ -161,6 +164,11 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 
         try:
             proceso, asiento, advertencia = procesar_proceso_nomina(proceso, datos_empleados, usuario=request.user)
+        except (FormulaInvalidaError, InvalidOperation):
+            return Response(
+                {"error": "Fórmula o cálculo numérico inválido al procesar la nómina."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except NominaProcesoError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
         except AsientoError as exc:
@@ -177,22 +185,104 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def aprobar(self, request, pk=None):
-        """Aprueba un proceso de nómina"""
+        """Aprueba el proceso de nómina y genera/aprueba asiento contable compuesto (VES <-> USD)."""
+        from apps.contabilidad.services import AsientoError
+
+        from .services import NominaProcesoError, aprobar_proceso_nomina
+
         proceso = self.get_object()
+        try:
+            proceso, asiento, advertencia = aprobar_proceso_nomina(proceso, usuario=request.user)
+        except NominaProcesoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
-        if proceso.estado != "COMPLETADO":
-            return Response(
-                {"error": "Solo se pueden aprobar procesos completados"}, status=status.HTTP_400_BAD_REQUEST
+        data = self.get_serializer(proceso).data
+        data["asiento_contable"] = str(asiento.id_asiento) if asiento else None
+        if advertencia:
+            data["advertencia_asiento"] = advertencia
+        return Response(data)
+
+    @action(detail=True, methods=["post"])
+    def anular(self, request, pk=None):
+        """Anula un proceso EN_PROCESO/COMPLETADO revirtiendo cuotas de préstamos, dispersiones y asiento."""
+        from apps.contabilidad.services import AsientoError
+
+        from .services import NominaProcesoError, anular_proceso_nomina
+
+        proceso = self.get_object()
+        try:
+            proceso = anular_proceso_nomina(proceso, usuario=request.user)
+        except NominaProcesoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        return Response(self.get_serializer(proceso).data)
+
+    def _ejecutar_pago_impl(self, request, proceso):
+        from apps.contabilidad.services import AsientoError
+        from apps.finanzas.models import CuentaBancariaEmpresa
+
+        from .serializers_dual import PagarNominaInputSerializer
+        from .services import NominaProcesoError, ejecutar_pago_proceso_nomina
+
+        inp = PagarNominaInputSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        vd = inp.validated_data
+
+        cuenta = None
+        if vd.get("id_cuenta_bancaria"):
+            cuenta = CuentaBancariaEmpresa.objects.filter(
+                pk=vd["id_cuenta_bancaria"], id_empresa=proceso.id_empresa, activo=True
+            ).first()
+            if cuenta is None:
+                return Response(
+                    {"error": "Cuenta bancaria no encontrada en la empresa del proceso."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+        try:
+            res = ejecutar_pago_proceso_nomina(
+                proceso,
+                cuenta_bancaria=cuenta,
+                fecha_pago=vd.get("fecha_pago"),
+                referencia=vd.get("referencia", ""),
+                tasa_bcv=vd.get("tasa_bcv"),
+                usuario=request.user,
             )
+        except NominaProcesoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
-        proceso.estado = "APROBADO"
-        proceso.save()
+        data = self.get_serializer(res["proceso"]).data
+        data["movimiento_id"] = res["movimiento_id"]
+        data["transaccion_id"] = res["transaccion_id"]
+        data["asiento_pago_id"] = res["asiento_pago_id"]
+        if res.get("advertencia_asiento"):
+            data["advertencia_asiento"] = res["advertencia_asiento"]
+        return Response(data)
 
-        # Actualizar estado de nóminas asociadas
-        Nomina.objects.filter(id_proceso_nomina=proceso, estado="CALCULADA").update(estado="APROBADA")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="pagar",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def pagar(self, request, pk=None):
+        """Ejecuta el pago bancario del proceso APROBADO (2.1.04/2.1.06 -> Banco)."""
+        return self._ejecutar_pago_impl(request, self.get_object())
 
-        serializer = self.get_serializer(proceso)
-        return Response(serializer.data)
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="ejecutar-pago",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def ejecutar_pago(self, request, pk=None):
+        """Alias de pagar/ para ejecución de pago de nómina APROBADA."""
+        return self._ejecutar_pago_impl(request, self.get_object())
 
     @action(detail=True, methods=["get"])
     def resumen(self, request, pk=None):
@@ -218,7 +308,7 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         detail=False,
         methods=["post"],
         url_path="procesar-dual",
-        throttle_classes=[*viewsets.ModelViewSet.throttle_classes, EscrituraRateThrottle],
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def procesar_dual(self, request):
         """Ejecuta atómicamente nómina dual (FISCAL Bs + GERENCIAL USD/USDT) y dispersión."""
@@ -248,6 +338,11 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
                 generar_dispersion=vd.get("generar_dispersion", True),
                 datos_empleados=vd.get("empleados") or None,
                 usuario=request.user,
+            )
+        except (FormulaInvalidaError, InvalidOperation):
+            return Response(
+                {"error": "Fórmula o cálculo numérico inválido al procesar la nómina dual."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except NominaDualError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
@@ -299,7 +394,7 @@ class ProcesoNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return resp
 
 
-class NominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class NominaViewSet(BaseModelViewSet):
     queryset = Nomina.objects.all()
     serializer_class = NominaSerializer
     filterset_fields = ["estado", "id_proceso_nomina", "id_empleado"]
@@ -359,7 +454,7 @@ class NominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return resp
 
 
-class DetalleNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class DetalleNominaViewSet(BaseModelViewSet):
     queryset = DetalleNomina.objects.all()
     serializer_class = DetalleNominaSerializer
     filterset_fields = ["id_nomina", "id_concepto_nomina"]
@@ -372,7 +467,7 @@ class DetalleNominaViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
         return DetalleNomina.objects.filter(id_nomina__id_proceso_nomina__id_empresa__in=empresas)
 
 
-class ProcesoNominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class ProcesoNominaExtrasalarialViewSet(BaseModelViewSet):
     queryset = ProcesoNominaExtrasalarial.objects.all()
     serializer_class = ProcesoNominaExtrasalarialSerializer
     filterset_fields = ["estado", "tipo_proceso", "id_empresa"]
@@ -386,19 +481,27 @@ class ProcesoNominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSe
 
     @action(detail=True, methods=["post"])
     def procesar(self, request, pk=None):
-        """Procesa nómina extrasalarial"""
+        """Calcula y contabiliza nómina extrasalarial LOTTT real (utilidades/vacaciones/Art. 142/liquidación)."""
+        from apps.contabilidad.services import AsientoError
+
+        from .services import NominaProcesoError, procesar_proceso_nomina_extrasalarial
+
         proceso = self.get_object()
-
-        if proceso.estado != "EN_PROCESO":
-            return Response(
-                {"error": "El proceso ya ha sido completado o cancelado"}, status=status.HTTP_400_BAD_REQUEST
+        params = request.data if isinstance(request.data, dict) else None
+        try:
+            proceso, asiento, advertencia = procesar_proceso_nomina_extrasalarial(
+                proceso, params=params, usuario=request.user
             )
+        except NominaProcesoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except AsientoError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
-        proceso.estado = "COMPLETADO"
-        proceso.save()
-
-        serializer = self.get_serializer(proceso)
-        return Response(serializer.data)
+        data = self.get_serializer(proceso).data
+        data["asiento_contable"] = str(asiento.id_asiento) if asiento else None
+        if advertencia:
+            data["advertencia_asiento"] = advertencia
+        return Response(data)
 
     @action(detail=True, methods=["post"])
     def aprobar(self, request, pk=None):
@@ -422,7 +525,7 @@ class ProcesoNominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSe
         return Response(serializer.data)
 
 
-class NominaExtrasalarialViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
+class NominaExtrasalarialViewSet(BaseModelViewSet):
     queryset = NominaExtrasalarial.objects.all()
     serializer_class = NominaExtrasalarialSerializer
     filterset_fields = ["estado", "id_proceso_extrasalarial", "id_empleado"]

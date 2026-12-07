@@ -51,6 +51,19 @@ class OrdenCompra(models.Model):
         db_index=True,
     )
     observaciones = models.TextField(null=True, blank=True)
+    id_moneda = models.ForeignKey(
+        "finanzas.Moneda",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ordenes_compra",
+    )
+    tasa_cambio = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal("1.000000"))
+    base_imponible = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_total = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    es_exento = models.BooleanField(default=False)
     activo = models.BooleanField(default=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
 
@@ -69,8 +82,18 @@ class DetalleOrdenCompra(models.Model):
     id_detalle_orden_compra = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_orden_compra = models.ForeignKey(OrdenCompra, related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE)
+    id_unidad_medida = models.ForeignKey(
+        "inventario.UnidadMedida",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_orden_compra",
+    )
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    es_exento = models.BooleanField(default=False)
     subtotal = models.DecimalField(max_digits=18, decimal_places=4)
     observaciones = models.TextField(null=True, blank=True)
 
@@ -82,6 +105,18 @@ class RecepcionMercancia(models.Model):
     referencia_externa = models.CharField(max_length=100, null=True, blank=True)
     documento_json = models.JSONField(null=True, blank=True)
     fecha_recepcion = models.DateField()
+    id_moneda = models.ForeignKey(
+        "finanzas.Moneda",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recepciones_mercancia",
+    )
+    tasa_cambio = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal("1.000000"))
+    base_imponible = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    es_exento = models.BooleanField(default=False)
     monto_total = models.DecimalField(max_digits=18, decimal_places=4, default=0)
     ambito = models.CharField(
         max_length=12,
@@ -120,9 +155,19 @@ class DetalleRecepcionMercancia(models.Model):
     id_detalle_recepcion = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_recepcion = models.ForeignKey(RecepcionMercancia, on_delete=models.CASCADE, related_name="detalles")
     id_producto = models.ForeignKey("inventario.Producto", on_delete=models.CASCADE, related_name="detalles_recepcion")
+    id_unidad_medida = models.ForeignKey(
+        "inventario.UnidadMedida",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_recepcion",
+    )
     cantidad_esperada = models.DecimalField(max_digits=18, decimal_places=4, default=0)
     cantidad_recibida = models.DecimalField(max_digits=18, decimal_places=4)
     costo_unitario = models.DecimalField(max_digits=18, decimal_places=4, default=0)
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    es_exento = models.BooleanField(default=False)
     subtotal = models.DecimalField(max_digits=18, decimal_places=4, default=0)
     estado_mercancia = models.CharField(max_length=20, choices=ESTADO_CHOICES, default="CONFORME")
     observaciones = models.TextField(null=True, blank=True)
@@ -137,6 +182,13 @@ class DetalleRecepcionMercancia(models.Model):
 
 
 class FacturaCompra(models.Model):
+    ESTADOS = [
+        ("BORRADOR", "Borrador"),
+        ("APROBADA", "Aprobada"),
+        ("CONTABILIZADA", "Contabilizada"),
+        ("ANULADA", "Anulada"),
+    ]
+
     id_factura_compra = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="facturas_compra")
     id_orden_compra = models.ForeignKey(
@@ -155,8 +207,29 @@ class FacturaCompra(models.Model):
     referencia_externa = models.CharField(max_length=100, null=True, blank=True)
     documento_json = models.JSONField(null=True, blank=True)
     numero_factura = models.CharField(max_length=50)
+    numero_control = models.CharField(max_length=50, blank=True, default="")
     fecha_emision = models.DateField()
+    id_moneda = models.ForeignKey(
+        "finanzas.Moneda",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="facturas_compra",
+    )
+    tasa_cambio = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal("1.000000"))
+    base_imponible = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    es_exento = models.BooleanField(default=False)
     monto_total = models.DecimalField(max_digits=18, decimal_places=4)
+    estado = models.CharField(max_length=20, choices=ESTADOS, default="CONTABILIZADA")
+    id_asiento = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="facturas_compra",
+    )
     ambito = models.CharField(
         max_length=12,
         choices=AMBITO_CONTABLE_CHOICES,
@@ -171,7 +244,7 @@ class FacturaCompra(models.Model):
         db_table = "compras_factura_compra"
         verbose_name = "Factura de Compra"
         verbose_name_plural = "Facturas de Compra"
-        unique_together = [["id_empresa", "numero_factura"]]
+        unique_together = [["id_empresa", "id_proveedor", "numero_factura"]]
 
     def __str__(self):
         return self.numero_factura
@@ -356,14 +429,25 @@ class DetalleOfertaProveedor(models.Model):
 
 class DetalleFacturaCompra(models.Model):
     id_detalle_factura = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="detalles_factura_compra")
     id_factura_compra = models.ForeignKey("FacturaCompra", related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey(
         "inventario.Producto", on_delete=models.CASCADE, related_name="detalles_factura_compra"
+    )
+    id_detalle_recepcion = models.ForeignKey(
+        DetalleRecepcionMercancia,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_factura",
     )
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)
     descuento_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
     descuento_monto = models.DecimalField(max_digits=18, decimal_places=4, default=0.00)
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    es_exento = models.BooleanField(default=False)
     subtotal = models.DecimalField(max_digits=18, decimal_places=4)
     monto_impuesto = models.DecimalField(max_digits=18, decimal_places=4, default=0.00)
     total_linea = models.DecimalField(max_digits=18, decimal_places=4)
@@ -373,6 +457,15 @@ class DetalleFacturaCompra(models.Model):
         db_table = "compras_detalle_factura_compra"
         verbose_name = "Detalle de Factura de Compra"
         verbose_name_plural = "Detalles de Factura de Compra"
+
+    def save(self, *args, **kwargs):
+        if self.id_empresa_id is None and self.id_factura_compra_id is not None:
+            self.id_empresa_id = self.id_factura_compra.id_empresa_id
+        if Decimal(str(self.monto_iva or 0)) > 0 and Decimal(str(self.monto_impuesto or 0)) == 0:
+            self.monto_impuesto = self.monto_iva
+        elif Decimal(str(self.monto_impuesto or 0)) > 0 and Decimal(str(self.monto_iva or 0)) == 0:
+            self.monto_iva = self.monto_impuesto
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.id_factura_compra.numero_factura} - {self.id_producto.nombre_producto}"
@@ -510,6 +603,8 @@ class AsignacionCostoDestino(OmniBaseModel):
     porcentaje_prorrateo = models.DecimalField(max_digits=8, decimal_places=4)
     costo_adicional_total = models.DecimalField(max_digits=18, decimal_places=4)
     costo_adicional_unitario = models.DecimalField(max_digits=18, decimal_places=4)
+    monto_inventario = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_cogs = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
     costo_unitario_anterior = models.DecimalField(max_digits=18, decimal_places=4)
     costo_unitario_nuevo = models.DecimalField(max_digits=18, decimal_places=4)
 
@@ -529,3 +624,162 @@ class AsignacionCostoDestino(OmniBaseModel):
 
     def __str__(self):
         return f"{self.id_producto.nombre_producto}: +{self.costo_adicional_unitario}/u"
+
+
+# ── Devoluciones de Compra / Notas de Crédito de Proveedor (Ola 2D) ──────────
+
+
+class DevolucionCompra(OmniBaseModel):
+    """Devolución de mercancía a proveedor vinculada a una recepción/factura de compra."""
+
+    ESTADOS = [
+        ("BORRADOR", "Borrador"),
+        ("PROCESADA", "Procesada"),
+        ("ANULADA", "Anulada"),
+    ]
+
+    id_devolucion_compra = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="devoluciones_compra")
+    id_recepcion = models.ForeignKey(RecepcionMercancia, on_delete=models.PROTECT, related_name="devoluciones")
+    id_factura_compra = models.ForeignKey(
+        FacturaCompra, on_delete=models.SET_NULL, null=True, blank=True, related_name="devoluciones"
+    )
+    id_proveedor = models.ForeignKey(
+        "proveedores.Proveedor", on_delete=models.PROTECT, related_name="devoluciones_compra"
+    )
+    id_almacen = models.ForeignKey("almacenes.Almacen", on_delete=models.PROTECT, related_name="devoluciones_compra")
+    numero_devolucion = models.CharField(max_length=50)
+    numero_nota_credito = models.CharField(max_length=50, blank=True, default="")
+    fecha_devolucion = models.DateField()
+    motivo = models.TextField()
+    base_imponible = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_total = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_aplicado_cxp = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_anticipo_proveedor = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    estado = models.CharField(max_length=20, choices=ESTADOS, default="PROCESADA", db_index=True)
+    ambito = models.CharField(
+        max_length=12,
+        choices=AMBITO_CONTABLE_CHOICES,
+        default="FISCAL",
+        db_index=True,
+    )
+    id_asiento = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devoluciones_compra",
+    )
+    id_usuario_registro = models.ForeignKey(
+        "core.Usuarios",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devoluciones_compra_registradas",
+    )
+
+    class Meta:
+        db_table = "compras_devolucion_compra"
+        verbose_name = "Devolución de Compra"
+        verbose_name_plural = "Devoluciones de Compra"
+        unique_together = [["id_empresa", "numero_devolucion"]]
+        ordering = ["-fecha_devolucion", "-fecha_creacion"]
+        constraints = [
+            models.CheckConstraint(condition=Q(monto_total__gte=0), name="compras_dev_compra_total_gte_0"),
+        ]
+
+    def __str__(self):
+        return f"{self.numero_devolucion} [{self.estado}]"
+
+
+class DetalleDevolucionCompra(OmniBaseModel):
+    """Línea de producto devuelta a proveedor al costo original de compra."""
+
+    id_detalle_devolucion = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="detalles_devolucion_compra")
+    id_devolucion_compra = models.ForeignKey(DevolucionCompra, on_delete=models.CASCADE, related_name="detalles")
+    id_producto = models.ForeignKey(
+        "inventario.Producto", on_delete=models.PROTECT, related_name="detalles_devolucion_compra"
+    )
+    id_detalle_recepcion = models.ForeignKey(
+        DetalleRecepcionMercancia,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_devolucion",
+    )
+    cantidad = models.DecimalField(max_digits=18, decimal_places=4)
+    costo_unitario = models.DecimalField(max_digits=18, decimal_places=4)
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    subtotal = models.DecimalField(max_digits=18, decimal_places=4)
+    total_linea = models.DecimalField(max_digits=18, decimal_places=4)
+
+    class Meta:
+        db_table = "compras_detalle_devolucion_compra"
+        verbose_name = "Detalle de Devolución de Compra"
+        verbose_name_plural = "Detalles de Devolución de Compra"
+        constraints = [
+            models.CheckConstraint(condition=Q(cantidad__gt=0), name="compras_det_dev_cant_gt_0"),
+        ]
+
+    def __str__(self):
+        return f"{self.id_devolucion_compra.numero_devolucion} - {self.id_producto.nombre_producto} x{self.cantidad}"
+
+
+class NotaCreditoProveedor(OmniBaseModel):
+    """Nota de crédito emitida por proveedor (rebaja CxP o registra anticipo/saldo a favor)."""
+
+    ESTADOS = [
+        ("ACTIVA", "Activa"),
+        ("APLICADA", "Aplicada"),
+        ("ANULADA", "Anulada"),
+    ]
+
+    id_nota_credito = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="notas_credito_proveedor")
+    id_proveedor = models.ForeignKey("proveedores.Proveedor", on_delete=models.PROTECT, related_name="notas_credito")
+    id_devolucion_compra = models.OneToOneField(
+        DevolucionCompra,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="nota_credito",
+    )
+    id_factura_compra = models.ForeignKey(
+        FacturaCompra,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notas_credito",
+    )
+    numero_nota_credito = models.CharField(max_length=50)
+    numero_control = models.CharField(max_length=50, blank=True, default="")
+    fecha_emision = models.DateField()
+    base_imponible = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    monto_total = models.DecimalField(max_digits=18, decimal_places=4)
+    saldo_disponible = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0"))
+    estado = models.CharField(max_length=20, choices=ESTADOS, default="ACTIVA", db_index=True)
+    ambito = models.CharField(
+        max_length=12,
+        choices=AMBITO_CONTABLE_CHOICES,
+        default="FISCAL",
+        db_index=True,
+    )
+    observaciones = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "compras_nota_credito_proveedor"
+        verbose_name = "Nota de Crédito de Proveedor"
+        verbose_name_plural = "Notas de Crédito de Proveedor"
+        unique_together = [["id_empresa", "id_proveedor", "numero_nota_credito"]]
+        ordering = ["-fecha_emision", "-fecha_creacion"]
+        constraints = [
+            models.CheckConstraint(condition=Q(monto_total__gte=0), name="compras_nc_prov_total_gte_0"),
+            models.CheckConstraint(condition=Q(saldo_disponible__gte=0), name="compras_nc_prov_saldo_gte_0"),
+        ]
+
+    def __str__(self):
+        return f"NC {self.numero_nota_credito} ({self.id_proveedor.razon_social})"

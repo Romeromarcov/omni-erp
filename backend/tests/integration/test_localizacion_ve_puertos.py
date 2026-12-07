@@ -47,7 +47,9 @@ TODOS_LOS_PUERTOS = (
     "LibroLegal",
     "ProveedorTasas",
     "MetodosPagoLocales",
+    "ValidadorFiscal",
 )
+PUERTOS_LEGAL_MERCADO = tuple(p for p in TODOS_LOS_PUERTOS if p != "ValidadorFiscal")
 
 
 def _assert_sin_floats(valor) -> None:
@@ -259,7 +261,7 @@ class TestRegistryYNoOp:
         assert isinstance(loc_sin_mercado["ProveedorTasas"], ports.ProveedorTasasNoOp)
         assert isinstance(loc_sin_mercado["MetodosPagoLocales"], ports.MetodosPagoLocalesNoOp)
 
-        # Países no-VE y None -> los 6 en NoOp
+        # Países no-VE y None -> los 6 puertos legales/mercado en NoOp; ValidadorFiscal activo por país
         for pais in ("CO", "US", None, ""):
             emp_ext = Empresa.objects.create(
                 nombre_legal=f"Ext {pais}",
@@ -274,7 +276,7 @@ class TestRegistryYNoOp:
             assert set(loc_ext.keys()) == set(TODOS_LOS_PUERTOS)
             assert all(
                 res_ext["puertos"][p]["es_noop"] is True and res_ext["puertos"][p]["activo"] is False
-                for p in TODOS_LOS_PUERTOS
+                for p in PUERTOS_LEGAL_MERCADO
             )
 
 
@@ -885,7 +887,12 @@ class TestLocalizacionRESTyMCP:
         body_sub = resp_sub.json()
         assert body_sub["empresa_id"] == str(subsidiaria_co.pk)
         assert body_sub["pais_normalizado"] == "CO"
-        assert all(info["activo"] is False and info["es_noop"] is True for info in body_sub["puertos"].values())
+        assert body_sub["etiqueta_fiscal"] == "NIT"
+        assert all(
+            body_sub["puertos"][p]["activo"] is False and body_sub["puertos"][p]["es_noop"] is True
+            for p in PUERTOS_LEGAL_MERCADO
+        )
+        assert body_sub["puertos"]["ValidadorFiscal"]["activo"] is True
 
         # Empresa ajena -> 403
         resp_ajena = client.get(URL_ESTADO, {"empresa_id": str(empresa_b.pk)})

@@ -19,8 +19,21 @@ export const inventarioKeys = {
   recepciones: () => ['inv-recepciones'] as const,
   entregas: () => ['inv-entregas'] as const,
   valoracion: () => ['inv-valoracion'] as const,
+  requisicionesInternas: (estado?: string | null) =>
+    ['inv-requisiciones-internas', estado ?? null] as const,
   pasosOperacion: (almacen: string, tipo: string) =>
     ['inv-pasos-operacion', almacen, tipo] as const,
+  conteosInventarioAll: () => ['inventario', 'conteos-inventario'] as const,
+  conteosInventario: (params?: { estado?: string; ambito?: string; search?: string; page?: number }) =>
+    [
+      'inventario',
+      'conteos-inventario',
+      'list',
+      params?.page ?? 1,
+      params?.estado ?? null,
+      params?.ambito ?? null,
+      params?.search ?? null,
+    ] as const,
 };
 
 // ── Inventario: Datos Maestros (variantes, conversiones UM, consignación) ─────
@@ -86,6 +99,17 @@ export const almacenesKeys = {
   stockUbicacionesAll: () => ['almacenes', 'stock-ubicaciones'] as const,
   stockUbicaciones: (almacen?: string | null, ubicacion?: string | null, producto?: string | null) =>
     ['almacenes', 'stock-ubicaciones', 'list', almacen ?? null, ubicacion ?? null, producto ?? null] as const,
+  transferenciasTransitoAll: () => ['almacenes', 'transferencias-transito'] as const,
+  transferenciasTransito: (params?: { estado?: string; ambito?: string; search?: string; page?: number }) =>
+    [
+      'almacenes',
+      'transferencias-transito',
+      'list',
+      params?.page ?? 1,
+      params?.estado ?? null,
+      params?.ambito ?? null,
+      params?.search ?? null,
+    ] as const,
 };
 
 export const productosKeys = {
@@ -112,9 +136,33 @@ export const ventasKeys = {
     all: () => ['ventas', 'notas-credito-fiscal'] as const,
     detail: (id: string) => ['ventas', 'notas-credito-fiscal', id] as const,
   },
+  notasDebitoFiscal: {
+    all: () => ['ventas', 'notas-debito-fiscal'] as const,
+    list: (page = 1, estado?: string | null, motivo?: string | null) =>
+      ['ventas', 'notas-debito-fiscal', 'list', page, estado ?? null, motivo ?? null] as const,
+    detail: (id: string) => ['ventas', 'notas-debito-fiscal', 'detail', id] as const,
+  },
   cotizaciones: {
     all: () => ['ventas', 'cotizaciones'] as const,
     detail: (id: string) => ['ventas', 'cotizaciones', id] as const,
+  },
+  reglasPrecio: {
+    all: () => ['ventas', 'reglas-precio-dinamico'] as const,
+    list: (
+      empresaId?: string | null,
+      filtros?: { tipo_factor?: string; modo_calculo?: string; activo?: string; search?: string; page?: number },
+    ) =>
+      [
+        'ventas',
+        'reglas-precio-dinamico',
+        'list',
+        empresaId ?? null,
+        filtros?.tipo_factor ?? null,
+        filtros?.modo_calculo ?? null,
+        filtros?.activo ?? null,
+        filtros?.search ?? null,
+        filtros?.page ?? 1,
+      ] as const,
   },
 };
 
@@ -299,11 +347,27 @@ export const finanzasKeys = {
 // líneas y recepciones de una OC a la vez tras aprobar/recepcionar/facturar.
 export const comprasKeys = {
   ordenesAll: () => ['compras', 'ordenes'] as const,
-  ordenes: (page?: number) => ['compras', 'ordenes', 'list', page ?? 1] as const,
+  ordenes: (page?: number, ambito?: string | null) =>
+    ambito
+      ? (['compras', 'ordenes', 'list', page ?? 1, ambito] as const)
+      : (['compras', 'ordenes', 'list', page ?? 1] as const),
   orden: (id: string) => ['compras', 'ordenes', 'detail', id] as const,
   detalles: (ordenId: string) => ['compras', 'ordenes', 'detalles', ordenId] as const,
   recepciones: (ordenId: string) => ['compras', 'ordenes', 'recepciones', ordenId] as const,
   proveedores: () => ['compras', 'proveedores'] as const,
+  costosDestinoAll: () => ['compras', 'costos-destino'] as const,
+  costosDestino: (params?: { estado?: string; ambito?: string; search?: string; page?: number }) =>
+    [
+      'compras',
+      'costos-destino',
+      'list',
+      params?.page ?? 1,
+      params?.estado ?? null,
+      params?.ambito ?? null,
+      params?.search ?? null,
+    ] as const,
+  facturasCompraAll: () => ['compras', 'facturas-compra'] as const,
+  recepcionesMercanciaAll: () => ['compras', 'recepciones-mercancia'] as const,
 };
 
 // ── Aprovisionamiento (source-to-PO: requisiciones, RFQ, ofertas) ─────────────
@@ -401,6 +465,9 @@ export const controlAsistenciaKeys = {
       fecha ?? null,
       estado ?? null,
     ] as const,
+  feriadosAll: () => ['control-asistencia', 'feriados'] as const,
+  feriados: (empresaId?: string | null) =>
+    ['control-asistencia', 'feriados', 'list', empresaId ?? null] as const,
 };
 
 // ── Nómina (workstream F) ─────────────────────────────────────────────────────
@@ -425,6 +492,24 @@ export const nominaExtrasKeys = {
   procesosAll: () => ['nomina-extras', 'procesos'] as const,
   procesos: () => ['nomina-extras', 'procesos', 'list'] as const,
   recibos: (procesoId: string) => ['nomina-extras', 'procesos', 'recibos', procesoId] as const,
+};
+
+// ── Nómina Dual VE (fichas duales, préstamos, dispersiones, arqueo USD) ───────
+export const nominaDualKeys = {
+  all: () => ['nomina-dual'] as const,
+  fichasAll: () => ['nomina-dual', 'fichas'] as const,
+  fichas: (params?: { canal?: string; search?: string }) =>
+    ['nomina-dual', 'fichas', params?.canal ?? null, params?.search ?? null] as const,
+  prestamosAll: () => ['nomina-dual', 'prestamos'] as const,
+  prestamos: (params?: { estado?: string; ambito?: string; search?: string }) =>
+    ['nomina-dual', 'prestamos', params?.estado ?? null, params?.ambito ?? null, params?.search ?? null] as const,
+  dispersionesAll: () => ['nomina-dual', 'dispersiones'] as const,
+  dispersiones: (params?: { proceso?: string; canal?: string; estado?: string }) =>
+    ['nomina-dual', 'dispersiones', params?.proceso ?? null, params?.canal ?? null, params?.estado ?? null] as const,
+  arqueo: (procesoId?: string) => ['nomina-dual', 'arqueo', procesoId ?? null] as const,
+  cuotasAll: () => ['nomina-dual', 'cuotas'] as const,
+  vacacionesAll: () => ['nomina-dual', 'vacaciones'] as const,
+  liquidacionesAll: () => ['nomina-dual', 'liquidaciones'] as const,
 };
 
 // ── Manufactura (1.I) ─────────────────────────────────────────────────────────
@@ -480,7 +565,7 @@ export const contabilidadKeys = {
   periodosAll: () => ['contabilidad', 'periodos'] as const,
   periodos: (anio?: number | null) => ['contabilidad', 'periodos', 'list', anio ?? null] as const,
   asientosAll: () => ['contabilidad', 'asientos'] as const,
-  asientos: (page?: number, filtros?: { estado?: string; fechaDesde?: string; fechaHasta?: string }) =>
+  asientos: (page?: number, filtros?: { estado?: string; ambito?: string; fechaDesde?: string; fechaHasta?: string }) =>
     [
       'contabilidad',
       'asientos',
@@ -489,6 +574,7 @@ export const contabilidadKeys = {
       filtros?.estado ?? null,
       filtros?.fechaDesde ?? null,
       filtros?.fechaHasta ?? null,
+      ...(filtros?.ambito ? [filtros.ambito] : []),
     ] as const,
   asiento: (id: string) => ['contabilidad', 'asientos', 'detail', id] as const,
   detallesAsiento: (asientoId: string) => ['contabilidad', 'asientos', 'detalles', asientoId] as const,
@@ -587,6 +673,10 @@ export const contabilidadKeys = {
     ] as const,
   contactosSelector: (empresaId?: string | null) =>
     ['contabilidad', 'reportes', 'contactos', empresaId ?? null] as const,
+  activosFijosAll: () => ['contabilidad', 'activos-fijos'] as const,
+  activosFijos: (empresaId?: string | null, estado?: string) =>
+    ['contabilidad', 'activos-fijos', 'list', empresaId ?? null, estado ?? ''] as const,
+  depreciacionesAll: () => ['contabilidad', 'depreciaciones-activos'] as const,
 };
 
 // ── Tesorería (workstream F) ──────────────────────────────────────────────────
@@ -609,6 +699,31 @@ export const tesoreriaKeys = {
   cuentasBancarias: (empresaId?: string | null) =>
     ['tesoreria', 'cuentas-bancarias', empresaId ?? null] as const,
   cajas: (empresaId?: string | null) => ['tesoreria', 'cajas', empresaId ?? null] as const,
+  extractosAll: () => ['tesoreria', 'extractos-bancarios'] as const,
+  extractos: (params?: { empresa?: string | null; cuenta?: string; page?: number }) =>
+    [
+      'tesoreria',
+      'extractos-bancarios',
+      'list',
+      params?.empresa ?? null,
+      params?.page ?? 1,
+      params?.cuenta ?? null,
+    ] as const,
+  saldosConsolidados: (empresaId?: string | null, cuenta?: string | null) =>
+    ['tesoreria', 'saldos-consolidados', empresaId ?? null, cuenta ?? null] as const,
+  propuestasAll: () => ['tesoreria', 'propuestas-conciliacion'] as const,
+  propuestas: (params?: { empresa?: string | null; cuenta?: string; estado?: string; page?: number }) =>
+    [
+      'tesoreria',
+      'propuestas-conciliacion',
+      'list',
+      params?.empresa ?? null,
+      params?.page ?? 1,
+      params?.cuenta ?? null,
+      params?.estado ?? null,
+    ] as const,
+  bitacoraPreconciliacion: (params?: { propuesta?: string; accion?: string }) =>
+    ['tesoreria', 'propuestas-conciliacion', 'bitacora', params?.propuesta ?? null, params?.accion ?? null] as const,
 };
 
 // ── Servicio al Cliente (mesa de ayuda: tickets, interacciones, KB, feedback) ─
@@ -704,6 +819,7 @@ export const migracionDatosKeys = {
   erroresAll: () => ['migracion-datos', 'errores'] as const,
   errores: (procesoId?: string | null) =>
     ['migracion-datos', 'errores', 'list', procesoId ?? null] as const,
+  migrador1ClickFormatos: () => ['migracion-datos', 'migrador-1click', 'formatos'] as const,
 };
 
 // ── Personalización (versiones del DSL de personalización por empresa) ────────
@@ -715,23 +831,12 @@ export const personalizacionKeys = {
     ['personalizacion', 'activa', empresaId ?? null] as const,
   historial: (empresaId?: string | null) =>
     ['personalizacion', 'historial', empresaId ?? null] as const,
-};
-
-// ── Integración B2B (configuraciones + mapeo de campos + logs) ────────────────
-// Prefijo compartido `['integracion-b2b', <recurso>]`; los `*All` invalidan la
-// familia completa de un recurso tras crear/editar/eliminar.
-export const integracionB2bKeys = {
-  configuracionesAll: () => ['integracion-b2b', 'configuraciones'] as const,
-  configuraciones: (empresaId?: string | null) =>
-    ['integracion-b2b', 'configuraciones', 'list', empresaId ?? null] as const,
-  configuracion: (id: string) =>
-    ['integracion-b2b', 'configuraciones', 'detail', id] as const,
-  mapeosAll: () => ['integracion-b2b', 'mapeos'] as const,
-  mapeos: (configuracionId?: string | null) =>
-    ['integracion-b2b', 'mapeos', 'list', configuracionId ?? null] as const,
-  logsAll: () => ['integracion-b2b', 'logs'] as const,
-  logs: (configuracionId?: string | null) =>
-    ['integracion-b2b', 'logs', 'list', configuracionId ?? null] as const,
+  propuestasAll: () => ['personalizacion', 'propuestas'] as const,
+  propuestas: (empresaId?: string | null) =>
+    ['personalizacion', 'propuestas', empresaId ?? null] as const,
+  instanciasAll: () => ['personalizacion', 'instancias'] as const,
+  instancias: (empresaId?: string | null, entidad?: string | null) =>
+    ['personalizacion', 'instancias', empresaId ?? null, entidad ?? null] as const,
 };
 
 // ── Agentes IA (predicciones, sugerencias, métricas del clasificador) ─────────
@@ -780,6 +885,20 @@ export const agentesKeys = {
       filtros?.fecha_desde ?? null,
       filtros?.fecha_hasta ?? null,
     ] as const,
+  proveedoresLlmAll: () => ['agentes', 'proveedores-llm'] as const,
+  proveedoresLlm: (empresaId?: string | null) =>
+    ['agentes', 'proveedores-llm', 'list', empresaId ?? null] as const,
+  proveedoresCatalogo: () => ['agentes', 'proveedores-llm', 'catalogo'] as const,
+  leccionesAll: () => ['agentes', 'lecciones'] as const,
+  lecciones: (agente?: string | null) =>
+    ['agentes', 'lecciones', 'list', agente ?? null] as const,
+  definicionesAll: () => ['agentes', 'definiciones'] as const,
+  definiciones: (empresaId?: string | null) =>
+    ['agentes', 'definiciones', 'list', empresaId ?? null] as const,
+  toolsDisponibles: (empresaId?: string | null) =>
+    ['agentes', 'definiciones', 'tools-disponibles', empresaId ?? null] as const,
+  autoMejoraDiagnostico: (empresaId?: string | null) =>
+    ['agentes', 'auto-mejora', 'diagnostico', empresaId ?? null] as const,
 };
 
 // ── Activaciones (eventos en puntos de venta) ────────────────────────────────
@@ -807,6 +926,31 @@ export const botsKeys = {
   bitacoraAll: () => ['bots', 'bitacora'] as const,
   bitacora: (entidad?: string | null, limite?: number | null) =>
     ['bots', 'bitacora', entidad ?? null, limite ?? null] as const,
+};
+
+// ── TMS Logística y Despacho Inteligente (Plan 10 PR-10.10) ──────────────────
+export const tmsKeys = {
+  all: () => ['tms'] as const,
+  zonasAll: () => ['tms', 'zonas'] as const,
+  zonas: (search?: string) => ['tms', 'zonas', search ?? null] as const,
+  tarifasAll: () => ['tms', 'tarifas'] as const,
+  tarifas: (zonaId?: string) => ['tms', 'tarifas', zonaId ?? null] as const,
+  vehiculosAll: () => ['tms', 'vehiculos'] as const,
+  vehiculos: (estado?: string, search?: string) =>
+    ['tms', 'vehiculos', estado ?? null, search ?? null] as const,
+  conductoresAll: () => ['tms', 'conductores'] as const,
+  conductores: (search?: string) => ['tms', 'conductores', search ?? null] as const,
+  rutasAll: () => ['tms', 'rutas'] as const,
+  rutas: (estado?: string, search?: string) =>
+    ['tms', 'rutas', estado ?? null, search ?? null] as const,
+  paradasAll: () => ['tms', 'paradas'] as const,
+  paradas: (rutaId?: string) => ['tms', 'paradas', rutaId ?? null] as const,
+  torreControl: (empresaId?: string | null) =>
+    ['tms', 'torre-control', empresaId ?? null] as const,
+  almacenes: (empresaId?: string | null) => ['tms', 'almacenes', empresaId ?? null] as const,
+  despachosPendientes: (empresaId?: string | null) =>
+    ['tms', 'despachos-pendientes', empresaId ?? null] as const,
+  trackingPublico: (token: string) => ['tms', 'tracking-publico', token] as const,
 };
 
 // ── Gaps menores (entidades con backend operativo, pantalla nueva) ────────────
@@ -939,4 +1083,78 @@ export const connectKeys = {
     ['connect', empresaId ?? null, 'tarjetas'] as const,
   tarjetas: (empresaId?: string | null, estado?: string | null, incluirInactivos?: boolean) =>
     ['connect', empresaId ?? null, 'tarjetas', 'list', estado ?? null, Boolean(incluirInactivos)] as const,
+};
+
+export const fiscalKeys = {
+  all: () => ['fiscal'] as const,
+  conceptosIslr: () => ['fiscal', 'conceptos-islr'] as const,
+  retencionesIvaAll: () => ['fiscal', 'retenciones-iva'] as const,
+  retencionesIva: (
+    empresaId?: string | null,
+    filtros?: { periodo?: string; estado?: string; tipo_operacion?: string; page?: number },
+  ) =>
+    [
+      'fiscal',
+      'retenciones-iva',
+      empresaId ?? null,
+      filtros?.periodo ?? null,
+      filtros?.estado ?? null,
+      filtros?.tipo_operacion ?? null,
+      filtros?.page ?? 1,
+    ] as const,
+  retencionesIslrAll: () => ['fiscal', 'retenciones-islr'] as const,
+  retencionesIslr: (
+    empresaId?: string | null,
+    filtros?: { periodo?: string; estado?: string; page?: number },
+  ) =>
+    [
+      'fiscal',
+      'retenciones-islr',
+      empresaId ?? null,
+      filtros?.periodo ?? null,
+      filtros?.estado ?? null,
+      filtros?.page ?? 1,
+    ] as const,
+  libroArt177: (empresaId?: string | null, periodo?: string | null, desde?: string | null, hasta?: string | null) =>
+    ['fiscal', 'libro-art177', empresaId ?? null, periodo ?? null, desde ?? null, hasta ?? null] as const,
+  periodos: (empresaId?: string | null) => ['fiscal', 'periodos', empresaId ?? null] as const,
+  imprentaDigitalAll: () => ['fiscal', 'imprenta-digital'] as const,
+  imprentaDigital: (
+    empresaId?: string | null,
+    tipoDocumento?: string | null,
+    search?: string | null,
+    page?: number,
+  ) => ['fiscal', 'imprenta-digital', empresaId ?? null, tipoDocumento ?? null, search ?? null, page ?? 1] as const,
+};
+
+export const chatterKeys = {
+  all: () => ['notificaciones', 'chatter'] as const,
+  porDocumento: (tipoDocumento: string, documentoId: string, empresaId?: string | null) =>
+    ['notificaciones', 'chatter', tipoDocumento, documentoId, empresaId ?? null] as const,
+};
+
+// ── Micro-app Flota Patrimonial (Plan 10 PR-10.11) ────────────────────────────
+export const flotaKeys = {
+  all: () => ['flota'] as const,
+  unidadesAll: (empresaId?: string | null) => ['flota', 'unidades', empresaId ?? null] as const,
+  unidades: (empresaId?: string | null, estado?: string | null, search?: string | null) =>
+    ['flota', 'unidades', empresaId ?? null, estado ?? null, search ?? null] as const,
+  tcoResumen: (empresaId?: string | null, desde?: string | null, hasta?: string | null) =>
+    ['flota', 'tco-resumen', empresaId ?? null, desde ?? null, hasta ?? null] as const,
+  tcoUnidad: (empresaId?: string | null, unidadId?: string | null) =>
+    ['flota', 'tco-unidad', empresaId ?? null, unidadId ?? null] as const,
+  combustibleAll: (empresaId?: string | null) => ['flota', 'combustible', empresaId ?? null] as const,
+  combustible: (empresaId?: string | null, unidadId?: string | null, soloAlertas?: boolean) =>
+    ['flota', 'combustible', empresaId ?? null, unidadId ?? null, Boolean(soloAlertas)] as const,
+  mantenimientosAll: (empresaId?: string | null) =>
+    ['flota', 'mantenimientos', empresaId ?? null] as const,
+  mantenimientos: (empresaId?: string | null, unidadId?: string | null, estado?: string | null) =>
+    ['flota', 'mantenimientos', empresaId ?? null, unidadId ?? null, estado ?? null] as const,
+  documentosAll: (empresaId?: string | null) => ['flota', 'documentos', empresaId ?? null] as const,
+  documentos: (empresaId?: string | null, unidadId?: string | null, estado?: string | null) =>
+    ['flota', 'documentos', empresaId ?? null, unidadId ?? null, estado ?? null] as const,
+  asignaciones: (empresaId?: string | null, unidadId?: string | null) =>
+    ['flota', 'asignaciones', empresaId ?? null, unidadId ?? null] as const,
+  odometro: (empresaId?: string | null, unidadId?: string | null) =>
+    ['flota', 'odometro', empresaId ?? null, unidadId ?? null] as const,
 };

@@ -62,6 +62,10 @@ class Producto(OmniBaseModel, IntegrationFieldsMixin):
     )
     maneja_lotes = models.BooleanField(default=False)
     maneja_seriales = models.BooleanField(default=False)
+    requiere_serial = models.BooleanField(
+        default=False,
+        help_text="Si True, exige validar números de serie exactos en recepciones y despachos.",
+    )
     estrategia_salida = models.CharField(
         max_length=10,
         choices=[("FIFO", "FIFO"), ("FEFO", "FEFO")],
@@ -225,6 +229,9 @@ class MovimientoInventario(TimeStampedModel):
     )
     id_lote = models.ForeignKey(
         "LoteProducto", on_delete=models.SET_NULL, null=True, blank=True, related_name="movimientos"
+    )
+    id_unidad_medida = models.ForeignKey(
+        "UnidadMedida", on_delete=models.SET_NULL, null=True, blank=True, related_name="movimientos"
     )
     ambito = models.CharField(
         max_length=12,
@@ -627,6 +634,10 @@ class OperacionInventarioLinea(models.Model):
         blank=True,
         help_text="Costo de recepción; en entregas lo calcula la valoración.",
     )
+    numero_lote = models.CharField(max_length=80, null=True, blank=True)
+    fecha_fabricacion = models.DateField(null=True, blank=True)
+    fecha_vencimiento = models.DateField(null=True, blank=True)
+    seriales_json = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "inventario_operacion_inventario_linea"
@@ -889,3 +900,54 @@ class LineaConteoInventario(OmniBaseModel):
 
     def __str__(self):
         return f"{self.id_conteo.numero} | {self.id_producto.nombre_producto}: dif={self.diferencia}"
+
+
+class SerialProducto(OmniBaseModel):
+    """Trazabilidad unitaria por número de serie de producto (Ola 2D)."""
+
+    ESTADOS = [
+        ("DISPONIBLE", "Disponible"),
+        ("RESERVADO", "Reservado"),
+        ("VENDIDO", "Vendido"),
+        ("GARANTIA", "En Garantía"),
+        ("BAJA", "De Baja"),
+    ]
+
+    id_serial = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="seriales_producto")
+    id_producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="seriales")
+    id_almacen = models.ForeignKey(
+        "almacenes.Almacen", on_delete=models.SET_NULL, null=True, blank=True, related_name="seriales_producto"
+    )
+    id_lote = models.ForeignKey(
+        LoteProducto, on_delete=models.SET_NULL, null=True, blank=True, related_name="seriales"
+    )
+    numero_serie = models.CharField(max_length=120)
+    estado = models.CharField(max_length=20, choices=ESTADOS, default="DISPONIBLE", db_index=True)
+    id_recepcion = models.ForeignKey(
+        "compras.RecepcionMercancia", on_delete=models.SET_NULL, null=True, blank=True, related_name="seriales"
+    )
+    id_venta = models.ForeignKey(
+        "ventas.NotaVenta", on_delete=models.SET_NULL, null=True, blank=True, related_name="seriales"
+    )
+    fecha_garantia_fin = models.DateField(null=True, blank=True)
+    observaciones = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "inventario_serial_producto"
+        verbose_name = "Serial de Producto"
+        verbose_name_plural = "Seriales de Producto"
+        unique_together = [["id_empresa", "id_producto", "numero_serie"]]
+        indexes = [
+            models.Index(fields=["id_empresa", "id_producto", "estado"]),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.id_producto_id and self.id_empresa_id and self.id_producto.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"id_producto": "El producto no pertenece a la empresa indicada."})
+        if self.id_almacen_id and self.id_empresa_id and self.id_almacen.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"id_almacen": "El almacén no pertenece a la empresa indicada."})
+
+    def __str__(self):
+        return f"{self.id_producto.nombre_producto} [{self.numero_serie}] ({self.estado})"
