@@ -187,6 +187,11 @@ CONTENT_SECURITY_POLICY = {
 SAAS_VERIFICAR_SUSCRIPCION = os.environ.get("SAAS_VERIFICAR_SUSCRIPCION", "False") == "True"
 SAAS_FAIL_CLOSED = os.environ.get("SAAS_FAIL_CLOSED", "False") == "True"
 
+# Omni Studio IA / Fábrica de Software (ADR-011 / ADR-017 / ADR-019)
+ALLOW_LOCAL_OLLAMA_IN_DEV = os.environ.get("ALLOW_LOCAL_OLLAMA_IN_DEV", "False").lower() in ("1", "true", "yes")
+FABRICA_SOFTWARE_URL = os.environ.get("FABRICA_SOFTWARE_URL", "")
+FABRICA_SOFTWARE_HMAC_SECRET = os.environ.get("FABRICA_SOFTWARE_HMAC_SECRET", "")
+
 # --- Row Level Security (P0-1 plan de hardening) ---
 # Gobierna únicamente si el middleware aplica el enforcement por request. Las
 # políticas RLS y el contexto por defecto de conexión existen siempre (ver
@@ -805,6 +810,7 @@ MCP_AGENT_CAPABILITIES: dict = {
         "apps.integration_hub.mcp",
         "apps.tareas.mcp",
         "apps.agentes.mcp",
+        "apps.personalizacion.mcp",
         "apps.localizacion.mcp",
         "apps.connect.mcp",
         "apps.crm.mcp",
@@ -838,6 +844,8 @@ MCP_AGENT_CAPABILITIES: dict = {
         "tareas:write": "Creación, transición de tareas y confirmación de minutas",
         "agentes:read": "Consulta de ejecuciones asíncronas y consumo LLM de agentes IA",
         "agentes:write": "Disparo asíncrono de análisis de agentes IA",
+        "personalizacion:read": "Consulta de entidades personalizadas, reglas DSL y propuestas",
+        "personalizacion:write": "Creación y gestión de instancias personalizadas y propuestas",
         "fiscal:read": "Consulta de correlativos fiscales",
         "fiscal:write": "Emisión de documentos fiscales",
         "localizacion:read": "Consulta de estado y puertos de localización por empresa",

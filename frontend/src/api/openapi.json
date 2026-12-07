@@ -561,10 +561,88 @@
                 }
             ]
         },
+        "/agentes/auto-mejora/aplicar-autonomia/": {
+            "post": {
+                "operationId": "agentes_auto-mejora_aplicar_autonomia",
+                "description": "Diagnóstico de precisión vs costo, degradación preventiva y promociones.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AplicarAutonomiaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AplicarAutonomiaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
+        "/agentes/auto-mejora/diagnostico/": {
+            "get": {
+                "operationId": "agentes_auto-mejora_diagnostico_read",
+                "description": "Diagnóstico de precisión vs costo, degradación preventiva y promociones.",
+                "parameters": [
+                    {
+                        "name": "empresa_id",
+                        "in": "query",
+                        "description": "UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia).",
+                        "required": false,
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "post": {
+                "operationId": "agentes_auto-mejora_diagnostico_create",
+                "description": "Diagnóstico de precisión vs costo, degradación preventiva y promociones.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DiagnosticoAutoMejoraInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/DiagnosticoAutoMejoraInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
         "/agentes/chat/": {
             "post": {
                 "operationId": "agentes_chat_create",
-                "description": "Asistente conversacional general con streaming SSE + tool-calling.",
+                "description": "Asistente conversacional general con streaming SSE + tool-calling dinámico.",
                 "parameters": [],
                 "responses": {
                     "201": {
@@ -791,6 +869,353 @@
                 }
             ]
         },
+        "/agentes/definiciones/": {
+            "get": {
+                "operationId": "agentes_definiciones_list",
+                "description": "CRUD y ejecución segura de agentes declarativos L2 por empresa.",
+                "parameters": [
+                    {
+                        "name": "nivel_autonomia",
+                        "in": "query",
+                        "description": "nivel_autonomia",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "SOMBRA",
+                            "SUGERENCIA",
+                            "AUTONOMO"
+                        ]
+                    },
+                    {
+                        "name": "trigger_tipo",
+                        "in": "query",
+                        "description": "trigger_tipo",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "CONVERSACIONAL",
+                            "PROGRAMADO",
+                            "EVENTO"
+                        ]
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/AgenteDefinicion"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "post": {
+                "operationId": "agentes_definiciones_create",
+                "description": "CRUD y ejecución segura de agentes declarativos L2 por empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
+        "/agentes/definiciones/tools-disponibles/": {
+            "get": {
+                "operationId": "agentes_definiciones_tools_disponibles",
+                "description": "Lista las herramientas MCP disponibles para la empresa activa y el usuario.",
+                "parameters": [
+                    {
+                        "name": "nivel_autonomia",
+                        "in": "query",
+                        "description": "nivel_autonomia",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "SOMBRA",
+                            "SUGERENCIA",
+                            "AUTONOMO"
+                        ]
+                    },
+                    {
+                        "name": "trigger_tipo",
+                        "in": "query",
+                        "description": "trigger_tipo",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "CONVERSACIONAL",
+                            "PROGRAMADO",
+                            "EVENTO"
+                        ]
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/AgenteDefinicion"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
+        "/agentes/definiciones/{id_agente}/": {
+            "get": {
+                "operationId": "agentes_definiciones_read",
+                "description": "CRUD y ejecución segura de agentes declarativos L2 por empresa.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "put": {
+                "operationId": "agentes_definiciones_update",
+                "description": "CRUD y ejecución segura de agentes declarativos L2 por empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "patch": {
+                "operationId": "agentes_definiciones_partial_update",
+                "description": "CRUD y ejecución segura de agentes declarativos L2 por empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AgenteDefinicion"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "delete": {
+                "operationId": "agentes_definiciones_delete",
+                "description": "CRUD y ejecución segura de agentes declarativos L2 por empresa.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_agente",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Definición de Agente L2.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/agentes/definiciones/{id_agente}/ejecutar/": {
+            "post": {
+                "operationId": "agentes_definiciones_ejecutar",
+                "description": "Ejecuta un agente L2 con su allowlist MCP intersectada con módulos activos y RBAC.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EjecutarAgenteL2Input"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EjecutarAgenteL2Input"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_agente",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Definición de Agente L2.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/agentes/ejecuciones/": {
             "get": {
                 "operationId": "agentes_ejecuciones_list",
@@ -881,6 +1306,221 @@
                     "name": "id_ejecucion",
                     "in": "path",
                     "description": "Un Cadena UUID que identifique este Ejecución de Agente.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/agentes/lecciones/": {
+            "get": {
+                "operationId": "agentes_lecciones_list",
+                "description": "CRUD multi-tenant de lecciones aprendidas por agente.",
+                "parameters": [
+                    {
+                        "name": "agente",
+                        "in": "query",
+                        "description": "agente",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "tipo_feedback",
+                        "in": "query",
+                        "description": "tipo_feedback",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "aceptada",
+                            "rechazada",
+                            "corregida"
+                        ]
+                    },
+                    {
+                        "name": "es_obligatoria",
+                        "in": "query",
+                        "description": "es_obligatoria",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/LeccionAgenteEmpresa"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "post": {
+                "operationId": "agentes_lecciones_create",
+                "description": "CRUD multi-tenant de lecciones aprendidas por agente.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
+        "/agentes/lecciones/{id_leccion}/": {
+            "get": {
+                "operationId": "agentes_lecciones_read",
+                "description": "CRUD multi-tenant de lecciones aprendidas por agente.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "put": {
+                "operationId": "agentes_lecciones_update",
+                "description": "CRUD multi-tenant de lecciones aprendidas por agente.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "patch": {
+                "operationId": "agentes_lecciones_partial_update",
+                "description": "CRUD multi-tenant de lecciones aprendidas por agente.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/LeccionAgenteEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "delete": {
+                "operationId": "agentes_lecciones_delete",
+                "description": "CRUD multi-tenant de lecciones aprendidas por agente.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_leccion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Lección de Agente por Empresa.",
                     "required": true,
                     "type": "string",
                     "format": "uuid"
@@ -1531,6 +2171,379 @@
                     "name": "id_prediccion",
                     "in": "path",
                     "description": "Un Cadena UUID que identifique este prediccion agente.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/agentes/proveedores-llm/": {
+            "get": {
+                "operationId": "agentes_proveedores-llm_list",
+                "summary": "Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).",
+                "description": "Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``\ny presupuesto mensual contra ``ConsumoLLM``.",
+                "parameters": [
+                    {
+                        "name": "proveedor",
+                        "in": "query",
+                        "description": "proveedor",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "anthropic",
+                            "gemini",
+                            "openai",
+                            "openrouter",
+                            "groq",
+                            "deepseek",
+                            "zai",
+                            "kimi",
+                            "nvidia",
+                            "mistral",
+                            "xai",
+                            "together",
+                            "ollama",
+                            "openai_compatible"
+                        ]
+                    },
+                    {
+                        "name": "modo_facturacion",
+                        "in": "query",
+                        "description": "modo_facturacion",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "BYO_KEY",
+                            "OMNI_METERED"
+                        ]
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ProveedorLLMEmpresa"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "post": {
+                "operationId": "agentes_proveedores-llm_create",
+                "summary": "Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).",
+                "description": "Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``\ny presupuesto mensual contra ``ConsumoLLM``.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
+        "/agentes/proveedores-llm/catalogo/": {
+            "get": {
+                "operationId": "agentes_proveedores-llm_catalogo",
+                "description": "Devuelve el catálogo de proveedores soportados y sus modelos por defecto.",
+                "parameters": [
+                    {
+                        "name": "proveedor",
+                        "in": "query",
+                        "description": "proveedor",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "anthropic",
+                            "gemini",
+                            "openai",
+                            "openrouter",
+                            "groq",
+                            "deepseek",
+                            "zai",
+                            "kimi",
+                            "nvidia",
+                            "mistral",
+                            "xai",
+                            "together",
+                            "ollama",
+                            "openai_compatible"
+                        ]
+                    },
+                    {
+                        "name": "modo_facturacion",
+                        "in": "query",
+                        "description": "modo_facturacion",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "BYO_KEY",
+                            "OMNI_METERED"
+                        ]
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ProveedorLLMEmpresa"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": []
+        },
+        "/agentes/proveedores-llm/{id_proveedor}/": {
+            "get": {
+                "operationId": "agentes_proveedores-llm_read",
+                "summary": "Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).",
+                "description": "Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``\ny presupuesto mensual contra ``ConsumoLLM``.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "put": {
+                "operationId": "agentes_proveedores-llm_update",
+                "summary": "Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).",
+                "description": "Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``\ny presupuesto mensual contra ``ConsumoLLM``.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "patch": {
+                "operationId": "agentes_proveedores-llm_partial_update",
+                "summary": "Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).",
+                "description": "Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``\ny presupuesto mensual contra ``ConsumoLLM``.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "delete": {
+                "operationId": "agentes_proveedores-llm_delete",
+                "summary": "Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).",
+                "description": "Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``\ny presupuesto mensual contra ``ConsumoLLM``.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_proveedor",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Proveedor LLM por Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/agentes/proveedores-llm/{id_proveedor}/test-conexion/": {
+            "post": {
+                "operationId": "agentes_proveedores-llm_test_conexion",
+                "description": "Prueba la conectividad del proveedor configurado sin exponer secretos ni trazas.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProveedorLLMEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "agentes"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_proveedor",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Proveedor LLM por Empresa.",
                     "required": true,
                     "type": "string",
                     "format": "uuid"
@@ -50423,6 +51436,20 @@
                 "description": "",
                 "parameters": [
                     {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "id_empresa",
+                        "in": "query",
+                        "description": "id_empresa",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
                         "name": "search",
                         "in": "query",
                         "description": "Un término de búsqueda.",
@@ -50514,6 +51541,20 @@
                 "description": "Obtiene la configuración activa de la empresa del usuario",
                 "parameters": [
                     {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "id_empresa",
+                        "in": "query",
+                        "description": "id_empresa",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
                         "name": "search",
                         "in": "query",
                         "description": "Un término de búsqueda.",
@@ -50579,6 +51620,20 @@
                 "operationId": "personalizacion_configuraciones_historial",
                 "description": "Obtiene el historial de versiones de configuración",
                 "parameters": [
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "id_empresa",
+                        "in": "query",
+                        "description": "id_empresa",
+                        "required": false,
+                        "type": "string"
+                    },
                     {
                         "name": "search",
                         "in": "query",
@@ -50762,6 +51817,594 @@
                     "name": "id_config",
                     "in": "path",
                     "description": "Un Cadena UUID que identifique este personalizacion config.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/instancias/": {
+            "get": {
+                "operationId": "personalizacion_instancias_list",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [
+                    {
+                        "name": "nombre_entidad",
+                        "in": "query",
+                        "description": "nombre_entidad",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/EntidadInstancia"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "post": {
+                "operationId": "personalizacion_instancias_create",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/instancias/{id_instancia}/": {
+            "get": {
+                "operationId": "personalizacion_instancias_read",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "put": {
+                "operationId": "personalizacion_instancias_update",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "patch": {
+                "operationId": "personalizacion_instancias_partial_update",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "delete": {
+                "operationId": "personalizacion_instancias_delete",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_instancia",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Instancia de Entidad.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/instancias/{id_instancia}/activar/": {
+            "post": {
+                "operationId": "personalizacion_instancias_activar",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_instancia",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Instancia de Entidad.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/instancias/{id_instancia}/desactivar/": {
+            "post": {
+                "operationId": "personalizacion_instancias_desactivar",
+                "description": "CRUD multi-tenant para instancias de entidades personalizadas L1–L3.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EntidadInstancia"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_instancia",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Instancia de Entidad.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/propuestas/": {
+            "get": {
+                "operationId": "personalizacion_propuestas_list",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [
+                    {
+                        "name": "nivel",
+                        "in": "query",
+                        "description": "nivel",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "L0",
+                            "L1",
+                            "L2",
+                            "L3",
+                            "L4"
+                        ]
+                    },
+                    {
+                        "name": "riesgo",
+                        "in": "query",
+                        "description": "riesgo",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "LOW",
+                            "MEDIUM",
+                            "HIGH"
+                        ]
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "description": "estado",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "BORRADOR",
+                            "APROBADA",
+                            "APLICADA",
+                            "RECHAZADA",
+                            "REVERTIDA",
+                            "DESPACHADA_L4"
+                        ]
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/PropuestaCambioERP"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/propuestas/generar/": {
+            "post": {
+                "operationId": "personalizacion_propuestas_generar",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GenerarPropuestaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/propuestas/{id_propuesta}/": {
+            "get": {
+                "operationId": "personalizacion_propuestas_read",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_propuesta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA).",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/propuestas/{id_propuesta}/aplicar/": {
+            "post": {
+                "operationId": "personalizacion_propuestas_aplicar",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_propuesta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA).",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/propuestas/{id_propuesta}/aprobar/": {
+            "post": {
+                "operationId": "personalizacion_propuestas_aprobar",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_propuesta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA).",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/propuestas/{id_propuesta}/rechazar/": {
+            "post": {
+                "operationId": "personalizacion_propuestas_rechazar",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_propuesta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA).",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/propuestas/{id_propuesta}/revertir/": {
+            "post": {
+                "operationId": "personalizacion_propuestas_revertir",
+                "summary": "Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).",
+                "description": "Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,\naprobación explícita y rollback atómico en 1 clic.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PropuestaCambioERP"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_propuesta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA).",
                     "required": true,
                     "type": "string",
                     "format": "uuid"
@@ -64004,6 +65647,59 @@
                 }
             }
         },
+        "AplicarAutonomiaInput": {
+            "required": [
+                "agente",
+                "nivel_autonomia"
+            ],
+            "type": "object",
+            "properties": {
+                "empresa_id": {
+                    "title": "Empresa id",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "agente": {
+                    "title": "Agente",
+                    "type": "string",
+                    "maxLength": 50,
+                    "minLength": 2
+                },
+                "nivel_autonomia": {
+                    "title": "Nivel autonomia",
+                    "type": "string",
+                    "enum": [
+                        "SOMBRA",
+                        "SUGERENCIA",
+                        "AUTONOMO"
+                    ]
+                }
+            }
+        },
+        "DiagnosticoAutoMejoraInput": {
+            "type": "object",
+            "properties": {
+                "empresa_id": {
+                    "title": "Empresa id",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "min_muestras": {
+                    "title": "Min muestras",
+                    "type": "integer",
+                    "default": 5,
+                    "maximum": 1000,
+                    "minimum": 1
+                },
+                "degradar_automatico": {
+                    "title": "Degradar automatico",
+                    "type": "boolean",
+                    "default": true
+                }
+            }
+        },
         "ConsumoLLM": {
             "type": "object",
             "properties": {
@@ -64176,6 +65872,127 @@
                 }
             }
         },
+        "AgenteDefinicion": {
+            "required": [
+                "codigo",
+                "nombre",
+                "instrucciones"
+            ],
+            "type": "object",
+            "properties": {
+                "id_agente": {
+                    "title": "Id agente",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "codigo": {
+                    "title": "Codigo",
+                    "type": "string",
+                    "maxLength": 64,
+                    "minLength": 1
+                },
+                "nombre": {
+                    "title": "Nombre",
+                    "type": "string",
+                    "maxLength": 120,
+                    "minLength": 1
+                },
+                "descripcion": {
+                    "title": "Descripcion",
+                    "type": "string"
+                },
+                "instrucciones": {
+                    "title": "Instrucciones",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "tools_mcp_permitidas": {
+                    "title": "Tools mcp permitidas",
+                    "type": "object"
+                },
+                "modelo_preferido": {
+                    "title": "Modelo preferido",
+                    "type": "string",
+                    "maxLength": 120
+                },
+                "nivel_autonomia": {
+                    "title": "Nivel autonomia",
+                    "type": "string",
+                    "enum": [
+                        "SOMBRA",
+                        "SUGERENCIA",
+                        "AUTONOMO"
+                    ]
+                },
+                "trigger_tipo": {
+                    "title": "Trigger tipo",
+                    "type": "string",
+                    "enum": [
+                        "CONVERSACIONAL",
+                        "PROGRAMADO",
+                        "EVENTO"
+                    ]
+                },
+                "presupuesto_tokens_max": {
+                    "title": "Presupuesto tokens max",
+                    "type": "integer",
+                    "default": 4096,
+                    "maximum": 32768,
+                    "minimum": 64
+                },
+                "rate_limit_por_hora": {
+                    "title": "Rate limit por hora",
+                    "type": "integer",
+                    "default": 30,
+                    "maximum": 10000,
+                    "minimum": 1
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean"
+                },
+                "creado_por": {
+                    "title": "Creado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha creacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha actualizacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "EjecutarAgenteL2Input": {
+            "required": [
+                "prompt"
+            ],
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "title": "Prompt",
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 1
+                }
+            }
+        },
         "EjecucionAgente": {
             "type": "object",
             "properties": {
@@ -64265,6 +66082,95 @@
                     "title": "Id empresa",
                     "type": "string",
                     "format": "uuid",
+                    "readOnly": true
+                }
+            }
+        },
+        "LeccionAgenteEmpresa": {
+            "required": [
+                "agente",
+                "contexto_clave",
+                "regla_aprendida"
+            ],
+            "type": "object",
+            "properties": {
+                "id_leccion": {
+                    "title": "Id leccion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "agente": {
+                    "title": "Agente",
+                    "type": "string",
+                    "maxLength": 50,
+                    "minLength": 1
+                },
+                "prediccion": {
+                    "title": "Prediccion",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "contexto_clave": {
+                    "title": "Contexto clave",
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1
+                },
+                "categoria_predicha": {
+                    "title": "Categoria predicha",
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "categoria_correcta": {
+                    "title": "Categoria correcta",
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "tipo_feedback": {
+                    "title": "Tipo feedback",
+                    "type": "string",
+                    "enum": [
+                        "aceptada",
+                        "rechazada",
+                        "corregida"
+                    ]
+                },
+                "regla_aprendida": {
+                    "title": "Regla aprendida",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "es_obligatoria": {
+                    "title": "Es obligatoria",
+                    "type": "boolean"
+                },
+                "veces_aplicada": {
+                    "title": "Veces aplicada",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha creacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha actualizacion",
+                    "type": "string",
+                    "format": "date-time",
                     "readOnly": true
                 }
             }
@@ -64499,6 +66405,149 @@
                     "title": "Lead id",
                     "type": "string",
                     "format": "uuid"
+                }
+            }
+        },
+        "ProveedorLLMEmpresa": {
+            "required": [
+                "nombre",
+                "proveedor"
+            ],
+            "type": "object",
+            "properties": {
+                "id_proveedor": {
+                    "title": "Id proveedor",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "nombre": {
+                    "title": "Nombre",
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1
+                },
+                "proveedor": {
+                    "title": "Proveedor",
+                    "type": "string",
+                    "enum": [
+                        "anthropic",
+                        "gemini",
+                        "openai",
+                        "openrouter",
+                        "groq",
+                        "deepseek",
+                        "zai",
+                        "kimi",
+                        "nvidia",
+                        "mistral",
+                        "xai",
+                        "together",
+                        "ollama",
+                        "openai_compatible"
+                    ]
+                },
+                "modelo_defecto": {
+                    "title": "Modelo defecto",
+                    "type": "string",
+                    "maxLength": 120
+                },
+                "modelo_fallback": {
+                    "title": "Modelo fallback",
+                    "type": "string",
+                    "maxLength": 120
+                },
+                "base_url": {
+                    "title": "Base url",
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "api_key": {
+                    "title": "Api key",
+                    "description": "Clave API secreta (solo escritura; nunca se devuelve en lectura).",
+                    "type": "string",
+                    "maxLength": 512
+                },
+                "tiene_api_key": {
+                    "title": "Tiene api key",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "api_key_enmascarada": {
+                    "title": "Api key enmascarada",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "modo_facturacion": {
+                    "title": "Modo facturacion",
+                    "type": "string",
+                    "enum": [
+                        "BYO_KEY",
+                        "OMNI_METERED"
+                    ]
+                },
+                "usos_permitidos": {
+                    "title": "Usos permitidos",
+                    "type": "object"
+                },
+                "prioridad": {
+                    "title": "Prioridad",
+                    "type": "integer",
+                    "default": 10,
+                    "maximum": 1000,
+                    "minimum": 1
+                },
+                "presupuesto_mensual_usd": {
+                    "title": "Presupuesto mensual usd",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "consumo_mes_usd": {
+                    "title": "Consumo mes usd",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean"
+                },
+                "ultimo_test_ok": {
+                    "title": "Ultimo test ok",
+                    "type": "boolean",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "ultimo_test_fecha": {
+                    "title": "Ultimo test fecha",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "ultimo_test_mensaje": {
+                    "title": "Ultimo test mensaje",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "fecha_creacion": {
+                    "title": "Fecha creacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha actualizacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
                 }
             }
         },
@@ -77095,7 +79144,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-06T20:55:22.454869-04:00"
+                    "default": "2026-12-06T23:29:52.760311-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -91158,6 +93207,204 @@
                     "title": "Id empresa",
                     "type": "string",
                     "format": "uuid"
+                }
+            }
+        },
+        "EntidadInstancia": {
+            "required": [
+                "nombre_entidad"
+            ],
+            "type": "object",
+            "properties": {
+                "id_instancia": {
+                    "title": "Id instancia",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "nombre_entidad": {
+                    "title": "Nombre entidad",
+                    "description": "Nombre de la entidad DSL (ej: 'Equipo', 'Contrato')",
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1
+                },
+                "datos": {
+                    "title": "Datos",
+                    "description": "Campos de la instancia según la definición DSL de la entidad",
+                    "type": "object"
+                },
+                "activo": {
+                    "title": "Activo",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha creacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_modificacion": {
+                    "title": "Fecha modificacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "PropuestaCambioERP": {
+            "type": "object",
+            "properties": {
+                "id_propuesta": {
+                    "title": "Id propuesta",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "nivel": {
+                    "title": "Nivel",
+                    "type": "string",
+                    "enum": [
+                        "L0",
+                        "L1",
+                        "L2",
+                        "L3",
+                        "L4"
+                    ],
+                    "readOnly": true
+                },
+                "riesgo": {
+                    "title": "Riesgo",
+                    "type": "string",
+                    "enum": [
+                        "LOW",
+                        "MEDIUM",
+                        "HIGH"
+                    ],
+                    "readOnly": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "BORRADOR",
+                        "APROBADA",
+                        "APLICADA",
+                        "RECHAZADA",
+                        "REVERTIDA",
+                        "DESPACHADA_L4"
+                    ],
+                    "readOnly": true
+                },
+                "prompt_usuario": {
+                    "title": "Prompt usuario",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "titulo": {
+                    "title": "Titulo",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "resumen_preview": {
+                    "title": "Resumen preview",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "propuesta_json": {
+                    "title": "Propuesta json",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "diff_estructurado": {
+                    "title": "Diff estructurado",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "snapshot_previo": {
+                    "title": "Snapshot previo",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "l4_spec": {
+                    "title": "L4 spec",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "l4_dispatch_info": {
+                    "title": "L4 dispatch info",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "solicitado_por": {
+                    "title": "Solicitado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "aprobado_por": {
+                    "title": "Aprobado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha creacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_aprobacion": {
+                    "title": "Fecha aprobacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_aplicacion": {
+                    "title": "Fecha aplicacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_reversion": {
+                    "title": "Fecha reversion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                }
+            }
+        },
+        "GenerarPropuestaInput": {
+            "required": [
+                "prompt"
+            ],
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "title": "Prompt",
+                    "type": "string",
+                    "maxLength": 4000,
+                    "minLength": 3
                 }
             }
         },

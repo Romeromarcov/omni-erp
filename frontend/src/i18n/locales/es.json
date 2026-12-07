@@ -847,6 +847,35 @@
       "creada": "Operación de cambio registrada",
       "errorCrear": "Error al registrar la operación",
       "irAMapeos": "Configurar el mapeo CAMBIO_DIVISA en Mapeos Contables →"
+    },
+    "agentesV2": {
+      "tabOperaciones": "Operaciones y Consumo",
+      "tabProveedores": "Proveedores LLM (BYO-Key)",
+      "tabAgentesL2": "Agentes L2 (MCP)",
+      "tabAutoMejora": "Auto-Mejora y Lecciones",
+      "nuevoProveedor": "Configurar proveedor LLM",
+      "probarConexion": "Probar conexión",
+      "sinProveedores": "No hay proveedores LLM configurados. Omni usa el pool global por defecto.",
+      "nuevoAgenteL2": "Nuevo agente L2",
+      "ejecutarAgenteL2": "Ejecutar agente L2",
+      "sinAgentesL2": "No hay agentes declarativos L2 configurados.",
+      "ejecutarDiagnostico": "Ejecutar diagnóstico",
+      "nuevaLeccion": "Registrar lección",
+      "sinLecciones": "No hay lecciones registradas para esta empresa."
+    },
+    "studioIa": {
+      "tabStudio": "Omni Studio IA (L0–L4)",
+      "tabDsl": "Versiones DSL",
+      "tabEntidades": "Entidades Custom (L1–L3)",
+      "promptLabel": "Describe el cambio que necesitas en el ERP",
+      "generarPropuesta": "Generar propuesta",
+      "aprobar": "Aprobar",
+      "rechazar": "Rechazar",
+      "aplicar": "Aplicar",
+      "revertir": "Revertir (1 clic)",
+      "sinPropuestas": "No hay propuestas de cambio generadas aún.",
+      "nuevaInstancia": "Nuevo registro custom",
+      "sinInstancias": "No hay registros de entidades custom."
     }
 
   }

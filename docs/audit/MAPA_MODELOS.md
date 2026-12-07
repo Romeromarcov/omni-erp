@@ -6,10 +6,13 @@
 | activaciones | EventoActivacion | ✅ | ✅ | — |
 | activaciones | RecursoActivacion | ✅ | ✅ | — |
 | activaciones | UsoRecursoEvento | ✅ | ✅ | — |
+| agentes | AgenteDefinicion | ✅ | ✅ | id_empresa+codigo |
 | agentes | ConfigAgente | ✅ | ✅ | id_empresa+agente |
 | agentes | ConsumoLLM | ✅ | ✅ | — |
 | agentes | EjecucionAgente | ✅ | ✅ | — |
+| agentes | LeccionAgenteEmpresa | ✅ | ✅ | — |
 | agentes | PrediccionAgente | ✅ | ✅ | — |
+| agentes | ProveedorLLMEmpresa | ✅ | ✅ | — |
 | almacenes | Almacen | ✅ | ✅ | id_empresa+codigo_almacen |
 | almacenes | DetalleTransferenciaTransito | ✅ | ✅ | — |
 | almacenes | StockUbicacion | ✅ | ✅ | — |
@@ -254,6 +257,7 @@
 | personalizacion | EntidadInstancia | ✅ | ✅ | — |
 | personalizacion | EstadoPersonalizado | ✅ | ✅ | id_empresa+modelo+nombre |
 | personalizacion | PersonalizacionConfig | ✅ | ✅ | id_empresa+version |
+| personalizacion | PropuestaCambioERP | ✅ | ✅ | — |
 | personalizacion | VistaPersonalizada | ✅ | ✅ | id_empresa+entidad |
 | proveedores | ContactoProveedor | — | ✅ | — |
 | proveedores | CuentaBancariaProveedor | — | ✅ | nombre_banco+numero_cuenta |
@@ -316,4 +320,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 313_
+_Total modelos: 317_

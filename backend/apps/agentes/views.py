@@ -18,6 +18,8 @@ from datetime import date
 import logging
 import re
 
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import filters, permissions, status, viewsets
@@ -26,25 +28,52 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
+from apps.core import llm_gateway
+from apps.core.exceptions import domain_error_response, unexpected_error_response
 from apps.core.idempotency import idempotent
 from apps.core.permissions import HasActiveModulePermission
 from apps.core.throttling import EscrituraRateThrottle
-from apps.core.viewsets import BaseModelViewSet, NulSafeFilterMixin, get_empresas_visible, validar_uuid_param
+from apps.core.viewsets import (
+    BaseModelViewSet,
+    NulSafeFilterMixin,
+    get_empresas_visible,
+    resolver_empresa_activa,
+    validar_uuid_param,
+)
 
-from .models import ConsumoLLM, EjecucionAgente, PrediccionAgente
+from .auto_mejora import (
+    AutoMejoraError,
+    DiagnosticadorAutoMejora,
+    ejecutar_agente_definicion,
+    registrar_leccion_desde_prediccion,
+)
+from .models import (
+    AgenteDefinicion,
+    ConsumoLLM,
+    EjecucionAgente,
+    LeccionAgenteEmpresa,
+    PrediccionAgente,
+    ProveedorLLMEmpresa,
+)
 from .operativos import AGENTES_OPERATIVOS, ejecutar_agente_operativo
 from .serializers import (
+    AgenteDefinicionSerializer,
     AnalizarCobranzaInputSerializer,
     AnalizarPersonalizacionInputSerializer,
     AnalizarReordenInputSerializer,
+    AplicarAutonomiaInputSerializer,
     CalificarLeadConnectInputSerializer,
     ClasificarGastoInputSerializer,
     ConsumoLLMResumenSerializer,
     ConsumoLLMSerializer,
+    DiagnosticoAutoMejoraInputSerializer,
     EjecucionAgenteSerializer,
+    EjecutarAgenteL2InputSerializer,
     EjecutarAgenteOperativoInputSerializer,
+    LeccionAgenteEmpresaSerializer,
     PrediccionAgenteSerializer,
     ProponerSeguimientoConnectInputSerializer,
+    ProveedorLLMEmpresaSerializer,
 )
 from .services import AgenteError, calcular_resumen_consumo_llm, encolar_ejecucion_agente
 
@@ -584,6 +613,11 @@ class PrediccionAgenteViewSet(NulSafeFilterMixin, BaseModelViewSet):
             prediccion.input_metadata = meta
 
         prediccion.save(update_fields=["resultado_humano", "input_metadata"])
+        registrar_leccion_desde_prediccion(
+            prediccion,
+            resultado_humano=prediccion.resultado_humano,
+            comentario=str(comentario or ""),
+        )
 
         return Response(
             {
@@ -614,6 +648,11 @@ class PrediccionAgenteViewSet(NulSafeFilterMixin, BaseModelViewSet):
         if cat:
             prediccion.categoria_correcta = cat
         prediccion.save(update_fields=["resultado_humano", "categoria_correcta"])
+        registrar_leccion_desde_prediccion(
+            prediccion,
+            resultado_humano=prediccion.resultado_humano,
+            categoria_correcta=str(cat or ""),
+        )
         return Response(PrediccionAgenteSerializer(prediccion).data)
 
 
@@ -847,3 +886,337 @@ class AgentesOperativosViewSet(viewsets.ViewSet):
             limite=vd["limite"],
         )
         return Response(res, status=status.HTTP_200_OK)
+
+
+class ProveedorLLMEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
+    """
+    Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+
+    Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+    y presupuesto mensual contra ``ConsumoLLM``.
+    """
+
+    queryset = ProveedorLLMEmpresa.objects.all()
+    serializer_class = ProveedorLLMEmpresaSerializer
+    modulo_activo = "agentes"
+    lookup_value_regex = r"[0-9a-fA-F-]{36}"
+    filterset_fields = ["proveedor", "modo_facturacion", "activo"]
+    search_fields = ["nombre", "proveedor", "modelo_defecto"]
+    ordering_fields = ["prioridad", "nombre", "fecha_creacion"]
+    ordering = ["prioridad", "nombre"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return ProveedorLLMEmpresa.objects.none()
+        empresas = get_empresas_visible(self.request.user)
+        return ProveedorLLMEmpresa.objects.select_related("id_empresa").filter(id_empresa__in=empresas)
+
+    def get_object(self):
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        if lookup_url_kwarg in self.kwargs:
+            validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
+        return super().get_object()
+
+    def perform_create(self, serializer):
+        empresa = resolver_empresa_activa(self.request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        try:
+            with transaction.atomic():
+                serializer.save(id_empresa=empresa)
+        except IntegrityError as exc:
+            raise ValidationError(
+                {"detail": "No se pudo guardar el proveedor por restricción de integridad."}
+            ) from exc
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError as exc:
+            raise ValidationError(
+                {"detail": "No se pudo actualizar el proveedor por restricción de integridad."}
+            ) from exc
+
+    @action(detail=False, methods=["get"], url_path="catalogo")
+    def catalogo(self, request):
+        """Devuelve el catálogo de proveedores soportados y sus modelos por defecto."""
+        items = [
+            {
+                "proveedor": prov,
+                "nombre": cfg["nombre"],
+                "requiere_api_key": bool(cfg.get("requiere_api_key", True)),
+                "pago": bool(cfg.get("pago", True)),
+                "base_url_default": cfg.get("base_url") or "",
+                "modelos_default": dict(cfg.get("modelos") or {}),
+                "modelo_fallback_default": cfg.get("fallback") or "",
+            }
+            for prov, cfg in llm_gateway.PROVEEDORES_CONFIG.items()
+        ]
+        return Response({"proveedores": items})
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="test-conexion",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def test_conexion(self, request, pk=None):
+        """Prueba la conectividad del proveedor configurado sin exponer secretos ni trazas."""
+        instancia = self.get_object()
+        creds = instancia.credenciales if isinstance(instancia.credenciales, dict) else {}
+        api_key = str(creds.get("api_key") or "").strip()
+        if instancia.modo_facturacion == "OMNI_METERED":
+            # Seguridad: jamás enviar key global de Omni hacia una base_url definida por el tenant.
+            if instancia.proveedor in (llm_gateway.PROVEEDOR_OPENAI_COMPATIBLE, llm_gateway.PROVEEDOR_OLLAMA):
+                return Response(
+                    {"ok": False, "mensaje": "El proveedor seleccionado no admite modo OMNI_METERED."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not api_key:
+                _, api_key, _ = llm_gateway.LLMGateway(proveedor=instancia.proveedor)._credenciales_env_para(
+                    instancia.proveedor
+                )
+            prov_cfg = llm_gateway.PROVEEDORES_CONFIG.get(instancia.proveedor) or {}
+            base_url_eff = str(prov_cfg.get("base_url") or "")
+        else:
+            base_url_eff = instancia.base_url
+        try:
+            res = llm_gateway.test_conexion_proveedor(
+                instancia.proveedor,
+                api_key=api_key,
+                base_url=base_url_eff,
+                model=instancia.modelo_defecto,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return unexpected_error_response(
+                exc,
+                logger=logger,
+                context="agentes.ProveedorLLMEmpresa.test_conexion",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                public_message="No se pudo completar la prueba de conexión.",
+            )
+
+        instancia.ultimo_test_ok = bool(res.get("ok"))
+        instancia.ultimo_test_fecha = timezone.now()
+        instancia.ultimo_test_mensaje = str(res.get("mensaje") or "")[:255]
+        instancia.save(update_fields=["ultimo_test_ok", "ultimo_test_fecha", "ultimo_test_mensaje"])
+        return Response(res, status=status.HTTP_200_OK)
+
+
+class LeccionAgenteEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
+    """CRUD multi-tenant de lecciones aprendidas por agente."""
+
+    queryset = LeccionAgenteEmpresa.objects.all()
+    serializer_class = LeccionAgenteEmpresaSerializer
+    modulo_activo = "agentes"
+    lookup_value_regex = r"[0-9a-fA-F-]{36}"
+    filterset_fields = ["agente", "tipo_feedback", "es_obligatoria", "activo"]
+    search_fields = ["agente", "contexto_clave", "regla_aprendida", "categoria_correcta"]
+    ordering_fields = ["es_obligatoria", "fecha_creacion", "veces_aplicada"]
+    ordering = ["-es_obligatoria", "-fecha_creacion"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return LeccionAgenteEmpresa.objects.none()
+        empresas = get_empresas_visible(self.request.user)
+        return LeccionAgenteEmpresa.objects.select_related("id_empresa").filter(id_empresa__in=empresas)
+
+    def get_object(self):
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        if lookup_url_kwarg in self.kwargs:
+            validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
+        return super().get_object()
+
+    def perform_create(self, serializer):
+        empresa = resolver_empresa_activa(self.request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        try:
+            with transaction.atomic():
+                serializer.save(id_empresa=empresa)
+        except IntegrityError as exc:
+            raise ValidationError(
+                {"detail": "No se pudo guardar el proveedor por restricción de integridad."}
+            ) from exc
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError as exc:
+            raise ValidationError(
+                {"detail": "No se pudo actualizar el proveedor por restricción de integridad."}
+            ) from exc
+
+
+class AgenteDefinicionViewSet(NulSafeFilterMixin, BaseModelViewSet):
+    """CRUD y ejecución segura de agentes declarativos L2 por empresa."""
+
+    queryset = AgenteDefinicion.objects.all()
+    serializer_class = AgenteDefinicionSerializer
+    modulo_activo = "agentes"
+    lookup_value_regex = r"[0-9a-fA-F-]{36}"
+    filterset_fields = ["nivel_autonomia", "trigger_tipo", "activo"]
+    search_fields = ["codigo", "nombre", "descripcion"]
+    ordering_fields = ["nombre", "codigo", "fecha_creacion"]
+    ordering = ["nombre"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return AgenteDefinicion.objects.none()
+        empresas = get_empresas_visible(self.request.user)
+        return AgenteDefinicion.objects.select_related("id_empresa").filter(id_empresa__in=empresas)
+
+    def get_object(self):
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        if lookup_url_kwarg in self.kwargs:
+            validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
+        return super().get_object()
+
+    def perform_create(self, serializer):
+        empresa = resolver_empresa_activa(self.request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        creado_por = self.request.user if getattr(self.request.user, "is_authenticated", False) else None
+        try:
+            with transaction.atomic():
+                serializer.save(id_empresa=empresa, creado_por=creado_por)
+        except IntegrityError as exc:
+            raise ValidationError({"codigo": "Ya existe un agente con este código en la empresa."}) from exc
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                serializer.save()
+        except IntegrityError as exc:
+            raise ValidationError({"codigo": "Ya existe un agente con este código en la empresa."}) from exc
+
+    @action(detail=False, methods=["get"], url_path="tools-disponibles")
+    def tools_disponibles(self, request):
+        """Lista las herramientas MCP disponibles para la empresa activa y el usuario."""
+        from apps.core.mcp_server import descubrir_tools_para_usuario_empresa  # noqa: PLC0415
+
+        raw_emp = request.query_params.get("empresa_id")
+        emp_param = str(validar_uuid_param(raw_emp, "empresa_id")) if raw_emp else None
+        empresa, err = _resolver_empresa(request, emp_param)
+        if err is not None:
+            return err
+        tools = descubrir_tools_para_usuario_empresa(empresa, user=request.user)
+        return Response(
+            {
+                "empresa_id": str(empresa.pk),
+                "tools": [
+                    {
+                        "name": t["name"],
+                        "modulo": t["modulo"],
+                        "scope": t["scope"],
+                        "description": t["description"],
+                    }
+                    for t in tools
+                ],
+                "total": len(tools),
+            }
+        )
+
+    @swagger_auto_schema(request_body=EjecutarAgenteL2InputSerializer)
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="ejecutar",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def ejecutar(self, request, pk=None):
+        """Ejecuta un agente L2 con su allowlist MCP intersectada con módulos activos y RBAC."""
+        agente_def = self.get_object()
+        ser = EjecutarAgenteL2InputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            res = ejecutar_agente_definicion(
+                agente_def,
+                empresa=agente_def.id_empresa,
+                user=request.user,
+                prompt_entrada=ser.validated_data["prompt"],
+            )
+            return Response(res, status=status.HTTP_200_OK)
+        except AutoMejoraError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        except Exception as exc:  # noqa: BLE001
+            return unexpected_error_response(
+                exc,
+                logger=logger,
+                context="agentes.AgenteDefinicion.ejecutar",
+                public_message="No se pudo ejecutar el agente L2.",
+            )
+
+
+class AutoMejoraViewSet(viewsets.ViewSet):
+    """Diagnóstico de precisión vs costo, degradación preventiva y promociones."""
+
+    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    modulo_activo = "agentes"
+    throttle_classes = [*viewsets.ViewSet.throttle_classes, EscrituraRateThrottle]
+
+    @swagger_auto_schema(method="get", manual_parameters=[_EMPRESA_ID_QUERY_PARAM])
+    @swagger_auto_schema(method="post", request_body=DiagnosticoAutoMejoraInputSerializer)
+    @action(detail=False, methods=["get", "post"], url_path="diagnostico")
+    def diagnostico(self, request):
+        if request.method == "POST":
+            ser = DiagnosticoAutoMejoraInputSerializer(data=request.data or {})
+            ser.is_valid(raise_exception=True)
+            vd = ser.validated_data
+            emp_id = str(vd["empresa_id"]) if vd.get("empresa_id") else None
+            min_muestras = vd["min_muestras"]
+            degradar = vd["degradar_automatico"]
+        else:
+            raw_emp = request.query_params.get("empresa_id")
+            emp_id = str(validar_uuid_param(raw_emp, "empresa_id")) if raw_emp else None
+            raw_m = request.query_params.get("min_muestras", "5")
+            try:
+                min_muestras = max(1, min(int(raw_m), 1000))
+            except (TypeError, ValueError) as exc:
+                raise ValidationError({"min_muestras": "Debe ser un entero válido."}) from exc
+            degradar = str(request.query_params.get("degradar_automatico", "true")).lower() not in (
+                "false",
+                "0",
+                "no",
+            )
+
+        empresa, err = _resolver_empresa(request, emp_id)
+        if err is not None:
+            return err
+
+        res = DiagnosticadorAutoMejora().diagnosticar(
+            empresa,
+            min_muestras=min_muestras,
+            degradar_automatico=degradar,
+        )
+        return Response(res, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(request_body=AplicarAutonomiaInputSerializer)
+    @action(detail=False, methods=["post"], url_path="aplicar-autonomia")
+    def aplicar_autonomia(self, request):
+        ser = AplicarAutonomiaInputSerializer(data=request.data or {})
+        ser.is_valid(raise_exception=True)
+        vd = ser.validated_data
+        emp_id = str(vd["empresa_id"]) if vd.get("empresa_id") else None
+        empresa, err = _resolver_empresa(request, emp_id)
+        if err is not None:
+            return err
+        try:
+            cfg = DiagnosticadorAutoMejora().aplicar_cambio_autonomia(
+                empresa,
+                vd["agente"],
+                vd["nivel_autonomia"],
+            )
+            return Response(
+                {
+                    "agente": cfg.agente,
+                    "nivel_autonomia": cfg.nivel_autonomia,
+                    "activo": cfg.activo,
+                    "empresa_id": str(cfg.id_empresa_id),
+                },
+                status=status.HTTP_200_OK,
+            )
+        except AutoMejoraError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")

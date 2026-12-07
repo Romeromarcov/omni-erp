@@ -149,6 +149,41 @@ export interface paths {
         patch: operations["activaciones_recursos_partial_update"];
         trace?: never;
     };
+    "/agentes/auto-mejora/aplicar-autonomia/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Diagnóstico de precisión vs costo, degradación preventiva y promociones. */
+        post: operations["agentes_auto-mejora_aplicar_autonomia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/auto-mejora/diagnostico/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Diagnóstico de precisión vs costo, degradación preventiva y promociones. */
+        get: operations["agentes_auto-mejora_diagnostico_read"];
+        put?: never;
+        /** @description Diagnóstico de precisión vs costo, degradación preventiva y promociones. */
+        post: operations["agentes_auto-mejora_diagnostico_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agentes/chat/": {
         parameters: {
             query?: never;
@@ -158,7 +193,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Asistente conversacional general con streaming SSE + tool-calling. */
+        /** @description Asistente conversacional general con streaming SSE + tool-calling dinámico. */
         post: operations["agentes_chat_create"];
         delete?: never;
         options?: never;
@@ -234,6 +269,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agentes/definiciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        get: operations["agentes_definiciones_list"];
+        put?: never;
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        post: operations["agentes_definiciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/definiciones/tools-disponibles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista las herramientas MCP disponibles para la empresa activa y el usuario. */
+        get: operations["agentes_definiciones_tools_disponibles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/definiciones/{id_agente}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        get: operations["agentes_definiciones_read"];
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        put: operations["agentes_definiciones_update"];
+        post?: never;
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        delete: operations["agentes_definiciones_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD y ejecución segura de agentes declarativos L2 por empresa. */
+        patch: operations["agentes_definiciones_partial_update"];
+        trace?: never;
+    };
+    "/agentes/definiciones/{id_agente}/ejecutar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ejecuta un agente L2 con su allowlist MCP intersectada con módulos activos y RBAC. */
+        post: operations["agentes_definiciones_ejecutar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agentes/ejecuciones/": {
         parameters: {
             query?: never;
@@ -277,6 +390,47 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/agentes/lecciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        get: operations["agentes_lecciones_list"];
+        put?: never;
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        post: operations["agentes_lecciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/lecciones/{id_leccion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        get: operations["agentes_lecciones_read"];
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        put: operations["agentes_lecciones_update"];
+        post?: never;
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        delete: operations["agentes_lecciones_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD multi-tenant de lecciones aprendidas por agente. */
+        patch: operations["agentes_lecciones_partial_update"];
         trace?: never;
     };
     "/agentes/operativos/catalogo/": {
@@ -644,6 +798,108 @@ export interface paths {
          * @description Registra la respuesta humana a una sugerencia del agente.
          */
         post: operations["agentes_predicciones_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        get: operations["agentes_proveedores-llm_list"];
+        put?: never;
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        post: operations["agentes_proveedores-llm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/catalogo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Devuelve el catálogo de proveedores soportados y sus modelos por defecto. */
+        get: operations["agentes_proveedores-llm_catalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/{id_proveedor}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        get: operations["agentes_proveedores-llm_read"];
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        put: operations["agentes_proveedores-llm_update"];
+        post?: never;
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        delete: operations["agentes_proveedores-llm_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Gestión BYO-Key de proveedores LLM por empresa (ADR-010 §5 / ADR-017).
+         * @description Nunca devuelve ``api_key`` en respuestas GET; valida SSRF en ``base_url``
+         *     y presupuesto mensual contra ``ConsumoLLM``.
+         */
+        patch: operations["agentes_proveedores-llm_partial_update"];
+        trace?: never;
+    };
+    "/agentes/proveedores-llm/{id_proveedor}/test-conexion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Prueba la conectividad del proveedor configurado sin exponer secretos ni trazas. */
+        post: operations["agentes_proveedores-llm_test_conexion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16243,6 +16499,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/personalizacion/instancias/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        get: operations["personalizacion_instancias_list"];
+        put?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        post: operations["personalizacion_instancias_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/instancias/{id_instancia}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        get: operations["personalizacion_instancias_read"];
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        put: operations["personalizacion_instancias_update"];
+        post?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        delete: operations["personalizacion_instancias_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        patch: operations["personalizacion_instancias_partial_update"];
+        trace?: never;
+    };
+    "/personalizacion/instancias/{id_instancia}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        post: operations["personalizacion_instancias_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/instancias/{id_instancia}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD multi-tenant para instancias de entidades personalizadas L1–L3. */
+        post: operations["personalizacion_instancias_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        get: operations["personalizacion_propuestas_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/generar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_generar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        get: operations["personalizacion_propuestas_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/aplicar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/rechazar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_rechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/propuestas/{id_propuesta}/revertir/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Omni Studio IA: propuestas L0–L4 gobernadas (generar, aprobar, rechazar, aplicar, revertir).
+         * @description Restringe ``PUT``/``PATCH``/``DELETE`` crudos para asegurar trazabilidad, preview,
+         *     aprobación explícita y rollback atómico en 1 clic.
+         */
+        post: operations["personalizacion_propuestas_revertir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/proveedores/contactos-proveedor/": {
         parameters: {
             query?: never;
@@ -20366,6 +20865,37 @@ export interface components {
              */
             activo?: boolean;
         };
+        AplicarAutonomiaInput: {
+            /**
+             * Empresa id
+             * Format: uuid
+             */
+            empresa_id?: string | null;
+            /** Agente */
+            agente: string;
+            /**
+             * Nivel autonomia
+             * @enum {string}
+             */
+            nivel_autonomia: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+        };
+        DiagnosticoAutoMejoraInput: {
+            /**
+             * Empresa id
+             * Format: uuid
+             */
+            empresa_id?: string | null;
+            /**
+             * Min muestras
+             * @default 5
+             */
+            min_muestras: number;
+            /**
+             * Degradar automatico
+             * @default true
+             */
+            degradar_automatico: boolean;
+        };
         ConsumoLLM: {
             /**
              * Id consumo
@@ -20447,6 +20977,71 @@ export interface components {
             readonly por_modelo?: components["schemas"]["ConsumoLLMPorModelo"][];
             readonly por_uso?: components["schemas"]["ConsumoLLMPorUso"][];
         };
+        AgenteDefinicion: {
+            /**
+             * Id agente
+             * Format: uuid
+             */
+            readonly id_agente?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Codigo */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /** Descripcion */
+            descripcion?: string;
+            /** Instrucciones */
+            instrucciones: string;
+            /** Tools mcp permitidas */
+            tools_mcp_permitidas?: Record<string, never>;
+            /** Modelo preferido */
+            modelo_preferido?: string;
+            /**
+             * Nivel autonomia
+             * @enum {string}
+             */
+            nivel_autonomia?: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+            /**
+             * Trigger tipo
+             * @enum {string}
+             */
+            trigger_tipo?: "CONVERSACIONAL" | "PROGRAMADO" | "EVENTO";
+            /**
+             * Presupuesto tokens max
+             * @default 4096
+             */
+            presupuesto_tokens_max: number;
+            /**
+             * Rate limit por hora
+             * @default 30
+             */
+            rate_limit_por_hora: number;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Creado por
+             * Format: uuid
+             */
+            readonly creado_por?: string | null;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        EjecutarAgenteL2Input: {
+            /** Prompt */
+            prompt: string;
+        };
         EjecucionAgente: {
             /**
              * Id ejecucion
@@ -20496,6 +21091,54 @@ export interface components {
              * Format: uuid
              */
             readonly id_empresa?: string;
+        };
+        LeccionAgenteEmpresa: {
+            /**
+             * Id leccion
+             * Format: uuid
+             */
+            readonly id_leccion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Agente */
+            agente: string;
+            /**
+             * Prediccion
+             * Format: uuid
+             */
+            prediccion?: string | null;
+            /** Contexto clave */
+            contexto_clave: string;
+            /** Categoria predicha */
+            categoria_predicha?: string;
+            /** Categoria correcta */
+            categoria_correcta?: string;
+            /**
+             * Tipo feedback
+             * @enum {string}
+             */
+            tipo_feedback?: "aceptada" | "rechazada" | "corregida";
+            /** Regla aprendida */
+            regla_aprendida: string;
+            /** Es obligatoria */
+            es_obligatoria?: boolean;
+            /** Veces aplicada */
+            readonly veces_aplicada?: number;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
         };
         EjecutarAgenteOperativoInput: {
             /**
@@ -20632,6 +21275,80 @@ export interface components {
              * Format: uuid
              */
             lead_id: string;
+        };
+        ProveedorLLMEmpresa: {
+            /**
+             * Id proveedor
+             * Format: uuid
+             */
+            readonly id_proveedor?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Proveedor
+             * @enum {string}
+             */
+            proveedor: "anthropic" | "gemini" | "openai" | "openrouter" | "groq" | "deepseek" | "zai" | "kimi" | "nvidia" | "mistral" | "xai" | "together" | "ollama" | "openai_compatible";
+            /** Modelo defecto */
+            modelo_defecto?: string;
+            /** Modelo fallback */
+            modelo_fallback?: string;
+            /** Base url */
+            base_url?: string;
+            /**
+             * Api key
+             * @description Clave API secreta (solo escritura; nunca se devuelve en lectura).
+             */
+            api_key?: string;
+            /** Tiene api key */
+            readonly tiene_api_key?: boolean;
+            /** Api key enmascarada */
+            readonly api_key_enmascarada?: string;
+            /**
+             * Modo facturacion
+             * @enum {string}
+             */
+            modo_facturacion?: "BYO_KEY" | "OMNI_METERED";
+            /** Usos permitidos */
+            usos_permitidos?: Record<string, never>;
+            /**
+             * Prioridad
+             * @default 10
+             */
+            prioridad: number;
+            /**
+             * Presupuesto mensual usd
+             * Format: decimal
+             */
+            presupuesto_mensual_usd?: string | null;
+            /** Consumo mes usd */
+            readonly consumo_mes_usd?: string;
+            /** Activo */
+            activo?: boolean;
+            /** Ultimo test ok */
+            readonly ultimo_test_ok?: boolean | null;
+            /**
+             * Ultimo test fecha
+             * Format: date-time
+             */
+            readonly ultimo_test_fecha?: string | null;
+            /** Ultimo test mensaje */
+            readonly ultimo_test_mensaje?: string;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha actualizacion
+             * Format: date-time
+             */
+            readonly fecha_actualizacion?: string;
         };
         Almacen: {
             /**
@@ -28217,7 +28934,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-06T20:55:22.454869-04:00
+             * @default 2026-12-06T23:29:52.760311-04:00
              */
             fecha_despacho: string;
             /**
@@ -36918,6 +37635,117 @@ export interface components {
              */
             id_empresa: string;
         };
+        EntidadInstancia: {
+            /**
+             * Id instancia
+             * Format: uuid
+             */
+            readonly id_instancia?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Nombre entidad
+             * @description Nombre de la entidad DSL (ej: 'Equipo', 'Contrato')
+             */
+            nombre_entidad: string;
+            /**
+             * Datos
+             * @description Campos de la instancia según la definición DSL de la entidad
+             */
+            datos?: Record<string, never>;
+            /** Activo */
+            activo?: boolean;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha modificacion
+             * Format: date-time
+             */
+            readonly fecha_modificacion?: string;
+        };
+        PropuestaCambioERP: {
+            /**
+             * Id propuesta
+             * Format: uuid
+             */
+            readonly id_propuesta?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Nivel
+             * @enum {string}
+             */
+            readonly nivel?: "L0" | "L1" | "L2" | "L3" | "L4";
+            /**
+             * Riesgo
+             * @enum {string}
+             */
+            readonly riesgo?: "LOW" | "MEDIUM" | "HIGH";
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "BORRADOR" | "APROBADA" | "APLICADA" | "RECHAZADA" | "REVERTIDA" | "DESPACHADA_L4";
+            /** Prompt usuario */
+            readonly prompt_usuario?: string;
+            /** Titulo */
+            readonly titulo?: string;
+            /** Resumen preview */
+            readonly resumen_preview?: string;
+            /** Propuesta json */
+            readonly propuesta_json?: Record<string, never>;
+            /** Diff estructurado */
+            readonly diff_estructurado?: Record<string, never>;
+            /** Snapshot previo */
+            readonly snapshot_previo?: Record<string, never>;
+            /** L4 spec */
+            readonly l4_spec?: Record<string, never>;
+            /** L4 dispatch info */
+            readonly l4_dispatch_info?: Record<string, never>;
+            /**
+             * Solicitado por
+             * Format: uuid
+             */
+            readonly solicitado_por?: string | null;
+            /**
+             * Aprobado por
+             * Format: uuid
+             */
+            readonly aprobado_por?: string | null;
+            /**
+             * Fecha creacion
+             * Format: date-time
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha aprobacion
+             * Format: date-time
+             */
+            readonly fecha_aprobacion?: string | null;
+            /**
+             * Fecha aplicacion
+             * Format: date-time
+             */
+            readonly fecha_aplicacion?: string | null;
+            /**
+             * Fecha reversion
+             * Format: date-time
+             */
+            readonly fecha_reversion?: string | null;
+        };
+        GenerarPropuestaInput: {
+            /** Prompt */
+            prompt: string;
+        };
         ContactoProveedor: {
             /**
              * Id contacto
@@ -41717,6 +42545,11 @@ export interface components {
                 "application/json": components["schemas"]["CajaTesoreria"];
             };
         };
+        ProveedorLLMEmpresa: {
+            content: {
+                "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+            };
+        };
         DevolucionVenta: {
             content: {
                 "application/json": components["schemas"]["DevolucionVenta"];
@@ -41922,6 +42755,11 @@ export interface components {
                 "application/json": components["schemas"]["CuentaPorCobrar"];
             };
         };
+        PropuestaCambioERP: {
+            content: {
+                "application/json": components["schemas"]["PropuestaCambioERP"];
+            };
+        };
         NotaCreditoVenta: {
             content: {
                 "application/json": components["schemas"]["NotaCreditoVenta"];
@@ -42070,6 +42908,16 @@ export interface components {
         RecursoActivacion: {
             content: {
                 "application/json": components["schemas"]["RecursoActivacion"];
+            };
+        };
+        AgenteDefinicion: {
+            content: {
+                "application/json": components["schemas"]["AgenteDefinicion"];
+            };
+        };
+        LeccionAgenteEmpresa: {
+            content: {
+                "application/json": components["schemas"]["LeccionAgenteEmpresa"];
             };
         };
         BotUsuario: {
@@ -42505,6 +43353,11 @@ export interface components {
         ProcesoNominaExtrasalarial: {
             content: {
                 "application/json": components["schemas"]["ProcesoNominaExtrasalarial"];
+            };
+        };
+        EntidadInstancia: {
+            content: {
+                "application/json": components["schemas"]["EntidadInstancia"];
             };
         };
         ContactoProveedor: {
@@ -42986,6 +43839,72 @@ export interface operations {
             };
         };
     };
+    "agentes_auto-mejora_aplicar_autonomia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarAutonomiaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AplicarAutonomiaInput"];
+                };
+            };
+        };
+    };
+    "agentes_auto-mejora_diagnostico_read": {
+        parameters: {
+            query?: {
+                /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
+                empresa_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "agentes_auto-mejora_diagnostico_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosticoAutoMejoraInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticoAutoMejoraInput"];
+                };
+            };
+        };
+    };
     agentes_chat_create: {
         parameters: {
             query?: never;
@@ -43104,6 +44023,215 @@ export interface operations {
             };
         };
     };
+    agentes_definiciones_list: {
+        parameters: {
+            query?: {
+                /** @description nivel_autonomia */
+                nivel_autonomia?: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+                /** @description trigger_tipo */
+                trigger_tipo?: "CONVERSACIONAL" | "PROGRAMADO" | "EVENTO";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["AgenteDefinicion"][];
+                    };
+                };
+            };
+        };
+    };
+    agentes_definiciones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AgenteDefinicion"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_tools_disponibles: {
+        parameters: {
+            query?: {
+                /** @description nivel_autonomia */
+                nivel_autonomia?: "SOMBRA" | "SUGERENCIA" | "AUTONOMO";
+                /** @description trigger_tipo */
+                trigger_tipo?: "CONVERSACIONAL" | "PROGRAMADO" | "EVENTO";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["AgenteDefinicion"][];
+                    };
+                };
+            };
+        };
+    };
+    agentes_definiciones_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AgenteDefinicion"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agentes_definiciones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AgenteDefinicion"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgenteDefinicion"];
+                };
+            };
+        };
+    };
+    agentes_definiciones_ejecutar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Definición de Agente L2. */
+                id_agente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EjecutarAgenteL2Input"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EjecutarAgenteL2Input"];
+                };
+            };
+        };
+    };
     agentes_ejecuciones_list: {
         parameters: {
             query?: {
@@ -43155,6 +44283,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EjecucionAgente"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_list: {
+        parameters: {
+            query?: {
+                /** @description agente */
+                agente?: string;
+                /** @description tipo_feedback */
+                tipo_feedback?: "aceptada" | "rechazada" | "corregida";
+                /** @description es_obligatoria */
+                es_obligatoria?: string;
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["LeccionAgenteEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    agentes_lecciones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LeccionAgenteEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LeccionAgenteEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
+                };
+            };
+        };
+    };
+    agentes_lecciones_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agentes_lecciones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Lección de Agente por Empresa. */
+                id_leccion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["LeccionAgenteEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeccionAgenteEmpresa"];
                 };
             };
         };
@@ -43615,6 +44889,211 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrediccionAgente"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_list": {
+        parameters: {
+            query?: {
+                /** @description proveedor */
+                proveedor?: "anthropic" | "gemini" | "openai" | "openrouter" | "groq" | "deepseek" | "zai" | "kimi" | "nvidia" | "mistral" | "xai" | "together" | "ollama" | "openai_compatible";
+                /** @description modo_facturacion */
+                modo_facturacion?: "BYO_KEY" | "OMNI_METERED";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ProveedorLLMEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_catalogo": {
+        parameters: {
+            query?: {
+                /** @description proveedor */
+                proveedor?: "anthropic" | "gemini" | "openai" | "openrouter" | "groq" | "deepseek" | "zai" | "kimi" | "nvidia" | "mistral" | "xai" | "together" | "ollama" | "openai_compatible";
+                /** @description modo_facturacion */
+                modo_facturacion?: "BYO_KEY" | "OMNI_METERED";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ProveedorLLMEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "agentes_proveedores-llm_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
+                };
+            };
+        };
+    };
+    "agentes_proveedores-llm_test_conexion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Proveedor LLM por Empresa. */
+                id_proveedor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ProveedorLLMEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProveedorLLMEmpresa"];
                 };
             };
         };
@@ -78277,6 +79756,10 @@ export interface operations {
     personalizacion_configuraciones_list: {
         parameters: {
             query?: {
+                /** @description activo */
+                activo?: string;
+                /** @description id_empresa */
+                id_empresa?: string;
                 /** @description Un término de búsqueda. */
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
@@ -78329,6 +79812,10 @@ export interface operations {
     personalizacion_configuraciones_activa: {
         parameters: {
             query?: {
+                /** @description activo */
+                activo?: string;
+                /** @description id_empresa */
+                id_empresa?: string;
                 /** @description Un término de búsqueda. */
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
@@ -78362,6 +79849,10 @@ export interface operations {
     personalizacion_configuraciones_historial: {
         parameters: {
             query?: {
+                /** @description activo */
+                activo?: string;
+                /** @description id_empresa */
+                id_empresa?: string;
                 /** @description Un término de búsqueda. */
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
@@ -78496,6 +79987,364 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonalizacionConfig"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_list: {
+        parameters: {
+            query?: {
+                /** @description nombre_entidad */
+                nombre_entidad?: string;
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["EntidadInstancia"][];
+                    };
+                };
+            };
+        };
+    };
+    personalizacion_instancias_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    personalizacion_instancias_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_instancias_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Instancia de Entidad. */
+                id_instancia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EntidadInstancia"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntidadInstancia"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_list: {
+        parameters: {
+            query?: {
+                /** @description nivel */
+                nivel?: "L0" | "L1" | "L2" | "L3" | "L4";
+                /** @description riesgo */
+                riesgo?: "LOW" | "MEDIUM" | "HIGH";
+                /** @description estado */
+                estado?: "BORRADOR" | "APROBADA" | "APLICADA" | "RECHAZADA" | "REVERTIDA" | "DESPACHADA_L4";
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["PropuestaCambioERP"][];
+                    };
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_generar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerarPropuestaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_aplicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_aprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_rechazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    personalizacion_propuestas_revertir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Propuesta de Cambio ERP (Studio IA). */
+                id_propuesta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PropuestaCambioERP"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropuestaCambioERP"];
                 };
             };
         };

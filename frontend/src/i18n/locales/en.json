@@ -828,6 +828,35 @@
       "creada": "Exchange operation recorded",
       "errorCrear": "Error recording the operation",
       "irAMapeos": "Configure the CAMBIO_DIVISA mapping in Accounting Mappings →"
+    },
+    "agentesV2": {
+      "tabOperaciones": "Operations & Usage",
+      "tabProveedores": "LLM Providers (BYO-Key)",
+      "tabAgentesL2": "L2 Agents (MCP)",
+      "tabAutoMejora": "Self-Improvement & Lessons",
+      "nuevoProveedor": "Configure LLM Provider",
+      "probarConexion": "Test connection",
+      "sinProveedores": "No LLM providers configured. Omni uses the default global pool.",
+      "nuevoAgenteL2": "New L2 agent",
+      "ejecutarAgenteL2": "Run L2 agent",
+      "sinAgentesL2": "No declarative L2 agents configured.",
+      "ejecutarDiagnostico": "Run diagnostics",
+      "nuevaLeccion": "Record lesson",
+      "sinLecciones": "No lessons recorded for this company."
+    },
+    "studioIa": {
+      "tabStudio": "Omni Studio AI (L0–L4)",
+      "tabDsl": "DSL Versions",
+      "tabEntidades": "Custom Entities (L1–L3)",
+      "promptLabel": "Describe the ERP change you need",
+      "generarPropuesta": "Generate proposal",
+      "aprobar": "Approve",
+      "rechazar": "Reject",
+      "aplicar": "Apply",
+      "revertir": "Rollback (1-click)",
+      "sinPropuestas": "No change proposals generated yet.",
+      "nuevaInstancia": "New custom record",
+      "sinInstancias": "No custom entity records yet."
     }
 
   }

@@ -11,12 +11,15 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
+  Tab,
+  Tabs,
   TextField,
   Typography,
 } from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
+import { EntidadesCustomPanel, StudioIaPanel } from './StudioIaPanels';
 import {
   personalizacionConfigService,
   ACTIVO_COLOR,
@@ -49,6 +52,7 @@ const PersonalizacionPage: React.FC = () => {
   const [form, setForm] = useState<ConfigForm>(CONFIG_VACIA);
   const [errorMsg, setErrorMsg] = useState('');
   const [detalle, setDetalle] = useState<PersonalizacionConfig | null>(null);
+  const [tabActivo, setTabActivo] = useState<'studio' | 'entidades'>('studio');
 
   const { data: activa = null } = useQuery({
     queryKey: personalizacionKeys.activa(empresaId),
@@ -158,7 +162,7 @@ const PersonalizacionPage: React.FC = () => {
     <PageContainer>
       <PageHeader
         title="Personalización"
-        subtitle="Versiones del DSL de personalización por empresa: activa, historial y rollback."
+        subtitle="Omni Studio IA (L0–L4), versiones DSL por empresa y entidades custom L1–L3."
       />
 
       {errorMsg && (
@@ -167,44 +171,63 @@ const PersonalizacionPage: React.FC = () => {
         </Alert>
       )}
 
-      {/* Configuración activa */}
-      <Card variant="outlined" sx={{ mb: 3 }}>
-        <CardContent>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Configuración activa
-          </Typography>
-          {activa ? (
-            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
-              <Typography variant="h6">Versión {activa.version}</Typography>
-              <StatusChip value={activa.activo} colorMap={ACTIVO_COLOR} />
-              <Typography variant="body2" color="text.secondary">
-                {activa.descripcion || 'Sin descripción'}
+      <Tabs
+        value={tabActivo}
+        onChange={(_, v) => setTabActivo(v)}
+        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+      >
+        <Tab value="studio" label="Omni Studio IA y DSL" />
+        <Tab value="entidades" label="Entidades Custom (L1–L3)" />
+      </Tabs>
+
+      {tabActivo === 'entidades' && (
+        <EntidadesCustomPanel empresaId={empresaId} onError={setErrorMsg} />
+      )}
+
+      {tabActivo === 'studio' && (
+        <>
+          <StudioIaPanel empresaId={empresaId} onError={setErrorMsg} />
+
+          {/* Configuración activa */}
+          <Card variant="outlined" sx={{ mb: 3 }}>
+            <CardContent>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Configuración activa
               </Typography>
-            </Stack>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              No hay ninguna configuración activa para esta empresa. Crea una versión
-              y actívala.
-            </Typography>
-          )}
-        </CardContent>
-      </Card>
+              {activa ? (
+                <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+                  <Typography variant="h6">Versión {activa.version}</Typography>
+                  <StatusChip value={activa.activo} colorMap={ACTIVO_COLOR} />
+                  <Typography variant="body2" color="text.secondary">
+                    {activa.descripcion || 'Sin descripción'}
+                  </Typography>
+                </Stack>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No hay ninguna configuración activa para esta empresa. Crea una versión
+                  y actívala.
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
 
-      {/* Historial de versiones */}
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-        <Typography variant="h6">Historial de versiones</Typography>
-        <Button variant="contained" startIcon={<AddOutlined />} onClick={abrirCrear}>
-          Nueva versión
-        </Button>
-      </Stack>
+          {/* Historial de versiones */}
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Typography variant="h6">Historial de versiones</Typography>
+            <Button variant="contained" startIcon={<AddOutlined />} onClick={abrirCrear}>
+              Nueva versión
+            </Button>
+          </Stack>
 
-      <DataTable
-        columns={columns}
-        rows={historial}
-        getRowKey={(c) => c.id_config}
-        loading={isLoading}
-        emptyMessage="Sin versiones de configuración. Crea la primera."
-      />
+          <DataTable
+            columns={columns}
+            rows={historial}
+            getRowKey={(c) => c.id_config}
+            loading={isLoading}
+            emptyMessage="Sin versiones de configuración. Crea la primera."
+          />
+        </>
+      )}
 
       {/* Dialog: crear nueva versión */}
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="md">

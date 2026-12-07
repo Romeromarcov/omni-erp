@@ -113,6 +113,10 @@
 | `^asignaciones/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | HistorialAsignacionConductorViewSet | HistorialAsignacionConductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^asignaciones/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | HistorialAsignacionConductorViewSet | HistorialAsignacionConductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^asignaciones\.(?P<format>[a-z0-9]+)/?$` | HistorialAsignacionConductorViewSet | HistorialAsignacionConductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^auto-mejora/aplicar-autonomia/$` | AutoMejoraViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
+| `^auto-mejora/aplicar-autonomia\.(?P<format>[a-z0-9]+)/?$` | AutoMejoraViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
+| `^auto-mejora/diagnostico/$` | AutoMejoraViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
+| `^auto-mejora/diagnostico\.(?P<format>[a-z0-9]+)/?$` | AutoMejoraViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `^bandeja/$` | BandejaFacturacionViewSet | BandejaFacturacion | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^bandeja/(?P<pk>[^/.]+)/$` | BandejaFacturacionViewSet | BandejaFacturacion | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^bandeja/(?P<pk>[^/.]+)/confirmar/$` | BandejaFacturacionViewSet | BandejaFacturacion | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
@@ -312,10 +316,10 @@
 | `^configuraciones-conciliacion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionConciliacionCuentaViewSet | ConfiguracionConciliacionCuenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones-conciliacion\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionConciliacionCuentaViewSet | ConfiguracionConciliacionCuenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuraciones/(?P<pk>[^/.]+)/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuraciones/(?P<pk>[^/.]+)/activar/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuraciones/(?P<pk>[^/.]+)/activar\.(?P<format>[a-z0-9]+)/?$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuraciones/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuraciones/(?P<pk>[0-9a-fA-F-]{36})/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuraciones/(?P<pk>[0-9a-fA-F-]{36})/activar/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuraciones/(?P<pk>[0-9a-fA-F-]{36})/activar\.(?P<format>[a-z0-9]+)/?$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuraciones/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones/activa/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones/activa\.(?P<format>[a-z0-9]+)/?$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones/historial/$` | PersonalizacionConfigViewSet | PersonalizacionConfig | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -449,6 +453,14 @@
 | `^declaraciones-iva/calcular/$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^declaraciones-iva/calcular\.(?P<format>[a-z0-9]+)/?$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^declaraciones-iva\.(?P<format>[a-z0-9]+)/?$` | DeclaracionIVAViewSet | DeclaracionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/(?P<pk>[0-9a-fA-F-]{36})/$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/(?P<pk>[0-9a-fA-F-]{36})/ejecutar/$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/(?P<pk>[0-9a-fA-F-]{36})/ejecutar\.(?P<format>[a-z0-9]+)/?$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/tools-disponibles/$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones/tools-disponibles\.(?P<format>[a-z0-9]+)/?$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^definiciones\.(?P<format>[a-z0-9]+)/?$` | AgenteDefinicionViewSet | AgenteDefinicion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^departamentos/$` | DepartamentoViewSet | Departamento | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^departamentos/(?P<pk>[^/.]+)/$` | DepartamentoViewSet | Departamento | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^departamentos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DepartamentoViewSet | Departamento | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -814,7 +826,13 @@
 | `^ingest/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | IngestaBotViewSet | IngestaBot | ✅ | ✅ | PuedeIngestar, HasActiveModulePermission |
 | `^ingest\.(?P<format>[a-z0-9]+)/?$` | IngestaBotViewSet | IngestaBot | ✅ | ✅ | PuedeIngestar, HasActiveModulePermission |
 | `^instancias/$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})/$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/(?P<pk>[0-9a-fA-F-]{36})/$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/(?P<pk>[0-9a-fA-F-]{36})/activar/$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/(?P<pk>[0-9a-fA-F-]{36})/activar\.(?P<format>[a-z0-9]+)/?$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/(?P<pk>[0-9a-fA-F-]{36})/desactivar/$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/(?P<pk>[0-9a-fA-F-]{36})/desactivar\.(?P<format>[a-z0-9]+)/?$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})/entidades/(?P<tipo_entidad>[^/.]+)/$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})/entidades/(?P<tipo_entidad>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})/exportar/$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -830,7 +848,9 @@
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})/test/$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})/test\.(?P<format>[a-z0-9]+)/?$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^instancias\.(?P<format>[a-z0-9]+)/?$` | ConectorInstanciaViewSet | — | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^instancias\.(?P<format>[a-z0-9]+)/?$` | EntidadInstanciaViewSet | EntidadInstancia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^interacciones-ticket/$` | InteraccionTicketViewSet | InteraccionTicket | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^interacciones-ticket/(?P<pk>[^/.]+)/$` | InteraccionTicketViewSet | InteraccionTicket | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^interacciones-ticket/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | InteraccionTicketViewSet | InteraccionTicket | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -871,6 +891,10 @@
 | `^leads/(?P<pk>[^/.]+)/mover-etapa\.(?P<format>[a-z0-9]+)/?$` | LeadViewSet | Lead | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^leads/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | LeadViewSet | Lead | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^leads\.(?P<format>[a-z0-9]+)/?$` | LeadViewSet | Lead | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^lecciones/$` | LeccionAgenteEmpresaViewSet | LeccionAgenteEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^lecciones/(?P<pk>[0-9a-fA-F-]{36})/$` | LeccionAgenteEmpresaViewSet | LeccionAgenteEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^lecciones/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | LeccionAgenteEmpresaViewSet | LeccionAgenteEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^lecciones\.(?P<format>[a-z0-9]+)/?$` | LeccionAgenteEmpresaViewSet | LeccionAgenteEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^lecturas-odometro/$` | LecturaOdometroViewSet | LecturaOdometro | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^lecturas-odometro/(?P<pk>[^/.]+)/$` | LecturaOdometroViewSet | LecturaOdometro | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^lecturas-odometro/(?P<pk>[^/.]+)/activar/$` | LecturaOdometroViewSet | LecturaOdometro | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1475,6 +1499,28 @@
 | `^propuestas-conciliacion/generar/$` | PropuestaConciliacionBancariaViewSet | PropuestaConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^propuestas-conciliacion/generar\.(?P<format>[a-z0-9]+)/?$` | PropuestaConciliacionBancariaViewSet | PropuestaConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^propuestas-conciliacion\.(?P<format>[a-z0-9]+)/?$` | PropuestaConciliacionBancariaViewSet | PropuestaConciliacionBancaria | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
+| `^propuestas/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/aplicar/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/aplicar\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/aprobar/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/aprobar\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/rechazar/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/rechazar\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/revertir/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})/revertir\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/generar/$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas/generar\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^propuestas\.(?P<format>[a-z0-9]+)/?$` | PropuestaCambioERPViewSet | PropuestaCambioERP | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/(?P<pk>[0-9a-fA-F-]{36})/$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/(?P<pk>[0-9a-fA-F-]{36})/test-conexion/$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/(?P<pk>[0-9a-fA-F-]{36})/test-conexion\.(?P<format>[a-z0-9]+)/?$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/catalogo/$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm/catalogo\.(?P<format>[a-z0-9]+)/?$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^proveedores-llm\.(?P<format>[a-z0-9]+)/?$` | ProveedorLLMEmpresaViewSet | ProveedorLLMEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^proveedores/$` | ConectorProveedorViewSet | ConectorProveedor | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^proveedores/$` | ProveedorViewSet | Proveedor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^proveedores/(?P<pk>[0-9a-fA-F-]{36})/$` | ConectorProveedorViewSet | ConectorProveedor | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1986,4 +2032,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 341_
+_Total ViewSets: 347_

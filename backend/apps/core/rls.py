@@ -511,6 +511,11 @@ RLS_TABLES = {
     "nomina_cuota_prestamo": "id_empresa_id",
     "nomina_vacacion_individual": "id_empresa_id",
     "nomina_liquidacion_empleado": "id_empresa_id",
+    # Ola 6 — Stack IA-Native v2 & Omni Studio IA
+    "agentes_proveedor_llm_empresa": "id_empresa_id",
+    "agentes_leccion_agente_empresa": "id_empresa_id",
+    "agentes_agente_definicion": "id_empresa_id",
+    "personalizacion_propuesta_cambio_erp": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con

@@ -755,6 +755,8 @@ class TestMcpAgentesParity:
             "agentes_proponer_seguimiento_connect",
             "agentes_listar_operativos",
             "agentes_ejecutar_operativo",
+            "agentes_diagnostico_auto_mejora",
+            "agentes_listar_lecciones",
         }
         assert nombres.issubset(mcp_server._DISCOVERED_TOOLS.keys())
         registered = {tool.name for tool in asyncio.run(mcp_server.mcp.list_tools())}

@@ -468,6 +468,50 @@ def agentes_ejecutar_operativo(
             }
 
 
+def agentes_diagnostico_auto_mejora(capability_token: str, empresa_id: str, min_muestras: int = 5) -> dict[str, Any]:
+    """Ejecuta diagnóstico de auto-mejora (precisión vs costo y degradación preventiva) de la empresa. Scope: ``agentes:read``."""
+    from apps.agentes.auto_mejora import DiagnosticadorAutoMejora  # noqa: PLC0415
+    from apps.core.models import Empresa  # noqa: PLC0415
+
+    with _ctx(capability_token, f"{_SCOPE}:read", empresa_id=empresa_id) as ctx:
+        empresa_uuid = uuid.UUID(str(ctx["empresa_id"]))
+        empresa = Empresa.objects.filter(pk=empresa_uuid, activo=True).first()
+        if empresa is None:
+            return {"error": "Empresa inactiva o no encontrada."}
+        return DiagnosticadorAutoMejora().diagnosticar(
+            empresa,
+            min_muestras=max(1, min(int(min_muestras), 1000)),
+            degradar_automatico=False,
+        )
+
+
+def agentes_listar_lecciones(
+    capability_token: str,
+    empresa_id: str,
+    agente: str | None = None,
+    limite: int = 20,
+) -> dict[str, Any]:
+    """Lista las lecciones aprendidas activas de los agentes de la empresa. Scope: ``agentes:read``."""
+    from apps.agentes.models import LeccionAgenteEmpresa  # noqa: PLC0415
+
+    with _ctx(capability_token, f"{_SCOPE}:read", empresa_id=empresa_id) as ctx:
+        qs = LeccionAgenteEmpresa.objects.filter(id_empresa_id=ctx["empresa_id"], activo=True)
+        if agente and str(agente).strip():
+            qs = qs.filter(agente=str(agente).strip())
+        tope = max(1, min(int(limite), 100))
+        items = [
+            {
+                "id_leccion": str(lec.id_leccion),
+                "agente": lec.agente,
+                "tipo_feedback": lec.tipo_feedback,
+                "es_obligatoria": lec.es_obligatoria,
+                "regla_aprendida": lec.regla_aprendida,
+            }
+            for lec in qs.order_by("-es_obligatoria", "-fecha_creacion")[:tope]
+        ]
+        return {"lecciones": items, "total": len(items)}
+
+
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "fn": agentes_disparar_analisis,
@@ -508,5 +552,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "fn": agentes_ejecutar_operativo,
         "name": "agentes_ejecutar_operativo",
         "scope": f"{_SCOPE}:write",
+    },
+    {
+        "fn": agentes_diagnostico_auto_mejora,
+        "name": "agentes_diagnostico_auto_mejora",
+        "scope": f"{_SCOPE}:read",
+    },
+    {
+        "fn": agentes_listar_lecciones,
+        "name": "agentes_listar_lecciones",
+        "scope": f"{_SCOPE}:read",
     },
 ]
