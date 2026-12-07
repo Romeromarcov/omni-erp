@@ -100,6 +100,29 @@ class ParametrosLOTTT:
     tramos_islr: tuple[TramoISLR, ...] = TRAMOS_ISLR_DEFAULT
     aplica_islr: bool = False  # solo si el trabajador supera el umbral exento
 
+    @classmethod
+    def desde_perfil(cls, perfil, **overrides) -> ParametrosLOTTT:
+        """Construye parámetros desde un ``PerfilReglasNomina`` resuelto por localización."""
+        datos = {
+            "sso_empleado": perfil.sso_empleado,
+            "faov_empleado": perfil.faov_empleado,
+            "rpe_empleado": perfil.rpe_empleado,
+            "sso_patronal": perfil.sso_patronal,
+            "faov_patronal": perfil.faov_patronal,
+            "inces_patronal": perfil.inces_patronal,
+            "rpe_patronal": perfil.rpe_patronal,
+            "recargo_hora_extra_diurna": perfil.recargo_hora_extra_diurna,
+            "recargo_hora_extra_nocturna": perfil.recargo_hora_extra_nocturna,
+            "recargo_bono_nocturno": perfil.recargo_bono_nocturno,
+            "recargo_feriado": perfil.recargo_feriado,
+            "dias_utilidades_anuales": perfil.dias_utilidades_anuales,
+            "dias_vacaciones_anuales": perfil.dias_vacaciones_base,
+            "dias_bono_vacacional_anuales": perfil.dias_bono_vacacional_base,
+            "incluir_alicuotas_salario_integral": perfil.incluir_alicuotas_salario_integral,
+        }
+        datos.update(overrides)
+        return cls(**datos)
+
 
 @dataclass(frozen=True)
 class DesgloseSalario:

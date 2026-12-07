@@ -2,7 +2,9 @@ import { useCallback, useMemo } from 'react';
 import { isCxcLubrikcaVisible, isModuleEnabled } from '../config/appProfile';
 import { CORE_SHELL_MODULES } from '../config/navigation';
 import { useAuth } from '../contexts/AuthContext';
-import type { EmpresaRef } from '../services/users';
+import type { EmpresaRef, Usuario } from '../services/users';
+import { getEmpresaId } from '../utils/empresa';
+import { getFiscalProfile, isPaisVE, normalizarPaisCodigo, type FiscalProfile, type PaisCodigo } from '../utils/localizacion';
 
 /** Normaliza el slug de un micro-módulo (`cxc_lubrikca` → `cxc-lubrikca`, minúsculas). */
 export function normalizarSlugModulo(modulo: string | null | undefined): string {
@@ -16,6 +18,10 @@ export interface EmpresaActivaState {
   empresa: EmpresaRef | undefined;
   empresaId: string;
   empresaNombre: string;
+  paisCodigo: PaisCodigo;
+  esVenezuela: boolean;
+  etiquetaFiscal: string;
+  fiscalProfile: FiscalProfile;
   modulosActivos: string[] | null;
   esSuperusuarioOmni: boolean;
   isModuloActivo: (modulo: string) => boolean;
@@ -34,18 +40,28 @@ export interface EmpresaActivaState {
  *   `personalizacion`, `admin-saas`) permanecen siempre accesibles.
  */
 export function useEmpresaActiva(): EmpresaActivaState {
-  const { user } = useAuth();
+  let user: Usuario | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- useAuth() siempre ejecuta useContext() en el mismo orden; el catch solo captura ausencia de AuthProvider en tests aislados.
+    user = useAuth().user;
+  } catch {
+    user = null;
+  }
 
-  const storedId = typeof window !== 'undefined' ? window.localStorage.getItem('id_empresa') : null;
+  const storedId = getEmpresaId();
   const empresa = useMemo(
     () => user?.empresas?.find((e) => e.id_empresa === storedId) ?? user?.empresas?.[0],
     [user?.empresas, storedId],
   );
 
-  const empresaId = empresa?.id_empresa || '';
+  const empresaId = empresa?.id_empresa || storedId || '';
   const empresaNombre =
     empresa?.nombre_comercial || empresa?.nombre_legal || empresa?.nombre || 'Sin empresa';
   const esSuperusuarioOmni = Boolean(user?.es_superusuario_omni);
+  const paisCodigo = normalizarPaisCodigo(empresa?.pais_codigo_iso);
+  const esVenezuela = isPaisVE(empresa?.pais_codigo_iso);
+  const fiscalProfile = useMemo(() => getFiscalProfile(empresa?.pais_codigo_iso), [empresa?.pais_codigo_iso]);
+  const etiquetaFiscal = fiscalProfile.etiquetaFiscal;
 
   const modulosActivos = useMemo<string[] | null>(() => {
     if (!empresa || !Array.isArray(empresa.modulos_activos)) return null;
@@ -73,6 +89,10 @@ export function useEmpresaActiva(): EmpresaActivaState {
     empresa,
     empresaId,
     empresaNombre,
+    paisCodigo,
+    esVenezuela,
+    etiquetaFiscal,
+    fiscalProfile,
     modulosActivos,
     esSuperusuarioOmni,
     isModuloActivo,

@@ -17,6 +17,8 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useAuth } from '../../contexts/AuthContext';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 import { FeedbackContext } from '../../contexts/feedbackTypes';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
@@ -37,9 +39,10 @@ function esUrlHttpSegura(url: string | null | undefined): boolean {
 
 export default function ImprentaDigitalPage() {
   const { user } = useAuth();
+  const { empresaId: activeEmpresaId, esVenezuela } = useEmpresaActiva();
   const feedback = useContext(FeedbackContext);
   const queryClient = useQueryClient();
-  const empresaId = getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
+  const empresaId = activeEmpresaId || getEmpresaId() || user?.empresas?.[0]?.id_empresa || '';
 
   const [page, setPage] = useState(1);
   const [tipoFiltro, setTipoFiltro] = useState('');
@@ -163,6 +166,10 @@ export default function ImprentaDigitalPage() {
         ),
     },
   ];
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>

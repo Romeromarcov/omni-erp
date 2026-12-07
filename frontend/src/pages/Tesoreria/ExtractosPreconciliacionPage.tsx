@@ -42,11 +42,14 @@ import {
 import { tesoreriaService } from '../../services/tesoreriaService';
 import { mensajeDeError } from '../../utils/api';
 import { getEmpresaId } from '../../utils/empresa';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
+import VeOnlyGuard from '../../components/VeOnlyGuard';
 
 export default function ExtractosPreconciliacionPage() {
   const feedback = useContext(FeedbackContext);
   const queryClient = useQueryClient();
-  const empresaId = getEmpresaId() || '';
+  const { empresaId: activeEmpresaId, esVenezuela } = useEmpresaActiva();
+  const empresaId = activeEmpresaId || getEmpresaId() || '';
 
   const [tab, setTab] = useState<'EXTRACTOS' | 'PRECONCILIACION'>('EXTRACTOS');
   const [bannerErr, setBannerErr] = useState('');
@@ -81,7 +84,7 @@ export default function ExtractosPreconciliacionPage() {
   const { data: cuentas = [] } = useQuery({
     queryKey: tesoreriaKeys.cuentasBancarias(empresaId),
     queryFn: () => tesoreriaService.getCuentasBancarias(empresaId),
-    enabled: Boolean(empresaId),
+    enabled: esVenezuela && Boolean(empresaId),
   });
 
   const { data: saldos } = useQuery({
@@ -91,6 +94,7 @@ export default function ExtractosPreconciliacionPage() {
         empresa: empresaId || undefined,
         cuenta: cuentaExtractoId || undefined,
       }),
+    enabled: esVenezuela,
   });
 
   const { data: extractosResp, isLoading: cargandoExtractos } = useQuery({
@@ -105,6 +109,7 @@ export default function ExtractosPreconciliacionPage() {
         cuenta: cuentaExtractoId || undefined,
         page: extractosPage,
       }),
+    enabled: esVenezuela,
   });
 
   const { data: propuestasResp, isLoading: cargandoPropuestas } = useQuery({
@@ -121,6 +126,7 @@ export default function ExtractosPreconciliacionPage() {
         estado: estadoPrepFiltro || undefined,
         page: propPage,
       }),
+    enabled: esVenezuela,
   });
 
   const extractos = extractosResp?.results ?? [];
@@ -296,6 +302,10 @@ export default function ExtractosPreconciliacionPage() {
       ),
     },
   ];
+
+  if (!esVenezuela) {
+    return <VeOnlyGuard />;
+  }
 
   return (
     <PageContainer>

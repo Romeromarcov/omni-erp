@@ -33,7 +33,7 @@ class Empresa(OmniBaseModel, IntegrationFieldsMixin):
     id_empresa = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     nombre_legal = models.CharField(max_length=255, verbose_name="Nombre Legal")
     nombre_comercial = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nombre Comercial")
-    identificador_fiscal = models.CharField(max_length=20, blank=True, null=True)
+    identificador_fiscal = models.CharField(max_length=32, blank=True, null=True)
     direccion_fiscal = models.TextField(null=True, blank=True, verbose_name="Dirección Fiscal")
     telefono = models.CharField(max_length=20, null=True, blank=True, verbose_name="Teléfono")
     email_contacto = models.EmailField(null=True, blank=True, verbose_name="Email de Contacto")
@@ -941,7 +941,7 @@ class Contacto(OmniBaseModel):
     nombre = models.CharField(max_length=255, help_text="Nombre o Razón Social")
     apellido = models.CharField(max_length=255, blank=True, default="")
     nombre_comercial = models.CharField(max_length=255, blank=True, default="")
-    rif = models.CharField(max_length=20, blank=True, default="")
+    rif = models.CharField(max_length=32, blank=True, default="")
     cedula = models.CharField(max_length=20, blank=True, default="")
 
     # Contacto

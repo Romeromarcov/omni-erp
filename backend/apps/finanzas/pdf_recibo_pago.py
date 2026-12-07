@@ -22,7 +22,7 @@ def generar_pdf_recibo_pago(pago) -> bytes:
     doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=1.8 * cm, bottomMargin=1.8 * cm)
     styles = getSampleStyleSheet()
 
-    from apps.core.pdf_membrete import construir_membrete_pdf, construir_pie_pdf
+    from apps.core.pdf_membrete import construir_membrete_pdf, construir_pie_pdf, etiqueta_fiscal_empresa
 
     empresa = pago.id_empresa
     tipo_op = "INGRESO (COBRO)" if pago.tipo_operacion == "INGRESO" else "EGRESO (PAGO)"
@@ -33,9 +33,10 @@ def generar_pdf_recibo_pago(pago) -> bytes:
     metodo = getattr(pago, "id_metodo_pago", None)
     metodo_txt = str(getattr(metodo, "nombre_metodo", None) or metodo or "")
     contacto = getattr(pago, "id_contacto", None)
+    etiqueta_fiscal = etiqueta_fiscal_empresa(empresa)
     contacto_txt = (
         f"{getattr(contacto, 'nombre', None) or contacto}"
-        + (f" (RIF: {contacto.rif})" if getattr(contacto, "rif", None) else "")
+        + (f" ({etiqueta_fiscal}: {contacto.rif})" if getattr(contacto, "rif", None) else "")
         if contacto is not None
         else "—"
     )

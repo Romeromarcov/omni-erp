@@ -39,5 +39,6 @@ urlpatterns = [
     # Custom function endpoints
     path("dashboard/kpis/", views.dashboard_kpis_view, name="dashboard_kpis"),
     path("dashboard/stats/", views.dashboard_stats_view, name="dashboard_stats"),
+    path("i18n/estado/", views.i18n_estado_view, name="core_i18n_estado"),
     path("usuario_roles/", views.usuario_roles_view, name="usuario_roles_list"),
 ]

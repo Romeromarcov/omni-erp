@@ -114,6 +114,8 @@ MIDDLEWARE = [
     # RLS: fija el contexto multi-tenant en la conexión tras autenticar.
     # Se descarta solo (MiddlewareNotUsed) si RLS_ENABLED es False.
     "apps.core.middleware.RLSContextMiddleware",
+    # Ola 5: activa el idioma de Django (es/en) desde Accept-Language / preferencia.
+    "apps.core.middleware.LocaleMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # SaaS (Plan C — C2): verificación de suscripción activa. Inerte salvo que
@@ -295,6 +297,10 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTH_USER_MODEL = "core.Usuarios"
 
 LANGUAGE_CODE = "es-ve"
+LANGUAGES = [
+    ("es", "Español"),
+    ("en", "English"),
+]
 TIME_ZONE = "America/Caracas"
 USE_I18N = True
 USE_TZ = True

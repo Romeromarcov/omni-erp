@@ -4853,6 +4853,26 @@ export interface paths {
         patch: operations["core_flujo-documentos_partial_update"];
         trace?: never;
     };
+    "/core/i18n/estado/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado del idioma activo (ES/EN) y etiquetas localizadas
+         * @description GET /api/core/i18n/estado/ — Estado del idioma activo y etiquetas localizadas.
+         */
+        get: operations["core_i18n_estado_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/notificaciones/": {
         parameters: {
             query?: never;
@@ -26057,6 +26077,27 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        I18nEstadoEtiquetas: {
+            /** Guardar */
+            guardar: string;
+            /** Cancelar */
+            cancelar: string;
+            /** Empresa */
+            empresa: string;
+            /** Cerrar sesion */
+            cerrar_sesion: string;
+        };
+        I18nEstadoResponse: {
+            /**
+             * Idioma
+             * @enum {string}
+             */
+            idioma: "es" | "en";
+            idiomas_soportados: string[];
+            /** Saludo */
+            saludo: string;
+            etiquetas: components["schemas"]["I18nEstadoEtiquetas"];
+        };
         NotificacionCore: {
             /**
              * Id notificacion
@@ -28176,7 +28217,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-04T20:13:39.167130-04:00
+             * @default 2026-12-06T20:55:22.454869-04:00
              */
             fecha_despacho: string;
             /**
@@ -34948,6 +34989,10 @@ export interface components {
             readonly localizacion_legal_activa?: boolean;
             /** Localizacion mercado activa */
             readonly localizacion_mercado_activa?: boolean;
+            /** Etiqueta fiscal */
+            readonly etiqueta_fiscal?: string;
+            /** Idioma */
+            readonly idioma?: string;
             /** Puertos */
             readonly puertos?: {
                 [key: string]: components["schemas"]["PuertoLocalizacionEstado"];
@@ -53178,6 +53223,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfiguracionFlujoDocumentos"];
+                };
+            };
+        };
+    };
+    core_i18n_estado_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["I18nEstadoResponse"];
                 };
             };
         };

@@ -24,6 +24,7 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import ShoppingBagOutlined from '@mui/icons-material/ShoppingBagOutlined';
+import { getFiscalProfile } from '../../utils/localizacion';
 import {
   clearPortalClienteSession,
   getPortalClienteSession,
@@ -201,7 +202,13 @@ export default function PortalClientePage() {
                   <LockOutlined color="primary" />
                   <Typography variant="h6">Ingresar con RIF y OTP</Typography>
                 </Stack>
-                <TextField label="RIF (ej. J-123456789)" value={rif} onChange={(e) => setRif(e.target.value)} size="small" />
+                <TextField
+                  label={`${getFiscalProfile('GENERIC').etiquetaFiscal} / RIF`}
+                  placeholder="J-123456789 / NIT / RFC"
+                  value={rif}
+                  onChange={(e) => setRif(e.target.value)}
+                  size="small"
+                />
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                   <TextField
                     select

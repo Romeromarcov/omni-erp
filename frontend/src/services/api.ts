@@ -1,4 +1,5 @@
 import { readOfflineSessionMeta } from '../lib/offlineSessionMeta';
+import { getActiveLanguage } from '../i18n/language';
 
 // FE-LOW-S2: el default a localhost solo es válido en desarrollo. En un build de
 // producción sin VITE_API_URL configurada apuntaríamos a localhost (bug silente);
@@ -98,6 +99,7 @@ function resolveUrl(endpoint: string): string {
 function authHeaders(endpoint: string, extra?: HeadersInit): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'Accept-Language': getActiveLanguage(),
   };
   if (!isAuthEndpoint(endpoint) && accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;

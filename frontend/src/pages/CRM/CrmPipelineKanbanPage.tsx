@@ -41,7 +41,7 @@ import {
   type TipoEtapa,
 } from '../../services/crmCrmService';
 import { mensajeDeError } from '../../utils/api';
-import { getEmpresaId } from '../../utils/empresa';
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva';
 
 const FUENTE_OPCIONES: Array<{ value: '' | FuenteLead; label: string }> = [
   { value: '', label: 'Todas las fuentes' },
@@ -90,8 +90,6 @@ const ACTIVIDAD_FORM_VACIO = {
   fecha_vencimiento: '',
 };
 
-const RIF_REGEX = /^[VJEGBP]-[0-9]+$/;
-
 const CONVERSION_FORM_VACIO = {
   razon_social: '',
   rif: '',
@@ -113,7 +111,8 @@ function formatearFecha(iso?: string | null): string {
 }
 
 const CrmPipelineKanbanPage: React.FC = () => {
-  const empresaId = getEmpresaId() || null;
+  const { empresaId: activeEmpresaId, etiquetaFiscal, fiscalProfile } = useEmpresaActiva();
+  const empresaId = activeEmpresaId || null;
   const qc = useQueryClient();
 
   const [pipelineSelId, setPipelineSelId] = useState<string>('');
@@ -417,10 +416,8 @@ const CrmPipelineKanbanPage: React.FC = () => {
       setConversionError('La razón social es obligatoria.');
       return;
     }
-    if (!RIF_REGEX.test(rif)) {
-      setConversionError(
-        'El RIF debe tener formato V/J/E/G/B/P seguido de guion y números (ej. J-12345678).',
-      );
+    if (!fiscalProfile.validarFiscal(rif)) {
+      setConversionError(fiscalProfile.errorFiscal);
       return;
     }
     convertirLeadMutation.mutate();
@@ -1176,11 +1173,11 @@ const CrmPipelineKanbanPage: React.FC = () => {
                 }
               />
               <TextField
-                label="RIF"
+                label={etiquetaFiscal}
                 required
                 fullWidth
-                placeholder="J-12345678"
-                helperText="Formato válido: V/J/E/G/B/P seguido de guion y números (ej. J-12345678)."
+                placeholder={fiscalProfile.placeholderFiscal}
+                helperText={fiscalProfile.helperFiscal}
                 value={conversionForm.rif}
                 onChange={(ev) =>
                   setConversionForm({ ...conversionForm, rif: ev.target.value.toUpperCase() })

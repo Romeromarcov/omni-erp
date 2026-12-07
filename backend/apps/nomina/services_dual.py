@@ -21,9 +21,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from .calculo_lottt import (
-    EntradaNomina,
     ParametrosLOTTT,
-    calcular_nomina,
+    ResultadoNomina,
     calcular_salario_normal_e_integral,
 )
 from .formula_ast import FormulaInvalidaError
@@ -186,6 +185,7 @@ def _resolver_tasa_bcv_periodo(empresa, fecha_ref: date, tasa_override: Decimal 
         return tasa
 
     from apps.finanzas.services_trimonetario import TasaCambioError, obtener_tasa_por_tipo
+    from apps.localizacion.registry import normalizar_codigo_pais
 
     moneda_base = getattr(empresa, "id_moneda_base", None)
     moneda_pais = getattr(empresa, "id_moneda_pais", None)
@@ -198,7 +198,17 @@ def _resolver_tasa_bcv_periodo(empresa, fecha_ref: date, tasa_override: Decimal 
                 return Decimal(str(obj.valor_tasa))
         except TasaCambioError:
             pass
+    else:
+        pais_norm = normalizar_codigo_pais(getattr(empresa, "pais_codigo_iso", None)) or "VE"
+        if pais_norm != "VE":
+            return Decimal("1")
     raise NominaDualError("Debe suministrar 'tasa_bcv' o configurar una tasa BCV oficial vigente.")
+
+
+def _resultado_nomina_desde_dict(datos: dict[str, Any]) -> ResultadoNomina:
+    """Construye ``ResultadoNomina`` desde el dict retornado por ``CalculadoraNomina``."""
+    campos = {k: datos[k] for k in ResultadoNomina.__dataclass_fields__ if k in datos}
+    return ResultadoNomina(**campos)
 
 
 def calcular_paquete_dual_empleado(
@@ -207,6 +217,7 @@ def calcular_paquete_dual_empleado(
     empleado,
     periodo,
     tasa_bcv: Decimal,
+    empresa=None,
     parametros: ParametrosLOTTT | None = None,
     dias_trabajados: int | None = None,
     horas_extra_diurnas: Decimal = _CERO,
@@ -216,32 +227,47 @@ def calcular_paquete_dual_empleado(
     minutos_tardanza: int = 0,
     descuento_prestamo_fiscal_ves: Decimal = _CERO,
     descuento_prestamo_gerencial_usd: Decimal = _CERO,
-    alicuota_lopcymat: Decimal = Decimal("0.0075"),
+    alicuota_lopcymat: Decimal | None = None,
 ) -> dict[str, Any]:
-    """Calcula en Decimal puro ambas capas (Formal LOTTT Bs y Gerencial/Bono USD) sin doble pago ni mezcla VES<->USD."""
+    """Calcula en Decimal puro ambas capas (Formal y Gerencial) enrutando tasas por ``get_localizacion``."""
     if tasa_bcv <= 0:
         raise NominaDualError("'tasa_bcv' debe ser mayor a cero.")
 
-    params = parametros or ParametrosLOTTT()
+    from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+    empresa_ref = empresa or getattr(periodo, "id_empresa", None) or getattr(ficha, "id_empresa", None)
+    calc_port = get_localizacion(empresa_ref, default_pais="VE")["CalculadoraNomina"]
+    perfil = calc_port.perfil_reglas()
+    params = parametros or ParametrosLOTTT.desde_perfil(perfil)
+    alicuota_riesgo = perfil.alicuota_riesgo_laboral if alicuota_lopcymat is None else Decimal(str(alicuota_lopcymat))
+
     dias_nom = _dias_nominales_periodo(periodo.tipo_periodo)
     dias_ef = dias_trabajados if dias_trabajados is not None else dias_nom
     if dias_ef < 0:
         raise NominaDualError("'dias_trabajados' no puede ser negativo.")
 
     antiguedad = max(((periodo.fecha_fin or periodo.fecha_pago) - empleado.fecha_ingreso).days // 365, 0)
-    entrada = EntradaNomina(
-        salario_mensual=Decimal(str(ficha.salario_base_formal_ves)),
-        dias_trabajados=dias_ef,
-        horas_extra_diurnas=Decimal(str(horas_extra_diurnas)),
-        horas_extra_nocturnas=Decimal(str(horas_extra_nocturnas)),
-        horas_nocturnas=Decimal(str(horas_nocturnas)),
-        horas_extras_feriado=Decimal(str(horas_extras_feriado)),
-        minutos_tardanza=int(minutos_tardanza),
-        antiguedad_anios=antiguedad,
-        cestaticket_mensual=Decimal(str(ficha.cestaticket_mensual_ves)),
-        otras_deducciones=Decimal("0"),
+    res_dict = calc_port.calcular(
+        empleado=empleado,
+        periodo=periodo,
+        empresa=empresa_ref,
+        contexto={
+            "salario_mensual": Decimal(str(ficha.salario_base_formal_ves)),
+            "antiguedad_anios": antiguedad,
+            "cestaticket_mensual": Decimal(str(ficha.cestaticket_mensual_ves)) if perfil.es_lottt else Decimal("0"),
+            "parametros": params,
+            "datos": {
+                "dias_trabajados": dias_ef,
+                "horas_extra_diurnas": Decimal(str(horas_extra_diurnas)),
+                "horas_extra_nocturnas": Decimal(str(horas_extra_nocturnas)),
+                "horas_nocturnas": Decimal(str(horas_nocturnas)),
+                "horas_extras_feriado": Decimal(str(horas_extras_feriado)),
+                "minutos_tardanza": int(minutos_tardanza),
+                "otras_deducciones": Decimal("0"),
+            },
+        },
     )
-    res_lottt = calcular_nomina(entrada, params)
+    res_lottt = _resultado_nomina_desde_dict(res_dict)
 
     # AR-I explícito del empleado tiene precedencia sobre estimación simplificada por tramos
     pct_ari = Decimal(str(getattr(ficha, "porcentaje_ari", _CERO) or _CERO))
@@ -258,7 +284,7 @@ def calcular_paquete_dual_empleado(
         + Decimal(str(descuento_prestamo_fiscal_ves))
     )
     neto_formal_ves = max(_CERO, _q2(res_lottt.total_asignaciones - deducciones_formal_ves))
-    aporte_lopcymat_ves = _q2(res_lottt.total_devengado_salarial * Decimal(str(alicuota_lopcymat)))
+    aporte_lopcymat_ves = _q2(res_lottt.total_devengado_salarial * alicuota_riesgo)
 
     factor_periodo = _factor_periodo(periodo.tipo_periodo, dias_ef)
     paquete_obj_periodo_usd = _q2(Decimal(str(ficha.paquete_objetivo_mensual)) * factor_periodo)
@@ -577,6 +603,7 @@ def procesar_nomina_dual(
             empleado=emp,
             periodo=periodo,
             tasa_bcv=tasa,
+            empresa=empresa,
             parametros=config.parametros,
             dias_trabajados=dias_ef,
             horas_extra_diurnas=hed,
@@ -787,11 +814,18 @@ def procesar_nomina_dual(
 # ── Vacaciones Individuales LOTTT (Art. 190 / 192) ───────────────────────────
 
 
-def calcular_dias_vacaciones_correspondientes(fecha_ingreso: date, fecha_corte: date) -> tuple[int, int, int]:
-    """Devuelve ``(anios_completos, dias_vacaciones, dias_bono_vacacional)`` según Art. 190/192 LOTTT."""
+def calcular_dias_vacaciones_correspondientes(
+    fecha_ingreso: date,
+    fecha_corte: date,
+    *,
+    dias_base: int = 15,
+    dias_bono_base: int = 15,
+) -> tuple[int, int, int]:
+    """Devuelve ``(anios_completos, dias_vacaciones, dias_bono_vacacional)`` según perfil país."""
     anios = max((fecha_corte - fecha_ingreso).days // 365, 0)
     adicionales = min(15, max(0, anios - 1)) if anios >= 1 else 0
-    return anios, 15 + adicionales, 15 + adicionales
+    dias_bono = (dias_bono_base + adicionales) if dias_bono_base > 0 else 0
+    return anios, dias_base + adicionales, dias_bono
 
 
 @transaction.atomic
@@ -828,10 +862,16 @@ def crear_vacacion_individual(
     if sal_norm <= 0:
         raise NominaDualError("Debe indicar o configurar el salario normal del empleado para calcular vacaciones.")
 
+    from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+    perfil = get_localizacion(empresa, default_pais="VE")["CalculadoraNomina"].perfil_reglas()
     anios, dias_vac_legal, dias_bono_legal = calcular_dias_vacaciones_correspondientes(
-        empleado.fecha_ingreso, fecha_inicio
+        empleado.fecha_ingreso,
+        fecha_inicio,
+        dias_base=perfil.dias_vacaciones_base,
+        dias_bono_base=perfil.dias_bono_vacacional_base,
     )
-    dias_base = 15
+    dias_base = perfil.dias_vacaciones_base
     dias_adic = max(0, dias_vac_legal - dias_base)
     dias_sol = _q2(dias_disfrute) if dias_disfrute is not None else Decimal(str(dias_vac_legal))
     if dias_sol <= 0:
@@ -1359,12 +1399,20 @@ def simular_liquidacion_lottt(
     salario_normal_mensual: Decimal | None = None,
     dias_vacaciones_pendientes: int | Decimal = 0,
     despido_injustificado: bool = False,
-    tasa_interes_prestaciones: Decimal = Decimal("0.18"),
+    tasa_interes_prestaciones: Decimal | None = None,
     empresa=None,
     tasa_bcv: Decimal | None = None,
     moneda_liquidacion=None,
 ) -> dict[str, Any]:
-    """Simulador LOTTT: Art. 142 (garantía vs retroactividad), fracción por aniversario real, Art. 144 y Art. 92."""
+    """Simulador de liquidación: enruta tasas e intereses por ``get_localizacion(empresa)`` (LOTTT en VE)."""
+    from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+    perfil = get_localizacion(empresa, default_pais="VE")["CalculadoraNomina"].perfil_reglas()
+    tasa_interes_ef = (
+        Decimal(str(tasa_interes_prestaciones))
+        if tasa_interes_prestaciones is not None
+        else perfil.tasa_interes_prestaciones
+    )
     sal_integral = Decimal(str(salario_mensual_integral))
     if sal_integral <= 0:
         raise NominaDualError("El salario integral mensual debe ser mayor a cero.")
@@ -1388,9 +1436,7 @@ def simular_liquidacion_lottt(
     dias_adicionales = min(30, sum(min(30, 2 * i) for i in range(1, anios_completos + 1)))
     dias_garantia = trimestres * 15 + dias_adicionales
     monto_garantia = _q2(Decimal(dias_garantia) * sal_diario_integral)
-    intereses_prestaciones = _q2(
-        monto_garantia * Decimal(str(tasa_interes_prestaciones)) * Decimal(dias_servicio) / Decimal("365")
-    )
+    intereses_prestaciones = _q2(monto_garantia * tasa_interes_ef * Decimal(dias_servicio) / Decimal("365"))
     total_garantia_con_intereses = _q2(monto_garantia + intereses_prestaciones)
 
     # Retroactividad Art. 142 lit. c): 30 días por año o fracción > 6 meses al último salario integral
@@ -1406,16 +1452,16 @@ def simular_liquidacion_lottt(
     ult_aniv = _ultimo_aniversario(empleado.fecha_ingreso, fecha_egreso)
     dias_desde_aniv = max(0, (fecha_egreso - ult_aniv).days)
     fraccion_aniversario = min(Decimal("1"), Decimal(dias_desde_aniv) / Decimal("365"))
-    dias_vac_anuales = Decimal("15") + Decimal(min(15, anios_completos))
+    dias_vac_anuales = Decimal(perfil.dias_vacaciones_base) + Decimal(min(15, anios_completos))
 
     vacaciones_fracc = _q2(dias_vac_anuales * fraccion_aniversario * sal_diario_normal)
-    bono_vac_fracc = vacaciones_fracc
+    bono_vac_fracc = vacaciones_fracc if perfil.dias_bono_vacacional_base > 0 else _CERO
     vacaciones_vencidas = _q2(Decimal(max(Decimal("0"), Decimal(str(dias_vacaciones_pendientes)))) * sal_diario_normal)
 
     # Utilidades fraccionadas del ejercicio fiscal (exactas por días desde inicio de año o ingreso)
     inicio_ej = max(empleado.fecha_ingreso, date(fecha_egreso.year, 1, 1))
     dias_ejercicio = max(1, (fecha_egreso - inicio_ej).days + 1)
-    dias_ut_anual = Decimal("30")
+    dias_ut_anual = Decimal(perfil.dias_utilidades_anuales)
     if empresa is not None:
         cfg = config_nomina_de_empresa(empresa)
         dias_ut_anual = Decimal(cfg.parametros.dias_utilidades_anuales)
@@ -1511,7 +1557,7 @@ def crear_liquidacion_empleado(
     salario_integral_mensual: Decimal | None = None,
     dias_vacaciones_pendientes: Decimal | int | None = None,
     despido_injustificado: bool | None = None,
-    tasa_interes_prestaciones: Decimal = Decimal("0.18"),
+    tasa_interes_prestaciones: Decimal | None = None,
     otras_deducciones: Decimal = _CERO,
     moneda=None,
     tasa_bcv: Decimal | None = None,

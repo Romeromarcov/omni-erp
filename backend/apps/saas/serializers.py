@@ -88,7 +88,7 @@ class SignupSerializer(serializers.Serializer):
     # Empresa
     empresa_nombre_legal = serializers.CharField(max_length=255)
     empresa_nombre_comercial = serializers.CharField(max_length=255, required=False, allow_blank=True)
-    empresa_identificador_fiscal = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    empresa_identificador_fiscal = serializers.CharField(max_length=32, required=False, allow_blank=True)
     empresa_email = serializers.EmailField(required=False, allow_blank=True)
 
     # Usuario administrador
@@ -146,3 +146,20 @@ class SignupSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError(list(exc.messages))
         return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        id_fisc = (attrs.get("empresa_identificador_fiscal") or "").strip()
+        if id_fisc:
+            if "\x00" in id_fisc:
+                raise serializers.ValidationError({"empresa_identificador_fiscal": "Identificador fiscal inválido."})
+            from types import SimpleNamespace
+
+            from apps.localizacion.services import get_localizacion  # noqa: PLC0415
+
+            pais = attrs.get("codigo_pais") or "VE"
+            validador = get_localizacion(SimpleNamespace(pais_codigo_iso=pais), default_pais="VE")["ValidadorFiscal"]
+            if not validador.validar(id_fisc, estricto=False):
+                raise serializers.ValidationError({"empresa_identificador_fiscal": validador.mensaje_error()})
+            attrs["empresa_identificador_fiscal"] = validador.normalizar(id_fisc, estricto=False)
+        return attrs

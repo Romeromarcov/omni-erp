@@ -29,6 +29,7 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
         from apps.core.pdf_membrete import (
             construir_membrete_pdf,
             construir_pie_pdf,
+            etiqueta_fiscal_empresa,
             resolver_color_empresa,
         )
     except ImportError as exc:
@@ -71,9 +72,10 @@ def generar_pdf_cotizacion(cotizacion) -> bytes:
     story.append(Paragraph("<b>Cliente</b>", styles["Heading2"]))
     nombre_cliente = getattr(cliente, "razon_social", str(cliente))
     rif_cliente = getattr(cliente, "rif", "")
+    etiqueta_fiscal = etiqueta_fiscal_empresa(empresa)
     datos_cli = [
         ["Razón Social:", nombre_cliente],
-        ["RIF:", rif_cliente],
+        [f"{etiqueta_fiscal}:", rif_cliente],
     ]
     t_cli = Table(datos_cli, colWidths=[5 * cm, 10 * cm])
     t_cli.setStyle(

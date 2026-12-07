@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { BrandMark, Wordmark } from '../../../components/ui';
+import { getFiscalProfile } from '../../../utils/localizacion';
 import {
   signup,
   PLAN_NIVELES,
@@ -186,7 +187,8 @@ const SignupPage: React.FC = () => {
                   size="small"
                 />
                 <TextField
-                  label="Identificador fiscal (RIF)"
+                  label={`Identificador fiscal (${getFiscalProfile(form.codigo_pais).etiquetaFiscal})`}
+                  placeholder={getFiscalProfile(form.codigo_pais).placeholderFiscal}
                   value={form.empresa_identificador_fiscal}
                   onChange={(e) => set('empresa_identificador_fiscal', e.target.value)}
                   fullWidth

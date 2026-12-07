@@ -9,12 +9,14 @@ import { finanzasKeys } from '../../../lib/queryKeys';
 import { Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../../../components/ui';
 import { descargarArchivoAutenticado } from '../../../utils/descarga';
+import { getFiscalProfile } from '../../../utils/localizacion';
 
 interface Empresa {
   id_empresa: string;
   nombre_legal: string;
   nombre_comercial: string;
   identificador_fiscal: string;
+  pais_codigo_iso?: string | null;
   email_contacto: string;
   activo: boolean;
   fecha_registro: string;
@@ -153,7 +155,7 @@ const CompanyDetailPage: React.FC = () => {
         <Stack spacing={2}>
           <TextField name="nombre_legal" label="Nombre legal" value={localEmpresa.nombre_legal} onChange={handleChange} fullWidth />
           <TextField name="nombre_comercial" label="Nombre comercial" value={localEmpresa.nombre_comercial} onChange={handleChange} fullWidth />
-          <TextField name="identificador_fiscal" label="Identificador fiscal" value={localEmpresa.identificador_fiscal} onChange={handleChange} fullWidth />
+          <TextField name="identificador_fiscal" label={`${getFiscalProfile(localEmpresa.pais_codigo_iso).etiquetaFiscal} / Identificador fiscal`} value={localEmpresa.identificador_fiscal} onChange={handleChange} fullWidth />
           <TextField name="email_contacto" type="email" label="Email contacto" value={localEmpresa.email_contacto} onChange={handleChange} fullWidth />
           <TextField select name="activo" label="Activo" value={localEmpresa.activo ? 'true' : 'false'} onChange={handleChange} fullWidth>
             <MenuItem value="true">Sí</MenuItem>
@@ -233,7 +235,7 @@ const CompanyDetailPage: React.FC = () => {
                       </Typography>
                     )}
                     <Typography variant="caption" color="text.secondary" display="block">
-                      RIF: {localEmpresa.identificador_fiscal || 'N/A'}
+                      {getFiscalProfile(localEmpresa.pais_codigo_iso).etiquetaFiscal}: {localEmpresa.identificador_fiscal || 'N/A'}
                       {localEmpresa.direccion_fiscal ? ` — ${localEmpresa.direccion_fiscal}` : ''}
                     </Typography>
                     {(localEmpresa.telefono || localEmpresa.email_contacto || localEmpresa.web_url) && (

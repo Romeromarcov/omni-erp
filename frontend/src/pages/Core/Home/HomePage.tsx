@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Box, Card, Typography } from '@mui/material';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
@@ -27,10 +28,11 @@ const TINTS: Record<string, string> = {
 
 /** Página de inicio estilo "app launcher" (Odoo): tiles por dominio + IA + escáner. */
 export default function HomePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { setOpen: setAssistantOpen } = useAssistant();
-  const { empresaId, empresaNombre, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
+  const { empresaId, empresaNombre, paisCodigo, esSuperusuarioOmni, modulosActivos } = useEmpresaActiva();
   const nombre = user?.first_name || user?.username || 'de nuevo';
 
   const sections = useMemo(
@@ -38,8 +40,10 @@ export default function HomePage() {
       buildNavigation(empresaId, {
         esSuperusuarioOmni,
         modulosActivos,
+        paisCodigo,
+        t,
       }),
-    [empresaId, esSuperusuarioOmni, modulosActivos],
+    [empresaId, esSuperusuarioOmni, modulosActivos, paisCodigo, t],
   );
 
   const go = (target?: string) => {
@@ -65,7 +69,7 @@ export default function HomePage() {
         }}
       >
         {sections.some((s) => s.id === 'escaner') && (
-          <AppTile label="Escáner" icon={<QrCodeScannerOutlined />} gradient="ai" onClick={() => go('/escaner')} />
+          <AppTile label={t('topbar.escaner', 'Escáner')} icon={<QrCodeScannerOutlined />} gradient="ai" onClick={() => go('/escaner')} />
         )}
         {sections
           .filter((s) => s.id !== 'escaner' && s.id !== 'inicio')
@@ -80,7 +84,7 @@ export default function HomePage() {
           ))}
       </Box>
 
-      <SectionTitle>Asistente IA</SectionTitle>
+      <SectionTitle>{t('nav.asistenteIa', 'Asistente IA')}</SectionTitle>
       <Card
         onClick={() => setAssistantOpen(true)}
         sx={{

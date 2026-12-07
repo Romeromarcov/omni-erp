@@ -57,6 +57,7 @@ def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> byt
     from apps.core.pdf_membrete import (
         construir_membrete_pdf,
         construir_pie_pdf,
+        etiqueta_fiscal_empresa,
         resolver_color_empresa,
     )
 
@@ -65,7 +66,13 @@ def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> byt
 
     nombre_cliente = html.escape(str(getattr(cliente, "razon_social", str(cliente)) or ""))
     rif_cliente = html.escape(str(getattr(cliente, "rif", "") or ""))
-    story.append(Paragraph(f"<b>Cliente:</b> {nombre_cliente}  |  <b>RIF:</b> {rif_cliente}", styles["Normal"]))
+    etiqueta_fiscal = html.escape(etiqueta_fiscal_empresa(empresa))
+    story.append(
+        Paragraph(
+            f"<b>Cliente:</b> {nombre_cliente}  |  <b>{etiqueta_fiscal}:</b> {rif_cliente}",
+            styles["Normal"],
+        )
+    )
     story.append(Paragraph(f"<b>Fecha de Corte:</b> {fecha_corte}", styles["Normal"]))
     story.append(Spacer(1, 0.5 * cm))
 
