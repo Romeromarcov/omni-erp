@@ -831,6 +831,12 @@ export const personalizacionKeys = {
     ['personalizacion', 'activa', empresaId ?? null] as const,
   historial: (empresaId?: string | null) =>
     ['personalizacion', 'historial', empresaId ?? null] as const,
+  propuestasAll: () => ['personalizacion', 'propuestas'] as const,
+  propuestas: (empresaId?: string | null) =>
+    ['personalizacion', 'propuestas', empresaId ?? null] as const,
+  instanciasAll: () => ['personalizacion', 'instancias'] as const,
+  instancias: (empresaId?: string | null, entidad?: string | null) =>
+    ['personalizacion', 'instancias', empresaId ?? null, entidad ?? null] as const,
 };
 
 // ── Integración B2B (configuraciones + mapeo de campos + logs) ────────────────
@@ -896,6 +902,20 @@ export const agentesKeys = {
       filtros?.fecha_desde ?? null,
       filtros?.fecha_hasta ?? null,
     ] as const,
+  proveedoresLlmAll: () => ['agentes', 'proveedores-llm'] as const,
+  proveedoresLlm: (empresaId?: string | null) =>
+    ['agentes', 'proveedores-llm', 'list', empresaId ?? null] as const,
+  proveedoresCatalogo: () => ['agentes', 'proveedores-llm', 'catalogo'] as const,
+  leccionesAll: () => ['agentes', 'lecciones'] as const,
+  lecciones: (agente?: string | null) =>
+    ['agentes', 'lecciones', 'list', agente ?? null] as const,
+  definicionesAll: () => ['agentes', 'definiciones'] as const,
+  definiciones: (empresaId?: string | null) =>
+    ['agentes', 'definiciones', 'list', empresaId ?? null] as const,
+  toolsDisponibles: (empresaId?: string | null) =>
+    ['agentes', 'definiciones', 'tools-disponibles', empresaId ?? null] as const,
+  autoMejoraDiagnostico: (empresaId?: string | null) =>
+    ['agentes', 'auto-mejora', 'diagnostico', empresaId ?? null] as const,
 };
 
 // ── Activaciones (eventos en puntos de venta) ────────────────────────────────

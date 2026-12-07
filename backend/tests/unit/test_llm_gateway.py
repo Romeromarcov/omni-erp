@@ -43,13 +43,28 @@ _ENVS_GATEWAY = (
     "LLM_MODEL",
     "LLM_MODEL_CHAT",
     "LLM_MODEL_ANALISIS",
+    "LLM_MODEL_CONSTRUCTOR",
     "LLM_MODEL_FALLBACK",
+    "LLM_BASE_URL",
     "LLM_TIMEOUT",
     "LLM_MAX_RETRIES",
     "LLM_CB_UMBRAL",
     "LLM_CB_VENTANA",
     "LLM_PRICING_JSON",
     "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "ZAI_API_KEY",
+    "KIMI_API_KEY",
+    "NVIDIA_API_KEY",
+    "MISTRAL_API_KEY",
+    "XAI_API_KEY",
+    "TOGETHER_API_KEY",
+    "OLLAMA_API_KEY",
+    "OPENAI_COMPATIBLE_API_KEY",
 )
 
 
@@ -163,7 +178,7 @@ class TestDisponibilidad:
         assert gw.disponible() is False
 
     def test_con_api_key_y_sdk_disponible(self, monkeypatch):
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-falso")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "ci-only-dummy-key-llm")
         gw = LLMGateway(breaker=llm_gateway._CircuitBreaker())
         assert gw.disponible() is True
 
@@ -171,8 +186,8 @@ class TestDisponibilidad:
         assert _gateway_aislado(MagicMock()).disponible() is True
 
     def test_proveedor_no_soportado(self, monkeypatch):
-        monkeypatch.setenv("LLM_PROVIDER", "openai")
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-falso")
+        monkeypatch.setenv("LLM_PROVIDER", "proveedor-inexistente")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "ci-only-dummy-key-llm")
         gw = LLMGateway(breaker=llm_gateway._CircuitBreaker())
         assert gw.disponible() is False
         with pytest.raises(LLMUnavailable, match="no soportado"):
@@ -185,7 +200,7 @@ class TestDisponibilidad:
 
     def test_cliente_anthropic_con_timeout_y_retries_de_env(self, monkeypatch):
         """LLM_TIMEOUT / LLM_MAX_RETRIES llegan al constructor del SDK."""
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-falso")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "ci-only-dummy-key-llm")
         monkeypatch.setenv("LLM_TIMEOUT", "7.5")
         monkeypatch.setenv("LLM_MAX_RETRIES", "4")
         modulo_falso = MagicMock()
@@ -554,7 +569,7 @@ class TestBordesDefensivos:
 
     def test_sdk_no_instalado_degrada_y_tipifica(self, monkeypatch):
         """Sin SDK importable: disponible() False y generate() LLMUnavailable."""
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-falso")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "ci-only-dummy-key-llm")
         monkeypatch.setitem(sys.modules, "anthropic", None)  # import → ImportError
         gw = LLMGateway(breaker=llm_gateway._CircuitBreaker())
         assert gw.disponible() is False
@@ -626,6 +641,686 @@ class TestBordesDefensivos:
         consumo = [m for m in caplog.messages if "llm_consumo" in m]
         assert len(consumo) == 1
         assert "tokens_in=0" in consumo[0]
+
+
+# ── Ola 6: Multiproveedor v2, Structured, SSRF, Circuit Isolation ─────────────
+
+
+class TestMultiproveedorV2:
+    @pytest.mark.parametrize(
+        "proveedor,env_var",
+        [
+            (llm_gateway.PROVEEDOR_GEMINI, "GEMINI_API_KEY"),
+            (llm_gateway.PROVEEDOR_OPENAI, "OPENAI_API_KEY"),
+            (llm_gateway.PROVEEDOR_OPENROUTER, "OPENROUTER_API_KEY"),
+            (llm_gateway.PROVEEDOR_GROQ, "GROQ_API_KEY"),
+            (llm_gateway.PROVEEDOR_DEEPSEEK, "DEEPSEEK_API_KEY"),
+            (llm_gateway.PROVEEDOR_ZAI, "ZAI_API_KEY"),
+            (llm_gateway.PROVEEDOR_KIMI, "KIMI_API_KEY"),
+            (llm_gateway.PROVEEDOR_NVIDIA, "NVIDIA_API_KEY"),
+            (llm_gateway.PROVEEDOR_MISTRAL, "MISTRAL_API_KEY"),
+            (llm_gateway.PROVEEDOR_XAI, "XAI_API_KEY"),
+            (llm_gateway.PROVEEDOR_TOGETHER, "TOGETHER_API_KEY"),
+        ],
+    )
+    def test_proveedores_openai_compat_disponibles_y_generate(self, monkeypatch, proveedor, env_var):
+        from unittest.mock import patch
+
+        monkeypatch.setenv("LLM_PROVIDER", proveedor)
+        monkeypatch.setenv(env_var, "ci-only-dummy-key-001")
+
+        fake_resp = MagicMock()
+        fake_resp.raise_for_status.return_value = None
+        fake_resp.json.return_value = {
+            "choices": [
+                {
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "content": "Analizando...",
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {"name": "buscar_cliente", "arguments": '{"termino": "Acme"}'},
+                            }
+                        ],
+                    },
+                }
+            ],
+            "usage": {"prompt_tokens": 18, "completion_tokens": 9},
+        }
+        fake_client = MagicMock()
+        fake_client.post.return_value = fake_resp
+        fake_cm = MagicMock()
+        fake_cm.__enter__.return_value = fake_client
+        fake_cm.__exit__.return_value = False
+
+        gw = LLMGateway(breaker=llm_gateway._CircuitBreaker())
+        assert gw.disponible() is True
+
+        with patch("apps.core.llm_gateway.httpx.Client", return_value=fake_cm) as client_cls:
+            res = gw.generate(
+                messages=[
+                    {"role": "user", "content": "hola"},
+                    {
+                        "role": "assistant",
+                        "content": [SimpleNamespace(type="tool_use", id="c0", name="ping", input={})],
+                    },
+                    {
+                        "role": "user",
+                        "content": [{"type": "tool_result", "tool_use_id": "c0", "content": {"ok": True}}],
+                    },
+                ],
+                system="sistema multi",
+                tools=[
+                    {
+                        "name": "buscar_cliente",
+                        "description": "Busca",
+                        "input_schema": {"type": "object", "properties": {"termino": {"type": "string"}}},
+                    }
+                ],
+            )
+
+        assert client_cls.call_args.kwargs["follow_redirects"] is False
+        assert res.provider == proveedor
+        assert res.input_tokens == 18
+        assert res.output_tokens == 9
+        assert res.stop_reason == "tool_use"
+        assert res.text == "Analizando..."
+        assert any(getattr(b, "type", None) == "tool_use" and b.name == "buscar_cliente" for b in res.content)
+
+    def test_openai_compat_stream_sse_normaliza_texto_y_tool_calls(self, monkeypatch):
+        from unittest.mock import patch
+
+        monkeypatch.setenv("LLM_PROVIDER", llm_gateway.PROVEEDOR_GEMINI)
+        monkeypatch.setenv("GEMINI_API_KEY", "ci-only-dummy-key-002")
+
+        sse_lines = [
+            'data: {"choices":[{"delta":{"content":"Hola "},"finish_reason":null}]}',
+            'data: {"choices":[{"delta":{"content":"mundo","tool_calls":[{"index":0,"id":"tc1","function":{"name":"omni_ping","arguments":"{\\"x\\":"}}]},"finish_reason":null}]}',
+            'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"1}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":12,"completion_tokens":6}}',
+            "data: [DONE]",
+        ]
+        fake_stream_resp = MagicMock()
+        fake_stream_resp.raise_for_status.return_value = None
+        fake_stream_resp.iter_lines.return_value = iter(sse_lines)
+
+        stream_cm = MagicMock()
+        stream_cm.__enter__.return_value = fake_stream_resp
+        stream_cm.__exit__.return_value = False
+
+        fake_client = MagicMock()
+        fake_client.stream.return_value = stream_cm
+        client_cm = MagicMock()
+        client_cm.__enter__.return_value = fake_client
+        client_cm.__exit__.return_value = False
+
+        gw = LLMGateway(breaker=llm_gateway._CircuitBreaker())
+        with patch("apps.core.llm_gateway.httpx.Client", return_value=client_cm):
+            with gw.stream(messages=[{"role": "user", "content": "ping"}], system="sys") as s:
+                chunks = list(s.text_stream)
+                final = s.get_final_message()
+
+        assert chunks == ["Hola ", "mundo"]
+        assert final.stop_reason == "tool_use"
+        assert final.usage.input_tokens == 12
+        assert final.usage.output_tokens == 6
+        assert final.content[1].type == "tool_use"
+        assert final.content[1].name == "omni_ping"
+        assert final.content[1].input == {"x": 1}
+
+    def test_anthropic_prompt_caching_en_system_largo_o_flag(self):
+        cliente = MagicMock()
+        cliente.messages.create.return_value = _respuesta_ok("ok", 10, 5)
+        gw = _gateway_aislado(cliente)
+        gw.generate(prompt="hola", system="instruccion", cache_system=True)
+        sys_arg = cliente.messages.create.call_args.kwargs["system"]
+        assert isinstance(sys_arg, list)
+        assert sys_arg[0]["cache_control"] == {"type": "ephemeral"}
+
+    def test_generate_structured_con_reintento_guiado_pydantic_y_json_schema(self):
+        from pydantic import BaseModel
+
+        class _Out(BaseModel):
+            categoria: str
+            confianza: float
+
+        cliente = MagicMock()
+        cliente.messages.create.side_effect = [
+            _respuesta_ok("no es json", 10, 4),
+            _respuesta_ok('```json\n{"categoria": "transporte", "confianza": 0.92}\n```', 14, 8),
+        ]
+        gw = _gateway_aislado(cliente)
+        res = gw.generate_structured(prompt="taxi", schema=_Out)
+
+        assert isinstance(res.parsed, _Out)
+        assert res.parsed.categoria == "transporte"
+        assert res.input_tokens == 24
+        assert res.output_tokens == 12
+        assert cliente.messages.create.call_count == 2
+        # Segundo intento recibió feedback del error de validación
+        segundo_msgs = cliente.messages.create.call_args_list[1].kwargs["messages"]
+        assert "falló la validación" in segundo_msgs[-1]["content"]
+
+    def test_generate_structured_agota_reintentos_y_lanza_error_tipado(self):
+        schema = {
+            "type": "object",
+            "required": ["monto"],
+            "properties": {"monto": {"type": "number", "minimum": 1}},
+            "additionalProperties": False,
+        }
+        cliente = MagicMock()
+        cliente.messages.create.return_value = _respuesta_ok('{"monto": 0, "extra": true}', 5, 5)
+        gw = _gateway_aislado(cliente)
+        with pytest.raises(llm_gateway.LLMStructuredValidationError):
+            gw.generate_structured(prompt="x", schema=schema, max_validation_retries=1)
+
+    def test_circuito_aislado_por_proveedor_y_empresa(self, monkeypatch):
+        monkeypatch.setenv("LLM_CB_UMBRAL", "1")
+        monkeypatch.setenv("LLM_MODEL", "m1")
+        monkeypatch.setenv("LLM_MODEL_FALLBACK", "m1")
+        breaker = llm_gateway._CircuitBreaker()
+        cliente = MagicMock()
+        cliente.messages.create.side_effect = _exc_conexion()
+        gw = LLMGateway(client=cliente, breaker=breaker)
+        emp1 = SimpleNamespace(pk="emp-1")
+        emp2 = SimpleNamespace(pk="emp-2")
+
+        with pytest.raises(LLMUnavailable):
+            gw.generate(prompt="x", empresa=emp1)
+
+        # Circuito abierto para emp-1, pero emp-2 sigue permitido
+        assert breaker.permite("anthropic:emp-1") is False
+        assert breaker.permite("anthropic:emp-2") is True
+
+        cliente.messages.create.side_effect = None
+        cliente.messages.create.return_value = _respuesta_ok("ok emp2")
+        res2 = gw.generate(prompt="x", empresa=emp2)
+        assert res2.text == "ok emp2"
+
+    def test_ssrf_ollama_bloqueado_en_prod_y_sin_flag(self, settings, monkeypatch):
+        from apps.core.net_security import SSRFValidationError
+
+        settings.DEBUG = True
+        settings.ALLOW_LOCAL_OLLAMA_IN_DEV = False
+        with pytest.raises(SSRFValidationError):
+            llm_gateway.validar_base_url_proveedor("http://localhost:11434/v1", proveedor=llm_gateway.PROVEEDOR_OLLAMA)
+
+        settings.ALLOW_LOCAL_OLLAMA_IN_DEV = True
+        monkeypatch.setenv("DJANGO_ENV", "dev")
+        assert (
+            llm_gateway.validar_base_url_proveedor("http://localhost:11434/v1", proveedor=llm_gateway.PROVEEDOR_OLLAMA)
+            == "http://localhost:11434/v1"
+        )
+
+        # Bloqueado siempre en staging/prod incluso si el flag está activo
+        monkeypatch.setenv("DJANGO_ENV", "prod")
+        with pytest.raises(SSRFValidationError):
+            llm_gateway.validar_base_url_proveedor("http://localhost:11434/v1", proveedor=llm_gateway.PROVEEDOR_OLLAMA)
+
+    def test_test_conexion_proveedor_sanitiza_errores(self):
+        from unittest.mock import patch
+
+        req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        resp_401 = httpx.Response(401, request=req)
+        err_401 = httpx.HTTPStatusError("Authorization=ci-only-dummy-key-abc", request=req, response=resp_401)
+        with patch("apps.core.llm_gateway.LLMGateway.generate", side_effect=LLMUnavailable("err", causa=err_401)):
+            out = llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="ci-only-dummy-key-abc")
+        assert out["ok"] is False
+        assert "ci-only-dummy-key-abc" not in out["mensaje"]
+        assert "401" in out["mensaje"]
+
+        out_ssrf = llm_gateway.test_conexion_proveedor(
+            llm_gateway.PROVEEDOR_OPENAI_COMPATIBLE,
+            api_key="ci-only-dummy-key-fict",
+            base_url="http://169.254.169.254/latest",
+        )
+        assert out_ssrf["ok"] is False
+        assert "seguridad" in out_ssrf["mensaje"].lower()
+
+    def test_normalizadores_openai_y_adapter_reintentos(self, monkeypatch):
+        from unittest.mock import patch
+
+        msgs = llm_gateway._normalizar_mensajes_openai(
+            [
+                {"role": "user", "content": 123},
+                {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "text", "text": "Hola "},
+                        {"type": "tool_use", "id": "t1", "name": "ping", "input": {"k": 1}},
+                    ],
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "tool_result", "tool_use_id": "t1", "content": "ok"},
+                        {"type": "text", "text": "siguiente"},
+                    ],
+                },
+            ],
+            system=[{"type": "text", "text": "Sys A"}, SimpleNamespace(text="Sys B")],
+        )
+        assert msgs[0]["role"] == "system" and "Sys A" in msgs[0]["content"]
+        assert msgs[1]["content"] == "123"
+        assert msgs[2]["tool_calls"][0]["function"]["name"] == "ping"
+        assert msgs[3] == {"role": "tool", "tool_call_id": "t1", "content": "ok"}
+        assert msgs[4] == {"role": "user", "content": "siguiente"}
+
+        tools = llm_gateway._normalizar_tools_openai(
+            [
+                "invalido",  # type: ignore[list-item]
+                {"type": "function", "function": {"name": "ya_norm"}},
+                {"name": "t2", "description": "d", "input_schema": {"type": "object"}},
+            ]
+        )
+        assert len(tools or []) == 2
+        assert llm_gateway._normalizar_tools_openai(None) is None
+        assert llm_gateway._parsear_json_args_seguro("no-json") == {}
+        assert llm_gateway._mapear_stop_reason_openai("length", False) == "max_tokens"
+        assert llm_gateway._mapear_stop_reason_openai("stop", False) == "end_turn"
+
+        # Adapter retry on 429 then success
+        req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        r429 = httpx.Response(429, request=req)
+        r200 = MagicMock()
+        r200.raise_for_status.return_value = None
+        r200.json.return_value = {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}], "usage": {}}
+        fake_client = MagicMock()
+        fake_client.post.side_effect = [
+            httpx.HTTPStatusError("rate limit", request=req, response=r429),
+            r200,
+        ]
+        cm = MagicMock()
+        cm.__enter__.return_value = fake_client
+        cm.__exit__.return_value = False
+
+        adapter = llm_gateway._OpenAICompatAdapter(
+            proveedor=llm_gateway.PROVEEDOR_OPENAI,
+            api_key="ci-only-dummy-key-fict",
+            base_url="https://api.openai.com/v1",
+            timeout=5.0,
+            max_retries=1,
+            extra_headers={"X-Custom": "1"},
+        )
+        with (
+            patch("apps.core.llm_gateway.httpx.Client", return_value=cm),
+            patch("apps.core.llm_gateway.time.sleep", return_value=None),
+        ):
+            out = adapter.messages.create(model="gpt-4o-mini", messages=[{"role": "user", "content": "hi"}])
+        assert out.content[0].text == "ok"
+
+        # test_conexion_proveedor OK + error genérico
+        with patch(
+            "apps.core.llm_gateway.LLMGateway.generate",
+            return_value=llm_gateway.LLMResult(text="OK", model="m1", provider="openai", latencia_ms=5),
+        ):
+            ok_res = llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="ci-only-dummy-key-prb")
+        assert ok_res["ok"] is True
+
+        with patch("apps.core.llm_gateway.LLMGateway.generate", side_effect=RuntimeError("boom")):
+            err_res = llm_gateway.test_conexion_proveedor(
+                llm_gateway.PROVEEDOR_OPENAI, api_key="ci-only-dummy-key-prb"
+            )
+        assert err_res["ok"] is False
+
+    def test_nul_safe_serializer_mixin_rechaza_nul_recursivo(self):
+        from rest_framework import serializers as drf_ser
+        from apps.core.serializer_mixins import NulSafeSerializerMixin
+
+        class _DemoSer(NulSafeSerializerMixin, drf_ser.Serializer):
+            nombre = drf_ser.CharField()
+            meta = drf_ser.JSONField(required=False)
+
+        s = _DemoSer(data={"nombre": "ok", "meta": {"tags": ["a", "b\x00c"]}})
+        assert s.is_valid() is False
+        s_ok = _DemoSer(data={"nombre": "ok", "meta": {"tags": ["a", "b"]}})
+        assert s_ok.is_valid() is True
+
+    def test_validar_json_schema_completo(self):
+        schema = {
+            "type": "object",
+            "required": ["items", "etiqueta", "conteo", "ratio", "activo", "vacio", "nivel"],
+            "properties": {
+                "items": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 10}},
+                "etiqueta": {"type": "string", "minLength": 2, "maxLength": 5},
+                "conteo": {"type": "integer", "minimum": 1, "maximum": 10},
+                "ratio": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                "activo": {"type": "boolean"},
+                "vacio": {"type": "null"},
+                "nivel": {"type": "string", "enum": ["A", "B"]},
+            },
+            "additionalProperties": False,
+        }
+        valido = {
+            "items": ["uno"],
+            "etiqueta": "ab",
+            "conteo": 3,
+            "ratio": 0.5,
+            "activo": True,
+            "vacio": None,
+            "nivel": "A",
+        }
+        llm_gateway._validar_json_schema(valido, schema)
+
+        malos = [
+            "no-dict",
+            {"items": ["uno"]},
+            {**valido, "extra": 1},
+            {**valido, "items": "no-list"},
+            {**valido, "etiqueta": 99},
+            {**valido, "etiqueta": "x"},
+            {**valido, "etiqueta": "demasiado_largo"},
+            {**valido, "conteo": True},
+            {**valido, "conteo": 0},
+            {**valido, "conteo": 99},
+            {**valido, "ratio": "x"},
+            {**valido, "activo": "si"},
+            {**valido, "vacio": 0},
+            {**valido, "nivel": "Z"},
+        ]
+        for malo in malos:
+            with pytest.raises(ValueError):
+                llm_gateway._validar_json_schema(malo, schema)
+
+        with pytest.raises(ValueError):
+            llm_gateway._extraer_json_de_texto("   ")
+
+    def test_test_conexion_errores_y_stream_y_adapter_edge_cases(self):
+        from unittest.mock import patch
+
+        # test_conexion_proveedor: proveedor no soportado, falta api_key, 500, timeout, request error, generic
+        assert llm_gateway.test_conexion_proveedor("desconocido")["ok"] is False
+        assert llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="")["ok"] is False
+
+        req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        r500 = httpx.Response(500, request=req)
+        with patch(
+            "apps.core.llm_gateway.LLMGateway.generate",
+            side_effect=LLMUnavailable("err", causa=httpx.HTTPStatusError("500", request=req, response=r500)),
+        ):
+            out_500 = llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="k")
+        assert "500" in out_500["mensaje"]
+
+        with patch(
+            "apps.core.llm_gateway.LLMGateway.generate",
+            side_effect=LLMUnavailable("err", causa=httpx.TimeoutException("timeout", request=req)),
+        ):
+            assert (
+                "espera" in llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="k")["mensaje"]
+            )
+
+        with patch(
+            "apps.core.llm_gateway.LLMGateway.generate",
+            side_effect=LLMUnavailable("err", causa=httpx.ConnectError("conn", request=req)),
+        ):
+            assert (
+                "conectar" in llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="k")["mensaje"]
+            )
+
+        with patch(
+            "apps.core.llm_gateway.LLMGateway.generate",
+            side_effect=LLMUnavailable("err", causa=ValueError("otro")),
+        ):
+            assert llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_OPENAI, api_key="k")["ok"] is False
+
+        # _OpenAICompatStream: get_final_message sin iterar text_stream + lineas invalidas
+        fake_resp = MagicMock()
+        fake_resp.iter_lines.return_value = iter(
+            [
+                "",
+                "event: ping",
+                "data: {malformed",
+                'data: {"choices": []}',
+                'data: {"choices":[{"delta":{"content":"Hi"}}]}',
+                "data: [DONE]",
+            ]
+        )
+        st = llm_gateway._OpenAICompatStream(fake_resp)
+        final = st.get_final_message()
+        assert final.content[0].text == "Hi"
+        assert list(st.text_stream) == []
+
+        # _OpenAICompatAdapter: 400 no reintenta, 500 agota reintentos, _es_error_disponibilidad
+        r400 = httpx.Response(400, request=req)
+        fake_cli = MagicMock()
+        fake_cli.post.side_effect = httpx.HTTPStatusError("bad", request=req, response=r400)
+        cm = MagicMock()
+        cm.__enter__.return_value = fake_cli
+        cm.__exit__.return_value = False
+        adapter = llm_gateway._OpenAICompatAdapter(
+            proveedor=llm_gateway.PROVEEDOR_OPENAI,
+            api_key="ci-only-dummy-key-fict",
+            base_url="https://api.openai.com/v1",
+            max_retries=1,
+        )
+        with patch("apps.core.llm_gateway.httpx.Client", return_value=cm):
+            with pytest.raises(httpx.HTTPStatusError):
+                adapter.messages.create(model="gpt-4o-mini", messages=[{"role": "user", "content": "hi"}])
+
+        gw = LLMGateway(breaker=llm_gateway._CircuitBreaker())
+        assert (
+            gw._es_error_disponibilidad(
+                httpx.HTTPStatusError("429", request=req, response=httpx.Response(429, request=req))
+            )
+            is True
+        )
+        assert gw._es_error_disponibilidad(httpx.HTTPStatusError("400", request=req, response=r400)) is False
+        assert gw._es_error_disponibilidad(httpx.ConnectError("x", request=req)) is True
+
+        gw_bad = LLMGateway(
+            proveedor="no_existe", breaker=llm_gateway._CircuitBreaker(), allow_tenant_resolution=False
+        )
+        with pytest.raises(LLMUnavailable):
+            gw_bad.generate(prompt="x")
+
+        fake_cli_500 = MagicMock()
+        fake_cli_500.post.side_effect = httpx.HTTPStatusError("500", request=req, response=r500)
+        cm500 = MagicMock()
+        cm500.__enter__.return_value = fake_cli_500
+        cm500.__exit__.return_value = False
+        with (
+            patch("apps.core.llm_gateway.httpx.Client", return_value=cm500),
+            patch("apps.core.llm_gateway.time.sleep", return_value=None),
+        ):
+            with pytest.raises(httpx.HTTPStatusError):
+                adapter.messages.create(model="gpt-4o-mini", messages=[{"role": "user", "content": "hi"}])
+
+    def test_disponible_rutas_presupuesto_y_stream_error_cleanup(self, monkeypatch):
+        from decimal import Decimal
+        from unittest.mock import patch
+
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.delenv("LLM_PROVIDER", raising=False)
+
+        emp = SimpleNamespace(pk="emp-rutas")
+        cfgs = [
+            SimpleNamespace(
+                proveedor="no_soportado",
+                usos_permitidos=[],
+                credenciales={},
+                modo_facturacion="BYO_KEY",
+                presupuesto_mensual_usd=None,
+                base_url="",
+                modelo_defecto="",
+                modelo_fallback="",
+            ),
+            SimpleNamespace(
+                proveedor="openai",
+                usos_permitidos=["chat"],
+                credenciales={"api_key": "k1"},
+                modo_facturacion="BYO_KEY",
+                presupuesto_mensual_usd=Decimal("10.00"),
+                base_url="",
+                modelo_defecto="",
+                modelo_fallback="",
+            ),
+            SimpleNamespace(
+                proveedor="gemini",
+                usos_permitidos=["agente"],
+                credenciales={},
+                modo_facturacion="BYO_KEY",
+                presupuesto_mensual_usd=Decimal("5.00"),
+                base_url="",
+                modelo_defecto="",
+                modelo_fallback="",
+            ),
+            SimpleNamespace(
+                proveedor="groq",
+                usos_permitidos=["agente"],
+                credenciales={"api_key": "k-groq"},
+                modo_facturacion="BYO_KEY",
+                presupuesto_mensual_usd=Decimal("1.00"),
+                base_url="",
+                modelo_defecto="",
+                modelo_fallback="",
+            ),
+        ]
+        breaker = llm_gateway._CircuitBreaker()
+        gw = LLMGateway(breaker=breaker, empresa=emp)
+
+        with patch("apps.core.llm_gateway._cargar_proveedores_empresa", return_value=cfgs):
+            assert gw.disponible(uso="agente") is True
+            # Presupuesto agotado para groq sin pool global => LLMBudgetExceeded
+            with patch("apps.core.llm_gateway._gasto_mensual_empresa_usd", return_value=Decimal("2.00")):
+                with pytest.raises(llm_gateway.LLMBudgetExceeded):
+                    gw.generate(prompt="hola", uso="agente")
+
+        # _OpenAICompatStreamManager cleanup ante error HTTP en stream
+        req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        r500 = httpx.Response(500, request=req)
+        fake_stream_cm = MagicMock()
+        fake_stream_resp = MagicMock()
+        fake_stream_resp.raise_for_status.side_effect = httpx.HTTPStatusError("500", request=req, response=r500)
+        fake_stream_cm.__enter__.return_value = fake_stream_resp
+        fake_stream_cm.__exit__.return_value = False
+        fake_cli = MagicMock()
+        fake_cli.stream.return_value = fake_stream_cm
+        cli_cm = MagicMock()
+        cli_cm.__enter__.return_value = fake_cli
+        cli_cm.__exit__.return_value = False
+
+        adapter = llm_gateway._OpenAICompatAdapter(
+            proveedor=llm_gateway.PROVEEDOR_OPENAI,
+            api_key="k",
+            base_url="https://api.openai.com/v1",
+        )
+        with patch("apps.core.llm_gateway.httpx.Client", return_value=cli_cm):
+            with pytest.raises(httpx.HTTPStatusError):
+                with adapter.messages.stream(model="gpt-4o-mini", messages=[{"role": "user", "content": "hi"}]):
+                    pass
+
+        # Cubrir helpers de presupuesto, rutas OMNI_METERED, circuito abierto, _crear_cliente_para y _anotar_fallo
+        assert llm_gateway._gasto_mensual_empresa_usd(None, "openai") == Decimal("0.000000")
+        assert llm_gateway._cargar_proveedores_empresa(None) == []
+        with patch("apps.agentes.models.ConsumoLLM.objects.filter", side_effect=RuntimeError("db")):
+            assert llm_gateway._gasto_mensual_empresa_usd("e1", "openai") == Decimal("0.000000")
+        with patch("apps.agentes.models.ProveedorLLMEmpresa.objects.filter", side_effect=RuntimeError("db")):
+            assert llm_gateway._cargar_proveedores_empresa("e1") == []
+
+        assert gw._credenciales_env_para("inexistente") == (False, "", "")
+        gw_compat = LLMGateway(
+            proveedor=llm_gateway.PROVEEDOR_OPENAI_COMPATIBLE, api_key="k", base_url="", allow_tenant_resolution=False
+        )
+        assert gw_compat._credenciales_env_para(llm_gateway.PROVEEDOR_OPENAI_COMPATIBLE)[0] is False
+        with pytest.raises(LLMUnavailable):
+            gw._crear_cliente_para("inexistente")
+        with pytest.raises(LLMUnavailable):
+            gw._crear_cliente_para(llm_gateway.PROVEEDOR_OPENAI, api_key="")
+        with pytest.raises(LLMUnavailable):
+            gw._crear_cliente_para(llm_gateway.PROVEEDOR_OPENAI_COMPATIBLE, api_key="k", base_url="")
+
+        # Circuito abierto en pool global y _modelos_o_abierto
+        monkeypatch.setenv("OPENAI_API_KEY", "ci-only-dummy-key-fict")
+        breaker2 = llm_gateway._CircuitBreaker()
+        breaker2.registrar_fallo(llm_gateway._clave_circuito(llm_gateway.PROVEEDOR_OPENAI, None))
+        gw_open = LLMGateway(proveedor=llm_gateway.PROVEEDOR_OPENAI, breaker=breaker2, allow_tenant_resolution=False)
+        with patch.object(breaker2, "permite", return_value=False):
+            with pytest.raises(LLMUnavailable):
+                gw_open._modelos_o_abierto(None, "agente")
+            with pytest.raises(LLMUnavailable):
+                gw_open._resolver_rutas(None, "agente", None)
+
+        # OMNI_METERED en tenant config + stream con system como list
+        omni_cfg = SimpleNamespace(
+            proveedor="openai",
+            usos_permitidos=["chat"],
+            credenciales={},
+            modo_facturacion="OMNI_METERED",
+            presupuesto_mensual_usd=None,
+            base_url="",
+            modelo_defecto="",
+            modelo_fallback="",
+        )
+        gw_omni = LLMGateway(breaker=llm_gateway._CircuitBreaker(), empresa=emp)
+        with patch("apps.core.llm_gateway._cargar_proveedores_empresa", return_value=[omni_cfg]):
+            rutas = gw_omni._resolver_rutas(None, "chat", emp)
+            assert any(r.proveedor == "openai" and r.api_key == "ci-only-dummy-key-fict" for r in rutas)
+
+        assert isinstance(
+            gw._preparar_system(llm_gateway.PROVEEDOR_ANTHROPIC, [{"type": "text", "text": "s"}], cache_system=True),
+            list,
+        )
+        assert gw._es_error_disponibilidad(ValueError("x")) is True
+
+        # _extraer_json_de_texto fallback por llaves {..} y fallo
+        assert llm_gateway._extraer_json_de_texto('Resultado: {"ok": true} fin') == {"ok": True}
+        with pytest.raises(ValueError):
+            llm_gateway._extraer_json_de_texto("sin llaves ni json")
+
+        # _crear_cliente_para Anthropic + _get_client + _anotar_fallo no disponibilidad
+        class _FakeAPIStatusError(Exception):
+            def __init__(self, code):
+                self.status_code = code
+
+        fake_sdk = SimpleNamespace(
+            Anthropic=MagicMock(return_value="cli_ant"),
+            APIStatusError=_FakeAPIStatusError,
+            APIConnectionError=type("FakeAPIConn", (Exception,), {}),
+            APIError=type("FakeAPIErr", (Exception,), {}),
+        )
+        with patch("apps.core.llm_gateway._sdk", return_value=fake_sdk):
+            monkeypatch.setenv("ANTHROPIC_API_KEY", "env-key")
+            gw_ant = LLMGateway(proveedor=llm_gateway.PROVEEDOR_ANTHROPIC, allow_tenant_resolution=False)
+            assert gw_ant._crear_cliente_para(llm_gateway.PROVEEDOR_ANTHROPIC, api_key="custom-key") == "cli_ant"
+            assert gw_ant._get_client() == "cli_ant"
+            monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+            with pytest.raises(LLMUnavailable):
+                gw_ant._crear_cliente_para(llm_gateway.PROVEEDOR_ANTHROPIC, api_key="")
+
+            with patch(
+                "apps.core.llm_gateway.LLMGateway.generate",
+                side_effect=LLMUnavailable("e", causa=_FakeAPIStatusError(401)),
+            ):
+                assert (
+                    "401"
+                    in llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_ANTHROPIC, api_key="k")["mensaje"]
+                )
+            with patch(
+                "apps.core.llm_gateway.LLMGateway.generate",
+                side_effect=LLMUnavailable("e", causa=_FakeAPIStatusError(500)),
+            ):
+                assert (
+                    "500"
+                    in llm_gateway.test_conexion_proveedor(llm_gateway.PROVEEDOR_ANTHROPIC, api_key="k")["mensaje"]
+                )
+
+        sentinel_cli = MagicMock()
+        gw_inj = LLMGateway(client=sentinel_cli)
+        assert gw_inj._crear_cliente_para("openai") is sentinel_cli
+
+        br_na = llm_gateway._CircuitBreaker()
+        gw_na = LLMGateway(breaker=br_na)
+        r400 = httpx.Response(400, request=req)
+        gw_na._anotar_fallo("openai", "m", httpx.HTTPStatusError("400", request=req, response=r400))
+        assert br_na.permite("openai") is True
+
+        with patch("apps.core.llm_gateway.LLMGateway._crear_cliente_para", side_effect=RuntimeError("cli fail")):
+            with pytest.raises(LLMUnavailable):
+                with gw_omni.stream(messages=[{"role": "user", "content": "x"}]):
+                    pass
 
 
 # ── Superficie: el gateway es el ÚNICO punto de entrada (DoD P2-1) ───────────

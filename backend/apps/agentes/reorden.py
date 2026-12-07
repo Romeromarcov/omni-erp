@@ -188,7 +188,7 @@ Responde SOLO con un JSON válido:
         self.umbral_alerta = umbral_alerta
         self.ventana_dias = ventana_dias
         self._llm_client = llm_client
-        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client)
+        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client, empresa=empresa)
         self._usar_llm = self._gateway.disponible()
 
     def analizar(
@@ -326,6 +326,8 @@ Responde SOLO con un JSON válido:
     ) -> SugerenciaReorden:
         import json
 
+        from .auto_mejora import formatear_lecciones_para_prompt, recuperar_lecciones_relevantes  # noqa: PLC0415
+
         minimo_efectivo = stock.cantidad_minima if cantidad_minima is None else cantidad_minima
         maximo_efectivo = stock.cantidad_maxima if cantidad_maxima is None else cantidad_maxima
         producto_nombre = stock.id_producto.nombre_producto
@@ -336,10 +338,15 @@ Responde SOLO con un JSON válido:
             f"Consumo diario promedio (últimos {self.ventana_dias}d): {consumo_diario:.2f}\n"
             f"Umbrales: crítico={self.umbral_critico}d, alerta={self.umbral_alerta}d"
         )
+        system = self.SYSTEM_PROMPT
+        lecciones = recuperar_lecciones_relevantes(self.empresa, AGENTE_ID, producto_nombre, limite=5)
+        lecciones_txt = formatear_lecciones_para_prompt(lecciones)
+        if lecciones_txt:
+            system = f"{system}\n\n{lecciones_txt}"
         try:
             respuesta = self._gateway.generate(
                 prompt=user_msg,
-                system=self.SYSTEM_PROMPT,
+                system=system,
                 max_tokens=256,
                 uso=llm_gateway.USO_AGENTE,
                 empresa=self.empresa,

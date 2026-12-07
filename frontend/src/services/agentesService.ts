@@ -11,7 +11,7 @@
  * El aislamiento multi-tenant lo aplica el backend; el front no envía `id_empresa`.
  * Cada payload se construye con whitelist explícita de campos (CTF-005 / CWE-915).
  */
-import { get, post, patch } from './api';
+import { get, post, patch, del } from './api';
 import { toList, type PaginatedResponse } from '../utils/api';
 
 // ── Choices (espejo de AGENTE_CHOICES / RESULTADO_CHOICES / ESTADO_CHOICES) ────
@@ -445,3 +445,328 @@ export const prediccionesService = {
 
 export const listarConsumoLLM = prediccionesService.listarConsumoLLM;
 export const obtenerResumenConsumoLLM = prediccionesService.obtenerResumenConsumoLLM;
+
+// ── ProveedorLLMEmpresa (BYO-Key, Presupuesto y Test de Conexión) ─────────────
+
+export interface ProveedorLLMEmpresa {
+  id_proveedor: string;
+  id_empresa: string;
+  nombre: string;
+  proveedor: string;
+  modelo_defecto: string;
+  modelo_fallback: string;
+  base_url: string;
+  tiene_api_key: boolean;
+  api_key_enmascarada: string;
+  modo_facturacion: 'OMNI_METERED' | 'BYO_KEY';
+  usos_permitidos: string[];
+  prioridad: number;
+  presupuesto_mensual_usd: string | null;
+  consumo_mes_usd: string;
+  activo: boolean;
+  ultimo_test_ok: boolean | null;
+  ultimo_test_fecha: string | null;
+  ultimo_test_mensaje: string;
+  fecha_creacion?: string;
+  fecha_actualizacion?: string;
+}
+
+export interface ProveedorLLMPayload {
+  nombre: string;
+  proveedor: string;
+  modelo_defecto?: string;
+  modelo_fallback?: string;
+  base_url?: string;
+  api_key?: string;
+  modo_facturacion?: 'OMNI_METERED' | 'BYO_KEY';
+  usos_permitidos?: string[];
+  prioridad?: number;
+  presupuesto_mensual_usd?: string | null;
+  activo?: boolean;
+}
+
+export interface CatalogoProveedorLLM {
+  proveedor: string;
+  nombre: string;
+  requiere_api_key: boolean;
+  pago: boolean;
+  base_url_default: string;
+  modelos_default: Record<string, string>;
+  modelo_fallback_default: string;
+}
+
+export interface ResultadoTestConexionLLM {
+  ok: boolean;
+  proveedor: string;
+  modelo: string;
+  latencia_ms: number;
+  mensaje: string;
+}
+
+export const proveedoresLlmService = {
+  getAll: async (): Promise<ProveedorLLMEmpresa[]> => {
+    const resp = await get<
+      PaginatedResponse<ProveedorLLMEmpresa> | ProveedorLLMEmpresa[]
+    >('/agentes/proveedores-llm/');
+    return toList<ProveedorLLMEmpresa>(resp);
+  },
+
+  catalogo: async (): Promise<CatalogoProveedorLLM[]> => {
+    const resp = await get<{ proveedores?: CatalogoProveedorLLM[] }>(
+      '/agentes/proveedores-llm/catalogo/',
+    );
+    return Array.isArray(resp?.proveedores) ? resp.proveedores : [];
+  },
+
+  create: async (payload: ProveedorLLMPayload): Promise<ProveedorLLMEmpresa> =>
+    post<ProveedorLLMEmpresa>(
+      '/agentes/proveedores-llm/',
+      payload as unknown as Record<string, unknown>,
+    ),
+
+  update: async (
+    id: string,
+    payload: Partial<ProveedorLLMPayload>,
+  ): Promise<ProveedorLLMEmpresa> =>
+    patch<ProveedorLLMEmpresa>(
+      `/agentes/proveedores-llm/${id}/`,
+      payload as unknown as Record<string, unknown>,
+    ),
+
+  remove: async (id: string): Promise<void> => {
+    await del<void>(`/agentes/proveedores-llm/${id}/`);
+  },
+
+  testConexion: async (id: string): Promise<ResultadoTestConexionLLM> =>
+    post<ResultadoTestConexionLLM>(`/agentes/proveedores-llm/${id}/test-conexion/`, {}),
+};
+
+// ── LeccionAgenteEmpresa (Bucle Cerrado de Auto-Mejora) ───────────────────────
+
+export interface LeccionAgenteEmpresa {
+  id_leccion: string;
+  id_empresa: string;
+  agente: string;
+  prediccion: string | null;
+  contexto_clave: string;
+  categoria_predicha: string;
+  categoria_correcta: string;
+  tipo_feedback: 'aceptada' | 'corregida' | 'rechazada';
+  regla_aprendida: string;
+  es_obligatoria: boolean;
+  veces_aplicada: number;
+  activo: boolean;
+  fecha_creacion?: string;
+  fecha_actualizacion?: string;
+}
+
+export interface LeccionAgentePayload {
+  agente: string;
+  contexto_clave: string;
+  categoria_predicha?: string;
+  categoria_correcta?: string;
+  tipo_feedback?: 'aceptada' | 'corregida' | 'rechazada';
+  regla_aprendida: string;
+  es_obligatoria?: boolean;
+  activo?: boolean;
+}
+
+export const leccionesAgenteService = {
+  getAll: async (params?: { agente?: string }): Promise<LeccionAgenteEmpresa[]> => {
+    const qs = new URLSearchParams();
+    if (params?.agente) qs.set('agente', params.agente);
+    const query = qs.toString();
+    const resp = await get<
+      PaginatedResponse<LeccionAgenteEmpresa> | LeccionAgenteEmpresa[]
+    >(`/agentes/lecciones/${query ? '?' + query : ''}`);
+    return toList<LeccionAgenteEmpresa>(resp);
+  },
+
+  create: async (payload: LeccionAgentePayload): Promise<LeccionAgenteEmpresa> =>
+    post<LeccionAgenteEmpresa>(
+      '/agentes/lecciones/',
+      payload as unknown as Record<string, unknown>,
+    ),
+
+  remove: async (id: string): Promise<void> => {
+    await del<void>(`/agentes/lecciones/${id}/`);
+  },
+};
+
+// ── AgenteDefinicion (L2 Declarativo sobre Tools MCP) ─────────────────────────
+
+export interface ToolMCPDisponible {
+  name: string;
+  modulo: string;
+  scope: string;
+  description: string;
+}
+
+export interface AgenteDefinicion {
+  id_agente: string;
+  id_empresa: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  instrucciones: string;
+  tools_mcp_permitidas: string[];
+  modelo_preferido: string;
+  nivel_autonomia: 'SOMBRA' | 'SUGERENCIA' | 'AUTONOMO';
+  trigger_tipo: 'CONVERSACIONAL' | 'PROGRAMADO' | 'EVENTO';
+  presupuesto_tokens_max: number;
+  rate_limit_por_hora: number;
+  activo: boolean;
+  creado_por?: string | null;
+  fecha_creacion?: string;
+  fecha_actualizacion?: string;
+}
+
+export interface AgenteDefinicionPayload {
+  codigo: string;
+  nombre: string;
+  descripcion?: string;
+  instrucciones: string;
+  tools_mcp_permitidas?: string[];
+  modelo_preferido?: string;
+  nivel_autonomia?: 'SOMBRA' | 'SUGERENCIA' | 'AUTONOMO';
+  trigger_tipo?: 'CONVERSACIONAL' | 'PROGRAMADO' | 'EVENTO';
+  presupuesto_tokens_max?: number;
+  rate_limit_por_hora?: number;
+  activo?: boolean;
+}
+
+export interface ResultadoEjecucionAgenteL2 {
+  agente_codigo: string;
+  modo?: string;
+  empresa_id?: string;
+  modelo?: string;
+  proveedor?: string;
+  respuesta: string;
+  tools_permitidas?: string[];
+  tools_usadas?: Array<{ name: string; resultado_ok: boolean }>;
+  lecciones_aplicadas?: number;
+}
+
+export const agentesDefinicionService = {
+  getAll: async (): Promise<AgenteDefinicion[]> => {
+    const resp = await get<
+      PaginatedResponse<AgenteDefinicion> | AgenteDefinicion[]
+    >('/agentes/definiciones/');
+    return toList<AgenteDefinicion>(resp);
+  },
+
+  toolsDisponibles: async (empresaId?: string): Promise<ToolMCPDisponible[]> => {
+    const qs = new URLSearchParams();
+    if (empresaId) qs.set('empresa_id', empresaId);
+    const query = qs.toString();
+    const resp = await get<{ tools?: ToolMCPDisponible[] }>(
+      `/agentes/definiciones/tools-disponibles/${query ? '?' + query : ''}`,
+    );
+    return Array.isArray(resp?.tools) ? resp.tools : [];
+  },
+
+  create: async (payload: AgenteDefinicionPayload): Promise<AgenteDefinicion> =>
+    post<AgenteDefinicion>(
+      '/agentes/definiciones/',
+      payload as unknown as Record<string, unknown>,
+    ),
+
+  remove: async (id: string): Promise<void> => {
+    await del<void>(`/agentes/definiciones/${id}/`);
+  },
+
+  ejecutar: async (
+    id: string,
+    prompt: string,
+  ): Promise<ResultadoEjecucionAgenteL2> =>
+    post<ResultadoEjecucionAgenteL2>(`/agentes/definiciones/${id}/ejecutar/`, {
+      prompt,
+    }),
+};
+
+// ── DiagnosticadorAutoMejora ──────────────────────────────────────────────────
+
+export interface ReporteAgenteAutoMejora {
+  agente: string;
+  nivel_autonomia: 'SOMBRA' | 'SUGERENCIA' | 'AUTONOMO';
+  total_predicciones: number;
+  evaluadas: number;
+  aceptadas: number;
+  precision: number | null;
+  lecciones_activas: number;
+  modelos_evaluados: Array<{
+    modelo: string;
+    evaluadas: number;
+    confianza_promedio: number;
+  }>;
+}
+
+export interface RecomendacionAutoMejora {
+  tipo: string;
+  agente: string;
+  nivel_actual?: string;
+  nivel_sugerido?: string;
+  modelo_actual?: string;
+  proveedor?: string;
+  precision?: number;
+  evaluadas?: number;
+  motivo: string;
+}
+
+export interface DiagnosticoAutoMejora {
+  empresa_id: string;
+  umbral_degradacion: number;
+  min_muestras: number;
+  agentes: ReporteAgenteAutoMejora[];
+  modelos_consumo: Array<{
+    proveedor: string;
+    modelo: string;
+    uso: string;
+    llamadas: number;
+    costo_total_usd: string;
+    costo_promedio_llamada_usd: string;
+    latencia_promedio_ms: number;
+  }>;
+  recomendaciones: RecomendacionAutoMejora[];
+  acciones_automaticas: Array<{
+    tipo: string;
+    agente: string;
+    nivel_anterior: string;
+    nivel_nuevo: string;
+    precision: number;
+    evaluadas: number;
+    motivo: string;
+  }>;
+}
+
+export const autoMejoraService = {
+  diagnosticar: async (params?: {
+    empresa_id?: string;
+    min_muestras?: number;
+    degradar_automatico?: boolean;
+  }): Promise<DiagnosticoAutoMejora> =>
+    post<DiagnosticoAutoMejora>('/agentes/auto-mejora/diagnostico/', {
+      ...(params ?? {}),
+    }),
+
+  obtenerDiagnostico: async (empresaId?: string): Promise<DiagnosticoAutoMejora> => {
+    const qs = new URLSearchParams();
+    if (empresaId) qs.set('empresa_id', empresaId);
+    const query = qs.toString();
+    return get<DiagnosticoAutoMejora>(
+      `/agentes/auto-mejora/diagnostico/${query ? '?' + query : ''}`,
+    );
+  },
+
+  aplicarAutonomia: async (payload: {
+    agente: string;
+    nivel_autonomia: 'SOMBRA' | 'SUGERENCIA' | 'AUTONOMO';
+    empresa_id?: string;
+  }): Promise<{
+    agente: string;
+    nivel_autonomia: string;
+    activo: boolean;
+    empresa_id: string;
+  }> =>
+    post('/agentes/auto-mejora/aplicar-autonomia/', payload),
+};

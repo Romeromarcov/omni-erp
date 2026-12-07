@@ -239,7 +239,7 @@ class PersonalizacionCapa2Agent:
     def __init__(self, empresa, llm_client=None, gateway=None):
         self.empresa = empresa
         self._llm_client = llm_client
-        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client)
+        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client, empresa=empresa)
         self._usar_llm = self._gateway.disponible()
 
     def analizar(self) -> ResultadoPersonalizacionCapa2:

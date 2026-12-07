@@ -57,8 +57,8 @@ AGENTES_OPERATIVOS: dict[str, dict[str, str]] = {
 
 def _enriquecer_con_llm(empresa, uso: str, resumen_determinista: str) -> tuple[str, str]:
     """Enriquece un análisis operativo vía ``llm_gateway`` con fallback determinista seguro."""
-    gw = LLMGateway()
-    if not gw.disponible():
+    gw = LLMGateway(empresa=empresa)
+    if not gw.disponible(empresa=empresa, uso=uso):
         return resumen_determinista, "DETERMINISTA"
     try:
         res = gw.generate(

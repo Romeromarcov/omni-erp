@@ -7,9 +7,10 @@ vi.mock('../services/api', () => ({
   get: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
+  del: vi.fn(),
 }));
 
-import { get, post, patch } from '../services/api';
+import { get, post, patch, del } from '../services/api';
 import AgentesPage from '../pages/Agentes/AgentesPage';
 
 const prediccionPendiente = {
@@ -380,5 +381,416 @@ describe('AgentesPage', () => {
     expect(
       await screen.findByText('No se pudo cargar el resumen de consumo LLM.'),
     ).toBeInTheDocument();
+  });
+
+  it('permite gestionar proveedores LLM (BYO-Key), test-conexión y eliminar sin exponer claves', async () => {
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.startsWith('/agentes/proveedores-llm/catalogo')) {
+        return Promise.resolve({
+          proveedores: [
+            {
+              proveedor: 'anthropic',
+              nombre: 'Anthropic',
+              requiere_api_key: true,
+              pago: true,
+              base_url_default: '',
+              modelos_default: { agente: 'modelo-haiku-test' },
+              modelo_fallback_default: 'modelo-haiku-test',
+            },
+            {
+              proveedor: 'gemini',
+              nombre: 'Google Gemini',
+              requiere_api_key: true,
+              pago: true,
+              base_url_default: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+              modelos_default: { agente: 'gemini-2.5-flash' },
+              modelo_fallback_default: 'gemini-2.5-flash',
+            },
+          ],
+        });
+      }
+      if (url.startsWith('/agentes/proveedores-llm')) {
+        return Promise.resolve([
+          {
+            id_proveedor: 'prov-1',
+            id_empresa: 'e1',
+            nombre: 'Gemini Principal',
+            proveedor: 'gemini',
+            modelo_defecto: 'gemini-2.5-flash',
+            modelo_fallback: '',
+            base_url: '',
+            tiene_api_key: true,
+            api_key_enmascarada: '••••9999',
+            modo_facturacion: 'BYO_KEY',
+            usos_permitidos: ['agente'],
+            prioridad: 1,
+            presupuesto_mensual_usd: '50.00',
+            consumo_mes_usd: '1.250000',
+            activo: true,
+            ultimo_test_ok: true,
+            ultimo_test_fecha: null,
+            ultimo_test_mensaje: 'OK',
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    vi.mocked(post)
+      .mockResolvedValueOnce({
+        ok: true,
+        proveedor: 'gemini',
+        modelo: 'gemini-2.5-flash',
+        latencia_ms: 55,
+        mensaje: 'Conexión OK',
+      })
+      .mockResolvedValueOnce({ id_proveedor: 'prov-2' });
+    vi.mocked(del).mockResolvedValueOnce(undefined);
+
+    renderPage();
+    fireEvent.click(screen.getByRole('tab', { name: 'Proveedores LLM (BYO-Key)' }));
+    expect(await screen.findByText('Gemini Principal')).toBeInTheDocument();
+    expect(screen.getByText('••••9999')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Probar conexión' }));
+    expect(await screen.findByText(/Conexión OK/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar proveedor LLM' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nombre'), {
+      target: { value: 'Proveedor Prueba' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('API Key (nunca visible tras guardar)'), {
+      target: { value: 'ci-only-dummy-key-001' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar proveedor' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/agentes/proveedores-llm/',
+        expect.objectContaining({ nombre: 'Proveedor Prueba' }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith('/agentes/proveedores-llm/prov-1/'),
+    );
+  });
+
+  it('permite crear y ejecutar agentes L2 declarativos con tools MCP', async () => {
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.startsWith('/agentes/definiciones/tools-disponibles')) {
+        return Promise.resolve({
+          tools: [
+            {
+              name: 'crm_listar_clientes',
+              modulo: 'crm',
+              scope: 'crm:read',
+              description: 'Lista clientes',
+            },
+          ],
+        });
+      }
+      if (url.startsWith('/agentes/definiciones')) {
+        return Promise.resolve([
+          {
+            id_agente: 'ag-l2-1',
+            id_empresa: 'e1',
+            codigo: 'cazador_mora',
+            nombre: 'Cazador de Mora',
+            descripcion: '',
+            instrucciones: 'Revisar facturas',
+            tools_mcp_permitidas: ['crm_listar_clientes'],
+            modelo_preferido: '',
+            nivel_autonomia: 'SUGERENCIA',
+            trigger_tipo: 'CONVERSACIONAL',
+            presupuesto_tokens_max: 2048,
+            rate_limit_por_hora: 20,
+            activo: true,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    vi.mocked(post)
+      .mockResolvedValueOnce({
+        agente_codigo: 'cazador_mora',
+        empresa_id: 'e1',
+        modelo: 'determinista',
+        respuesta: 'Se detectaron 2 clientes con saldo vencido.',
+      })
+      .mockResolvedValueOnce({ id_agente: 'ag-l2-2' });
+
+    renderPage();
+    fireEvent.click(screen.getByRole('tab', { name: 'Agentes L2 (MCP)' }));
+    expect(await screen.findByText('Cazador de Mora')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ejecutar' }));
+    const execDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(execDialog).getByLabelText('Prompt de entrada'), {
+      target: { value: 'Resume mora' },
+    });
+    fireEvent.click(within(execDialog).getByRole('button', { name: 'Ejecutar ahora' }));
+    expect(
+      await screen.findByText('Se detectaron 2 clientes con saldo vencido.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo agente L2' }));
+    const createDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(createDialog).getByLabelText('Código'), {
+      target: { value: 'auditor_l2' },
+    });
+    fireEvent.change(within(createDialog).getByLabelText('Nombre'), {
+      target: { value: 'Auditor L2' },
+    });
+    fireEvent.change(within(createDialog).getByLabelText('Instrucciones'), {
+      target: { value: 'Auditar' },
+    });
+    fireEvent.mouseDown(within(createDialog).getByLabelText('Trigger'));
+    fireEvent.click(await screen.findByRole('option', { name: 'PROGRAMADO' }));
+    fireEvent.click(within(createDialog).getByLabelText('crm_listar_clientes'));
+    fireEvent.click(within(createDialog).getByRole('button', { name: 'Crear agente L2' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/agentes/definiciones/',
+        expect.objectContaining({
+          codigo: 'auditor_l2',
+          trigger_tipo: 'PROGRAMADO',
+          tools_mcp_permitidas: ['crm_listar_clientes'],
+        }),
+      ),
+    );
+  });
+
+  it('muestra diagnóstico de auto-mejora, aplica promoción y registra lecciones', async () => {
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.startsWith('/agentes/auto-mejora/diagnostico')) {
+        return Promise.resolve({
+          empresa_id: 'e1',
+          umbral_degradacion: 0.75,
+          min_muestras: 5,
+          agentes: [
+            {
+              agente: 'clasificador_gastos',
+              nivel_autonomia: 'SOMBRA',
+              total_predicciones: 10,
+              evaluadas: 10,
+              aceptadas: 9,
+              precision: 0.9,
+              lecciones_activas: 1,
+              modelos_evaluados: [],
+            },
+          ],
+          modelos_consumo: [],
+          recomendaciones: [
+            {
+              tipo: 'PROMOCION_AUTONOMIA',
+              agente: 'clasificador_gastos',
+              nivel_actual: 'SOMBRA',
+              nivel_sugerido: 'SUGERENCIA',
+              motivo: 'Precisión 90%',
+            },
+          ],
+          acciones_automaticas: [
+            {
+              tipo: 'DEGRADACION_PREVENTIVA',
+              agente: 'cobranza_estratega',
+              nivel_anterior: 'AUTONOMO',
+              nivel_nuevo: 'SUGERENCIA',
+              precision: 0.6,
+              evaluadas: 10,
+              motivo: 'Precisión baja',
+            },
+          ],
+        });
+      }
+      if (url.startsWith('/agentes/lecciones')) {
+        return Promise.resolve([
+          {
+            id_leccion: 'lec-1',
+            id_empresa: 'e1',
+            agente: 'clasificador_gastos',
+            prediccion: null,
+            contexto_clave: 'gasolina',
+            categoria_predicha: 'otros',
+            categoria_correcta: 'combustible',
+            tipo_feedback: 'corregida',
+            regla_aprendida: 'Clasificar gasolina como combustible',
+            es_obligatoria: true,
+            veces_aplicada: 2,
+            activo: true,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    vi.mocked(post).mockResolvedValue({ ok: true });
+    vi.mocked(del).mockResolvedValue(undefined);
+
+    renderPage();
+    fireEvent.click(screen.getByRole('tab', { name: 'Auto-Mejora y Lecciones' }));
+    expect(await screen.findByText(/Degradación preventiva en cobranza_estratega/)).toBeInTheDocument();
+    expect(screen.getByText('Clasificar gasolina como combustible')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar SUGERENCIA' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/agentes/auto-mejora/aplicar-autonomia/', {
+        agente: 'clasificador_gastos',
+        nivel_autonomia: 'SUGERENCIA',
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ejecutar diagnóstico' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/agentes/auto-mejora/diagnostico/', {
+        degradar_automatico: true,
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar lección' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.mouseDown(within(dialog).getByLabelText('Tipo de feedback'));
+    fireEvent.click(await screen.findByRole('option', { name: 'rechazada' }));
+    fireEvent.change(within(dialog).getByLabelText('Contexto clave'), {
+      target: { value: 'peaje' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Regla aprendida'), {
+      target: { value: 'Usar cuenta viáticos' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar lección' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/agentes/lecciones/',
+        expect.objectContaining({ contexto_clave: 'peaje', tipo_feedback: 'rechazada' }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith('/agentes/lecciones/lec-1/'),
+    );
+  });
+
+  it('cubre campos avanzados y propagación de errores en Proveedores LLM y Agentes L2', async () => {
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.startsWith('/agentes/proveedores-llm/catalogo')) {
+        return Promise.resolve({
+          proveedores: [
+            {
+              proveedor: 'anthropic',
+              nombre: 'Anthropic',
+              requiere_api_key: true,
+              pago: true,
+              base_url_default: '',
+              modelos_default: { agente: 'modelo-haiku-test' },
+              modelo_fallback_default: 'modelo-haiku-test',
+            },
+            {
+              proveedor: 'ollama',
+              nombre: 'Ollama (Local)',
+              requiere_api_key: false,
+              pago: false,
+              base_url_default: 'http://localhost:11434/v1',
+              modelos_default: { agente: 'llama3.2' },
+              modelo_fallback_default: 'llama3.2',
+            },
+          ],
+        });
+      }
+      if (url.startsWith('/agentes/proveedores-llm')) {
+        return Promise.resolve([
+          {
+            id_proveedor: 'prov-err',
+            id_empresa: 'e1',
+            nombre: 'Ollama Local',
+            proveedor: 'ollama',
+            modelo_defecto: '',
+            modelo_fallback: '',
+            base_url: 'http://localhost:11434/v1',
+            tiene_api_key: false,
+            api_key_enmascarada: '',
+            modo_facturacion: 'BYO_KEY',
+            usos_permitidos: ['agente'],
+            prioridad: 5,
+            presupuesto_mensual_usd: null,
+            consumo_mes_usd: '0.000000',
+            activo: true,
+            ultimo_test_ok: null,
+            ultimo_test_fecha: null,
+            ultimo_test_mensaje: '',
+          },
+        ]);
+      }
+      if (url.startsWith('/agentes/definiciones/tools-disponibles')) {
+        return Promise.resolve({ tools: [] });
+      }
+      if (url.startsWith('/agentes/definiciones')) {
+        return Promise.resolve([
+          {
+            id_agente: 'ag-err',
+            id_empresa: 'e1',
+            codigo: 'bot_test',
+            nombre: 'Bot Test',
+            descripcion: '',
+            instrucciones: 'Test',
+            tools_mcp_permitidas: [],
+            modelo_preferido: '',
+            nivel_autonomia: 'SOMBRA',
+            trigger_tipo: 'CONVERSACIONAL',
+            presupuesto_tokens_max: 1024,
+            rate_limit_por_hora: 10,
+            activo: true,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderPage();
+    fireEvent.click(screen.getByRole('tab', { name: 'Proveedores LLM (BYO-Key)' }));
+    expect(await screen.findByText('Ollama Local')).toBeInTheDocument();
+
+    // Error al probar conexión
+    vi.mocked(post).mockRejectedValueOnce(new Error('fallo-test'));
+    fireEvent.click(screen.getByRole('button', { name: 'Probar conexión' }));
+    expect(await screen.findByText(/fallo-test/)).toBeInTheDocument();
+
+    // Cambiar selects y campos del modal y cancelar
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar proveedor LLM' }));
+    const dlg = await screen.findByRole('dialog');
+    fireEvent.mouseDown(within(dlg).getByLabelText('Proveedor'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Ollama (Local)' }));
+    fireEvent.mouseDown(within(dlg).getByLabelText('Modo de facturación'));
+    fireEvent.click(await screen.findByRole('option', { name: 'BYO_KEY' }));
+    fireEvent.change(within(dlg).getByLabelText('Modelo por defecto'), {
+      target: { value: 'llama3.2' },
+    });
+    fireEvent.change(within(dlg).getByLabelText('Base URL (opcional)'), {
+      target: { value: 'https://ollama.example.com/v1' },
+    });
+    fireEvent.change(within(dlg).getByLabelText('Prioridad'), {
+      target: { value: '2' },
+    });
+    fireEvent.change(within(dlg).getByLabelText('Presupuesto mensual (USD)'), {
+      target: { value: '15.00' },
+    });
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Tab Agentes L2: eliminar + cancelar diálogos
+    fireEvent.click(screen.getByRole('tab', { name: 'Agentes L2 (MCP)' }));
+    expect(await screen.findByText('Bot Test')).toBeInTheDocument();
+    vi.mocked(del).mockRejectedValueOnce(new Error('fallo-del-l2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+    expect(await screen.findByText(/fallo-del-l2/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo agente L2' }));
+    const l2Dlg = await screen.findByRole('dialog');
+    fireEvent.mouseDown(within(l2Dlg).getByLabelText('Autonomía'));
+    fireEvent.click(await screen.findByRole('option', { name: 'AUTONOMO' }));
+    fireEvent.click(within(l2Dlg).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

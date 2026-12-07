@@ -35,8 +35,37 @@ un pk de otra empresa debe responder 400).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from rest_framework import relations, serializers
+
+
+def validar_sin_nul_recursivo(valor: Any, campo: str = "error") -> None:
+    """Rechaza bytes NUL (``\\x00``) en strings, listas o mapeos anidados."""
+    if isinstance(valor, Mapping):
+        for key, item in valor.items():
+            if "\x00" in str(key):
+                raise DjangoValidationError({campo: "El valor contiene caracteres inválidos."})
+            validar_sin_nul_recursivo(item, str(key))
+    elif isinstance(valor, (list, tuple)):
+        for item in valor:
+            validar_sin_nul_recursivo(item, campo)
+    elif isinstance(valor, str) and "\x00" in valor:
+        raise DjangoValidationError({campo: "El valor contiene caracteres inválidos."})
+
+
+class NulSafeSerializerMixin:
+    """Rechaza bytes NUL recursivamente en payloads entrantes de serializers DRF."""
+
+    def to_internal_value(self, data: Any) -> Any:
+        try:
+            validar_sin_nul_recursivo(data)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict) from exc
+        return super().to_internal_value(data)  # type: ignore[misc]
 
 
 def _empresa_fk(model):

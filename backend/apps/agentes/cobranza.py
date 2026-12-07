@@ -170,7 +170,7 @@ Responde SOLO con un JSON válido:
     def __init__(self, empresa, llm_client=None, gateway=None):
         self.empresa = empresa
         self._llm_client = llm_client
-        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client)
+        self._gateway = gateway if gateway is not None else llm_gateway.get_gateway(client=llm_client, empresa=empresa)
         self._usar_llm = self._gateway.disponible()
 
     def analizar(
@@ -262,16 +262,23 @@ Responde SOLO con un JSON válido:
     ) -> SugerenciaCobranza:
         import json
 
+        from .auto_mejora import formatear_lecciones_para_prompt, recuperar_lecciones_relevantes  # noqa: PLC0415
+
         user_msg = (
             f"Cliente: {cliente_nombre}\n"
             f"Monto vencido: ${monto:,.2f}\n"
             f"Días vencidos: {dias_vencida}\n"
             f"Intentos de contacto previos: {intentos}"
         )
+        system = self.SYSTEM_PROMPT
+        lecciones = recuperar_lecciones_relevantes(self.empresa, AGENTE_ID, user_msg, limite=5)
+        lecciones_txt = formatear_lecciones_para_prompt(lecciones)
+        if lecciones_txt:
+            system = f"{system}\n\n{lecciones_txt}"
         try:
             respuesta = self._gateway.generate(
                 prompt=user_msg,
-                system=self.SYSTEM_PROMPT,
+                system=system,
                 max_tokens=400,
                 uso=llm_gateway.USO_AGENTE,
                 empresa=self.empresa,
