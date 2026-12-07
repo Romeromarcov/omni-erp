@@ -295,7 +295,7 @@ class PersonalizacionCapa2Agent:
         if tasa_mora > Decimal("0.30"):
             sugerido = (limite_actual * Decimal("0.70")).quantize(Decimal("0.01"))
             riesgo = "alto"
-            razon = f"Tasa de mora: {float(tasa_mora):.0%}. Límite reducido en 30%."
+            razon = f"Tasa de mora: {tasa_mora:.0%}. Límite reducido en 30%."
         elif tasa_mora == 0 and cxc_pagadas >= 5:
             sugerido = (limite_actual * Decimal("1.25")).quantize(Decimal("0.01"))
             riesgo = "bajo"

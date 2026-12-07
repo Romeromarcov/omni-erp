@@ -35,7 +35,6 @@ import { aprobacionesRoutes } from './routes/aprobacionesRoutes';
 import { notificacionesRoutes } from './routes/notificacionesRoutes';
 import { bancaElectronicaRoutes } from './routes/bancaElectronicaRoutes';
 import { migracionDatosRoutes } from './routes/migracionDatosRoutes';
-import { integracionB2bRoutes } from './routes/integracionB2bRoutes';
 import { agentesRoutes } from './routes/agentesRoutes';
 import { activacionesRoutes } from './routes/activacionesRoutes';
 import { tareasRoutes } from './routes/tareasRoutes';
@@ -184,9 +183,6 @@ export default function AuthenticatedApp() {
           </Route>
           <Route element={<ModuleGuard modulo="migracion-datos" nombreModulo="Migración de Datos" />}>
             {migracionDatosRoutes()}
-          </Route>
-          <Route element={<ModuleGuard modulo="integracion-b2b" nombreModulo="Integración B2B" />}>
-            {integracionB2bRoutes()}
           </Route>
           <Route element={<ModuleGuard modulo="agentes" nombreModulo="Agentes IA" />}>
             {agentesRoutes()}

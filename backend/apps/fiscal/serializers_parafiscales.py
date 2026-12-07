@@ -7,6 +7,7 @@ acciones del ViewSet (pagar / anular), nunca con un PATCH directo.
 """
 
 from decimal import Decimal
+from typing import Any
 
 from django.db.models import Q
 
@@ -60,7 +61,7 @@ class PagoContribucionParafiscalSerializer(serializers.ModelSerializer):
         # y pisa el mensaje amable de validate(). La regla de no-doble-pago la
         # aplican validate() (mensaje claro) + la constraint de BD (backstop de
         # carreras, traducida a 400 en el ViewSet).
-        validators = []
+        validators: list[Any] = []
 
     def validate_monto(self, value):
         if value is None or Decimal(str(value)) <= 0:

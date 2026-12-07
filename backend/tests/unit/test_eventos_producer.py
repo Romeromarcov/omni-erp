@@ -192,3 +192,24 @@ class TestDeliveryReport:
         with caplog.at_level("DEBUG", logger="omni.eventos"):
             producer._delivery_report(None, msg)
         assert any("entregado" in r.getMessage() for r in caplog.records)
+
+
+class TestOla7HelpersUnit:
+    def test_safe_decimal_str_y_formato_monedas(self):
+        from decimal import Decimal
+        from django.contrib import admin
+        from apps.cuentas_por_cobrar.models import AbonoCxC
+        from apps.eventos.signals import _safe_decimal_str
+        from apps.fiscal.models import TasaIVAEmpresa
+        from apps.localizacion_ve.formato import formatear_monto
+
+        if not admin.site.is_registered(AbonoCxC):
+            import apps.cuentas_por_cobrar.admin_abono as admin_abono  # noqa: PLC0415
+
+            assert admin_abono.AbonoCxCAdmin is not None
+        assert _safe_decimal_str(None) is None
+        assert _safe_decimal_str("no-numerico") is None
+        assert _safe_decimal_str(Decimal("12.50")) == "12.50"
+        assert formatear_monto(Decimal("1234.50"), "EUR") == "€ 1,234.50"
+        assert formatear_monto(Decimal("1234.50"), "COP") == "COP 1,234.50"
+        assert str(TasaIVAEmpresa(nombre="IVA General", tasa=Decimal("0.16"))) == "IVA General (16%)"

@@ -191,6 +191,22 @@ class TestImportarExtractoCSV:
         assert resultado["importados"] == 0
         assert resultado["errores"] == 0
 
+    def test_rechaza_tipo_invalido_monto_no_positivo_y_cuenta_ajena(self, db, empresa_a, empresa_b, cuenta_a):
+        from apps.tesoreria.services import ConciliacionError, importar_extracto_csv
+
+        with pytest.raises(ConciliacionError, match="no pertenece"):
+            importar_extracto_csv(empresa_b, cuenta_a, io.StringIO("fecha,descripcion,tipo,monto,referencia\n"))
+
+        csv_io = self._csv(
+            [
+                ("2026-05-01", "Tipo invalido", "AJUSTE", "10.00", "R1"),
+                ("2026-05-02", "Monto cero", "DEBITO", "0.00", "R2"),
+            ]
+        )
+        resultado = importar_extracto_csv(empresa_a, cuenta_a, csv_io)
+        assert resultado["importados"] == 0
+        assert resultado["errores"] == 2
+
 
 class TestConciliarAutomatico:
     def test_sin_pagos_cero_conciliados(self, db, empresa_a, cuenta_a, movimiento_pendiente):

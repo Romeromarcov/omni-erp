@@ -210,7 +210,6 @@ def obtener_proveedor_imprenta_digital(
     raise ImprentaDigitalError(f"Proveedor de Imprenta Digital no soportado aún: '{prov}'.")
 
 
-@transaction.atomic
 def emitir_en_imprenta_digital(
     *,
     empresa,
@@ -226,6 +225,7 @@ def emitir_en_imprenta_digital(
     if tipo_u not in {"FACTURA", "NOTA_CREDITO", "NOTA_DEBITO", "GUIA_DESPACHO"}:
         raise ImprentaDigitalError(f"Tipo de documento inválido para imprenta digital: '{tipo_documento}'.")
 
+    # Llamada externa fuera de transaction.atomic() para no retener locks/conexiones de BD esperando red.
     adapter = obtener_proveedor_imprenta_digital(empresa, proveedor_override=proveedor_override, transport=transport)
     res = adapter.emitir_documento(
         empresa=empresa,
@@ -233,22 +233,22 @@ def emitir_en_imprenta_digital(
         referencia_documento=str(referencia_documento).strip(),
         payload=dict(payload or {}),
     )
-    doc = DocumentoImprentaDigital.objects.create(
-        id_empresa=empresa,
-        proveedor=res["proveedor"],
-        tipo_documento=tipo_u,
-        referencia_documento=str(referencia_documento).strip(),
-        numero_control_asignado=res["numero_control"],
-        codigo_validacion=res["codigo_validacion"],
-        url_verificacion=res["url_verificacion"],
-        estado="EMITIDO",
-        payload_enviado=res["payload_enviado"],
-        respuesta_proveedor=res["respuesta_proveedor"],
-    )
+    with transaction.atomic():
+        doc = DocumentoImprentaDigital.objects.create(
+            id_empresa=empresa,
+            proveedor=res["proveedor"],
+            tipo_documento=tipo_u,
+            referencia_documento=str(referencia_documento).strip(),
+            numero_control_asignado=res["numero_control"],
+            codigo_validacion=res["codigo_validacion"],
+            url_verificacion=res["url_verificacion"],
+            estado="EMITIDO",
+            payload_enviado=res["payload_enviado"],
+            respuesta_proveedor=res["respuesta_proveedor"],
+        )
     return doc
 
 
-@transaction.atomic
 def anular_en_imprenta_digital(
     documento,
     *,
@@ -257,17 +257,22 @@ def anular_en_imprenta_digital(
 ):
     from apps.fiscal.models import DocumentoImprentaDigital
 
-    locked = DocumentoImprentaDigital.objects.select_for_update().get(pk=documento.pk)
-    if locked.estado == "ANULADO":
+    if documento.estado == "ANULADO":
         raise ImprentaDigitalError("El documento de imprenta digital ya está anulado.")
+
+    # Llamada externa fuera de select_for_update() para no retener lock de fila esperando red externa.
     adapter = obtener_proveedor_imprenta_digital(
-        locked.id_empresa, proveedor_override=locked.proveedor, transport=transport
+        documento.id_empresa, proveedor_override=documento.proveedor, transport=transport
     )
     adapter.anular_documento(
-        empresa=locked.id_empresa,
-        numero_control=locked.numero_control_asignado,
+        empresa=documento.id_empresa,
+        numero_control=documento.numero_control_asignado,
         motivo=motivo,
     )
-    locked.estado = "ANULADO"
-    locked.save(update_fields=["estado", "fecha_actualizacion"])
-    return locked
+    with transaction.atomic():
+        locked = DocumentoImprentaDigital.objects.select_for_update().get(pk=documento.pk)
+        if locked.estado == "ANULADO":
+            raise ImprentaDigitalError("El documento de imprenta digital ya está anulado.")
+        locked.estado = "ANULADO"
+        locked.save(update_fields=["estado", "fecha_actualizacion"])
+        return locked

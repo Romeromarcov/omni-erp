@@ -72,7 +72,6 @@ CATALOGO_MICRO_APPS: tuple[dict[str, str], ...] = (
     {"id": "gestion-documental", "nombre": "Gestión Documental", "categoria": "Gobierno"},
     {"id": "gestion-aprobaciones", "nombre": "Aprobaciones", "categoria": "Gobierno"},
     {"id": "migracion-datos", "nombre": "Migración de Datos", "categoria": "Plataforma"},
-    {"id": "integracion-b2b", "nombre": "Integración B2B / ERP Externo", "categoria": "Plataforma"},
     {"id": "agentes", "nombre": "Agentes IA Operativos", "categoria": "IA"},
     {"id": "activaciones", "nombre": "Activaciones y Bots", "categoria": "IA"},
     {"id": "tareas", "nombre": "Tareas y Proyectos", "categoria": "Plataforma"},
@@ -599,8 +598,8 @@ _PERFIL_MODULOS: dict[str, list[str]] = {
         "agentes",
         "migracion-datos",
     ],
-    "SOLO_COBRANZA": ["cobranza", "crm", "finanzas", "integracion-b2b"],
-    "SOLO_FLOTA": ["flota", "despacho", "gastos", "integracion-b2b"],
+    "SOLO_COBRANZA": ["cobranza", "crm", "finanzas"],
+    "SOLO_FLOTA": ["flota", "despacho", "gastos"],
     "SOLO_VENTAS_POS": ["ventas", "crm", "inventario", "escaner", "finanzas", "cobranza"],
     "SOLO_NOMINA": ["rrhh", "control-asistencia", "fiscal", "banca-electronica"],
 }
@@ -638,12 +637,12 @@ def _interpretar_onboarding_deterministico(texto: str, propuesta: dict[str, Any]
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_COBRANZA"])
         propuesta["activar_contabilidad"] = False
         propuesta["crear_plan_cuentas"] = False
-        notas.append("Activadas micro-apps de Cobranza (CxC), CRM, Finanzas e Integración B2B.")
+        notas.append("Activadas micro-apps de Cobranza (CxC), CRM, Finanzas y Conectores Externos.")
     elif any(w in msg for w in ("solo flota", "vehiculo", "vehículo", "combustible", "camiones")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_FLOTA"])
         propuesta["activar_contabilidad"] = False
         propuesta["crear_plan_cuentas"] = False
-        notas.append("Activadas micro-apps de Flota Patrimonial, Despacho, Gastos e Integración B2B.")
+        notas.append("Activadas micro-apps de Flota Patrimonial, Despacho, Gastos y Conectores Externos.")
     elif any(w in msg for w in ("solo pos", "solo ventas", "tienda", "mostrador")):
         propuesta["modulos_activos"] = list(_PERFIL_MODULOS["SOLO_VENTAS_POS"])
         propuesta["activar_contabilidad"] = False

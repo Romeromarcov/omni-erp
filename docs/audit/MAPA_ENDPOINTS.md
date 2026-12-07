@@ -303,10 +303,6 @@
 | `^configuracion-fiscal/(?P<pk>[^/.]+)/$` | ConfiguracionFiscalEmpresaViewSet | ConfiguracionFiscalEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion-fiscal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionFiscalEmpresaViewSet | ConfiguracionFiscalEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion-fiscal\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionFiscalEmpresaViewSet | ConfiguracionFiscalEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuracion-integracion/$` | ConfiguracionIntegracionViewSet | ConfiguracionIntegracion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuracion-integracion/(?P<pk>[^/.]+)/$` | ConfiguracionIntegracionViewSet | ConfiguracionIntegracion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuracion-integracion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionIntegracionViewSet | ConfiguracionIntegracion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^configuracion-integracion\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionIntegracionViewSet | ConfiguracionIntegracion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion/$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion/(?P<pk>[^/.]+)/$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -947,10 +943,6 @@
 | `^logs-auditoria/(?P<pk>[^/.]+)/$` | LogAuditoriaViewSet | LogAuditoria | ✅ | ✅ | IsAuthenticated |
 | `^logs-auditoria/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | LogAuditoriaViewSet | LogAuditoria | ✅ | ✅ | IsAuthenticated |
 | `^logs-auditoria\.(?P<format>[a-z0-9]+)/?$` | LogAuditoriaViewSet | LogAuditoria | ✅ | ✅ | IsAuthenticated |
-| `^logs-integracion/$` | LogIntegracionViewSet | LogIntegracion | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^logs-integracion/(?P<pk>[^/.]+)/$` | LogIntegracionViewSet | LogIntegracion | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^logs-integracion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | LogIntegracionViewSet | LogIntegracion | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^logs-integracion\.(?P<format>[a-z0-9]+)/?$` | LogIntegracionViewSet | LogIntegracion | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^lotes-pago/$` | LotePagoBancarioViewSet | LotePagoBancario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^lotes-pago/(?P<pk>[^/.]+)/$` | LotePagoBancarioViewSet | LotePagoBancario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^lotes-pago/(?P<pk>[^/.]+)/anular/$` | LotePagoBancarioViewSet | LotePagoBancario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -991,10 +983,6 @@
 | `^mantenimientos/(?P<pk>[^/.]+)/iniciar\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^mantenimientos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^mantenimientos\.(?P<format>[a-z0-9]+)/?$` | MantenimientoVehiculoViewSet | MantenimientoVehiculo | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^mapeo-campos/$` | MapeoCampoViewSet | MapeoCampo | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^mapeo-campos/(?P<pk>[^/.]+)/$` | MapeoCampoViewSet | MapeoCampo | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^mapeo-campos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | MapeoCampoViewSet | MapeoCampo | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^mapeo-campos\.(?P<format>[a-z0-9]+)/?$` | MapeoCampoViewSet | MapeoCampo | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^mapeos-contables/$` | MapeoContableViewSet | MapeoContable | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^mapeos-contables/(?P<pk>[^/.]+)/$` | MapeoContableViewSet | MapeoContable | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^mapeos-contables/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | MapeoContableViewSet | MapeoContable | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -2032,4 +2020,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 347_
+_Total ViewSets: 344_

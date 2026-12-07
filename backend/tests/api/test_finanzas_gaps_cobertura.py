@@ -581,8 +581,8 @@ class TestTransaccionFinancieraFiltros:
         resp = client_a.get("/api/finanzas/transacciones-financieras/", {"id_empresa": str(empresa_a.id_empresa)})
         assert resp.status_code == 200
         data = resp.json()
-        results = data["results"] if isinstance(data, dict) else data
-        assert len(results) == 1
+        assert isinstance(data, dict) and "results" in data and "count" in data
+        assert len(data["results"]) == 1
 
 
 class TestMovimientoCajaBancoList:

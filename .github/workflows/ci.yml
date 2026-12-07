@@ -462,14 +462,14 @@ jobs:
         working-directory: backend
         run: ruff format --check apps/ config/ tests/
 
-      - name: Mypy (tipos — django-stubs/drf — BLOQUEANTE en módulos de dinero)
+      - name: Mypy (tipos — django-stubs/drf — BLOQUEANTE en 14 apps críticas)
         working-directory: backend
         # requirements-dev trae django-stubs/djangorestframework-stubs; la config del
-        # plugin vive en setup.cfg [mypy]. Fase 5: con django-stubs el conteo bajó de
-        # ~1368 a 0 en contabilidad/finanzas/nomina/manufactura → ahora BLOQUEANTE.
+        # plugin vive en setup.cfg [mypy]. Plan 11 Ola 7: ampliado de 4 a las 14
+        # apps críticas del core transaccional/financiero/operativo.
         run: |
           pip install -r requirements-dev.txt
-          mypy apps/contabilidad apps/finanzas apps/nomina apps/manufactura
+          mypy --no-incremental apps/contabilidad apps/finanzas apps/nomina apps/manufactura apps/compras apps/ventas apps/inventario apps/almacenes apps/cuentas_por_cobrar apps/cuentas_por_pagar apps/tesoreria apps/fiscal apps/localizacion apps/costos
 
   # ──────────────────────────────────────────────────────────────
   # Contract — OpenAPI (drf-yasg) + schemathesis. BLOQUEANTE desde Fase 5:

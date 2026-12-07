@@ -8,6 +8,7 @@ un payload tipado específico del contexto de negocio.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 
@@ -32,7 +33,7 @@ class PedidoCreadoPayload:
     pedido_id: int
     numero: str | None
     cliente_id: int | None
-    total: float | None
+    total: Decimal | str | None
     moneda: str | None
     estado: str | None
     fecha_pedido: str | None
@@ -51,7 +52,7 @@ class FacturaCreadaPayload:
     factura_id: int
     numero_factura: str | None
     cliente_id: int | None
-    total: float | None
+    total: Decimal | str | None
     moneda: str | None
     estado: str | None
     pedido_id: int | None
@@ -65,7 +66,7 @@ class MovimientoCreadoPayload:
     movimiento_id: int
     tipo_movimiento: str | None
     producto_id: int | None
-    cantidad: float | None
+    cantidad: Decimal | str | None
     almacen_id: int | None
     referencia: str | None
     fecha: str | None
@@ -77,7 +78,7 @@ class MovimientoCreadoPayload:
 @dataclass
 class PagoRegistradoPayload:
     pago_id: int
-    monto: float | None
+    monto: Decimal | str | None
     moneda: str | None
     metodo_pago_id: int | None
     referencia: str | None

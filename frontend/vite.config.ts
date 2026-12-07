@@ -85,6 +85,41 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('@mui/icons-material')) return 'vendor-mui-icons'
+          if (id.includes('@emotion/')) return 'vendor-emotion'
+          if (id.includes('@mui/')) return 'vendor-mui'
+          if (id.includes('@tanstack/')) return 'vendor-query'
+          if (id.includes('i18next') || id.includes('react-i18next')) return 'vendor-i18n'
+          if (
+            id.includes('react-markdown') ||
+            id.includes('remark-') ||
+            id.includes('micromark') ||
+            id.includes('mdast') ||
+            id.includes('unist') ||
+            id.includes('hast') ||
+            id.includes('vfile')
+          ) {
+            return 'vendor-markdown'
+          }
+          if (id.includes('react-router') || id.includes('react-dom') || id.includes('/react/') || id.includes('\\react\\') || id.includes('scheduler')) {
+            return 'vendor-react'
+          }
+          if (id.includes('zod') || id.includes('react-hook-form') || id.includes('@hookform/')) {
+            return 'vendor-forms'
+          }
+          if (id.includes('decimal.js') || id.includes('fuse.js')) {
+            return 'vendor-utils'
+          }
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

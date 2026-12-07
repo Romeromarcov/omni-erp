@@ -71,8 +71,10 @@ def test_requirements_txt_uses_exact_pins():
         packages[normalized_name] = version
 
     assert not invalid, f"Dependencias sin pin exacto '==' en requirements.txt: {invalid}"
-    for expected in ("mcp", "confluent-kafka", "django-ratelimit", "anthropic"):
+    for expected in ("mcp", "django-ratelimit", "anthropic"):
         assert expected in packages, f"Falta dependencia requerida en requirements.txt: {expected}"
+    for dev_only in ("pre-commit", "confluent-kafka"):
+        assert dev_only not in packages, f"Dependencia dev/opcional no debe estar en prod requirements.txt: {dev_only}"
 
 
 def test_mcp_available_and_base_tools_registered():

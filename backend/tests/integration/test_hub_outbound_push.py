@@ -245,6 +245,11 @@ class TestOdooConnectorOutbound:
         assert vals["currency_id"] == 2
         assert "[OMNI:pago-123]" in vals["memo"]
 
+        from apps.integration_hub.connectors.base import ConnectorDataError
+
+        with pytest.raises(ConnectorDataError, match="mayor que cero"):
+            conn.push_pago({"partner_id": 44, "monto": "0", "journal_id": 5})
+
     def test_push_pago_cobranza_confirmado_ejecuta_action_post_y_reconcile(self, empresa_a, proveedor_odoo):
         inst = _instancia_odoo(empresa_a, proveedor_odoo, push_modo_pago="confirmado")
         conn = OdooConnector(inst)

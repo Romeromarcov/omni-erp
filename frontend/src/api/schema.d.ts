@@ -6648,7 +6648,7 @@ export interface paths {
         };
         get: operations["cuentas-por-pagar_cuentas-por-pagar_list"];
         put?: never;
-        post: operations["cuentas-por-pagar_cuentas-por-pagar_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7985,7 +7985,7 @@ export interface paths {
         };
         get: operations["cxc_cuentas-por-cobrar_list"];
         put?: never;
-        post: operations["cxc_cuentas-por-cobrar_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12712,111 +12712,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/configuracion-integracion/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_configuracion-integracion_list"];
-        put?: never;
-        post: operations["integracion-b2b_configuracion-integracion_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/configuracion-integracion/{id_configuracion}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_configuracion-integracion_read"];
-        put: operations["integracion-b2b_configuracion-integracion_update"];
-        post?: never;
-        delete: operations["integracion-b2b_configuracion-integracion_delete"];
-        options?: never;
-        head?: never;
-        patch: operations["integracion-b2b_configuracion-integracion_partial_update"];
-        trace?: never;
-    };
-    "/integracion-b2b/logs-integracion/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_logs-integracion_list"];
-        put?: never;
-        post: operations["integracion-b2b_logs-integracion_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/logs-integracion/{id_log_integracion}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_logs-integracion_read"];
-        put: operations["integracion-b2b_logs-integracion_update"];
-        post?: never;
-        delete: operations["integracion-b2b_logs-integracion_delete"];
-        options?: never;
-        head?: never;
-        patch: operations["integracion-b2b_logs-integracion_partial_update"];
-        trace?: never;
-    };
-    "/integracion-b2b/mapeo-campos/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_mapeo-campos_list"];
-        put?: never;
-        post: operations["integracion-b2b_mapeo-campos_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/integracion-b2b/mapeo-campos/{id_mapeo_campo}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        get: operations["integracion-b2b_mapeo-campos_read"];
-        put: operations["integracion-b2b_mapeo-campos_update"];
-        post?: never;
-        delete: operations["integracion-b2b_mapeo-campos_delete"];
-        options?: never;
-        head?: never;
-        patch: operations["integracion-b2b_mapeo-campos_partial_update"];
         trace?: never;
     };
     "/integration-hub/cutover/": {
@@ -28004,6 +27899,16 @@ export interface components {
              */
             monto_pendiente: string;
             /**
+             * Id moneda
+             * Format: uuid
+             */
+            id_moneda?: string | null;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            tasa_cambio?: string | null;
+            /**
              * Fecha emision
              * Format: date
              */
@@ -28934,7 +28839,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-06T23:29:52.760311-04:00
+             * @default 2026-12-07T02:04:16.546253-04:00
              */
             fecha_despacho: string;
             /**
@@ -33635,92 +33540,6 @@ export interface components {
              * Format: uuid
              */
             id_documento: string;
-        };
-        ConfiguracionIntegracion: {
-            /**
-             * Id configuracion
-             * Format: uuid
-             */
-            readonly id_configuracion?: string;
-            /** Nombre integracion */
-            nombre_integracion: string;
-            /** Tipo integracion */
-            tipo_integracion: string;
-            /**
-             * Url endpoint
-             * Format: uri
-             */
-            url_endpoint?: string | null;
-            /** Credenciales json */
-            credenciales_json?: Record<string, never> | null;
-            /** Formato datos */
-            formato_datos: string;
-            /** Activo */
-            activo?: boolean;
-            /**
-             * Fecha creacion
-             * Format: date-time
-             */
-            readonly fecha_creacion?: string;
-            /**
-             * Id empresa
-             * Format: uuid
-             */
-            id_empresa: string;
-        };
-        LogIntegracion: {
-            /**
-             * Id log integracion
-             * Format: uuid
-             */
-            readonly id_log_integracion?: string;
-            /**
-             * Fecha hora
-             * Format: date-time
-             */
-            readonly fecha_hora?: string;
-            /** Tipo transaccion */
-            tipo_transaccion: string;
-            /**
-             * Id entidad origen
-             * Format: uuid
-             */
-            id_entidad_origen?: string | null;
-            /** Nombre modelo origen */
-            nombre_modelo_origen?: string | null;
-            /** Request payload json */
-            request_payload_json?: Record<string, never> | null;
-            /** Response payload json */
-            response_payload_json?: Record<string, never> | null;
-            /** Estado integracion */
-            estado_integracion: string;
-            /** Mensaje error */
-            mensaje_error?: string | null;
-            /** Duracion ms */
-            duracion_ms?: number | null;
-            /**
-             * Id configuracion
-             * Format: uuid
-             */
-            id_configuracion: string;
-        };
-        MapeoCampo: {
-            /**
-             * Id mapeo campo
-             * Format: uuid
-             */
-            readonly id_mapeo_campo?: string;
-            /** Nombre campo interno */
-            nombre_campo_interno: string;
-            /** Nombre campo externo */
-            nombre_campo_externo: string;
-            /** Activo */
-            activo?: boolean;
-            /**
-             * Id configuracion integracion
-             * Format: uuid
-             */
-            id_configuracion_integracion: string;
         };
         CutoverTransicion: {
             modulos_activar: string[];
@@ -42750,11 +42569,6 @@ export interface components {
                 "application/json": components["schemas"]["BaseConocimientoArticulo"];
             };
         };
-        CuentaPorCobrar: {
-            content: {
-                "application/json": components["schemas"]["CuentaPorCobrar"];
-            };
-        };
         PropuestaCambioERP: {
             content: {
                 "application/json": components["schemas"]["PropuestaCambioERP"];
@@ -43055,11 +42869,6 @@ export interface components {
                 "application/json": components["schemas"]["Lead"];
             };
         };
-        CuentaPorPagar: {
-            content: {
-                "application/json": components["schemas"]["CuentaPorPagar"];
-            };
-        };
         ConciliacionLubrikca: {
             content: {
                 "application/json": components["schemas"]["ConciliacionLubrikca"];
@@ -43223,21 +43032,6 @@ export interface components {
         PermisoDocumento: {
             content: {
                 "application/json": components["schemas"]["PermisoDocumento"];
-            };
-        };
-        ConfiguracionIntegracion: {
-            content: {
-                "application/json": components["schemas"]["ConfiguracionIntegracion"];
-            };
-        };
-        LogIntegracion: {
-            content: {
-                "application/json": components["schemas"]["LogIntegracion"];
-            };
-        };
-        MapeoCampo: {
-            content: {
-                "application/json": components["schemas"]["MapeoCampo"];
             };
         };
         ConectorInstanciaCreate: {
@@ -58086,25 +57880,6 @@ export interface operations {
             };
         };
     };
-    "cuentas-por-pagar_cuentas-por-pagar_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CuentaPorPagar"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CuentaPorPagar"];
-                };
-            };
-        };
-    };
     "cuentas-por-pagar_cuentas-por-pagar_aging": {
         parameters: {
             query?: {
@@ -58170,7 +57945,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["CuentaPorPagar"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaPorPagar"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -60682,25 +60461,6 @@ export interface operations {
             };
         };
     };
-    "cxc_cuentas-por-cobrar_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CuentaPorCobrar"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CuentaPorCobrar"];
-                };
-            };
-        };
-    };
     "cxc_cuentas-por-cobrar_aging": {
         parameters: {
             query?: {
@@ -60801,7 +60561,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["CuentaPorCobrar"];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaPorCobrar"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -66722,6 +66486,8 @@ export interface operations {
                 search?: string;
                 /** @description Qué campo usar para ordenar los resultados. */
                 ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -66734,7 +66500,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransaccionFinanciera"][];
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["TransaccionFinanciera"][];
+                    };
                 };
             };
         };
@@ -71304,420 +71077,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_list": {
-        parameters: {
-            query?: {
-                /** @description Un término de búsqueda. */
-                search?: string;
-                /** @description Qué campo usar para ordenar los resultados. */
-                ordering?: string;
-                /** @description Un número de página dentro del conjunto de resultados paginado. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                        /** Format: uri */
-                        next?: string | null;
-                        /** Format: uri */
-                        previous?: string | null;
-                        results: components["schemas"]["ConfiguracionIntegracion"][];
-                    };
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["ConfiguracionIntegracion"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["ConfiguracionIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "integracion-b2b_configuracion-integracion_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este configuracion integracion. */
-                id_configuracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["ConfiguracionIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfiguracionIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_list": {
-        parameters: {
-            query?: {
-                /** @description Un término de búsqueda. */
-                search?: string;
-                /** @description Qué campo usar para ordenar los resultados. */
-                ordering?: string;
-                /** @description Un número de página dentro del conjunto de resultados paginado. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                        /** Format: uri */
-                        next?: string | null;
-                        /** Format: uri */
-                        previous?: string | null;
-                        results: components["schemas"]["LogIntegracion"][];
-                    };
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["LogIntegracion"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["LogIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "integracion-b2b_logs-integracion_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este log integracion. */
-                id_log_integracion: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["LogIntegracion"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LogIntegracion"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_list": {
-        parameters: {
-            query?: {
-                /** @description Un término de búsqueda. */
-                search?: string;
-                /** @description Qué campo usar para ordenar los resultados. */
-                ordering?: string;
-                /** @description Un número de página dentro del conjunto de resultados paginado. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                        /** Format: uri */
-                        next?: string | null;
-                        /** Format: uri */
-                        previous?: string | null;
-                        results: components["schemas"]["MapeoCampo"][];
-                    };
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["MapeoCampo"];
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["MapeoCampo"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "integracion-b2b_mapeo-campos_partial_update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Un Cadena UUID que identifique este mapeo campo. */
-                id_mapeo_campo: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["MapeoCampo"];
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MapeoCampo"];
-                };
             };
         };
     };

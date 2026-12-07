@@ -409,8 +409,6 @@ RLS_TABLES = {
     # gestion_documental
     "gestion_documental_carpeta": "id_empresa_id",
     "gestion_documental_documento": "id_empresa_id",
-    # integracion_b2b
-    "integracion_b2b_configuracionintegracion": "id_empresa_id",
     # integration_hub
     "integration_hub_conectorinstancia": "id_empresa",
     "integration_hub_evento_outbox": "id_empresa_id",

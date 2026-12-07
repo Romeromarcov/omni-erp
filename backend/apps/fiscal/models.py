@@ -286,7 +286,8 @@ class TasaIVAEmpresa(models.Model):
         unique_together = [["id_empresa", "tipo"]]
 
     def __str__(self):
-        return f"{self.nombre} ({float(self.tasa) * 100:.0f}%)"
+        tasa_pct = (self.tasa or Decimal("0")) * Decimal("100")
+        return f"{self.nombre} ({tasa_pct:.0f}%)"
 
 
 # ── Pago de contribuciones parafiscales (Capa B §6.7, plan §6.3) ──────────────

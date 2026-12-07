@@ -511,3 +511,134 @@ class TestDiferenciaCambiariaEndpoint:
         url = f"/api/cuentas-por-pagar/cuentas-por-pagar/{cxp_pendiente.pk}/abonar/"
         resp = client_a.post(url, {"monto": "100.00", "tasa_pago": "-1"}, format="json")
         assert resp.status_code == 400
+
+
+class TestAgingCxPMultimoneda:
+    @pytest.fixture
+    def moneda_ves(self, db):
+        from tests.factories import MonedaFactory
+
+        return MonedaFactory(codigo_iso="VES", nombre="Bolívar", simbolo="Bs")
+
+    def test_aging_multimoneda_convierte_en_decimal_y_desglosa_por_moneda(
+        self, db, empresa_a, proveedor_a, orden_compra_a, moneda_usd, moneda_ves
+    ):
+        from apps.compras.models import FacturaCompra
+        from apps.finanzas.models import TasaCambio
+
+        TasaCambio.objects.create(
+            id_empresa=empresa_a,
+            id_moneda_origen=moneda_ves,
+            id_moneda_destino=moneda_usd,
+            tipo_tasa="OFICIAL_BCV",
+            valor_tasa=Decimal("0.0250"),
+            fecha_tasa=timezone.localdate(),
+        )
+        fac_ves = FacturaCompra.objects.create(
+            id_empresa=empresa_a,
+            id_orden_compra=orden_compra_a,
+            id_moneda=moneda_ves,
+            tasa_cambio=Decimal("0.0250"),
+            numero_factura="FC-VES-1",
+            fecha_emision=_today(),
+            monto_total=Decimal("4000.00"),
+        )
+        CuentaPorPagar.objects.create(
+            id_empresa=empresa_a,
+            id_proveedor=proveedor_a,
+            id_factura_compra=fac_ves,
+            id_moneda=moneda_ves,
+            tasa_cambio=Decimal("0.0250"),
+            monto_total=Decimal("4000.00"),
+            monto_pendiente=Decimal("4000.00"),
+            fecha_emision=_today() - timedelta(days=20),
+            fecha_vencimiento=_today() - timedelta(days=5),
+            estado="VENCIDA",
+        )
+        CuentaPorPagar.objects.create(
+            id_empresa=empresa_a,
+            id_proveedor=proveedor_a,
+            id_moneda=moneda_usd,
+            tasa_cambio=Decimal("1.0000"),
+            monto_total=Decimal("250.00"),
+            monto_pendiente=Decimal("250.00"),
+            fecha_emision=_today(),
+            fecha_vencimiento=_today() + timedelta(days=15),
+            estado="PENDIENTE",
+        )
+
+        res = calcular_aging_cxp(empresa_a.id_empresa)
+        assert res["moneda_reporte"] == "USD"
+        assert res["corriente"]["total"] == Decimal("250.00")
+        assert res["dias_1_30"]["total"] == Decimal("100.0000")
+        assert res["total_general"] == Decimal("350.0000")
+        assert res["por_moneda"] == {"VES": Decimal("4000.00"), "USD": Decimal("250.00")}
+
+    def test_aging_usa_tasa_cambio_de_documento_como_respaldo(self, db, empresa_a, proveedor_a, moneda_ves):
+        # Sin TasaCambio registrada en tabla global, usa tasa_cambio del documento hacia id_moneda_base.
+        CuentaPorPagar.objects.create(
+            id_empresa=empresa_a,
+            id_proveedor=proveedor_a,
+            id_moneda=moneda_ves,
+            tasa_cambio=Decimal("0.0500"),
+            monto_total=Decimal("1000.00"),
+            monto_pendiente=Decimal("1000.00"),
+            fecha_emision=_today(),
+            fecha_vencimiento=_today() + timedelta(days=10),
+            estado="PENDIENTE",
+        )
+        res = calcular_aging_cxp(empresa_a.id_empresa)
+        assert res["total_general"] == Decimal("50.0000")
+        assert res["por_moneda"] == {"VES": Decimal("1000.00")}
+
+    def test_aging_sin_tasa_ni_respaldo_lanza_error_y_endpoint_400(
+        self, db, empresa_a, proveedor_a, moneda_ves, user_a
+    ):
+        from rest_framework.test import APIClient
+
+        CuentaPorPagar.objects.create(
+            id_empresa=empresa_a,
+            id_proveedor=proveedor_a,
+            id_moneda=moneda_ves,
+            tasa_cambio=Decimal("1.0000"),
+            monto_total=Decimal("500.00"),
+            monto_pendiente=Decimal("500.00"),
+            fecha_emision=_today(),
+            fecha_vencimiento=_today() + timedelta(days=10),
+            estado="PENDIENTE",
+        )
+        with pytest.raises(AbonoCxPError, match="No hay tasa de cambio"):
+            calcular_aging_cxp(empresa_a.id_empresa)
+
+        client = APIClient()
+        client.force_authenticate(user=user_a)
+        resp_invalida = client.get(
+            f"/api/cuentas-por-pagar/cuentas-por-pagar/aging/?empresa={empresa_a.id_empresa}&moneda=XXX"
+        )
+        assert resp_invalida.status_code == 400
+
+        res_ves_inst = calcular_aging_cxp(empresa_a.id_empresa, moneda_reporte=moneda_ves)
+        assert res_ves_inst["moneda_reporte"] == "VES"
+        assert res_ves_inst["total_general"] == Decimal("500.00")
+
+        res_ves_uuid = calcular_aging_cxp(empresa_a.id_empresa, moneda_reporte=str(moneda_ves.pk))
+        assert res_ves_uuid["moneda_reporte"] == "VES"
+        assert res_ves_uuid["total_general"] == Decimal("500.00")
+
+        res_ves_iso = calcular_aging_cxp(empresa_a.id_empresa, moneda_reporte="VES")
+        assert res_ves_iso["moneda_reporte"] == "VES"
+        assert res_ves_iso["total_general"] == Decimal("500.00")
+
+        from tests.factories import MonedaFactory
+
+        MonedaFactory(codigo_iso="CAD", nombre="Dólar Canadiense", simbolo="C$", empresa=None)
+        with pytest.raises(AbonoCxPError, match="No hay tasa de cambio"):
+            calcular_aging_cxp(empresa_a.id_empresa, moneda_reporte="CAD")
+
+        resp_ves = client.get(
+            f"/api/cuentas-por-pagar/cuentas-por-pagar/aging/?empresa={empresa_a.id_empresa}&moneda=VES"
+        )
+        assert resp_ves.status_code == 200
+        assert resp_ves.data["moneda_reporte"] == "VES"
+        assert Decimal(resp_ves.data["total_general"]) == Decimal("500.00")
+        assert Decimal(resp_ves.data["por_moneda"]["VES"]) == Decimal("500.00")

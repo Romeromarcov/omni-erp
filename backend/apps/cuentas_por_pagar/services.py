@@ -6,12 +6,11 @@ calcular_aging_cxp()   — clasifica el saldo vencido por tramos de días.
 """
 
 import logging
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
 from django.utils import timezone
-
-from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:  # BUILD-1: solo para anotaciones (evita F821)
     from .models import AbonoCxP
@@ -185,21 +184,86 @@ def registrar_diferencia_cambiaria_cxp(
     return diferencia
 
 
-def calcular_aging_cxp(empresa_id) -> dict:
+def _resolver_moneda_reporte(empresa, moneda_reporte):
+    """Resuelve la moneda objetivo para el aging (instancia, UUID o código ISO)."""
+    from apps.finanzas.models import Moneda
+
+    if moneda_reporte is None or moneda_reporte == "":
+        return getattr(empresa, "id_moneda_base", None) if empresa is not None else None
+    if isinstance(moneda_reporte, Moneda):
+        return moneda_reporte
+
+    raw = str(moneda_reporte).strip()
+    import uuid
+
+    try:
+        uid = uuid.UUID(raw)
+        mon = Moneda.objects.filter(pk=uid).first()
+    except (ValueError, TypeError):
+        mon = None
+
+    if mon is None:
+        qs = Moneda.objects.filter(codigo_iso__iexact=raw)
+        if empresa is not None:
+            mon = qs.filter(empresa=empresa).first() or qs.filter(empresa__isnull=True).first() or qs.first()
+        else:
+            mon = qs.first()
+
+    if mon is None:
+        raise AbonoCxPError(f"Moneda de reporte no encontrada: '{raw}'.")
+    return mon
+
+
+def _convertir_saldo_aging(cxp, saldo: Decimal, moneda_cxp, moneda_objetivo, empresa) -> Decimal:
+    """Convierte ``saldo`` desde ``moneda_cxp`` hacia ``moneda_objetivo`` en Decimal exacto."""
+    if moneda_objetivo is None or moneda_cxp is None or moneda_cxp.pk == moneda_objetivo.pk:
+        return saldo
+
+    from apps.finanzas.services import TasaCambioError, convertir_monto
+
+    try:
+        return convertir_monto(saldo, moneda_cxp, moneda_objetivo, empresa=empresa)
+    except TasaCambioError as exc:
+        if empresa is not None and empresa.id_moneda_base_id == moneda_objetivo.pk:
+            for fuente in (cxp, getattr(cxp, "id_factura_compra", None), getattr(cxp, "id_recepcion", None)):
+                tasa_raw = getattr(fuente, "tasa_cambio", None) if fuente is not None else None
+                if tasa_raw is not None:
+                    tasa_doc = Decimal(str(tasa_raw))
+                    if tasa_doc > 0 and tasa_doc != Decimal("1"):
+                        return (saldo * tasa_doc).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        raise AbonoCxPError(
+            f"No hay tasa de cambio disponible entre {moneda_cxp.codigo_iso} "
+            f"y {moneda_objetivo.codigo_iso} para calcular el aging CxP."
+        ) from exc
+
+
+def calcular_aging_cxp(empresa_id, moneda_reporte=None) -> dict:
     """
     Clasifica las CxP pendientes/vencidas de una empresa por tramos de días.
 
+    Si las CxP están en múltiples monedas y existe moneda de reporte (parámetro
+    ``moneda_reporte`` o ``empresa.id_moneda_base``), convierte los saldos en
+    ``Decimal`` exacto a la moneda de reporte y además devuelve el desglose
+    ``por_moneda`` en su moneda original.
+
     Returns:
         {
-            "corriente":    {"count": int, "total": Decimal},
-            "dias_1_30":    {"count": int, "total": Decimal},
-            "dias_31_60":   {"count": int, "total": Decimal},
-            "dias_61_90":   {"count": int, "total": Decimal},
-            "dias_90_mas":  {"count": int, "total": Decimal},
+            "corriente":     {"count": int, "total": Decimal},
+            "dias_1_30":     {"count": int, "total": Decimal},
+            "dias_31_60":    {"count": int, "total": Decimal},
+            "dias_61_90":    {"count": int, "total": Decimal},
+            "dias_90_mas":   {"count": int, "total": Decimal},
             "total_general": Decimal,
+            "moneda_reporte": str | None,
+            "por_moneda":    dict[str, Decimal],
         }
     """
+    from apps.core.models import Empresa
+
     from .models import CuentaPorPagar
+
+    empresa = Empresa.objects.select_related("id_moneda_base").filter(pk=empresa_id).first()
+    moneda_objetivo = _resolver_moneda_reporte(empresa, moneda_reporte)
 
     # localdate() = hoy en TIME_ZONE (America/Caracas), no en UTC: con
     # now().date() el aging de CxP se corría un día tras las 20:00 Caracas
@@ -210,7 +274,7 @@ def calcular_aging_cxp(empresa_id) -> dict:
         id_empresa_id=empresa_id,
         estado__in=["PENDIENTE", "PARCIAL", "VENCIDA"],
         activo=True,
-    )
+    ).select_related("id_moneda", "id_factura_compra__id_moneda", "id_recepcion__id_moneda")
 
     # Tipado explícito: sin la anotación, mypy infiere dict[str, object] y marca
     # las acumulaciones (+=) y el sum() final como errores [operator]/[misc].
@@ -221,11 +285,26 @@ def calcular_aging_cxp(empresa_id) -> dict:
         "dias_61_90": {"count": 0, "total": Decimal("0")},
         "dias_90_mas": {"count": 0, "total": Decimal("0")},
     }
+    por_moneda: dict[str, Decimal] = {}
 
     for cxp in cxp_qs:
-        saldo = cxp.monto_pendiente
-        if saldo <= 0:
+        saldo_orig = Decimal(str(cxp.monto_pendiente))
+        if saldo_orig <= 0:
             continue
+
+        moneda_cxp = (
+            cxp.id_moneda
+            or (cxp.id_factura_compra.id_moneda if cxp.id_factura_compra is not None else None)
+            or (cxp.id_recepcion.id_moneda if cxp.id_recepcion is not None else None)
+        )
+        iso_orig = (
+            moneda_cxp.codigo_iso
+            if moneda_cxp is not None
+            else (moneda_objetivo.codigo_iso if moneda_objetivo is not None else "BASE")
+        )
+        por_moneda[iso_orig] = por_moneda.get(iso_orig, Decimal("0")) + saldo_orig
+
+        saldo = _convertir_saldo_aging(cxp, saldo_orig, moneda_cxp, moneda_objetivo, empresa)
         dias_vencida = (hoy - cxp.fecha_vencimiento).days
         if dias_vencida <= 0:
             bucket = "corriente"
@@ -240,5 +319,10 @@ def calcular_aging_cxp(empresa_id) -> dict:
         buckets[bucket]["count"] += 1
         buckets[bucket]["total"] += saldo
 
-    total_general = sum(b["total"] for b in buckets.values())
-    return {**buckets, "total_general": total_general}
+    total_general = sum((b["total"] for b in buckets.values()), Decimal("0"))
+    return {
+        **buckets,
+        "total_general": total_general,
+        "moneda_reporte": moneda_objetivo.codigo_iso if moneda_objetivo is not None else None,
+        "por_moneda": por_moneda,
+    }

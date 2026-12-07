@@ -11,7 +11,7 @@ import html
 from django.utils import timezone
 
 
-def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date = None) -> bytes:
+def generar_pdf_estado_cuenta(empresa, cliente, fecha_corte: date | None = None) -> bytes:
     """
     Genera PDF del estado de cuenta CxC de un cliente.
 
