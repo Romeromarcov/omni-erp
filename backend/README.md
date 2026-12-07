@@ -9,13 +9,14 @@ Django 5.2 + Django REST Framework · Multi-tenant · API-first
 | Componente | Tecnología | Notas |
 |---|---|---|
 | Framework | Django 5.2 | `config/settings_base.py`, `config/settings_dev.py` |
-| API | Django REST Framework 3.16 | Swagger en `/api/docs/` |
+| API | Django REST Framework 3.18 | Swagger en `/api/docs/` |
 | Auth | SimpleJWT | `/api/auth/token/`, `/api/auth/token/refresh/` |
 | Filtros | django-filter 24.x | `DjangoFilterBackend` en los ViewSets |
 | Base de datos | PostgreSQL (obligatorio) | SQLite no soportado |
 | Auditoría | Django Signals → LogAuditoria | Automático en toda acción de negocio |
-| MCP Server | FastMCP 1.27.x | `apps/core/mcp_server.py` — auto-discovery |
-| Tests | pytest + pytest-django + pytest-cov | 600+ tests, cobertura 69% |
+| MCP Server | FastMCP (`mcp==1.30.0`) | `apps/core/mcp_server.py` — 109 tools (18 core + 91 auto-discovery) |
+| IA Gateway | `LLMGateway` multiproveedor (`ADR-017`) | `apps/core/llm_gateway.py` (`anthropic` + `httpx` OpenAI-compat) |
+| Tests | pytest + pytest-django + pytest-cov | Suite por capas en `tests/` (`--cov-fail-under=92`, `diff-cover ≥95%`) |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
 
 ## Comandos principales
@@ -51,18 +52,19 @@ Variables obligatorias: `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SECRET_
 
 ## Estructura de apps
 
-El backend está compuesto por 36 apps Django agrupadas por dominio (núcleo, comercial, compras, inventario, finanzas, personas, integración, localización). El catálogo completo —con prefijo de routing y rol de cada app— vive en [`docs/ARQUITECTURA_BACKEND.md`](docs/ARQUITECTURA_BACKEND.md), y cada app documenta sus modelos y endpoints en su propio `apps/<nombre>/README.md`.
+El backend está compuesto por **42 apps Django instaladas** más el paquete de adapters `localizacion_ve` (**43 paquetes** en `backend/apps/`), agrupados por dominio (núcleo/IA, comercial, compras, inventario/logística, finanzas, personas, integración, localización). El catálogo completo —con prefijo de routing y rol de cada app— vive en [`docs/ARQUITECTURA_BACKEND.md`](docs/ARQUITECTURA_BACKEND.md), y cada app documenta sus modelos y endpoints en su propio `apps/<nombre>/README.md`.
 
 ## Multi-tenancy
 
-Toda tabla de negocio tiene `id_empresa` (UUID). Los ViewSets heredan de `BaseMultiTenantViewSet` que filtra automáticamente por empresas visibles del usuario autenticado.
+Toda tabla de negocio tiene `id_empresa` (o `empresa`). Los ViewSets heredan de `BaseModelViewSet` / `BaseReadOnlyViewSet`, que aplican `HasGranularAccess`, `HasActiveModulePermission` y filtrado por empresas visibles, reforzado con PostgreSQL Row Level Security (`RLS_TABLES`: 236 tablas) y el rol runtime no-dueño `omni_app`.
 
 ## CI
 
 El workflow `.github/workflows/ci.yml` corre en cada PR:
-- `pytest tests/` con servicio PostgreSQL 17
-- Coverage mínima configurada en `pytest.ini`
-- `tsc --noEmit` + ESLint en el job frontend
+- `pytest tests/` contra PostgreSQL 17 (`--cov-fail-under=92` + `diff-cover ≥95%`)
+- `manage.py check`, `makemigrations --check --dry-run` y `mapa_superficie --check`
+- Análisis estático: `bandit`, `semgrep`, `ruff` y `mypy --no-incremental` bloqueante en 14 apps críticas
+- Frontend: `tsc -b`, `eslint`, `npm run check:api-drift`, Vitest y Playwright E2E
 
 ## API Docs
 
