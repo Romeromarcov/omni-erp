@@ -133,6 +133,8 @@ def idempotent(scope: str):
             scope_efectivo = scope
             if usuario is None and is_auth and getattr(user_obj, "cliente", None) is not None:
                 scope_efectivo = f"{scope}:cli:{user_obj.cliente.pk}"[:100]
+            elif usuario is None and is_auth and getattr(user_obj, "conductor", None) is not None:
+                scope_efectivo = f"{scope}:drv:{user_obj.conductor.pk}"[:100]
 
             payload_hash = _hash_payload(request.data)
             filtro = {

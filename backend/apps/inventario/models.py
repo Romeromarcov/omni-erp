@@ -3,10 +3,12 @@ from decimal import Decimal
 from apps.core.uuid import uuid7
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 
 from apps.core.base_models import AMBITO_CONTABLE_CHOICES, IntegrationFieldsMixin, OmniBaseModel, TimeStampedModel
+from apps.inventario.empaque import formatear_cajas_y_unidades  # noqa: F401
 
 
 class UnidadMedida(OmniBaseModel, IntegrationFieldsMixin):
@@ -102,6 +104,11 @@ class Producto(OmniBaseModel, IntegrationFieldsMixin):
     )
     peso_unitario_kg = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
     volumen_unitario_m3 = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
+    unidades_por_caja = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        help_text="Cantidad de unidades individuales contenidas en una caja/bulto maestro.",
+    )
     codigo_barras = models.CharField(
         max_length=100,
         null=True,

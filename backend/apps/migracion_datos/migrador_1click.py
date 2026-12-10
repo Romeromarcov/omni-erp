@@ -102,6 +102,7 @@ COLUMN_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
         "costo_reposicion_usd": ("costo_reposicion_usd", "costo_rep", "costo_usd", "costact"),
         "precio_venta_sugerido": ("precio_venta_sugerido", "precio1", "prec_vta1", "list_price", "precio"),
         "codigo_barras": ("codigo_barras", "barcode", "ean", "codbarra"),
+        "unidades_por_caja": ("unidades_por_caja", "units_per_box", "unid_caja", "und_por_caja"),
     },
     "stock": {
         "sku": ("sku", "codprod", "co_art", "codigo", "default_code"),
@@ -782,6 +783,14 @@ def _normalizar_fila(entidad: str, fila: dict[str, Any]) -> dict[str, Any]:
         costo = _a_decimal(fila.get("costo_promedio"), "costo_promedio", Decimal("0"))
         costo_rep = _a_decimal(fila.get("costo_reposicion_usd"), "costo_reposicion_usd", costo)
         precio = _a_decimal(fila.get("precio_venta_sugerido"), "precio_venta_sugerido", Decimal("0"))
+        raw_upb = fila.get("unidades_por_caja")
+        if raw_upb in (None, "", 0, "0"):
+            upb = 1
+        else:
+            upb_parsed = int(_a_decimal(raw_upb, "unidades_por_caja", Decimal("1")).to_integral_value())
+            if upb_parsed > 100000:
+                raise MigracionError("unidades_por_caja no puede exceder 100000.")
+            upb = max(1, upb_parsed)
         return {
             "sku": sku[:100],
             "nombre_producto": nombre[:255],
@@ -793,6 +802,7 @@ def _normalizar_fila(entidad: str, fila: dict[str, Any]) -> dict[str, Any]:
             "costo_reposicion_usd": costo_rep,
             "precio_venta_sugerido": precio,
             "codigo_barras": str(fila.get("codigo_barras") or "").strip()[:100] or None,
+            "unidades_por_caja": upb,
         }
 
     if entidad == "stock":
@@ -931,6 +941,7 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
             "costo_reposicion_usd": norm["costo_reposicion_usd"],
             "precio_venta_sugerido": norm["precio_venta_sugerido"],
             "codigo_barras": norm["codigo_barras"],
+            "unidades_por_caja": norm.get("unidades_por_caja", 1),
         }
         prod = Producto.objects.filter(id_empresa=empresa, sku=norm["sku"]).first()
         if prod is not None:

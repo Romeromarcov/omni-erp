@@ -73,6 +73,12 @@ class CategoriaProductoSerializer(serializers.ModelSerializer):
 class ProductoSerializer(serializers.ModelSerializer):
     nombre_categoria = serializers.CharField(source="id_categoria.nombre_categoria", read_only=True)
     nombre_unidad_medida = serializers.CharField(source="id_unidad_medida_base.nombre", read_only=True)
+    unidades_por_caja = serializers.IntegerField(
+        required=False,
+        default=1,
+        min_value=1,
+        max_value=100000,
+    )
 
     class Meta:
         model = Producto
@@ -104,6 +110,7 @@ class ProductoSerializer(serializers.ModelSerializer):
             "margen_alerta_pct",
             "peso_unitario_kg",
             "volumen_unitario_m3",
+            "unidades_por_caja",
             "codigo_barras",
             "metodo_valoracion",
             "precio_venta_sugerido",

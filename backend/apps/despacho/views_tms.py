@@ -1,7 +1,9 @@
-"""Vistas API para Logística TMS Inteligente, ePOD y Tracking Público (Plan 09 Fase 6)."""
+"""Vistas API para Logística TMS Inteligente, PDFs de Galpón, Cumplimiento Vial, QR/PIN, Devoluciones en Puerta y Mapa (Plan 12 Ola C)."""
 
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
 from drf_yasg.utils import no_body, swagger_auto_schema
 from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action
@@ -13,7 +15,7 @@ from rest_framework.views import APIView
 from apps.almacenes.models import Almacen
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 from apps.core.rls import rls_bypass
 from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.throttling import EscrituraRateThrottle
@@ -26,17 +28,37 @@ from apps.core.viewsets import (
     get_empresas_visible,
     validar_uuid_param,
 )
+from apps.crm.models import Cliente
+from apps.ventas.models import FacturaFiscal
 
 from .delivery_externo import DeliveryExternoError, obtener_proveedor_delivery
-from .models import Conductor, Despacho, ParadaEntrega, RutaDespacho, TarifaFlete, Vehiculo, ZonaLogistica
+from .models import (
+    CausalNovedadDespacho,
+    Conductor,
+    Despacho,
+    DevolucionPuertaRuta,
+    ParadaEntrega,
+    RutaDespacho,
+    TarifaFlete,
+    Vehiculo,
+    ZonaLogistica,
+)
+from .pdf_ruta import _safe_filename, generar_pdf_consolidado_carga, generar_pdf_manifiesto_ruta
 from .serializers_tms import (
     ActualizarGPSVehiculoInputSerializer,
+    CausalNovedadDespachoSerializer,
     CerrarRutaInputSerializer,
     ConductorSerializer,
+    ConfigurarPinConductorInputSerializer,
+    ConfirmarRecepcionDevolucionInputSerializer,
     CotizarDeliveryInputSerializer,
+    DevolucionPuertaRutaSerializer,
     EmitirGuiaSeniatInputSerializer,
+    GenerarAccesoQrRutaInputSerializer,
+    IniciarRutaTMSInputSerializer,
     OptimizarVRPInputSerializer,
     ParadaEntregaSerializer,
+    RegistrarDevolucionPuertaInputSerializer,
     RegistrarEPODInputSerializer,
     RutaDespachoSerializer,
     SolicitarDeliveryRutaInputSerializer,
@@ -45,17 +67,27 @@ from .serializers_tms import (
     ZonaLogisticaSerializer,
 )
 from .services_tms import (
+    CumplimientoVialError,
     TMSError,
     actualizar_gps_vehiculo,
     cancelar_ruta_despacho,
+    cargar_catalogo_causales_despacho,
     cerrar_ruta_despacho,
+    configurar_pin_conductor,
+    confirmar_recepcion_devolucion_puerta,
+    consolidar_paradas_mismo_cliente,
     consultar_tracking_delivery_ruta,
     emitir_guia_despacho_seniat,
+    generar_acceso_qr_ruta,
     generar_payload_tracking_whatsapp,
     iniciar_ruta_despacho,
+    listar_facturas_retornables_cliente,
+    obtener_geometria_mapa_ruta,
+    registrar_devolucion_puerta_ruta,
     registrar_epod_parada,
     solicitar_delivery_externo_ruta,
     torre_control_tms,
+    validar_cumplimiento_vial_ruta,
 )
 from .services_vrp import VRPError, optimizar_rutas_vrp
 
@@ -199,12 +231,40 @@ class ConductorViewSet(
             .select_related("id_vehiculo_asignado")
         )
 
+    @swagger_auto_schema(request_body=ConfigurarPinConductorInputSerializer)
+    @idempotent(scope="despacho:configurar_pin_conductor")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="configurar-pin",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def configurar_pin(self, request, pk=None):
+        """Asigna o rota el PIN numérico de 6 dígitos del conductor para acceso ligero por QR."""
+        conductor = self.get_object()
+        ser = ConfigurarPinConductorInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            upd = configurar_pin_conductor(conductor, pin=ser.validated_data["pin"])
+        except TMSError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(
+            {
+                "id_conductor": str(upd.pk),
+                "nombre_completo": upd.nombre_completo,
+                "pin_configurado": upd.pin_configurado,
+                "intentos_fallidos_pin": upd.intentos_fallidos_pin,
+                "bloqueado_pin_hasta": upd.bloqueado_pin_hasta,
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMixin, BaseModelViewSet):
     queryset = RutaDespacho.objects.all()
     serializer_class = RutaDespachoSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ["codigo", "referencia_delivery_externo", "guia_numero_control"]
+    search_fields = ["codigo", "referencia_delivery_externo", "guia_numero_control", "numeros_precinto"]
     ordering_fields = ["fecha_ruta", "codigo", "estado", "distancia_estimada_km", "fecha_creacion"]
     ordering = ["-fecha_ruta", "-fecha_creacion"]
 
@@ -213,8 +273,8 @@ class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
             super()
             .get_queryset()
             .filter(id_empresa__in=get_empresas_visible(self.request.user))
-            .select_related("id_almacen_origen", "id_vehiculo", "id_conductor", "id_zona")
-            .prefetch_related("paradas__id_despacho")
+            .select_related("id_almacen_origen", "id_vehiculo", "id_conductor", "id_zona", "id_empresa")
+            .prefetch_related("paradas__id_despacho__detalles__id_producto")
         )
         estado = _no_nul(self.request.query_params.get("estado"), "estado")
         if estado:
@@ -294,7 +354,7 @@ class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
             status=status.HTTP_201_CREATED,
         )
 
-    @swagger_auto_schema(request_body=no_body)
+    @swagger_auto_schema(request_body=IniciarRutaTMSInputSerializer)
     @idempotent(scope="despacho:iniciar_ruta")
     @action(
         detail=True,
@@ -303,13 +363,115 @@ class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
         throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def iniciar(self, request, pk=None):
-        """Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA."""
+        """Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA y verificando cumplimiento vial."""
+        ruta = self.get_object()
+        ser = IniciarRutaTMSInputSerializer(data=request.data or {})
+        ser.is_valid(raise_exception=True)
+        try:
+            upd = iniciar_ruta_despacho(
+                ruta,
+                request.user,
+                bloquear_si_vencido=ser.validated_data.get("bloquear_si_vencido", False),
+            )
+        except (CumplimientoVialError, TMSError, DjangoValidationError) as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(RutaDespachoSerializer(upd, context={"request": request}).data)
+
+    @action(detail=True, methods=["get"], url_path="verificar-cumplimiento")
+    def verificar_cumplimiento(self, request, pk=None):
+        """Verifica vigencias de licencia, certificado médico, RCV, SADA e INTT antes de salir."""
+        ruta = self.get_object()
+        res = validar_cumplimiento_vial_ruta(ruta, persistir=True)
+        return Response(res, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(request_body=no_body)
+    @idempotent(scope="despacho:consolidar_paradas")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="consolidar-paradas-cliente",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def consolidar_paradas_cliente(self, request, pk=None):
+        """Reagrupa consecutivamente paradas del mismo cliente/dirección en la ruta."""
         ruta = self.get_object()
         try:
-            upd = iniciar_ruta_despacho(ruta, request.user)
+            upd = consolidar_paradas_mismo_cliente(ruta)
         except TMSError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
         return Response(RutaDespachoSerializer(upd, context={"request": request}).data)
+
+    @swagger_auto_schema(request_body=GenerarAccesoQrRutaInputSerializer)
+    @idempotent(scope="despacho:generar_acceso_qr")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="generar-acceso-qr",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def generar_acceso_qr(self, request, pk=None):
+        """Genera un token criptográfico efímero de acceso QR al portal ligero del chofer."""
+        ruta = self.get_object()
+        ser = GenerarAccesoQrRutaInputSerializer(data=request.data or {})
+        ser.is_valid(raise_exception=True)
+        vd = ser.validated_data
+        try:
+            res = generar_acceso_qr_ruta(
+                ruta,
+                ttl_horas=vd["ttl_horas"],
+                base_url=vd["base_url"],
+            )
+        except TMSError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(res, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["get"], url_path="manifiesto-pdf")
+    def manifiesto_pdf(self, request, pk=None):
+        """Descarga PDF de Guía / Manifiesto Consolidado de Ruta con QR, precintos y triple firma."""
+        ruta = self.get_object()
+        base_url = _no_nul(request.query_params.get("base_url"), "base_url") or ""
+        if base_url and not base_url.startswith(("https://", "http://")):
+            raise ValidationError({"base_url": "La 'base_url' debe iniciar con http:// o https://."})
+        pdf_bytes = generar_pdf_manifiesto_ruta(ruta, base_url=base_url)
+        fname = _safe_filename(f"manifiesto_ruta_{ruta.codigo}.pdf")
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'inline; filename="{fname}"'
+        return resp
+
+    @action(detail=True, methods=["get"], url_path="consolidado-carga-pdf")
+    def consolidado_carga_pdf(self, request, pk=None):
+        """Descarga PDF de Resumen Consolidado de Carga del Camión (Picking por SKU + Code128)."""
+        ruta = self.get_object()
+        pdf_bytes = generar_pdf_consolidado_carga(ruta)
+        fname = _safe_filename(f"consolidado_carga_{ruta.codigo}.pdf")
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'inline; filename="{fname}"'
+        return resp
+
+    @action(detail=True, methods=["get"], url_path="mapa-ruta")
+    def mapa_ruta(self, request, pk=None):
+        """Retorna geometría de ruta (OSRM con caché + anti-SSRF o fallback Haversine) y marcadores."""
+        ruta = self.get_object()
+        usar_osrm = (_no_nul(request.query_params.get("usar_osrm"), "usar_osrm") or "").lower() in {
+            "1",
+            "true",
+            "si",
+        }
+        forzar = (_no_nul(request.query_params.get("forzar_recalculo"), "forzar_recalculo") or "").lower() in {
+            "1",
+            "true",
+        }
+        osrm_url = _no_nul(request.query_params.get("osrm_url"), "osrm_url")
+        try:
+            payload = obtener_geometria_mapa_ruta(
+                ruta,
+                usar_osrm=usar_osrm,
+                osrm_base_url=osrm_url,
+                forzar_recalculo=forzar,
+            )
+        except TMSError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(payload, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(request_body=no_body)
     @idempotent(scope="despacho:cancelar_ruta")
@@ -441,7 +603,7 @@ class RutaDespachoViewSet(NulSafeFilterMixin, ActiveFilterMixin, EmpresaInjectMi
 
 
 class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterMixin, viewsets.ReadOnlyModelViewSet):
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
     modulo_activo = "despacho"
     queryset = ParadaEntrega.objects.all()
     serializer_class = ParadaEntregaSerializer
@@ -456,6 +618,7 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
             .get_queryset()
             .filter(id_empresa__in=get_empresas_visible(self.request.user))
             .select_related("id_ruta", "id_despacho")
+            .prefetch_related("id_despacho__detalles__id_producto")
         )
         ruta_id = self.request.query_params.get("ruta")
         if ruta_id:
@@ -471,7 +634,7 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
         throttle_classes=[*viewsets.ReadOnlyModelViewSet.throttle_classes, EscrituraRateThrottle],
     )
     def registrar_epod(self, request, pk=None):
-        """Registra Prueba de Entrega Digital (foto, firma, GPS) y cobro contra entrega."""
+        """Registra Prueba de Entrega Digital (foto, firma, GPS, auto-aprendizaje GPS) y cobro contra entrega."""
         parada = self.get_object()
         ser = RegistrarEPODInputSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -492,6 +655,8 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
                 cobro=vd.get("cobro"),
                 detalles_entrega=vd.get("detalles_entrega"),
                 kilometraje_final=vd.get("kilometraje_final"),
+                actualizar_gps_cliente=vd.get("actualizar_gps_cliente", False),
+                causal_id=vd.get("causal"),
             )
         except TMSError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
@@ -504,6 +669,8 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
                 "asignaciones_cxc": res.get("asignaciones_cxc", []),
                 "movimientos_devolucion": res.get("movimientos_devolucion", []),
                 "ruta_completada": res["ruta_completada"],
+                "gps_cliente_aprendido": res.get("gps_cliente_aprendido", False),
+                "alerta_desviacion_gps_metros": res.get("alerta_desviacion_gps_metros"),
             },
             status=status.HTTP_200_OK,
         )
@@ -518,6 +685,213 @@ class ParadaEntregaViewSet(TenantFKScopeMixin, NulSafeFilterMixin, ActiveFilterM
         except TMSError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
         return Response(payload, status=status.HTTP_200_OK)
+
+
+class CausalNovedadDespachoViewSet(
+    NulSafeFilterMixin,
+    ActiveFilterMixin,
+    EmpresaInjectMixin,
+    _SoftDeleteTMSMixin,
+    BaseModelViewSet,
+):
+    """CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente."""
+
+    queryset = CausalNovedadDespacho.objects.all()
+    serializer_class = CausalNovedadDespachoSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["codigo", "nombre"]
+    ordering_fields = ["tipo", "codigo", "nombre", "fecha_creacion"]
+    ordering = ["tipo", "codigo"]
+
+    def get_queryset(self):
+        qs = super().get_queryset().filter(id_empresa__in=get_empresas_visible(self.request.user))
+        tipo = _no_nul(self.request.query_params.get("tipo"), "tipo")
+        if tipo:
+            qs = qs.filter(tipo=tipo.upper())
+        return qs
+
+    @swagger_auto_schema(request_body=no_body)
+    @idempotent(scope="despacho:cargar_catalogo_causales")
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="cargar-catalogo",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def cargar_catalogo(self, request):
+        """Siembra de forma idempotente el catálogo estándar de causales de calle."""
+        empresa = _resolver_empresa(request)
+        res = cargar_catalogo_causales_despacho(empresa)
+        return Response(
+            {
+                "creadas": res["creadas"],
+                "actualizadas": res["actualizadas"],
+                "total": res["total"],
+                "causales": CausalNovedadDespachoSerializer(
+                    res["causales"], many=True, context={"request": request}
+                ).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class DevolucionPuertaRutaViewSet(
+    NulSafeFilterMixin,
+    ActiveFilterMixin,
+    EmpresaInjectMixin,
+    _SoftDeleteTMSMixin,
+    BaseModelViewSet,
+):
+    """Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días)."""
+
+    queryset = DevolucionPuertaRuta.objects.all()
+    serializer_class = DevolucionPuertaRutaSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["id_ruta__codigo", "id_cliente__razon_social", "id_cliente__rif", "observaciones"]
+    ordering_fields = ["fecha_creacion", "estado", "fecha_confirmacion"]
+    ordering = ["-fecha_creacion"]
+
+    def get_queryset(self):
+        qs = (
+            super()
+            .get_queryset()
+            .filter(id_empresa__in=get_empresas_visible(self.request.user))
+            .select_related("id_ruta", "id_parada", "id_cliente", "id_factura_historica", "causal", "confirmada_por")
+        )
+        ruta_id = self.request.query_params.get("ruta")
+        if ruta_id:
+            qs = qs.filter(id_ruta_id=validar_uuid_param(ruta_id, "ruta"))
+        estado = _no_nul(self.request.query_params.get("estado"), "estado")
+        if estado:
+            qs = qs.filter(estado=estado.upper())
+        return qs
+
+    def perform_update(self, serializer):
+        if serializer.instance.estado != "REGISTRADA_CHOFER":
+            raise ValidationError(
+                {"estado": f"No se puede modificar una devolución ya auditada ({serializer.instance.estado})."}
+            )
+        super().perform_update(serializer)
+
+    def perform_destroy(self, instance):
+        if instance.estado != "REGISTRADA_CHOFER":
+            raise ValidationError({"estado": f"No se puede eliminar una devolución ya auditada ({instance.estado})."})
+        super().perform_destroy(instance)
+
+    @swagger_auto_schema(request_body=RegistrarDevolucionPuertaInputSerializer)
+    def create(self, request, *args, **kwargs):
+        empresa = _resolver_empresa(request)
+        ser = RegistrarDevolucionPuertaInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        vd = ser.validated_data
+        if not vd.get("id_ruta"):
+            raise ValidationError({"id_ruta": "Debe indicar 'id_ruta'."})
+
+        ruta = RutaDespacho.objects.filter(pk=vd["id_ruta"], id_empresa=empresa, activo=True).first()
+        if ruta is None:
+            raise ValidationError({"id_ruta": "La ruta no existe en la empresa."})
+        cliente = Cliente.objects.filter(pk=vd["id_cliente"], id_empresa=empresa, activo=True).first()
+        if cliente is None:
+            raise ValidationError({"id_cliente": "El cliente no existe en la empresa."})
+
+        parada = None
+        if vd.get("id_parada"):
+            parada = ParadaEntrega.objects.filter(
+                pk=vd["id_parada"], id_empresa=empresa, id_ruta=ruta, activo=True
+            ).first()
+            if parada is None:
+                raise ValidationError({"id_parada": "La parada no pertenece a la ruta indicada."})
+
+        fac = None
+        if vd.get("id_factura_historica"):
+            fac = FacturaFiscal.objects.filter(pk=vd["id_factura_historica"], id_empresa=empresa).first()
+            if fac is None:
+                raise ValidationError({"id_factura_historica": "La factura histórica no pertenece a la empresa."})
+
+        causal = None
+        if vd.get("causal"):
+            causal = CausalNovedadDespacho.objects.filter(pk=vd["causal"], id_empresa=empresa, activo=True).first()
+            if causal is None:
+                raise ValidationError({"causal": "La causal no existe en la empresa."})
+
+        try:
+            dev = registrar_devolucion_puerta_ruta(
+                empresa=empresa,
+                ruta=ruta,
+                parada=parada,
+                cliente=cliente,
+                factura_historica=fac,
+                causal=causal,
+                items=vd["items"],
+                foto_evidencia=vd.get("foto_evidencia", ""),
+                latitud=vd.get("latitud"),
+                longitud=vd.get("longitud"),
+                observaciones=vd.get("observaciones", ""),
+            )
+        except (TMSError, DjangoValidationError) as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response(
+            DevolucionPuertaRutaSerializer(dev, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["get"], url_path="facturas-retornables")
+    def facturas_retornables(self, request):
+        """Lista facturas históricas del cliente emitidas en los últimos 180 días."""
+        empresa = _resolver_empresa(request)
+        raw_cli = request.query_params.get("cliente")
+        if not raw_cli:
+            raise ValidationError({"cliente": "Debe indicar el parámetro 'cliente'."})
+        cid = validar_uuid_param(raw_cli, "cliente")
+        cliente = Cliente.objects.filter(pk=cid, id_empresa=empresa, activo=True).first()
+        if cliente is None:
+            return Response({"cliente": "Cliente no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            facturas = listar_facturas_retornables_cliente(empresa=empresa, cliente=cliente)
+        except TMSError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+        return Response({"id_cliente": str(cliente.pk), "facturas": facturas}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(request_body=ConfirmarRecepcionDevolucionInputSerializer)
+    @idempotent(scope="despacho:confirmar_devolucion_puerta")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="confirmar-recepcion",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def confirmar_recepcion(self, request, pk=None):
+        """Confirma o rechaza en galpón la recepción física de una devolución en puerta."""
+        dev = self.get_object()
+        ser = ConfirmarRecepcionDevolucionInputSerializer(data=request.data or {})
+        ser.is_valid(raise_exception=True)
+        vd = ser.validated_data
+
+        alm_dest = None
+        if vd.get("id_almacen_destino"):
+            alm_dest = Almacen.objects.filter(
+                pk=vd["id_almacen_destino"],
+                id_empresa_id=dev.id_empresa_id,
+                activo=True,
+            ).first()
+            if alm_dest is None:
+                raise ValidationError({"id_almacen_destino": "El almacén destino no pertenece a la empresa."})
+
+        try:
+            res = confirmar_recepcion_devolucion_puerta(
+                dev,
+                request.user,
+                decision=vd["decision"],
+                ingresar_inventario=vd["ingresar_inventario"],
+                almacen_destino=alm_dest,
+                observaciones=vd.get("observaciones", ""),
+            )
+        except TMSError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")
+
+        data = dict(DevolucionPuertaRutaSerializer(res["devolucion"], context={"request": request}).data)
+        data["movimientos_inventario"] = res["movimientos_inventario"]
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class TrackingPublicoParadaView(APIView):

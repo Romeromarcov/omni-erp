@@ -24723,6 +24723,207 @@
                 }
             ]
         },
+        "/despacho/causales-novedad/": {
+            "get": {
+                "operationId": "despacho_causales-novedad_list",
+                "description": "CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/CausalNovedadDespacho"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "post": {
+                "operationId": "despacho_causales-novedad_create",
+                "description": "CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/causales-novedad/cargar-catalogo/": {
+            "post": {
+                "operationId": "despacho_causales-novedad_cargar_catalogo",
+                "description": "Siembra de forma idempotente el catálogo estándar de causales de calle.",
+                "parameters": [],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/causales-novedad/{id_causal}/": {
+            "get": {
+                "operationId": "despacho_causales-novedad_read",
+                "description": "CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "put": {
+                "operationId": "despacho_causales-novedad_update",
+                "description": "CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "patch": {
+                "operationId": "despacho_causales-novedad_partial_update",
+                "description": "CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CausalNovedadDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "delete": {
+                "operationId": "despacho_causales-novedad_delete",
+                "description": "CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_causal",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Causal de Novedad de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/despacho/conductores/": {
             "get": {
                 "operationId": "despacho_conductores_list",
@@ -24888,6 +25089,43 @@
                 "responses": {
                     "204": {
                         "description": ""
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_conductor",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Conductor.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/conductores/{id_conductor}/configurar-pin/": {
+            "post": {
+                "operationId": "despacho_conductores_configurar_pin",
+                "description": "Asigna o rota el PIN numérico de 6 dígitos del conductor para acceso ligero por QR.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfigurarPinConductorInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfigurarPinConductorInput"
+                        }
                     }
                 },
                 "tags": [
@@ -25413,6 +25651,291 @@
                 }
             ]
         },
+        "/despacho/devoluciones-puerta/": {
+            "get": {
+                "operationId": "despacho_devoluciones-puerta_list",
+                "description": "Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días).",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/DevolucionPuertaRuta"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "post": {
+                "operationId": "despacho_devoluciones-puerta_create",
+                "description": "Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarDevolucionPuertaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarDevolucionPuertaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/devoluciones-puerta/facturas-retornables/": {
+            "get": {
+                "operationId": "despacho_devoluciones-puerta_facturas_retornables",
+                "description": "Lista facturas históricas del cliente emitidas en los últimos 180 días.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/DevolucionPuertaRuta"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/devoluciones-puerta/{id_devolucion_puerta}/": {
+            "get": {
+                "operationId": "despacho_devoluciones-puerta_read",
+                "description": "Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días).",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionPuertaRuta"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "put": {
+                "operationId": "despacho_devoluciones-puerta_update",
+                "description": "Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionPuertaRuta"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionPuertaRuta"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "patch": {
+                "operationId": "despacho_devoluciones-puerta_partial_update",
+                "description": "Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionPuertaRuta"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/DevolucionPuertaRuta"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "delete": {
+                "operationId": "despacho_devoluciones-puerta_delete",
+                "description": "Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días).",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_devolucion_puerta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Devolución en Puerta de Ruta.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/devoluciones-puerta/{id_devolucion_puerta}/confirmar-recepcion/": {
+            "post": {
+                "operationId": "despacho_devoluciones-puerta_confirmar_recepcion",
+                "description": "Confirma o rechaza en galpón la recepción física de una devolución en puerta.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfirmarRecepcionDevolucionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfirmarRecepcionDevolucionInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_devolucion_puerta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Devolución en Puerta de Ruta.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/despacho/paradas/": {
             "get": {
                 "operationId": "despacho_paradas_list",
@@ -25510,7 +26033,7 @@
         "/despacho/paradas/{id_parada}/registrar-epod/": {
             "post": {
                 "operationId": "despacho_paradas_registrar_epod",
-                "description": "Registra Prueba de Entrega Digital (foto, firma, GPS) y cobro contra entrega.",
+                "description": "Registra Prueba de Entrega Digital (foto, firma, GPS, auto-aprendizaje GPS) y cobro contra entrega.",
                 "parameters": [
                     {
                         "name": "data",
@@ -25572,10 +26095,70 @@
                 }
             ]
         },
+        "/despacho/portal-conductor/autenticar-pin/": {
+            "post": {
+                "operationId": "despacho_portal-conductor_autenticar_pin",
+                "description": "Autentica al chofer mediante ``token_qr`` + ``cedula`` + ``pin`` de 6 dígitos con lockout.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AutenticarPinConductorInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AutenticarPinConductorInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/portal-conductor/facturas-retornables/": {
+            "get": {
+                "operationId": "despacho_portal-conductor_facturas_retornables",
+                "description": "Lista facturas históricas retornables (<= 180 días) de un cliente de la ruta del chofer.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/portal-conductor/mapa-ruta/": {
+            "get": {
+                "operationId": "despacho_portal-conductor_mapa_ruta",
+                "description": "Geometría y marcadores del mapa interactivo para la ruta activa del conductor.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
         "/despacho/portal-conductor/mis-rutas/": {
             "get": {
                 "operationId": "despacho_portal-conductor_mis_rutas",
-                "description": "Lista rutas PLANIFICADA/EN_CURSO asignadas al conductor autenticado (o todas si es supervisor).",
+                "description": "Lista rutas PLANIFICADA/EN_CURSO asignadas al conductor (o la única ruta del token QR).",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -25591,7 +26174,7 @@
         "/despacho/portal-conductor/paradas/{parada_id}/epod/": {
             "post": {
                 "operationId": "despacho_portal-conductor_paradas_registrar_epod",
-                "description": "Registra ePOD (foto, firma, GPS) y cobro en sitio tolerante a reintentos offline.",
+                "description": "Registra ePOD (foto, firma, GPS, auto-aprendizaje GPS) y cobro en sitio tolerante a reintentos offline.",
                 "parameters": [
                     {
                         "name": "data",
@@ -25655,6 +26238,775 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                }
+            ]
+        },
+        "/despacho/portal-conductor/registrar-devolucion-puerta/": {
+            "post": {
+                "operationId": "despacho_portal-conductor_registrar_devolucion_puerta",
+                "description": "Registra devolución en puerta de factura histórica (<= 180 días) en estado REGISTRADA_CHOFER.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarDevolucionPuertaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarDevolucionPuertaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/portal-conductor/registrar-epod/": {
+            "post": {
+                "operationId": "despacho_portal-conductor_registrar_epod_directo",
+                "description": "Alias de registro ePOD recibiendo ``id_parada`` en el cuerpo JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarEPODDirectoInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarEPODDirectoInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/portal-conductor/registrar-ubicacion/": {
+            "post": {
+                "operationId": "despacho_portal-conductor_registrar_ubicacion",
+                "description": "Actualiza la posición GPS actual del vehículo asignado a la ruta activa del conductor.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarUbicacionConductorInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RegistrarUbicacionConductorInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/rutas-despacho/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_list",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/RutaDespacho"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "post": {
+                "operationId": "despacho_rutas-despacho_create",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/rutas-despacho/cotizar-delivery/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_cotizar_delivery",
+                "description": "Cotiza tarifa y ETA con proveedor externo (Uber Direct / Ridery / Yummy / Simulado).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CotizarDeliveryInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CotizarDeliveryInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/rutas-despacho/optimizar-vrp/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_optimizar_vrp",
+                "description": "Optimiza rutas multi-vehículo por capacidad y distancia geodésica (NN + 2-opt).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/OptimizarVRPInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/OptimizarVRPInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/rutas-despacho/torre-control/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_torre_control",
+                "description": "Snapshot de torre de control logística en vivo para mapa GPS y KPIs.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/RutaDespacho"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": []
+        },
+        "/despacho/rutas-despacho/{id_ruta}/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_read",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "put": {
+                "operationId": "despacho_rutas-despacho_update",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "patch": {
+                "operationId": "despacho_rutas-despacho_partial_update",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "delete": {
+                "operationId": "despacho_rutas-despacho_delete",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/cancelar/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_cancelar",
+                "description": "Cancela una ruta en estado PLANIFICADA.",
+                "parameters": [],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/cerrar/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_cerrar",
+                "description": "Cierra la ruta TMS, libera el vehículo y actualiza kilometraje/odómetro en Flota.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CerrarRutaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CerrarRutaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/consolidado-carga-pdf/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_consolidado_carga_pdf",
+                "description": "Descarga PDF de Resumen Consolidado de Carga del Camión (Picking por SKU + Code128).",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/consolidar-paradas-cliente/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_consolidar_paradas_cliente",
+                "description": "Reagrupa consecutivamente paradas del mismo cliente/dirección en la ruta.",
+                "parameters": [],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/emitir-guia-seniat/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_emitir_guia_seniat",
+                "description": "Emite Guía de Despacho Digital SENIAT desde la ruta vía Imprenta Digital.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EmitirGuiaSeniatInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EmitirGuiaSeniatInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/generar-acceso-qr/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_generar_acceso_qr",
+                "description": "Genera un token criptográfico efímero de acceso QR al portal ligero del chofer.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GenerarAccesoQrRutaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/GenerarAccesoQrRutaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/iniciar/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_iniciar",
+                "description": "Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA y verificando cumplimiento vial.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IniciarRutaTMSInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/IniciarRutaTMSInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/manifiesto-pdf/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_manifiesto_pdf",
+                "description": "Descarga PDF de Guía / Manifiesto Consolidado de Ruta con QR, precintos y triple firma.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/mapa-ruta/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_mapa_ruta",
+                "description": "Retorna geometría de ruta (OSRM con caché + anti-SSRF o fallback Haversine) y marcadores.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/solicitar-delivery/": {
+            "post": {
+                "operationId": "despacho_rutas-despacho_solicitar_delivery",
+                "description": "Asigna un envío en vivo con proveedor de delivery externo a la ruta.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SolicitarDeliveryRutaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SolicitarDeliveryRutaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/tracking-delivery/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_tracking_delivery",
+                "description": "Consulta el estado del tracking en el proveedor de delivery externo.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas-despacho/{id_ruta}/verificar-cumplimiento/": {
+            "get": {
+                "operationId": "despacho_rutas-despacho_verificar_cumplimiento",
+                "description": "Verifica vigencias de licencia, certificado médico, RCV, SADA e INTT antes de salir.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
                 }
             ]
         },
@@ -26027,6 +27379,62 @@
                 }
             ]
         },
+        "/despacho/rutas/{id_ruta}/consolidado-carga-pdf/": {
+            "get": {
+                "operationId": "despacho_rutas_consolidado_carga_pdf",
+                "description": "Descarga PDF de Resumen Consolidado de Carga del Camión (Picking por SKU + Code128).",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas/{id_ruta}/consolidar-paradas-cliente/": {
+            "post": {
+                "operationId": "despacho_rutas_consolidar_paradas_cliente",
+                "description": "Reagrupa consecutivamente paradas del mismo cliente/dirección en la ruta.",
+                "parameters": [],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/despacho/rutas/{id_ruta}/emitir-guia-seniat/": {
             "post": {
                 "operationId": "despacho_rutas_emitir_guia_seniat",
@@ -26064,13 +27472,115 @@
                 }
             ]
         },
+        "/despacho/rutas/{id_ruta}/generar-acceso-qr/": {
+            "post": {
+                "operationId": "despacho_rutas_generar_acceso_qr",
+                "description": "Genera un token criptográfico efímero de acceso QR al portal ligero del chofer.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/GenerarAccesoQrRutaInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/GenerarAccesoQrRutaInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/despacho/rutas/{id_ruta}/iniciar/": {
             "post": {
                 "operationId": "despacho_rutas_iniciar",
-                "description": "Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA.",
-                "parameters": [],
+                "description": "Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA y verificando cumplimiento vial.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IniciarRutaTMSInput"
+                        }
+                    }
+                ],
                 "responses": {
                     "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/IniciarRutaTMSInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas/{id_ruta}/manifiesto-pdf/": {
+            "get": {
+                "operationId": "despacho_rutas_manifiesto_pdf",
+                "description": "Descarga PDF de Guía / Manifiesto Consolidado de Ruta con QR, precintos y triple firma.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas/{id_ruta}/mapa-ruta/": {
+            "get": {
+                "operationId": "despacho_rutas_mapa_ruta",
+                "description": "Retorna geometría de ruta (OSRM con caché + anti-SSRF o fallback Haversine) y marcadores.",
+                "parameters": [],
+                "responses": {
+                    "200": {
                         "description": "",
                         "schema": {
                             "$ref": "#/definitions/RutaDespacho"
@@ -26133,6 +27643,34 @@
             "get": {
                 "operationId": "despacho_rutas_tracking_delivery",
                 "description": "Consulta el estado del tracking en el proveedor de delivery externo.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/RutaDespacho"
+                        }
+                    }
+                },
+                "tags": [
+                    "despacho"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_ruta",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Ruta de Despacho.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/despacho/rutas/{id_ruta}/verificar-cumplimiento/": {
+            "get": {
+                "operationId": "despacho_rutas_verificar_cumplimiento",
+                "description": "Verifica vigencias de licencia, certificado médico, RCV, SADA e INTT antes de salir.",
                 "parameters": [],
                 "responses": {
                     "200": {
@@ -79476,6 +81014,78 @@
                 }
             }
         },
+        "CausalNovedadDespacho": {
+            "required": [
+                "codigo",
+                "nombre",
+                "tipo"
+            ],
+            "type": "object",
+            "properties": {
+                "id_causal": {
+                    "title": "Id causal",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "codigo": {
+                    "title": "Codigo",
+                    "type": "string",
+                    "maxLength": 40,
+                    "minLength": 1
+                },
+                "nombre": {
+                    "title": "Nombre",
+                    "type": "string",
+                    "maxLength": 150,
+                    "minLength": 1
+                },
+                "tipo": {
+                    "title": "Tipo",
+                    "type": "string",
+                    "enum": [
+                        "ENTREGA_FALLIDA",
+                        "ENTREGA_PARCIAL",
+                        "DEVOLUCION_PUERTA"
+                    ]
+                },
+                "tipo_display": {
+                    "title": "Tipo display",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "requiere_foto": {
+                    "title": "Requiere foto",
+                    "type": "boolean"
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
         "Conductor": {
             "required": [
                 "nombre_completo",
@@ -79529,10 +81139,44 @@
                     "type": "string",
                     "maxLength": 20
                 },
+                "grado_licencia": {
+                    "title": "Grado licencia",
+                    "type": "string",
+                    "maxLength": 20
+                },
                 "licencia_vence": {
                     "title": "Licencia vence",
                     "type": "string",
                     "format": "date",
+                    "x-nullable": true
+                },
+                "fecha_vencimiento_licencia": {
+                    "title": "Fecha vencimiento licencia",
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "fecha_vencimiento_certificado_medico": {
+                    "title": "Fecha vencimiento certificado medico",
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "pin_configurado": {
+                    "title": "Pin configurado",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "intentos_fallidos_pin": {
+                    "title": "Intentos fallidos pin",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "bloqueado_pin_hasta": {
+                    "title": "Bloqueado pin hasta",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
                     "x-nullable": true
                 },
                 "id_vehiculo_asignado": {
@@ -79572,6 +81216,21 @@
                 }
             }
         },
+        "ConfigurarPinConductorInput": {
+            "required": [
+                "pin"
+            ],
+            "type": "object",
+            "properties": {
+                "pin": {
+                    "title": "Pin",
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "maxLength": 6,
+                    "minLength": 6
+                }
+            }
+        },
         "DetalleDespacho": {
             "type": "object",
             "properties": {
@@ -79592,6 +81251,12 @@
                     "type": "string",
                     "format": "uuid",
                     "readOnly": true
+                },
+                "sku": {
+                    "title": "Sku",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
                 },
                 "nombre_producto": {
                     "title": "Nombre producto",
@@ -79616,6 +81281,26 @@
                     "title": "Cantidad rechazada",
                     "type": "string",
                     "format": "decimal",
+                    "readOnly": true
+                },
+                "unidades_por_caja": {
+                    "title": "Unidades por caja",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "cajas": {
+                    "title": "Cajas",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "unidades_sueltas": {
+                    "title": "Unidades sueltas",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "etiqueta_empaque": {
+                    "title": "Etiqueta empaque",
+                    "type": "string",
                     "readOnly": true
                 },
                 "id_unidad_medida": {
@@ -79701,7 +81386,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-10T02:05:45.358519-04:00"
+                    "default": "2026-12-10T15:50:20.808488-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -79820,6 +81505,306 @@
                 }
             }
         },
+        "DevolucionPuertaRuta": {
+            "required": [
+                "id_ruta",
+                "id_cliente"
+            ],
+            "type": "object",
+            "properties": {
+                "id_devolucion_puerta": {
+                    "title": "Id devolucion puerta",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_ruta": {
+                    "title": "Id ruta",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "ruta_codigo": {
+                    "title": "Ruta codigo",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "id_parada": {
+                    "title": "Id parada",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_cliente": {
+                    "title": "Id cliente",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "cliente_nombre": {
+                    "title": "Cliente nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "cliente_rif": {
+                    "title": "Cliente rif",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "id_factura_historica": {
+                    "title": "Id factura historica",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "factura_numero": {
+                    "title": "Factura numero",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "causal": {
+                    "title": "Causal",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "causal_nombre": {
+                    "title": "Causal nombre",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "items_json": {
+                    "title": "Items json",
+                    "type": "object"
+                },
+                "foto_evidencia": {
+                    "title": "Foto evidencia",
+                    "type": "string"
+                },
+                "latitud": {
+                    "title": "Latitud",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "longitud": {
+                    "title": "Longitud",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "REGISTRADA_CHOFER",
+                        "RECIBIDA_GALPON",
+                        "RECHAZADA"
+                    ],
+                    "readOnly": true
+                },
+                "estado_display": {
+                    "title": "Estado display",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string"
+                },
+                "confirmada_por": {
+                    "title": "Confirmada por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "fecha_confirmacion": {
+                    "title": "Fecha confirmacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "ItemDevolucionPuertaInput": {
+            "required": [
+                "cantidad"
+            ],
+            "type": "object",
+            "properties": {
+                "id_producto": {
+                    "title": "Id producto",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "sku": {
+                    "title": "Sku",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 100
+                },
+                "nombre_producto": {
+                    "title": "Nombre producto",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 255
+                },
+                "cantidad": {
+                    "title": "Cantidad",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "unidades_por_caja": {
+                    "title": "Unidades por caja",
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
+                },
+                "lote": {
+                    "title": "Lote",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 60
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "default": "BUEN_ESTADO",
+                    "maxLength": 40
+                }
+            }
+        },
+        "RegistrarDevolucionPuertaInput": {
+            "required": [
+                "id_cliente",
+                "items"
+            ],
+            "type": "object",
+            "properties": {
+                "id_ruta": {
+                    "title": "Id ruta",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_parada": {
+                    "title": "Id parada",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_cliente": {
+                    "title": "Id cliente",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "id_factura_historica": {
+                    "title": "Id factura historica",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "causal": {
+                    "title": "Causal",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ItemDevolucionPuertaInput"
+                    }
+                },
+                "foto_evidencia": {
+                    "title": "Foto evidencia",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 350000
+                },
+                "latitud": {
+                    "title": "Latitud",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "longitud": {
+                    "title": "Longitud",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 2000
+                }
+            }
+        },
+        "ConfirmarRecepcionDevolucionInput": {
+            "type": "object",
+            "properties": {
+                "decision": {
+                    "title": "Decision",
+                    "type": "string",
+                    "enum": [
+                        "RECIBIDA_GALPON",
+                        "RECHAZADA"
+                    ],
+                    "default": "RECIBIDA_GALPON"
+                },
+                "ingresar_inventario": {
+                    "title": "Ingresar inventario",
+                    "type": "boolean",
+                    "default": true
+                },
+                "id_almacen_destino": {
+                    "title": "Id almacen destino",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 2000
+                }
+            }
+        },
         "ParadaEntrega": {
             "type": "object",
             "properties": {
@@ -79859,6 +81844,29 @@
                     "format": "uuid",
                     "readOnly": true,
                     "x-nullable": true
+                },
+                "cliente_id": {
+                    "title": "Cliente id",
+                    "type": "string",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "cliente_nombre": {
+                    "title": "Cliente nombre",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "cliente_rif": {
+                    "title": "Cliente rif",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "documentos_fiscales": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "readOnly": true
                 },
                 "secuencia": {
                     "title": "Secuencia",
@@ -79991,6 +81999,29 @@
                     "format": "uuid",
                     "readOnly": true,
                     "x-nullable": true
+                },
+                "alerta_desviacion_gps_metros": {
+                    "title": "Alerta desviacion gps metros",
+                    "description": "Distancia en metros cuando el GPS del ePOD difiere > 500 m del GPS maestro del cliente.",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "total_cajas": {
+                    "title": "Total cajas",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "total_unidades_sueltas": {
+                    "title": "Total unidades sueltas",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "etiqueta_empaque": {
+                    "title": "Etiqueta empaque",
+                    "type": "string",
+                    "readOnly": true
                 },
                 "items_parada": {
                     "type": "array",
@@ -80179,6 +82210,46 @@
                     "type": "string",
                     "format": "decimal",
                     "x-nullable": true
+                },
+                "actualizar_gps_cliente": {
+                    "title": "Actualizar gps cliente",
+                    "type": "boolean",
+                    "default": false
+                },
+                "causal": {
+                    "title": "Causal",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                }
+            }
+        },
+        "AutenticarPinConductorInput": {
+            "required": [
+                "token_qr",
+                "cedula",
+                "pin"
+            ],
+            "type": "object",
+            "properties": {
+                "token_qr": {
+                    "title": "Token qr",
+                    "type": "string",
+                    "maxLength": 128,
+                    "minLength": 16
+                },
+                "cedula": {
+                    "title": "Cedula",
+                    "type": "string",
+                    "maxLength": 30,
+                    "minLength": 4
+                },
+                "pin": {
+                    "title": "Pin",
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "maxLength": 6,
+                    "minLength": 6
                 }
             }
         },
@@ -80199,6 +82270,129 @@
                     "type": "string",
                     "default": "",
                     "maxLength": 300
+                }
+            }
+        },
+        "RegistrarEPODDirectoInput": {
+            "required": [
+                "id_parada"
+            ],
+            "type": "object",
+            "properties": {
+                "resultado": {
+                    "title": "Resultado",
+                    "type": "string",
+                    "enum": [
+                        "ENTREGADA",
+                        "ENTREGA_PARCIAL",
+                        "RECHAZADA"
+                    ],
+                    "default": "ENTREGADA"
+                },
+                "receptor_nombre": {
+                    "title": "Receptor nombre",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 150
+                },
+                "receptor_cedula": {
+                    "title": "Receptor cedula",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 40
+                },
+                "firma_base64": {
+                    "title": "Firma base64",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 350000
+                },
+                "foto_url": {
+                    "title": "Foto url",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 350000
+                },
+                "latitud": {
+                    "title": "Latitud",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "longitud": {
+                    "title": "Longitud",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "observaciones": {
+                    "title": "Observaciones",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 2000
+                },
+                "motivo_rechazo": {
+                    "title": "Motivo rechazo",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 2000
+                },
+                "cobro": {
+                    "$ref": "#/definitions/CobroEnSitioInput"
+                },
+                "detalles_entrega": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/DetalleEPODInput"
+                    },
+                    "default": []
+                },
+                "kilometraje_final": {
+                    "title": "Kilometraje final",
+                    "type": "string",
+                    "format": "decimal",
+                    "x-nullable": true
+                },
+                "actualizar_gps_cliente": {
+                    "title": "Actualizar gps cliente",
+                    "type": "boolean",
+                    "default": false
+                },
+                "causal": {
+                    "title": "Causal",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "id_parada": {
+                    "title": "Id parada",
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        "RegistrarUbicacionConductorInput": {
+            "required": [
+                "latitud",
+                "longitud"
+            ],
+            "type": "object",
+            "properties": {
+                "id_ruta": {
+                    "title": "Id ruta",
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                },
+                "latitud": {
+                    "title": "Latitud",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "longitud": {
+                    "title": "Longitud",
+                    "type": "string",
+                    "format": "decimal"
                 }
             }
         },
@@ -80384,6 +82578,54 @@
                     "format": "decimal",
                     "x-nullable": true
                 },
+                "ayudante_nombre": {
+                    "title": "Ayudante nombre",
+                    "type": "string",
+                    "maxLength": 150
+                },
+                "ayudante_cedula": {
+                    "title": "Ayudante cedula",
+                    "type": "string",
+                    "maxLength": 30
+                },
+                "numeros_precinto": {
+                    "title": "Numeros precinto",
+                    "description": "Precintos de seguridad del camión separados por coma.",
+                    "type": "string",
+                    "maxLength": 250
+                },
+                "alertas_cumplimiento": {
+                    "title": "Alertas cumplimiento",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "tiene_acceso_qr": {
+                    "title": "Tiene acceso qr",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "token_acceso_expira_en": {
+                    "title": "Token acceso expira en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "total_cajas": {
+                    "title": "Total cajas",
+                    "type": "integer",
+                    "readOnly": true
+                },
+                "total_unidades_sueltas": {
+                    "title": "Total unidades sueltas",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "etiqueta_empaque": {
+                    "title": "Etiqueta empaque",
+                    "type": "string",
+                    "readOnly": true
+                },
                 "observaciones": {
                     "title": "Observaciones",
                     "type": "string"
@@ -80392,6 +82634,13 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/ParadaEntrega"
+                    },
+                    "readOnly": true
+                },
+                "paradas_agrupadas_por_cliente": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
                     },
                     "readOnly": true
                 },
@@ -80484,14 +82733,16 @@
                     "items": {
                         "type": "string",
                         "format": "uuid"
-                    }
+                    },
+                    "maxItems": 500
                 },
                 "vehiculos": {
                     "type": "array",
                     "items": {
                         "type": "string",
                         "format": "uuid"
-                    }
+                    },
+                    "maxItems": 200
                 },
                 "origen_lat": {
                     "title": "Origen lat",
@@ -80534,7 +82785,8 @@
                 "observaciones": {
                     "title": "Observaciones",
                     "type": "string",
-                    "default": ""
+                    "default": "",
+                    "maxLength": 2000
                 }
             }
         },
@@ -80549,6 +82801,34 @@
                         "UNIDIGITAL"
                     ],
                     "default": "SIMULADO"
+                }
+            }
+        },
+        "GenerarAccesoQrRutaInput": {
+            "type": "object",
+            "properties": {
+                "ttl_horas": {
+                    "title": "Ttl horas",
+                    "type": "integer",
+                    "default": 48,
+                    "maximum": 168,
+                    "minimum": 1
+                },
+                "base_url": {
+                    "title": "Base url",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 300
+                }
+            }
+        },
+        "IniciarRutaTMSInput": {
+            "type": "object",
+            "properties": {
+                "bloquear_si_vencido": {
+                    "title": "Bloquear si vencido",
+                    "type": "boolean",
+                    "default": false
                 }
             }
         },
@@ -80591,7 +82871,10 @@
         },
         "TarifaFlete": {
             "required": [
-                "id_zona"
+                "id_zona",
+                "monto_base_usd",
+                "tarifa_unidad_usd",
+                "minimo_usd"
             ],
             "type": "object",
             "properties": {
@@ -80717,27 +83000,32 @@
                 "capacidad_kg": {
                     "title": "Capacidad kg",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "1000.0000"
                 },
                 "capacidad_m3": {
                     "title": "Capacidad m3",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "10.0000"
                 },
                 "capacidad_paletas": {
                     "title": "Capacidad paletas",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "0.00"
                 },
                 "capacidad_litros": {
                     "title": "Capacidad litros",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "0.00"
                 },
                 "velocidad_promedio_kmh": {
                     "title": "Velocidad promedio kmh",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "35.00"
                 },
                 "estado": {
                     "title": "Estado",
@@ -80752,7 +83040,8 @@
                 "kilometraje_actual": {
                     "title": "Kilometraje actual",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "0.00"
                 },
                 "latitud_actual": {
                     "title": "Latitud actual",
@@ -80869,17 +83158,20 @@
                 "radio_km": {
                     "title": "Radio km",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "15.00"
                 },
                 "tarifa_base_usd": {
                     "title": "Tarifa base usd",
                     "type": "string",
-                    "format": "decimal"
+                    "format": "decimal",
+                    "default": "0.0000"
                 },
                 "tiempo_servicio_min": {
                     "title": "Tiempo servicio min",
                     "type": "integer",
-                    "maximum": 2147483647,
+                    "default": 15,
+                    "maximum": 1440,
                     "minimum": 0
                 },
                 "observaciones": {
@@ -89794,6 +92086,13 @@
                     "type": "string",
                     "format": "decimal",
                     "x-nullable": true
+                },
+                "unidades_por_caja": {
+                    "title": "Unidades por caja",
+                    "type": "integer",
+                    "default": 1,
+                    "maximum": 100000,
+                    "minimum": 1
                 },
                 "codigo_barras": {
                     "title": "Codigo barras",

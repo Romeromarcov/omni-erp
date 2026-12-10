@@ -261,7 +261,31 @@ export interface PortalClienteTrackingResponse {
   despachos: TrackingDespachoClienteItem[];
 }
 
-// ── Portal Conductores TMS ───────────────────────────────────────────────────
+// ── Portal Conductores TMS & Sesión Efímera QR + PIN (Plan 12 Ola C) ────────
+
+export interface DriverPortalSession {
+  driver_token: string;
+  expira_en: string;
+  ruta_id: string;
+  ruta_codigo: string;
+  conductor_id?: string;
+  conductor_nombre: string;
+  empresa_id: string;
+}
+
+export interface AutenticarPinConductorPayload {
+  token_qr: string;
+  cedula: string;
+  pin: string;
+}
+
+export interface CausalPortalConductor {
+  id_causal: string;
+  codigo: string;
+  nombre: string;
+  tipo: string;
+  requiere_foto: boolean;
+}
 
 export interface ItemParadaPortalConductor {
   id_detalle_despacho: string;
@@ -269,6 +293,10 @@ export interface ItemParadaPortalConductor {
   sku: string;
   nombre_producto: string;
   cantidad_despachada: string;
+  unidades_por_caja?: number;
+  cajas?: number;
+  unidades_sueltas?: number;
+  etiqueta_empaque?: string;
 }
 
 export interface ParadaPortalConductor {
@@ -276,13 +304,36 @@ export interface ParadaPortalConductor {
   secuencia: number;
   estado: string;
   despacho_numero: string;
+  cliente_id?: string | null;
+  cliente_nombre?: string;
+  cliente_rif?: string;
+  documentos_fiscales?: string[];
   direccion_texto: string;
   latitud: string | null;
   longitud: string | null;
   eta_estimada: string | null;
   waze_url: string | null;
   google_maps_url: string | null;
+  total_cajas?: number;
+  total_unidades_sueltas?: number;
+  etiqueta_empaque?: string;
   items_parada?: ItemParadaPortalConductor[];
+}
+
+export interface GrupoClientePortalConductor {
+  clave_grupo: string;
+  id_cliente: string | null;
+  cliente_nombre: string;
+  cliente_rif: string;
+  direccion_texto: string;
+  estado_grupo: string;
+  cantidad_paradas: number;
+  parada_ids: string[];
+  despachos: string[];
+  facturas: string[];
+  total_cajas: number;
+  total_unidades_sueltas: number;
+  etiqueta_empaque: string;
 }
 
 export interface RutaPortalConductor {
@@ -290,8 +341,22 @@ export interface RutaPortalConductor {
   codigo: string;
   estado: string;
   fecha_ruta: string;
+  origen_lat?: string | null;
+  origen_lng?: string | null;
   vehiculo_placa: string | null;
+  vehiculo_lat?: string | null;
+  vehiculo_lng?: string | null;
+  total_cajas?: number;
+  total_unidades_sueltas?: number;
+  etiqueta_empaque?: string;
   paradas: ParadaPortalConductor[];
+  paradas_agrupadas_por_cliente?: GrupoClientePortalConductor[];
+}
+
+export interface MisRutasPortalConductorResponse {
+  empresa_id: string;
+  causales?: CausalPortalConductor[];
+  rutas: RutaPortalConductor[];
 }
 
 export interface EscanearBultoPayload {
@@ -331,6 +396,8 @@ export interface RegistrarEPODPayload {
   motivo_rechazo?: string;
   cobro?: CobroEnSitioPayload | null;
   detalles_entrega?: DetalleEPODPayload[];
+  actualizar_gps_cliente?: boolean;
+  causal?: string | null;
 }
 
 export interface RegistrarEPODResponse {
@@ -338,6 +405,46 @@ export interface RegistrarEPODResponse {
   despacho_estado: string;
   pago_id: string | null;
   ruta_completada: boolean;
+  gps_cliente_aprendido?: boolean;
+  alerta_desviacion_gps_metros?: string | null;
+}
+
+export interface FacturaRetornablePortalItem {
+  id_factura: string;
+  numero_factura: string;
+  numero_control: string;
+  fecha_emision: string;
+  dias_antiguedad: number;
+  monto_total: string;
+  lineas: Array<{
+    id_producto: string;
+    sku: string;
+    nombre_producto: string;
+    cantidad_facturada: string;
+    unidades_por_caja: number;
+    etiqueta_empaque: string;
+  }>;
+}
+
+export interface RegistrarDevolucionPuertaPayload {
+  id_ruta?: string | null;
+  id_parada?: string | null;
+  id_cliente: string;
+  id_factura_historica?: string | null;
+  causal?: string | null;
+  items: Array<{
+    id_producto?: string | null;
+    sku?: string;
+    nombre_producto?: string;
+    cantidad: string;
+    unidades_por_caja?: number;
+    lote?: string;
+    estado?: string;
+  }>;
+  foto_evidencia?: string;
+  latitud?: string | null;
+  longitud?: string | null;
+  observaciones?: string;
 }
 
 /**
@@ -392,9 +499,10 @@ export function comprimirImagenEpod(
   });
 }
 
-// ── Helpers URL y sesión aislada del Portal de Clientes ──────────────────────
+// ── Helpers URL y sesiones aisladas (Portal Clientes + Chofer QR) ────────────
 
 const PORTAL_CLIENTE_SESSION_KEY = 'omni_portal_cliente_session_v1';
+const DRIVER_PORTAL_SESSION_KEY = 'omni_driver_portal_session_v1';
 
 /**
  * Valida esquemas seguros (`http:` / `https:`) antes de exponer enlaces externos
@@ -444,6 +552,33 @@ export function clearPortalClienteSession(): void {
   }
 }
 
+export function getDriverPortalSession(): DriverPortalSession | null {
+  try {
+    const raw = window.sessionStorage.getItem(DRIVER_PORTAL_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DriverPortalSession;
+    return parsed?.driver_token ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setDriverPortalSession(session: DriverPortalSession): void {
+  try {
+    window.sessionStorage.setItem(DRIVER_PORTAL_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    /* sessionStorage puede estar restringido en modo privado */
+  }
+}
+
+export function clearDriverPortalSession(): void {
+  try {
+    window.sessionStorage.removeItem(DRIVER_PORTAL_SESSION_KEY);
+  } catch {
+    /* noop */
+  }
+}
+
 function buildQuery(params: Record<string, string | undefined | null>): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -453,27 +588,27 @@ function buildQuery(params: Record<string, string | undefined | null>): string {
   return q ? `?${q}` : '';
 }
 
-async function portalClienteRequest<T>(
+async function portalIsolatedRequest<T>(
   endpoint: string,
   options: {
     method?: 'GET' | 'POST';
+    headerName?: 'X-Portal-Cliente-Token' | 'X-Driver-Portal-Token';
     token?: string;
     body?: Record<string, unknown>;
-    idempotent?: boolean;
+    idempotencyKey?: string;
   } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(options.idempotencyKey ? { [IDEMPOTENCY_HEADER]: options.idempotencyKey } : {}),
+    ...(options.token && options.headerName === 'X-Portal-Cliente-Token'
+      ? { 'X-Portal-Cliente-Token': options.token }
+      : {}),
+    ...(options.token && options.headerName === 'X-Driver-Portal-Token'
+      ? { 'X-Driver-Portal-Token': options.token }
+      : {}),
   };
-  if (options.token) {
-    headers['X-Portal-Cliente-Token'] = options.token;
-  }
-  if (options.body) {
-    headers['Content-Type'] = 'application/json';
-  }
-  if (options.idempotent) {
-    headers['Idempotency-Key'] = newIdempotencyKey();
-  }
 
   const res = await fetch(`${API_URL}${endpoint}`, {
     method: options.method ?? 'GET',
@@ -555,66 +690,195 @@ export const portalVendedorService = {
 
 export const portalClienteService = {
   solicitarOtp: (payload: SolicitarOTPPayload) =>
-    portalClienteRequest<SolicitarOTPResponse>('/ventas/portal-cliente/auth/solicitar-otp/', {
+    portalIsolatedRequest<SolicitarOTPResponse>('/ventas/portal-cliente/auth/solicitar-otp/', {
       method: 'POST',
       body: payload as unknown as Record<string, unknown>,
     }),
 
   verificarOtp: (payload: VerificarOTPPayload) =>
-    portalClienteRequest<PortalClienteSession>('/ventas/portal-cliente/auth/verificar-otp/', {
+    portalIsolatedRequest<PortalClienteSession>('/ventas/portal-cliente/auth/verificar-otp/', {
       method: 'POST',
       body: payload as unknown as Record<string, unknown>,
     }),
 
   getResumen: (token: string) =>
-    portalClienteRequest<PortalClienteResumenResponse>('/ventas/portal-cliente/resumen/', {
+    portalIsolatedRequest<PortalClienteResumenResponse>('/ventas/portal-cliente/resumen/', {
       method: 'GET',
+      headerName: 'X-Portal-Cliente-Token',
       token,
     }),
 
   reportarPago: (token: string, payload: PagoPortalClientePayload) =>
-    portalClienteRequest<PagoPortalClienteResponse>('/ventas/portal-cliente/pagos/', {
+    portalIsolatedRequest<PagoPortalClienteResponse>('/ventas/portal-cliente/pagos/', {
       method: 'POST',
+      headerName: 'X-Portal-Cliente-Token',
       token,
       body: payload as unknown as Record<string, unknown>,
-      idempotent: true,
+      idempotencyKey: newIdempotencyKey(),
     }),
 
   crearPedido: (token: string, payload: PedidoPortalClientePayload) =>
-    portalClienteRequest<PedidoPortalResponse>('/ventas/portal-cliente/pedidos/', {
+    portalIsolatedRequest<PedidoPortalResponse>('/ventas/portal-cliente/pedidos/', {
       method: 'POST',
+      headerName: 'X-Portal-Cliente-Token',
       token,
       body: payload as unknown as Record<string, unknown>,
-      idempotent: true,
+      idempotencyKey: newIdempotencyKey(),
     }),
 
   getTracking: (token: string) =>
-    portalClienteRequest<PortalClienteTrackingResponse>('/ventas/portal-cliente/tracking/', {
+    portalIsolatedRequest<PortalClienteTrackingResponse>('/ventas/portal-cliente/tracking/', {
       method: 'GET',
+      headerName: 'X-Portal-Cliente-Token',
       token,
     }),
 };
 
 export const portalConductorService = {
-  getMisRutas: (params?: { conductor?: string; empresa?: string }) =>
-    get<{ empresa_id: string; rutas: RutaPortalConductor[] }>(
-      `/despacho/portal-conductor/mis-rutas/${buildQuery({
-        conductor: params?.conductor,
-        empresa: params?.empresa,
-      })}`,
-    ),
+  autenticarPin: (payload: AutenticarPinConductorPayload) =>
+    portalIsolatedRequest<DriverPortalSession>('/despacho/portal-conductor/autenticar-pin/', {
+      method: 'POST',
+      body: payload as unknown as Record<string, unknown>,
+    }),
 
-  escanearBulto: (paradaId: string, payload: EscanearBultoPayload, idempotencyKey?: string) =>
-    post<EscanearBultoResponse>(
-      `/despacho/portal-conductor/paradas/${paradaId}/escanear-bulto/`,
-      payload as unknown as Record<string, unknown>,
-      { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
-    ),
+  getMisRutas: (params?: { conductor?: string; empresa?: string; driverToken?: string }) => {
+    const token = params?.driverToken ?? getDriverPortalSession()?.driver_token;
+    const url = `/despacho/portal-conductor/mis-rutas/${buildQuery({
+      conductor: params?.conductor,
+      empresa: params?.empresa,
+    })}`;
+    if (token) {
+      return portalIsolatedRequest<MisRutasPortalConductorResponse>(url, {
+        method: 'GET',
+        headerName: 'X-Driver-Portal-Token',
+        token,
+      });
+    }
+    return get<MisRutasPortalConductorResponse>(url);
+  },
 
-  registrarEpod: (paradaId: string, payload: RegistrarEPODPayload, idempotencyKey?: string) =>
-    post<RegistrarEPODResponse>(
-      `/despacho/portal-conductor/paradas/${paradaId}/epod/`,
+  escanearBulto: (
+    paradaId: string,
+    payload: EscanearBultoPayload,
+    idempotencyKey?: string,
+    driverToken?: string,
+  ) => {
+    const token = driverToken ?? getDriverPortalSession()?.driver_token;
+    const url = `/despacho/portal-conductor/paradas/${paradaId}/escanear-bulto/`;
+    const key = idempotencyKey ?? newIdempotencyKey();
+    if (token) {
+      return portalIsolatedRequest<EscanearBultoResponse>(url, {
+        method: 'POST',
+        headerName: 'X-Driver-Portal-Token',
+        token,
+        body: payload as unknown as Record<string, unknown>,
+        idempotencyKey: key,
+      });
+    }
+    return post<EscanearBultoResponse>(url, payload as unknown as Record<string, unknown>, {
+      headers: { [IDEMPOTENCY_HEADER]: key },
+    });
+  },
+
+  registrarEpod: (
+    paradaId: string,
+    payload: RegistrarEPODPayload,
+    idempotencyKey?: string,
+    driverToken?: string,
+  ) => {
+    const token = driverToken ?? getDriverPortalSession()?.driver_token;
+    const url = `/despacho/portal-conductor/paradas/${paradaId}/epod/`;
+    const key = idempotencyKey ?? newIdempotencyKey();
+    if (token) {
+      return portalIsolatedRequest<RegistrarEPODResponse>(url, {
+        method: 'POST',
+        headerName: 'X-Driver-Portal-Token',
+        token,
+        body: payload as unknown as Record<string, unknown>,
+        idempotencyKey: key,
+      });
+    }
+    return post<RegistrarEPODResponse>(url, payload as unknown as Record<string, unknown>, {
+      headers: { [IDEMPOTENCY_HEADER]: key },
+    });
+  },
+
+  registrarUbicacion: (
+    payload: { id_ruta?: string | null; latitud: string; longitud: string },
+    idempotencyKey?: string,
+    driverToken?: string,
+  ) => {
+    const token = driverToken ?? getDriverPortalSession()?.driver_token;
+    const url = '/despacho/portal-conductor/registrar-ubicacion/';
+    const key = idempotencyKey ?? newIdempotencyKey();
+    if (token) {
+      return portalIsolatedRequest<{ id_vehiculo: string; placa: string; latitud_actual: string; longitud_actual: string }>(
+        url,
+        {
+          method: 'POST',
+          headerName: 'X-Driver-Portal-Token',
+          token,
+          body: payload as unknown as Record<string, unknown>,
+          idempotencyKey: key,
+        },
+      );
+    }
+    return post<{ id_vehiculo: string; placa: string; latitud_actual: string; longitud_actual: string }>(
+      url,
       payload as unknown as Record<string, unknown>,
-      { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey ?? newIdempotencyKey() } },
-    ),
+      { headers: { [IDEMPOTENCY_HEADER]: key } },
+    );
+  },
+
+  getFacturasRetornables: (clienteId: string, rutaId?: string, driverToken?: string) => {
+    const token = driverToken ?? getDriverPortalSession()?.driver_token;
+    const url = `/despacho/portal-conductor/facturas-retornables/${buildQuery({
+      cliente: clienteId,
+      ruta: rutaId,
+    })}`;
+    if (token) {
+      return portalIsolatedRequest<{ id_cliente: string; facturas: FacturaRetornablePortalItem[] }>(url, {
+        method: 'GET',
+        headerName: 'X-Driver-Portal-Token',
+        token,
+      });
+    }
+    return get<{ id_cliente: string; facturas: FacturaRetornablePortalItem[] }>(url);
+  },
+
+  registrarDevolucionPuerta: (
+    payload: RegistrarDevolucionPuertaPayload,
+    idempotencyKey?: string,
+    driverToken?: string,
+  ) => {
+    const token = driverToken ?? getDriverPortalSession()?.driver_token;
+    const url = '/despacho/portal-conductor/registrar-devolucion-puerta/';
+    const key = idempotencyKey ?? newIdempotencyKey();
+    if (token) {
+      return portalIsolatedRequest<Record<string, unknown>>(url, {
+        method: 'POST',
+        headerName: 'X-Driver-Portal-Token',
+        token,
+        body: payload as unknown as Record<string, unknown>,
+        idempotencyKey: key,
+      });
+    }
+    return post<Record<string, unknown>>(url, payload as unknown as Record<string, unknown>, {
+      headers: { [IDEMPOTENCY_HEADER]: key },
+    });
+  },
+
+  postOfflineOutboxItem: (
+    endpoint: string,
+    payload: Record<string, unknown>,
+    idempotencyKey: string,
+    driverToken: string,
+  ) =>
+    portalIsolatedRequest<unknown>(endpoint, {
+      method: 'POST',
+      headerName: 'X-Driver-Portal-Token',
+      token: driverToken,
+      body: payload,
+      idempotencyKey,
+    }),
 };

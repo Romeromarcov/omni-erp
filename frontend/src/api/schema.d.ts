@@ -8074,6 +8074,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/causales-novedad/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente. */
+        get: operations["despacho_causales-novedad_list"];
+        put?: never;
+        /** @description CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente. */
+        post: operations["despacho_causales-novedad_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/causales-novedad/cargar-catalogo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Siembra de forma idempotente el catálogo estándar de causales de calle. */
+        post: operations["despacho_causales-novedad_cargar_catalogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/causales-novedad/{id_causal}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Causal de Novedad de Despacho. */
+                id_causal: string;
+            };
+            cookie?: never;
+        };
+        /** @description CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente. */
+        get: operations["despacho_causales-novedad_read"];
+        /** @description CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente. */
+        put: operations["despacho_causales-novedad_update"];
+        post?: never;
+        /** @description CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente. */
+        delete: operations["despacho_causales-novedad_delete"];
+        options?: never;
+        head?: never;
+        /** @description CRUD de causales tipificadas de novedad en entregas/devoluciones + siembra idempotente. */
+        patch: operations["despacho_causales-novedad_partial_update"];
+        trace?: never;
+    };
     "/despacho/conductores/": {
         parameters: {
             query?: never;
@@ -8107,6 +8165,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["despacho_conductores_partial_update"];
+        trace?: never;
+    };
+    "/despacho/conductores/{id_conductor}/configurar-pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Conductor. */
+                id_conductor: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asigna o rota el PIN numérico de 6 dígitos del conductor para acceso ligero por QR. */
+        post: operations["despacho_conductores_configurar_pin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/despacho/despachos/": {
@@ -8329,6 +8407,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/devoluciones-puerta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días). */
+        get: operations["despacho_devoluciones-puerta_list"];
+        put?: never;
+        /** @description Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días). */
+        post: operations["despacho_devoluciones-puerta_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/devoluciones-puerta/facturas-retornables/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista facturas históricas del cliente emitidas en los últimos 180 días. */
+        get: operations["despacho_devoluciones-puerta_facturas_retornables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/devoluciones-puerta/{id_devolucion_puerta}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días). */
+        get: operations["despacho_devoluciones-puerta_read"];
+        /** @description Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días). */
+        put: operations["despacho_devoluciones-puerta_update"];
+        post?: never;
+        /** @description Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días). */
+        delete: operations["despacho_devoluciones-puerta_delete"];
+        options?: never;
+        head?: never;
+        /** @description Gestión y confirmación en galpón de devoluciones en puerta de facturas históricas (180 días). */
+        patch: operations["despacho_devoluciones-puerta_partial_update"];
+        trace?: never;
+    };
+    "/despacho/devoluciones-puerta/{id_devolucion_puerta}/confirmar-recepcion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Confirma o rechaza en galpón la recepción física de una devolución en puerta. */
+        post: operations["despacho_devoluciones-puerta_confirmar_recepcion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/despacho/paradas/": {
         parameters: {
             query?: never;
@@ -8376,7 +8532,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Registra Prueba de Entrega Digital (foto, firma, GPS) y cobro contra entrega. */
+        /** @description Registra Prueba de Entrega Digital (foto, firma, GPS, auto-aprendizaje GPS) y cobro contra entrega. */
         post: operations["despacho_paradas_registrar_epod"];
         delete?: never;
         options?: never;
@@ -8404,6 +8560,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/portal-conductor/autenticar-pin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Autentica al chofer mediante ``token_qr`` + ``cedula`` + ``pin`` de 6 dígitos con lockout. */
+        post: operations["despacho_portal-conductor_autenticar_pin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/portal-conductor/facturas-retornables/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista facturas históricas retornables (<= 180 días) de un cliente de la ruta del chofer. */
+        get: operations["despacho_portal-conductor_facturas_retornables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/portal-conductor/mapa-ruta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Geometría y marcadores del mapa interactivo para la ruta activa del conductor. */
+        get: operations["despacho_portal-conductor_mapa_ruta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/despacho/portal-conductor/mis-rutas/": {
         parameters: {
             query?: never;
@@ -8411,7 +8618,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Lista rutas PLANIFICADA/EN_CURSO asignadas al conductor autenticado (o todas si es supervisor). */
+        /** @description Lista rutas PLANIFICADA/EN_CURSO asignadas al conductor (o la única ruta del token QR). */
         get: operations["despacho_portal-conductor_mis_rutas"];
         put?: never;
         post?: never;
@@ -8432,7 +8639,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Registra ePOD (foto, firma, GPS) y cobro en sitio tolerante a reintentos offline. */
+        /** @description Registra ePOD (foto, firma, GPS, auto-aprendizaje GPS) y cobro en sitio tolerante a reintentos offline. */
         post: operations["despacho_portal-conductor_paradas_registrar_epod"];
         delete?: never;
         options?: never;
@@ -8453,6 +8660,383 @@ export interface paths {
         put?: never;
         /** @description Valida el código de barras o SKU del bulto contra los productos del despacho. */
         post: operations["despacho_portal-conductor_paradas_escanear_bulto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/portal-conductor/registrar-devolucion-puerta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Registra devolución en puerta de factura histórica (<= 180 días) en estado REGISTRADA_CHOFER. */
+        post: operations["despacho_portal-conductor_registrar_devolucion_puerta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/portal-conductor/registrar-epod/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Alias de registro ePOD recibiendo ``id_parada`` en el cuerpo JSON. */
+        post: operations["despacho_portal-conductor_registrar_epod_directo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/portal-conductor/registrar-ubicacion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Actualiza la posición GPS actual del vehículo asignado a la ruta activa del conductor. */
+        post: operations["despacho_portal-conductor_registrar_ubicacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["despacho_rutas-despacho_list"];
+        put?: never;
+        post: operations["despacho_rutas-despacho_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/cotizar-delivery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cotiza tarifa y ETA con proveedor externo (Uber Direct / Ridery / Yummy / Simulado). */
+        post: operations["despacho_rutas-despacho_cotizar_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/optimizar-vrp/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Optimiza rutas multi-vehículo por capacidad y distancia geodésica (NN + 2-opt). */
+        post: operations["despacho_rutas-despacho_optimizar_vrp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/torre-control/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Snapshot de torre de control logística en vivo para mapa GPS y KPIs. */
+        get: operations["despacho_rutas-despacho_torre_control"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get: operations["despacho_rutas-despacho_read"];
+        put: operations["despacho_rutas-despacho_update"];
+        post?: never;
+        delete: operations["despacho_rutas-despacho_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["despacho_rutas-despacho_partial_update"];
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/cancelar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cancela una ruta en estado PLANIFICADA. */
+        post: operations["despacho_rutas-despacho_cancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/cerrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cierra la ruta TMS, libera el vehículo y actualiza kilometraje/odómetro en Flota. */
+        post: operations["despacho_rutas-despacho_cerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/consolidado-carga-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Descarga PDF de Resumen Consolidado de Carga del Camión (Picking por SKU + Code128). */
+        get: operations["despacho_rutas-despacho_consolidado_carga_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/consolidar-paradas-cliente/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reagrupa consecutivamente paradas del mismo cliente/dirección en la ruta. */
+        post: operations["despacho_rutas-despacho_consolidar_paradas_cliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/emitir-guia-seniat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Emite Guía de Despacho Digital SENIAT desde la ruta vía Imprenta Digital. */
+        post: operations["despacho_rutas-despacho_emitir_guia_seniat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/generar-acceso-qr/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Genera un token criptográfico efímero de acceso QR al portal ligero del chofer. */
+        post: operations["despacho_rutas-despacho_generar_acceso_qr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/iniciar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA y verificando cumplimiento vial. */
+        post: operations["despacho_rutas-despacho_iniciar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/manifiesto-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Descarga PDF de Guía / Manifiesto Consolidado de Ruta con QR, precintos y triple firma. */
+        get: operations["despacho_rutas-despacho_manifiesto_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/mapa-ruta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Retorna geometría de ruta (OSRM con caché + anti-SSRF o fallback Haversine) y marcadores. */
+        get: operations["despacho_rutas-despacho_mapa_ruta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/solicitar-delivery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Asigna un envío en vivo con proveedor de delivery externo a la ruta. */
+        post: operations["despacho_rutas-despacho_solicitar_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/tracking-delivery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Consulta el estado del tracking en el proveedor de delivery externo. */
+        get: operations["despacho_rutas-despacho_tracking_delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas-despacho/{id_ruta}/verificar-cumplimiento/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Verifica vigencias de licencia, certificado médico, RCV, SADA e INTT antes de salir. */
+        get: operations["despacho_rutas-despacho_verificar_cumplimiento"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8585,6 +9169,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/rutas/{id_ruta}/consolidado-carga-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Descarga PDF de Resumen Consolidado de Carga del Camión (Picking por SKU + Code128). */
+        get: operations["despacho_rutas_consolidado_carga_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas/{id_ruta}/consolidar-paradas-cliente/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reagrupa consecutivamente paradas del mismo cliente/dirección en la ruta. */
+        post: operations["despacho_rutas_consolidar_paradas_cliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/despacho/rutas/{id_ruta}/emitir-guia-seniat/": {
         parameters: {
             query?: never;
@@ -8605,6 +9229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/despacho/rutas/{id_ruta}/generar-acceso-qr/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Genera un token criptográfico efímero de acceso QR al portal ligero del chofer. */
+        post: operations["despacho_rutas_generar_acceso_qr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/despacho/rutas/{id_ruta}/iniciar/": {
         parameters: {
             query?: never;
@@ -8617,8 +9261,48 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA. */
+        /** @description Inicia una ruta PLANIFICADA pasando sus despachos a EN_RUTA y verificando cumplimiento vial. */
         post: operations["despacho_rutas_iniciar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas/{id_ruta}/manifiesto-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Descarga PDF de Guía / Manifiesto Consolidado de Ruta con QR, precintos y triple firma. */
+        get: operations["despacho_rutas_manifiesto_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas/{id_ruta}/mapa-ruta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Retorna geometría de ruta (OSRM con caché + anti-SSRF o fallback Haversine) y marcadores. */
+        get: operations["despacho_rutas_mapa_ruta"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8657,6 +9341,26 @@ export interface paths {
         };
         /** @description Consulta el estado del tracking en el proveedor de delivery externo. */
         get: operations["despacho_rutas_tracking_delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/despacho/rutas/{id_ruta}/verificar-cumplimiento/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description Verifica vigencias de licencia, certificado médico, RCV, SADA e INTT antes de salir. */
+        get: operations["despacho_rutas_verificar_cumplimiento"];
         put?: never;
         post?: never;
         delete?: never;
@@ -29164,6 +29868,48 @@ export interface components {
              */
             empresa?: string | null;
         };
+        CausalNovedadDespacho: {
+            /**
+             * Id causal
+             * Format: uuid
+             */
+            readonly id_causal?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /** Codigo */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "ENTREGA_FALLIDA" | "ENTREGA_PARCIAL" | "DEVOLUCION_PUERTA";
+            /** Tipo display */
+            readonly tipo_display?: string;
+            /** Requiere foto */
+            requiere_foto?: boolean;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
         Conductor: {
             /**
              * Id conductor
@@ -29191,11 +29937,32 @@ export interface components {
             telefono?: string;
             /** Licencia grado */
             licencia_grado?: string;
+            /** Grado licencia */
+            grado_licencia?: string;
             /**
              * Licencia vence
              * Format: date
              */
             licencia_vence?: string | null;
+            /**
+             * Fecha vencimiento licencia
+             * Format: date
+             */
+            fecha_vencimiento_licencia?: string | null;
+            /**
+             * Fecha vencimiento certificado medico
+             * Format: date
+             */
+            fecha_vencimiento_certificado_medico?: string | null;
+            /** Pin configurado */
+            readonly pin_configurado?: boolean;
+            /** Intentos fallidos pin */
+            readonly intentos_fallidos_pin?: number;
+            /**
+             * Bloqueado pin hasta
+             * Format: date-time
+             */
+            readonly bloqueado_pin_hasta?: string | null;
             /**
              * Id vehiculo asignado
              * Format: uuid
@@ -29223,6 +29990,10 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        ConfigurarPinConductorInput: {
+            /** Pin */
+            pin: string;
+        };
         DetalleDespacho: {
             /**
              * Id detalle despacho
@@ -29239,6 +30010,8 @@ export interface components {
              * Format: uuid
              */
             readonly id_producto?: string;
+            /** Sku */
+            readonly sku?: string;
             /** Nombre producto */
             readonly nombre_producto?: string;
             /**
@@ -29256,6 +30029,14 @@ export interface components {
              * Format: decimal
              */
             readonly cantidad_rechazada?: string;
+            /** Unidades por caja */
+            readonly unidades_por_caja?: number;
+            /** Cajas */
+            readonly cajas?: number;
+            /** Unidades sueltas */
+            readonly unidades_sueltas?: string;
+            /** Etiqueta empaque */
+            readonly etiqueta_empaque?: string;
             /**
              * Id unidad medida
              * Format: uuid
@@ -29302,7 +30083,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-10T02:05:45.358519-04:00
+             * @default 2026-12-10T15:50:20.808488-04:00
              */
             fecha_despacho: string;
             /**
@@ -29380,6 +30161,208 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        DevolucionPuertaRuta: {
+            /**
+             * Id devolucion puerta
+             * Format: uuid
+             */
+            readonly id_devolucion_puerta?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id ruta
+             * Format: uuid
+             */
+            id_ruta: string;
+            /** Ruta codigo */
+            readonly ruta_codigo?: string;
+            /**
+             * Id parada
+             * Format: uuid
+             */
+            id_parada?: string | null;
+            /**
+             * Id cliente
+             * Format: uuid
+             */
+            id_cliente: string;
+            /** Cliente nombre */
+            readonly cliente_nombre?: string;
+            /** Cliente rif */
+            readonly cliente_rif?: string;
+            /**
+             * Id factura historica
+             * Format: uuid
+             */
+            id_factura_historica?: string | null;
+            /** Factura numero */
+            readonly factura_numero?: string;
+            /**
+             * Causal
+             * Format: uuid
+             */
+            causal?: string | null;
+            /** Causal nombre */
+            readonly causal_nombre?: string;
+            /** Items json */
+            items_json?: Record<string, never>;
+            /** Foto evidencia */
+            foto_evidencia?: string;
+            /**
+             * Latitud
+             * Format: decimal
+             */
+            latitud?: string | null;
+            /**
+             * Longitud
+             * Format: decimal
+             */
+            longitud?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "REGISTRADA_CHOFER" | "RECIBIDA_GALPON" | "RECHAZADA";
+            /** Estado display */
+            readonly estado_display?: string;
+            /** Observaciones */
+            observaciones?: string;
+            /**
+             * Confirmada por
+             * Format: uuid
+             */
+            readonly confirmada_por?: string | null;
+            /**
+             * Fecha confirmacion
+             * Format: date-time
+             */
+            readonly fecha_confirmacion?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        ItemDevolucionPuertaInput: {
+            /**
+             * Id producto
+             * Format: uuid
+             */
+            id_producto?: string | null;
+            /**
+             * Sku
+             * @default
+             */
+            sku: string;
+            /**
+             * Nombre producto
+             * @default
+             */
+            nombre_producto: string;
+            /**
+             * Cantidad
+             * Format: decimal
+             */
+            cantidad: string;
+            /** Unidades por caja */
+            unidades_por_caja?: number;
+            /**
+             * Lote
+             * @default
+             */
+            lote: string;
+            /**
+             * Estado
+             * @default BUEN_ESTADO
+             */
+            estado: string;
+        };
+        RegistrarDevolucionPuertaInput: {
+            /**
+             * Id ruta
+             * Format: uuid
+             */
+            id_ruta?: string | null;
+            /**
+             * Id parada
+             * Format: uuid
+             */
+            id_parada?: string | null;
+            /**
+             * Id cliente
+             * Format: uuid
+             */
+            id_cliente: string;
+            /**
+             * Id factura historica
+             * Format: uuid
+             */
+            id_factura_historica?: string | null;
+            /**
+             * Causal
+             * Format: uuid
+             */
+            causal?: string | null;
+            items: components["schemas"]["ItemDevolucionPuertaInput"][];
+            /**
+             * Foto evidencia
+             * @default
+             */
+            foto_evidencia: string;
+            /**
+             * Latitud
+             * Format: decimal
+             */
+            latitud?: string | null;
+            /**
+             * Longitud
+             * Format: decimal
+             */
+            longitud?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
+        ConfirmarRecepcionDevolucionInput: {
+            /**
+             * Decision
+             * @default RECIBIDA_GALPON
+             * @enum {string}
+             */
+            decision: "RECIBIDA_GALPON" | "RECHAZADA";
+            /**
+             * Ingresar inventario
+             * @default true
+             */
+            ingresar_inventario: boolean;
+            /**
+             * Id almacen destino
+             * Format: uuid
+             */
+            id_almacen_destino?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+        };
         ParadaEntrega: {
             /**
              * Id parada
@@ -29408,6 +30391,13 @@ export interface components {
              * Format: uuid
              */
             readonly id_direccion_cliente?: string | null;
+            /** Cliente id */
+            readonly cliente_id?: string | null;
+            /** Cliente nombre */
+            readonly cliente_nombre?: string;
+            /** Cliente rif */
+            readonly cliente_rif?: string;
+            readonly documentos_fiscales?: string[];
             /** Secuencia */
             readonly secuencia?: number;
             /**
@@ -29481,6 +30471,18 @@ export interface components {
              * Format: uuid
              */
             readonly id_pago_cobro?: string | null;
+            /**
+             * Alerta desviacion gps metros
+             * Format: decimal
+             * @description Distancia en metros cuando el GPS del ePOD difiere > 500 m del GPS maestro del cliente.
+             */
+            readonly alerta_desviacion_gps_metros?: string | null;
+            /** Total cajas */
+            readonly total_cajas?: number;
+            /** Total unidades sueltas */
+            readonly total_unidades_sueltas?: string;
+            /** Etiqueta empaque */
+            readonly etiqueta_empaque?: string;
             readonly items_parada?: Record<string, never>[];
             /**
              * Activo
@@ -29612,6 +30614,24 @@ export interface components {
              * Format: decimal
              */
             kilometraje_final?: string | null;
+            /**
+             * Actualizar gps cliente
+             * @default false
+             */
+            actualizar_gps_cliente: boolean;
+            /**
+             * Causal
+             * Format: uuid
+             */
+            causal?: string | null;
+        };
+        AutenticarPinConductorInput: {
+            /** Token qr */
+            token_qr: string;
+            /** Cedula */
+            cedula: string;
+            /** Pin */
+            pin: string;
         };
         EscanearBultoInput: {
             /** Codigo bulto */
@@ -29621,6 +30641,94 @@ export interface components {
              * @default
              */
             observacion: string;
+        };
+        RegistrarEPODDirectoInput: {
+            /**
+             * Resultado
+             * @default ENTREGADA
+             * @enum {string}
+             */
+            resultado: "ENTREGADA" | "ENTREGA_PARCIAL" | "RECHAZADA";
+            /**
+             * Receptor nombre
+             * @default
+             */
+            receptor_nombre: string;
+            /**
+             * Receptor cedula
+             * @default
+             */
+            receptor_cedula: string;
+            /**
+             * Firma base64
+             * @default
+             */
+            firma_base64: string;
+            /**
+             * Foto url
+             * @default
+             */
+            foto_url: string;
+            /**
+             * Latitud
+             * Format: decimal
+             */
+            latitud?: string | null;
+            /**
+             * Longitud
+             * Format: decimal
+             */
+            longitud?: string | null;
+            /**
+             * Observaciones
+             * @default
+             */
+            observaciones: string;
+            /**
+             * Motivo rechazo
+             * @default
+             */
+            motivo_rechazo: string;
+            cobro?: components["schemas"]["CobroEnSitioInput"];
+            /** @default [] */
+            detalles_entrega: components["schemas"]["DetalleEPODInput"][];
+            /**
+             * Kilometraje final
+             * Format: decimal
+             */
+            kilometraje_final?: string | null;
+            /**
+             * Actualizar gps cliente
+             * @default false
+             */
+            actualizar_gps_cliente: boolean;
+            /**
+             * Causal
+             * Format: uuid
+             */
+            causal?: string | null;
+            /**
+             * Id parada
+             * Format: uuid
+             */
+            id_parada: string;
+        };
+        RegistrarUbicacionConductorInput: {
+            /**
+             * Id ruta
+             * Format: uuid
+             */
+            id_ruta?: string | null;
+            /**
+             * Latitud
+             * Format: decimal
+             */
+            latitud: string;
+            /**
+             * Longitud
+             * Format: decimal
+             */
+            longitud: string;
         };
         RutaDespacho: {
             /**
@@ -29738,9 +30846,34 @@ export interface components {
              * Format: decimal
              */
             kilometraje_final?: string | null;
+            /** Ayudante nombre */
+            ayudante_nombre?: string;
+            /** Ayudante cedula */
+            ayudante_cedula?: string;
+            /**
+             * Numeros precinto
+             * @description Precintos de seguridad del camión separados por coma.
+             */
+            numeros_precinto?: string;
+            /** Alertas cumplimiento */
+            readonly alertas_cumplimiento?: Record<string, never>;
+            /** Tiene acceso qr */
+            readonly tiene_acceso_qr?: boolean;
+            /**
+             * Token acceso expira en
+             * Format: date-time
+             */
+            readonly token_acceso_expira_en?: string | null;
+            /** Total cajas */
+            readonly total_cajas?: number;
+            /** Total unidades sueltas */
+            readonly total_unidades_sueltas?: string;
+            /** Etiqueta empaque */
+            readonly etiqueta_empaque?: string;
             /** Observaciones */
             observaciones?: string;
             readonly paradas?: components["schemas"]["ParadaEntrega"][];
+            readonly paradas_agrupadas_por_cliente?: Record<string, never>[];
             /**
              * Activo
              * @description Indica si el registro está activo (False = borrado lógico).
@@ -29847,6 +30980,25 @@ export interface components {
              */
             proveedor: "SIMULADO" | "UNIDIGITAL";
         };
+        GenerarAccesoQrRutaInput: {
+            /**
+             * Ttl horas
+             * @default 48
+             */
+            ttl_horas: number;
+            /**
+             * Base url
+             * @default
+             */
+            base_url: string;
+        };
+        IniciarRutaTMSInput: {
+            /**
+             * Bloquear si vencido
+             * @default false
+             */
+            bloquear_si_vencido: boolean;
+        };
         SolicitarDeliveryRutaInput: {
             /**
              * Proveedor
@@ -29893,17 +31045,17 @@ export interface components {
              * Monto base usd
              * Format: decimal
              */
-            monto_base_usd?: string;
+            monto_base_usd: string;
             /**
              * Tarifa unidad usd
              * Format: decimal
              */
-            tarifa_unidad_usd?: string;
+            tarifa_unidad_usd: string;
             /**
              * Minimo usd
              * Format: decimal
              */
-            minimo_usd?: string;
+            minimo_usd: string;
             /** Moneda referencia */
             moneda_referencia?: string;
             /**
@@ -29947,28 +31099,33 @@ export interface components {
             /**
              * Capacidad kg
              * Format: decimal
+             * @default 1000.0000
              */
-            capacidad_kg?: string;
+            capacidad_kg: string;
             /**
              * Capacidad m3
              * Format: decimal
+             * @default 10.0000
              */
-            capacidad_m3?: string;
+            capacidad_m3: string;
             /**
              * Capacidad paletas
              * Format: decimal
+             * @default 0.00
              */
-            capacidad_paletas?: string;
+            capacidad_paletas: string;
             /**
              * Capacidad litros
              * Format: decimal
+             * @default 0.00
              */
-            capacidad_litros?: string;
+            capacidad_litros: string;
             /**
              * Velocidad promedio kmh
              * Format: decimal
+             * @default 35.00
              */
-            velocidad_promedio_kmh?: string;
+            velocidad_promedio_kmh: string;
             /**
              * Estado
              * @enum {string}
@@ -29977,8 +31134,9 @@ export interface components {
             /**
              * Kilometraje actual
              * Format: decimal
+             * @default 0.00
              */
-            kilometraje_actual?: string;
+            kilometraje_actual: string;
             /**
              * Latitud actual
              * Format: decimal
@@ -30056,15 +31214,20 @@ export interface components {
             /**
              * Radio km
              * Format: decimal
+             * @default 15.00
              */
-            radio_km?: string;
+            radio_km: string;
             /**
              * Tarifa base usd
              * Format: decimal
+             * @default 0.0000
              */
-            tarifa_base_usd?: string;
-            /** Tiempo servicio min */
-            tiempo_servicio_min?: number;
+            tarifa_base_usd: string;
+            /**
+             * Tiempo servicio min
+             * @default 15
+             */
+            tiempo_servicio_min: number;
             /** Observaciones */
             observaciones?: string;
             /**
@@ -35595,6 +36758,11 @@ export interface components {
              * Format: decimal
              */
             volumen_unitario_m3?: string | null;
+            /**
+             * Unidades por caja
+             * @default 1
+             */
+            unidades_por_caja: number;
             /**
              * Codigo barras
              * @description Código EAN/UPC/Code128 para escaneo rápido en conteos y Pick-Pack-Ship.
@@ -42989,6 +44157,11 @@ export interface components {
                 "application/json": components["schemas"]["Permisos"];
             };
         };
+        IniciarRutaTMSInput: {
+            content: {
+                "application/json": components["schemas"]["IniciarRutaTMSInput"];
+            };
+        };
         DetalleFacturaCompra: {
             content: {
                 "application/json": components["schemas"]["DetalleFacturaCompra"];
@@ -43139,6 +44312,11 @@ export interface components {
                 "application/json": components["schemas"]["ListaMaterialesDetalle"];
             };
         };
+        GenerarAccesoQrRutaInput: {
+            content: {
+                "application/json": components["schemas"]["GenerarAccesoQrRutaInput"];
+            };
+        };
         DetalleConciliacionBancaria: {
             content: {
                 "application/json": components["schemas"]["DetalleConciliacionBancaria"];
@@ -43207,6 +44385,11 @@ export interface components {
         DevolucionVenta: {
             content: {
                 "application/json": components["schemas"]["DevolucionVenta"];
+            };
+        };
+        OptimizarVRPInput: {
+            content: {
+                "application/json": components["schemas"]["OptimizarVRPInput"];
             };
         };
         AreaOperativa: {
@@ -43342,6 +44525,11 @@ export interface components {
         SeccionProyecto: {
             content: {
                 "application/json": components["schemas"]["SeccionProyecto"];
+            };
+        };
+        CausalNovedadDespacho: {
+            content: {
+                "application/json": components["schemas"]["CausalNovedadDespacho"];
             };
         };
         PoliticaAccesoRol: {
@@ -43754,6 +44942,16 @@ export interface components {
                 "application/json": components["schemas"]["Vinculacion"];
             };
         };
+        RegistrarDevolucionPuertaInput: {
+            content: {
+                "application/json": components["schemas"]["RegistrarDevolucionPuertaInput"];
+            };
+        };
+        DevolucionPuertaRuta: {
+            content: {
+                "application/json": components["schemas"]["DevolucionPuertaRuta"];
+            };
+        };
         RegistrarEPODInput: {
             content: {
                 "application/json": components["schemas"]["RegistrarEPODInput"];
@@ -43762,6 +44960,26 @@ export interface components {
         RutaDespacho: {
             content: {
                 "application/json": components["schemas"]["RutaDespacho"];
+            };
+        };
+        CotizarDeliveryInput: {
+            content: {
+                "application/json": components["schemas"]["CotizarDeliveryInput"];
+            };
+        };
+        CerrarRutaInput: {
+            content: {
+                "application/json": components["schemas"]["CerrarRutaInput"];
+            };
+        };
+        EmitirGuiaSeniatInput: {
+            content: {
+                "application/json": components["schemas"]["EmitirGuiaSeniatInput"];
+            };
+        };
+        SolicitarDeliveryRutaInput: {
+            content: {
+                "application/json": components["schemas"]["SolicitarDeliveryRutaInput"];
             };
         };
         TarifaFlete: {
@@ -61422,6 +62640,163 @@ export interface operations {
             };
         };
     };
+    "despacho_causales-novedad_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["CausalNovedadDespacho"][];
+                    };
+                };
+            };
+        };
+    };
+    "despacho_causales-novedad_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CausalNovedadDespacho"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CausalNovedadDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_causales-novedad_cargar_catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CausalNovedadDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_causales-novedad_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Causal de Novedad de Despacho. */
+                id_causal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CausalNovedadDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_causales-novedad_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Causal de Novedad de Despacho. */
+                id_causal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CausalNovedadDespacho"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CausalNovedadDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_causales-novedad_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Causal de Novedad de Despacho. */
+                id_causal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "despacho_causales-novedad_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Causal de Novedad de Despacho. */
+                id_causal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CausalNovedadDespacho"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CausalNovedadDespacho"];
+                };
+            };
+        };
+    };
     despacho_conductores_list: {
         parameters: {
             query?: {
@@ -61556,6 +62931,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Conductor"];
+                };
+            };
+        };
+    };
+    despacho_conductores_configurar_pin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Conductor. */
+                id_conductor: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurarPinConductorInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurarPinConductorInput"];
                 };
             };
         };
@@ -61901,6 +63302,203 @@ export interface operations {
             };
         };
     };
+    "despacho_devoluciones-puerta_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DevolucionPuertaRuta"][];
+                    };
+                };
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RegistrarDevolucionPuertaInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrarDevolucionPuertaInput"];
+                };
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_facturas_retornables": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["DevolucionPuertaRuta"][];
+                    };
+                };
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionPuertaRuta"];
+                };
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DevolucionPuertaRuta"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionPuertaRuta"];
+                };
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DevolucionPuertaRuta"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevolucionPuertaRuta"];
+                };
+            };
+        };
+    };
+    "despacho_devoluciones-puerta_confirmar_recepcion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Devolución en Puerta de Ruta. */
+                id_devolucion_puerta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarRecepcionDevolucionInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmarRecepcionDevolucionInput"];
+                };
+            };
+        };
+    };
     despacho_paradas_list: {
         parameters: {
             query?: {
@@ -62000,6 +63598,63 @@ export interface operations {
             };
         };
     };
+    "despacho_portal-conductor_autenticar_pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutenticarPinConductorInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutenticarPinConductorInput"];
+                };
+            };
+        };
+    };
+    "despacho_portal-conductor_facturas_retornables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "despacho_portal-conductor_mapa_ruta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "despacho_portal-conductor_mis_rutas": {
         parameters: {
             query?: never;
@@ -62063,6 +63718,544 @@ export interface operations {
             };
         };
     };
+    "despacho_portal-conductor_registrar_devolucion_puerta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RegistrarDevolucionPuertaInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrarDevolucionPuertaInput"];
+                };
+            };
+        };
+    };
+    "despacho_portal-conductor_registrar_epod_directo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrarEPODDirectoInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrarEPODDirectoInput"];
+                };
+            };
+        };
+    };
+    "despacho_portal-conductor_registrar_ubicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrarUbicacionConductorInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrarUbicacionConductorInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["RutaDespacho"][];
+                    };
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RutaDespacho"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_cotizar_delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CotizarDeliveryInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotizarDeliveryInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_optimizar_vrp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["OptimizarVRPInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptimizarVRPInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_torre_control": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["RutaDespacho"][];
+                    };
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RutaDespacho"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "despacho_rutas-despacho_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RutaDespacho"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CerrarRutaInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CerrarRutaInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_consolidado_carga_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_consolidar_paradas_cliente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_emitir_guia_seniat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EmitirGuiaSeniatInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmitirGuiaSeniatInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_generar_acceso_qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["GenerarAccesoQrRutaInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerarAccesoQrRutaInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_iniciar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["IniciarRutaTMSInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IniciarRutaTMSInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_manifiesto_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_mapa_ruta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_solicitar_delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SolicitarDeliveryRutaInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolicitarDeliveryRutaInput"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_tracking_delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    "despacho_rutas-despacho_verificar_cumplimiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
     despacho_rutas_list: {
         parameters: {
             query?: {
@@ -62122,11 +64315,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CotizarDeliveryInput"];
-            };
-        };
+        requestBody: components["requestBodies"]["CotizarDeliveryInput"];
         responses: {
             201: {
                 headers: {
@@ -62145,11 +64334,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OptimizarVRPInput"];
-            };
-        };
+        requestBody: components["requestBodies"]["OptimizarVRPInput"];
         responses: {
             201: {
                 headers: {
@@ -62312,11 +64497,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CerrarRutaInput"];
-            };
-        };
+        requestBody: components["requestBodies"]["CerrarRutaInput"];
         responses: {
             201: {
                 headers: {
@@ -62328,7 +64509,7 @@ export interface operations {
             };
         };
     };
-    despacho_rutas_emitir_guia_seniat: {
+    despacho_rutas_consolidado_carga_pdf: {
         parameters: {
             query?: never;
             header?: never;
@@ -62338,23 +64519,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmitirGuiaSeniatInput"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EmitirGuiaSeniatInput"];
+                    "application/json": components["schemas"]["RutaDespacho"];
                 };
             };
         };
     };
-    despacho_rutas_iniciar: {
+    despacho_rutas_consolidar_paradas_cliente: {
         parameters: {
             query?: never;
             header?: never;
@@ -62376,6 +64553,116 @@ export interface operations {
             };
         };
     };
+    despacho_rutas_emitir_guia_seniat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["EmitirGuiaSeniatInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmitirGuiaSeniatInput"];
+                };
+            };
+        };
+    };
+    despacho_rutas_generar_acceso_qr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["GenerarAccesoQrRutaInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerarAccesoQrRutaInput"];
+                };
+            };
+        };
+    };
+    despacho_rutas_iniciar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["IniciarRutaTMSInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IniciarRutaTMSInput"];
+                };
+            };
+        };
+    };
+    despacho_rutas_manifiesto_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    despacho_rutas_mapa_ruta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
     despacho_rutas_solicitar_delivery: {
         parameters: {
             query?: never;
@@ -62386,11 +64673,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SolicitarDeliveryRutaInput"];
-            };
-        };
+        requestBody: components["requestBodies"]["SolicitarDeliveryRutaInput"];
         responses: {
             201: {
                 headers: {
@@ -62403,6 +64686,28 @@ export interface operations {
         };
     };
     despacho_rutas_tracking_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Ruta de Despacho. */
+                id_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RutaDespacho"];
+                };
+            };
+        };
+    };
+    despacho_rutas_verificar_cumplimiento: {
         parameters: {
             query?: never;
             header?: never;

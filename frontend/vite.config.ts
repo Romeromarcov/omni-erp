@@ -81,6 +81,17 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
+          {
+            // Teselas cartográficas OpenStreetMap para Mapa TMS offline (Plan 12 Ola C).
+            urlPattern: ({ url, request }) =>
+              request.method === 'GET' && url.hostname.endsWith('tile.openstreetmap.org'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'osm-tiles-cache',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
       },
     }),
@@ -114,6 +125,9 @@ export default defineConfig({
           }
           if (id.includes('decimal.js') || id.includes('fuse.js')) {
             return 'vendor-utils'
+          }
+          if (id.includes('leaflet')) {
+            return 'vendor-maps'
           }
           return undefined
         },

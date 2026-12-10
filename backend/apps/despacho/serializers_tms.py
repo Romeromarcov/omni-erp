@@ -1,14 +1,45 @@
-"""Serializers CTF-005 (whitelist explícita) para Logística TMS Inteligente (Plan 09 Fase 6)."""
+"""Serializers CTF-005 (whitelist explícita) para Logística TMS Inteligente y Plan 12 Ola C."""
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
+from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import DataError, IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.core.viewsets import get_empresa_primaria, get_empresas_visible
 
-from .models import Conductor, ParadaEntrega, RutaDespacho, TarifaFlete, Vehiculo, ZonaLogistica
+from .models import (
+    CausalNovedadDespacho,
+    Conductor,
+    DevolucionPuertaRuta,
+    ParadaEntrega,
+    RutaDespacho,
+    TarifaFlete,
+    Vehiculo,
+    ZonaLogistica,
+)
+from .services_tms import (
+    TMSError,
+    _normalizar_items_devolucion_puerta,
+    agrupar_paradas_por_cliente,
+    resolver_cliente_y_documentos_parada,
+    resumen_empaque_parada,
+    resumen_empaque_ruta,
+)
+
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def _validar_texto_limpio(valor: Any, campo: str) -> None:
+    if isinstance(valor, str) and ("\x00" in valor or _CONTROL_CHARS_RE.search(valor)):
+        raise serializers.ValidationError(
+            {campo: "El campo contiene caracteres de control o bytes NUL no permitidos."}
+        )
 
 
 def _empresa_efectiva(serializer) -> str | None:
@@ -17,6 +48,9 @@ def _empresa_efectiva(serializer) -> str | None:
     request = serializer.context.get("request") if hasattr(serializer, "context") else None
     user = getattr(request, "user", None)
     if user is not None and getattr(user, "is_authenticated", False):
+        emp_attr = getattr(user, "empresa", None)
+        if emp_attr is not None and hasattr(emp_attr, "pk"):
+            return str(emp_attr.pk)
         prim = get_empresa_primaria(user)
         if prim is None:
             raise serializers.ValidationError({"id_empresa": "El usuario no tiene empresa asignada."})
@@ -24,7 +58,57 @@ def _empresa_efectiva(serializer) -> str | None:
     return None
 
 
-class ZonaLogisticaSerializer(serializers.ModelSerializer):
+class _SafeSaveSerializerMixin:
+    """Convierte errores de integridad/rango de BD en HTTP 400 determinístico (anti-500 Schemathesis)."""
+
+    def save(self, **kwargs):
+        try:
+            with transaction.atomic():
+                return super().save(**kwargs)  # type: ignore[misc]
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "message_dict") else {"detail": exc.messages}
+            raise serializers.ValidationError(detail) from exc
+        except (IntegrityError, DataError) as exc:
+            raise serializers.ValidationError(
+                {"detail": "Conflicto de integridad o formato en los datos suministrados."}
+            ) from exc
+
+
+class ZonaLogisticaSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
+    centro_lat = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-90"),
+        max_value=Decimal("90"),
+    )
+    centro_lng = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-180"),
+        max_value=Decimal("180"),
+    )
+    radio_km = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        required=False,
+        default=Decimal("15.00"),
+        min_value=Decimal("0"),
+        max_value=Decimal("999999.99"),
+    )
+    tarifa_base_usd = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=4,
+        required=False,
+        default=Decimal("0"),
+        min_value=Decimal("0"),
+        max_value=Decimal("9999999999.9999"),
+    )
+    tiempo_servicio_min = serializers.IntegerField(required=False, default=15, min_value=0, max_value=1440)
+
     class Meta:
         model = ZonaLogistica
         fields = [
@@ -46,9 +130,24 @@ class ZonaLogisticaSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id_zona", "id_empresa", "fecha_creacion", "fecha_actualizacion"]
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        for campo in ("codigo", "nombre", "ciudad", "estado_provincia", "observaciones"):
+            _validar_texto_limpio(attrs.get(campo), campo)
+        return attrs
 
-class TarifaFleteSerializer(serializers.ModelSerializer):
+
+class TarifaFleteSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
     zona_nombre = serializers.CharField(source="id_zona.nombre", read_only=True)
+    monto_base_usd = serializers.DecimalField(
+        max_digits=14, decimal_places=4, min_value=Decimal("0"), max_value=Decimal("9999999999.9999")
+    )
+    tarifa_unidad_usd = serializers.DecimalField(
+        max_digits=14, decimal_places=4, min_value=Decimal("0"), max_value=Decimal("9999999999.9999")
+    )
+    minimo_usd = serializers.DecimalField(
+        max_digits=14, decimal_places=4, min_value=Decimal("0"), max_value=Decimal("9999999999.9999")
+    )
 
     class Meta:
         model = TarifaFlete
@@ -70,6 +169,7 @@ class TarifaFleteSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        _validar_texto_limpio(attrs.get("moneda_referencia"), "moneda_referencia")
         zona = attrs.get("id_zona") or getattr(self.instance, "id_zona", None)
         emp_ref = _empresa_efectiva(self)
         if zona is not None and emp_ref is not None and str(zona.id_empresa_id) != emp_ref:
@@ -77,7 +177,72 @@ class TarifaFleteSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class VehiculoSerializer(serializers.ModelSerializer):
+class VehiculoSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
+    capacidad_kg = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=4,
+        required=False,
+        default=Decimal("1000.0000"),
+        min_value=Decimal("0.0001"),
+        max_value=Decimal("9999999999.9999"),
+    )
+    capacidad_m3 = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        default=Decimal("10.0000"),
+        min_value=Decimal("0.0001"),
+        max_value=Decimal("99999999.9999"),
+    )
+    capacidad_paletas = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        required=False,
+        default=Decimal("0"),
+        min_value=Decimal("0"),
+        max_value=Decimal("999999.99"),
+    )
+    capacidad_litros = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        default=Decimal("0"),
+        min_value=Decimal("0"),
+        max_value=Decimal("9999999999.99"),
+    )
+    velocidad_promedio_kmh = serializers.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        required=False,
+        default=Decimal("35.00"),
+        min_value=Decimal("0.01"),
+        max_value=Decimal("300.00"),
+    )
+    kilometraje_actual = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        default=Decimal("0.00"),
+        min_value=Decimal("0.00"),
+        max_value=Decimal("9999999999.99"),
+    )
+    latitud_actual = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-90"),
+        max_value=Decimal("90"),
+    )
+    longitud_actual = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-180"),
+        max_value=Decimal("180"),
+    )
+
     class Meta:
         model = Vehiculo
         fields = [
@@ -104,6 +269,8 @@ class VehiculoSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        for campo in ("placa", "marca_modelo"):
+            _validar_texto_limpio(attrs.get(campo), campo)
         lat = attrs.get("latitud_actual")
         lng = attrs.get("longitud_actual")
         if lat is not None and (lat < Decimal("-90") or lat > Decimal("90")):
@@ -118,8 +285,13 @@ class VehiculoSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class ConductorSerializer(serializers.ModelSerializer):
+class ConductorSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
+    """Serializer seguro de Conductor (JAMÁS expone ``pin_portal_hash``)."""
+
     vehiculo_placa = serializers.CharField(source="id_vehiculo_asignado.placa", read_only=True)
+    grado_licencia = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    fecha_vencimiento_licencia = serializers.DateField(required=False, allow_null=True)
+    pin_configurado = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Conductor
@@ -132,7 +304,13 @@ class ConductorSerializer(serializers.ModelSerializer):
             "cedula",
             "telefono",
             "licencia_grado",
+            "grado_licencia",
             "licencia_vence",
+            "fecha_vencimiento_licencia",
+            "fecha_vencimiento_certificado_medico",
+            "pin_configurado",
+            "intentos_fallidos_pin",
+            "bloqueado_pin_hasta",
             "id_vehiculo_asignado",
             "vehiculo_placa",
             "disponible",
@@ -140,10 +318,30 @@ class ConductorSerializer(serializers.ModelSerializer):
             "fecha_creacion",
             "fecha_actualizacion",
         ]
-        read_only_fields = ["id_conductor", "id_empresa", "fecha_creacion", "fecha_actualizacion"]
+        read_only_fields = [
+            "id_conductor",
+            "id_empresa",
+            "pin_configurado",
+            "intentos_fallidos_pin",
+            "bloqueado_pin_hasta",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        for campo in ("nombre_completo", "cedula", "telefono", "licencia_grado", "grado_licencia"):
+            _validar_texto_limpio(attrs.get(campo), campo)
+
+        if "grado_licencia" in attrs:
+            val_grado = attrs.pop("grado_licencia")
+            if "licencia_grado" not in attrs:
+                attrs["licencia_grado"] = val_grado
+        if "fecha_vencimiento_licencia" in attrs:
+            val_vence = attrs.pop("fecha_vencimiento_licencia")
+            if "licencia_vence" not in attrs:
+                attrs["licencia_vence"] = val_vence
+
         emp_ref = _empresa_efectiva(self)
         veh = attrs.get("id_vehiculo_asignado") or getattr(self.instance, "id_vehiculo_asignado", None)
         empl = attrs.get("id_empleado") or getattr(self.instance, "id_empleado", None)
@@ -168,21 +366,53 @@ class ParadaEntregaSerializer(serializers.ModelSerializer):
     despacho_numero = serializers.CharField(source="id_despacho.numero_despacho", read_only=True)
     estado_display = serializers.CharField(source="get_estado_display", read_only=True)
     items_parada = serializers.SerializerMethodField()
+    total_cajas = serializers.SerializerMethodField()
+    total_unidades_sueltas = serializers.SerializerMethodField()
+    etiqueta_empaque = serializers.SerializerMethodField()
+    cliente_id = serializers.SerializerMethodField()
+    cliente_nombre = serializers.SerializerMethodField()
+    cliente_rif = serializers.SerializerMethodField()
+    documentos_fiscales = serializers.SerializerMethodField()
+
+    def _cache_resumen(self, obj: ParadaEntrega) -> dict[str, Any]:
+        cache_attr = "_resumen_empaque_cache"
+        cached = getattr(obj, cache_attr, None)
+        if cached is None:
+            cached = resumen_empaque_parada(obj)
+            setattr(obj, cache_attr, cached)
+        return cached
+
+    def _cache_cliente(self, obj: ParadaEntrega) -> dict[str, Any]:
+        cache_attr = "_info_cliente_cache"
+        cached = getattr(obj, cache_attr, None)
+        if cached is None:
+            cached = resolver_cliente_y_documentos_parada(obj)
+            setattr(obj, cache_attr, cached)
+        return cached
 
     def get_items_parada(self, obj: ParadaEntrega) -> list[dict]:
-        despacho = getattr(obj, "id_despacho", None)
-        if despacho is None:
-            return []
-        return [
-            {
-                "id_detalle_despacho": str(det.id_detalle_despacho),
-                "id_producto": str(det.id_producto_id),
-                "sku": str(getattr(det.id_producto, "sku", "") or ""),
-                "nombre_producto": str(getattr(det.id_producto, "nombre_producto", "") or ""),
-                "cantidad_despachada": str(det.cantidad_despachada),
-            }
-            for det in despacho.detalles.select_related("id_producto").all()
-        ]
+        return list(self._cache_resumen(obj)["items_parada"])
+
+    def get_total_cajas(self, obj: ParadaEntrega) -> int:
+        return int(self._cache_resumen(obj)["total_cajas"])
+
+    def get_total_unidades_sueltas(self, obj: ParadaEntrega) -> int | float:
+        return self._cache_resumen(obj)["total_unidades_sueltas"]
+
+    def get_etiqueta_empaque(self, obj: ParadaEntrega) -> str:
+        return str(self._cache_resumen(obj)["etiqueta_empaque"])
+
+    def get_cliente_id(self, obj: ParadaEntrega) -> str | None:
+        return self._cache_cliente(obj)["id_cliente"]
+
+    def get_cliente_nombre(self, obj: ParadaEntrega) -> str:
+        return str(self._cache_cliente(obj)["cliente_nombre"])
+
+    def get_cliente_rif(self, obj: ParadaEntrega) -> str:
+        return str(self._cache_cliente(obj)["cliente_rif"])
+
+    def get_documentos_fiscales(self, obj: ParadaEntrega) -> list[str]:
+        return list(self._cache_cliente(obj)["documentos"])
 
     class Meta:
         model = ParadaEntrega
@@ -193,6 +423,10 @@ class ParadaEntregaSerializer(serializers.ModelSerializer):
             "id_despacho",
             "despacho_numero",
             "id_direccion_cliente",
+            "cliente_id",
+            "cliente_nombre",
+            "cliente_rif",
+            "documentos_fiscales",
             "secuencia",
             "estado",
             "estado_display",
@@ -213,6 +447,10 @@ class ParadaEntregaSerializer(serializers.ModelSerializer):
             "motivo_rechazo",
             "monto_cobrado_en_sitio",
             "id_pago_cobro",
+            "alerta_desviacion_gps_metros",
+            "total_cajas",
+            "total_unidades_sueltas",
+            "etiqueta_empaque",
             "items_parada",
             "activo",
             "fecha_creacion",
@@ -221,11 +459,66 @@ class ParadaEntregaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class RutaDespachoSerializer(serializers.ModelSerializer):
+class RutaDespachoSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
     paradas = ParadaEntregaSerializer(many=True, read_only=True)
     vehiculo_placa = serializers.CharField(source="id_vehiculo.placa", read_only=True)
     conductor_nombre = serializers.CharField(source="id_conductor.nombre_completo", read_only=True)
     estado_display = serializers.CharField(source="get_estado_display", read_only=True)
+    origen_lat = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-90"),
+        max_value=Decimal("90"),
+    )
+    origen_lng = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-180"),
+        max_value=Decimal("180"),
+    )
+    kilometraje_final = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("0"),
+        max_value=Decimal("9999999999.99"),
+    )
+    tiene_acceso_qr = serializers.SerializerMethodField()
+    total_cajas = serializers.SerializerMethodField()
+    total_unidades_sueltas = serializers.SerializerMethodField()
+    etiqueta_empaque = serializers.SerializerMethodField()
+    paradas_agrupadas_por_cliente = serializers.SerializerMethodField()
+
+    def _cache_empaque(self, obj: RutaDespacho) -> dict[str, Any]:
+        cached = getattr(obj, "_resumen_ruta_cache", None)
+        if cached is None:
+            cached = resumen_empaque_ruta(obj)
+            setattr(obj, "_resumen_ruta_cache", cached)
+        return cached
+
+    def get_tiene_acceso_qr(self, obj: RutaDespacho) -> bool:
+        return bool(
+            obj.token_acceso_qr
+            and obj.token_acceso_expira_en is not None
+            and obj.token_acceso_expira_en > timezone.now()
+        )
+
+    def get_total_cajas(self, obj: RutaDespacho) -> int:
+        return int(self._cache_empaque(obj)["total_cajas"])
+
+    def get_total_unidades_sueltas(self, obj: RutaDespacho) -> int | float:
+        return self._cache_empaque(obj)["total_unidades_sueltas"]
+
+    def get_etiqueta_empaque(self, obj: RutaDespacho) -> str:
+        return str(self._cache_empaque(obj)["etiqueta_empaque"])
+
+    def get_paradas_agrupadas_por_cliente(self, obj: RutaDespacho) -> list[dict]:
+        return agrupar_paradas_por_cliente(obj)
 
     class Meta:
         model = RutaDespacho
@@ -257,8 +550,18 @@ class RutaDespachoSerializer(serializers.ModelSerializer):
             "fecha_inicio",
             "fecha_fin",
             "kilometraje_final",
+            "ayudante_nombre",
+            "ayudante_cedula",
+            "numeros_precinto",
+            "alertas_cumplimiento",
+            "tiene_acceso_qr",
+            "token_acceso_expira_en",
+            "total_cajas",
+            "total_unidades_sueltas",
+            "etiqueta_empaque",
             "observaciones",
             "paradas",
+            "paradas_agrupadas_por_cliente",
             "activo",
             "fecha_creacion",
             "fecha_actualizacion",
@@ -278,12 +581,21 @@ class RutaDespachoSerializer(serializers.ModelSerializer):
             "guia_numero_control",
             "fecha_inicio",
             "fecha_fin",
+            "alertas_cumplimiento",
+            "tiene_acceso_qr",
+            "token_acceso_expira_en",
+            "total_cajas",
+            "total_unidades_sueltas",
+            "etiqueta_empaque",
+            "paradas_agrupadas_por_cliente",
             "fecha_creacion",
             "fecha_actualizacion",
         ]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        for campo in ("codigo", "ayudante_nombre", "ayudante_cedula", "numeros_precinto", "observaciones"):
+            _validar_texto_limpio(attrs.get(campo), campo)
         if self.instance is not None and self.instance.estado != "PLANIFICADA":
             raise serializers.ValidationError(
                 {"estado": f"No se puede modificar una ruta en estado {self.instance.estado}."}
@@ -314,36 +626,328 @@ class RutaDespachoSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class CausalNovedadDespachoSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
+    tipo_display = serializers.CharField(source="get_tipo_display", read_only=True)
+
+    class Meta:
+        model = CausalNovedadDespacho
+        fields = [
+            "id_causal",
+            "id_empresa",
+            "codigo",
+            "nombre",
+            "tipo",
+            "tipo_display",
+            "requiere_foto",
+            "activo",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = ["id_causal", "id_empresa", "tipo_display", "fecha_creacion", "fecha_actualizacion"]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        for campo in ("codigo", "nombre"):
+            _validar_texto_limpio(attrs.get(campo), campo)
+        if "codigo" in attrs and isinstance(attrs["codigo"], str):
+            attrs["codigo"] = attrs["codigo"].strip().upper()
+            if not attrs["codigo"]:
+                raise serializers.ValidationError({"codigo": "El código de causal no puede estar vacío."})
+        return attrs
+
+
+class ItemDevolucionPuertaInputSerializer(serializers.Serializer):
+    id_producto = serializers.UUIDField(required=False, allow_null=True)
+    sku = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    nombre_producto = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    cantidad = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        min_value=Decimal("0.0001"),
+        max_value=Decimal("1000000.0000"),
+    )
+    unidades_por_caja = serializers.IntegerField(required=False, min_value=1, max_value=100000)
+    lote = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    estado = serializers.CharField(max_length=40, required=False, allow_blank=True, default="BUEN_ESTADO")
+
+    def validate(self, attrs):
+        for campo in ("sku", "nombre_producto", "lote", "estado"):
+            _validar_texto_limpio(attrs.get(campo), campo)
+        if (
+            not attrs.get("id_producto")
+            and not (attrs.get("sku") or "").strip()
+            and not (attrs.get("nombre_producto") or "").strip()
+        ):
+            raise serializers.ValidationError(
+                "Cada ítem devuelto debe indicar 'id_producto', 'sku' o 'nombre_producto'."
+            )
+        return attrs
+
+
+class RegistrarDevolucionPuertaInputSerializer(serializers.Serializer):
+    id_ruta = serializers.UUIDField(required=False, allow_null=True)
+    id_parada = serializers.UUIDField(required=False, allow_null=True)
+    id_cliente = serializers.UUIDField()
+    id_factura_historica = serializers.UUIDField(required=False, allow_null=True)
+    causal = serializers.UUIDField(required=False, allow_null=True)
+    items = ItemDevolucionPuertaInputSerializer(many=True, allow_empty=False)
+    foto_evidencia = serializers.CharField(max_length=350_000, required=False, allow_blank=True, default="")
+    latitud = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-90"),
+        max_value=Decimal("90"),
+    )
+    longitud = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-180"),
+        max_value=Decimal("180"),
+    )
+    observaciones = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if isinstance(attrs.get("foto_evidencia"), str) and "\x00" in attrs["foto_evidencia"]:
+            raise serializers.ValidationError({"foto_evidencia": "La foto no puede contener bytes NUL."})
+        _validar_texto_limpio(attrs.get("observaciones"), "observaciones")
+        return attrs
+
+
+class ConfirmarRecepcionDevolucionInputSerializer(serializers.Serializer):
+    decision = serializers.ChoiceField(
+        choices=["RECIBIDA_GALPON", "RECHAZADA"],
+        required=False,
+        default="RECIBIDA_GALPON",
+    )
+    ingresar_inventario = serializers.BooleanField(required=False, default=True)
+    id_almacen_destino = serializers.UUIDField(required=False, allow_null=True)
+    observaciones = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        _validar_texto_limpio(attrs.get("observaciones"), "observaciones")
+        return attrs
+
+
+class DevolucionPuertaRutaSerializer(_SafeSaveSerializerMixin, serializers.ModelSerializer):
+    ruta_codigo = serializers.CharField(source="id_ruta.codigo", read_only=True)
+    cliente_nombre = serializers.CharField(source="id_cliente.razon_social", read_only=True)
+    cliente_rif = serializers.CharField(source="id_cliente.rif", read_only=True)
+    factura_numero = serializers.CharField(source="id_factura_historica.numero_factura", read_only=True)
+    causal_nombre = serializers.CharField(source="causal.nombre", read_only=True)
+    estado_display = serializers.CharField(source="get_estado_display", read_only=True)
+    latitud = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-90"),
+        max_value=Decimal("90"),
+    )
+    longitud = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-180"),
+        max_value=Decimal("180"),
+    )
+
+    class Meta:
+        model = DevolucionPuertaRuta
+        fields = [
+            "id_devolucion_puerta",
+            "id_empresa",
+            "id_ruta",
+            "ruta_codigo",
+            "id_parada",
+            "id_cliente",
+            "cliente_nombre",
+            "cliente_rif",
+            "id_factura_historica",
+            "factura_numero",
+            "causal",
+            "causal_nombre",
+            "items_json",
+            "foto_evidencia",
+            "latitud",
+            "longitud",
+            "estado",
+            "estado_display",
+            "observaciones",
+            "confirmada_por",
+            "fecha_confirmacion",
+            "activo",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = [
+            "id_devolucion_puerta",
+            "id_empresa",
+            "ruta_codigo",
+            "cliente_nombre",
+            "cliente_rif",
+            "factura_numero",
+            "causal_nombre",
+            "estado",
+            "estado_display",
+            "confirmada_por",
+            "fecha_confirmacion",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is not None and self.instance.estado != "REGISTRADA_CHOFER":
+            raise serializers.ValidationError(
+                {"estado": f"No se puede modificar una devolución ya auditada ({self.instance.estado})."}
+            )
+        if isinstance(attrs.get("foto_evidencia"), str) and "\x00" in attrs["foto_evidencia"]:
+            raise serializers.ValidationError({"foto_evidencia": "La foto no puede contener bytes NUL."})
+        _validar_texto_limpio(attrs.get("observaciones"), "observaciones")
+        emp_ref = _empresa_efectiva(self)
+        ruta = attrs.get("id_ruta") or getattr(self.instance, "id_ruta", None)
+        parada = attrs.get("id_parada") or getattr(self.instance, "id_parada", None)
+        cliente = attrs.get("id_cliente") or getattr(self.instance, "id_cliente", None)
+        fac = attrs.get("id_factura_historica") or getattr(self.instance, "id_factura_historica", None)
+        causal = attrs.get("causal") or getattr(self.instance, "causal", None)
+
+        if ruta is not None and emp_ref is not None and str(ruta.id_empresa_id) != emp_ref:
+            raise serializers.ValidationError({"id_ruta": "La ruta no pertenece a la empresa."})
+        if parada is not None:
+            if emp_ref is not None and str(parada.id_empresa_id) != emp_ref:
+                raise serializers.ValidationError({"id_parada": "La parada no pertenece a la empresa."})
+            if ruta is not None and parada.id_ruta_id != ruta.pk:
+                raise serializers.ValidationError({"id_parada": "La parada no pertenece a la ruta indicada."})
+        if cliente is not None and emp_ref is not None and str(cliente.id_empresa_id) != emp_ref:
+            raise serializers.ValidationError({"id_cliente": "El cliente no pertenece a la empresa."})
+        if causal is not None and emp_ref is not None and str(causal.id_empresa_id) != emp_ref:
+            raise serializers.ValidationError({"causal": "La causal no pertenece a la empresa."})
+        if fac is not None:
+            if emp_ref is not None and str(fac.id_empresa_id) != emp_ref:
+                raise serializers.ValidationError(
+                    {"id_factura_historica": "La factura histórica no pertenece a la empresa."}
+                )
+            if cliente is not None and fac.id_cliente_id != cliente.pk:
+                raise serializers.ValidationError(
+                    {"id_factura_historica": "La factura histórica no pertenece al cliente indicado."}
+                )
+            dias = (timezone.localdate() - fac.fecha_emision).days
+            if dias > 180 or dias < 0:
+                raise serializers.ValidationError(
+                    {"id_factura_historica": "La factura histórica debe haberse emitido en los últimos 180 días."}
+                )
+        if "items_json" in attrs:
+            raw_items = attrs["items_json"]
+            if not isinstance(raw_items, list):
+                raise serializers.ValidationError({"items_json": "Debe ser una lista de ítems devueltos."})
+            emp_obj = (
+                getattr(self.instance, "id_empresa", None)
+                or (ruta.id_empresa if ruta is not None else None)
+                or (cliente.id_empresa if cliente is not None else None)
+            )
+            if emp_obj is not None:
+                try:
+                    attrs["items_json"] = _normalizar_items_devolucion_puerta(emp_obj, raw_items)
+                except TMSError as exc:
+                    raise serializers.ValidationError({"items_json": str(exc)}) from exc
+        return attrs
+
+
+class ConfigurarPinConductorInputSerializer(serializers.Serializer):
+    pin = serializers.RegexField(
+        regex=r"^\d{6}$",
+        min_length=6,
+        max_length=6,
+        error_messages={"invalid": "El PIN debe contener exactamente 6 dígitos numéricos."},
+    )
+
+
+class GenerarAccesoQrRutaInputSerializer(serializers.Serializer):
+    ttl_horas = serializers.IntegerField(required=False, default=48, min_value=1, max_value=168)
+    base_url = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        _validar_texto_limpio(attrs.get("base_url"), "base_url")
+        return attrs
+
+
+class IniciarRutaTMSInputSerializer(serializers.Serializer):
+    bloquear_si_vencido = serializers.BooleanField(required=False, default=False)
+
+
 class ActualizarGPSVehiculoInputSerializer(serializers.Serializer):
-    latitud = serializers.DecimalField(max_digits=9, decimal_places=6)
-    longitud = serializers.DecimalField(max_digits=9, decimal_places=6)
+    latitud = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-90"), max_value=Decimal("90")
+    )
+    longitud = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-180"), max_value=Decimal("180")
+    )
 
 
 class OptimizarVRPInputSerializer(serializers.Serializer):
     id_almacen_origen = serializers.UUIDField()
-    despachos = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
-    vehiculos = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
-    origen_lat = serializers.DecimalField(max_digits=9, decimal_places=6)
-    origen_lng = serializers.DecimalField(max_digits=9, decimal_places=6)
+    despachos = serializers.ListField(child=serializers.UUIDField(), allow_empty=False, max_length=500)
+    vehiculos = serializers.ListField(child=serializers.UUIDField(), allow_empty=False, max_length=200)
+    origen_lat = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-90"), max_value=Decimal("90")
+    )
+    origen_lng = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-180"), max_value=Decimal("180")
+    )
     fecha_ruta = serializers.DateField(required=False)
-    factor_trafico = serializers.DecimalField(max_digits=4, decimal_places=2, required=False, default=Decimal("1.00"))
+    factor_trafico = serializers.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        required=False,
+        default=Decimal("1.00"),
+        min_value=Decimal("0.50"),
+        max_value=Decimal("5.00"),
+    )
     id_zona = serializers.UUIDField(required=False, allow_null=True)
 
 
 class CotizarDeliveryInputSerializer(serializers.Serializer):
     proveedor = serializers.ChoiceField(choices=["SIMULADO", "UBER_DIRECT", "RIDERY", "YUMMY"])
-    origen_lat = serializers.DecimalField(max_digits=9, decimal_places=6)
-    origen_lng = serializers.DecimalField(max_digits=9, decimal_places=6)
-    destino_lat = serializers.DecimalField(max_digits=9, decimal_places=6)
-    destino_lng = serializers.DecimalField(max_digits=9, decimal_places=6)
-    peso_kg = serializers.DecimalField(max_digits=12, decimal_places=4, required=False, default=Decimal("1.0000"))
+    origen_lat = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-90"), max_value=Decimal("90")
+    )
+    origen_lng = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-180"), max_value=Decimal("180")
+    )
+    destino_lat = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-90"), max_value=Decimal("90")
+    )
+    destino_lng = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-180"), max_value=Decimal("180")
+    )
+    peso_kg = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        default=Decimal("1.0000"),
+        min_value=Decimal("0.0001"),
+        max_value=Decimal("99999999.9999"),
+    )
 
 
 class SolicitarDeliveryRutaInputSerializer(serializers.Serializer):
     proveedor = serializers.ChoiceField(choices=["SIMULADO", "UBER_DIRECT", "RIDERY", "YUMMY"])
-    destino_lat = serializers.DecimalField(max_digits=9, decimal_places=6)
-    destino_lng = serializers.DecimalField(max_digits=9, decimal_places=6)
+    destino_lat = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-90"), max_value=Decimal("90")
+    )
+    destino_lng = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=Decimal("-180"), max_value=Decimal("180")
+    )
     direccion_destino = serializers.CharField(max_length=500)
+
+    def validate(self, attrs):
+        _validar_texto_limpio(attrs.get("direccion_destino"), "direccion_destino")
+        return attrs
 
 
 class EmitirGuiaSeniatInputSerializer(serializers.Serializer):
@@ -351,13 +955,19 @@ class EmitirGuiaSeniatInputSerializer(serializers.Serializer):
 
 
 class CobroEnSitioInputSerializer(serializers.Serializer):
-    monto = serializers.DecimalField(max_digits=18, decimal_places=4)
+    monto = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        min_value=Decimal("0.0001"),
+        max_value=Decimal("999999999999.9999"),
+    )
     id_metodo_pago = serializers.UUIDField()
     id_moneda = serializers.UUIDField()
     tasa = serializers.DecimalField(
         max_digits=18,
         decimal_places=4,
         min_value=Decimal("0.0001"),
+        max_value=Decimal("999999999999.9999"),
         required=False,
         default=Decimal("1.0000"),
     )
@@ -375,7 +985,12 @@ class CobroEnSitioInputSerializer(serializers.Serializer):
 class DetalleEPODInputSerializer(serializers.Serializer):
     id_detalle_despacho = serializers.UUIDField(required=False, allow_null=True)
     id_producto = serializers.UUIDField(required=False, allow_null=True)
-    cantidad_entregada = serializers.DecimalField(max_digits=18, decimal_places=4, min_value=Decimal("0"))
+    cantidad_entregada = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        min_value=Decimal("0"),
+        max_value=Decimal("999999999999.9999"),
+    )
 
 
 class RegistrarEPODInputSerializer(serializers.Serializer):
@@ -386,15 +1001,36 @@ class RegistrarEPODInputSerializer(serializers.Serializer):
     receptor_cedula = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
     firma_base64 = serializers.CharField(max_length=350_000, required=False, allow_blank=True, default="")
     foto_url = serializers.CharField(max_length=350_000, required=False, allow_blank=True, default="")
-    latitud = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
-    longitud = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
+    latitud = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-90"),
+        max_value=Decimal("90"),
+    )
+    longitud = serializers.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("-180"),
+        max_value=Decimal("180"),
+    )
     observaciones = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
     motivo_rechazo = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
     cobro = CobroEnSitioInputSerializer(required=False, allow_null=True)
     detalles_entrega = DetalleEPODInputSerializer(many=True, required=False, default=list)
     kilometraje_final = serializers.DecimalField(
-        max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00")
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("9999999999.99"),
     )
+    actualizar_gps_cliente = serializers.BooleanField(required=False, default=False)
+    causal = serializers.UUIDField(required=False, allow_null=True)
 
     def validate(self, attrs: dict) -> dict:
         for campo in (
@@ -416,6 +1052,15 @@ class RegistrarEPODInputSerializer(serializers.Serializer):
 
 class CerrarRutaInputSerializer(serializers.Serializer):
     kilometraje_final = serializers.DecimalField(
-        max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00")
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("9999999999.99"),
     )
-    observaciones = serializers.CharField(required=False, allow_blank=True, default="")
+    observaciones = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        _validar_texto_limpio(attrs.get("observaciones"), "observaciones")
+        return attrs

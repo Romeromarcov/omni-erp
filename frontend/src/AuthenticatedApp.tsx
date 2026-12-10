@@ -1,10 +1,11 @@
-import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense, useMemo } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import LoginPage from './pages/Core/Login/LoginPage';
 import SignupPage from './pages/Core/Signup/SignupPage';
 import AppLayout from './components/layout/AppLayout';
 import ModuleGuard from './components/ModuleGuard';
 import { useAuth } from './contexts/AuthContext';
+import { getDriverPortalSession } from './services/portalesService';
 import { ventasRoutes } from './routes/ventasRoutes';
 import { finanzasRoutes } from './routes/finanzasRoutes';
 import { coreRoutes } from './routes/coreRoutes';
@@ -42,10 +43,21 @@ import { personalizacionRoutes } from './routes/personalizacionRoutes';
 import { isModuleEnabled } from './config/appProfile';
 
 const PosPage = lazy(() => import('./pages/Ventas/POS/PosPage'));
+const PortalConductorPage = lazy(() => import('./pages/Despacho/PortalConductorPage'));
 
 export default function AuthenticatedApp() {
   const { token, isLoading, isOfflineSession } = useAuth();
   const isAuthenticated = Boolean(token || isOfflineSession);
+  const location = useLocation();
+  const qrQueryToken = useMemo(() => {
+    try {
+      return new URLSearchParams(location.search).get('qr')?.trim() ?? '';
+    } catch {
+      return '';
+    }
+  }, [location.search]);
+  const permitirPortalConductorSinJwt =
+    !isAuthenticated && (Boolean(qrQueryToken) || Boolean(getDriverPortalSession()));
 
   // While rehydrating the session from the refresh cookie, avoid flashing the
   // login page (which would otherwise win the route race for a logged-in user).
@@ -62,6 +74,18 @@ export default function AuthenticatedApp() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/" element={<LoginPage />} />
+
+      {/* Acceso ligero del chofer vía código QR (?qr=...) o sesión efímera activa sin exigir JWT administrativo. */}
+      {permitirPortalConductorSinJwt && (
+        <Route
+          path="/despacho/portal-conductor"
+          element={
+            <Suspense fallback={<div>Cargando…</div>}>
+              <PortalConductorPage initialQrToken={qrQueryToken} forceQrLoginIfUnauthenticated />
+            </Suspense>
+          }
+        />
+      )}
 
       {/* POS de mostrador (sub-fase 1.G): pantalla completa, sin AppLayout. */}
       {isAuthenticated && isModuleEnabled('ventas') && (

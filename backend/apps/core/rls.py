@@ -351,8 +351,10 @@ RLS_TABLES = {
     "cxc_plantillacobranza": "empresa_id",
     "cxc_ventafraccionada": "empresa_id",
     # despacho
+    "despacho_causal_novedad": "id_empresa_id",
     "despacho_conductor": "id_empresa_id",
     "despacho_despacho": "id_empresa_id",
+    "despacho_devolucion_puerta": "id_empresa_id",
     "despacho_parada_entrega": "id_empresa_id",
     "despacho_ruta": "id_empresa_id",
     "despacho_tarifa_flete": "id_empresa_id",

@@ -20,7 +20,7 @@ vi.mock('../lib/idempotency', () => ({
 
 vi.mock('../utils/empresa', () => ({ getEmpresaId: () => 'emp-1' }));
 
-import { get, post, patch, del } from '../services/api';
+import { get, post, patch, del, fetchBlob } from '../services/api';
 import TmsBackofficePage from '../pages/Despacho/TmsBackofficePage';
 import TrackingPublicoPage from '../pages/Despacho/TrackingPublicoPage';
 
@@ -442,4 +442,215 @@ describe('PR-10.10 Backoffice TMS y Tracking Público', () => {
     );
     expect(await screen.findByText(/Tracking no encontrado/)).toBeInTheDocument();
   });
+
+  it('Plan 12 Ola C: opera PDFs de galpón, cumplimiento vial, QR chofer, PIN 6 dígitos, consolidar multi-factura, mapa interactivo y recepción de devolución en puerta', async () => {
+    vi.mocked(get).mockImplementation((url: string) => {
+      if (url.startsWith('/despacho/rutas/torre-control')) return Promise.resolve(torreMock);
+      if (url.startsWith('/despacho/rutas/rut-1/verificar-cumplimiento')) {
+        return Promise.resolve({
+          id_ruta: 'rut-1',
+          codigo: 'RUTA-001',
+          fecha_referencia: '2026-12-10',
+          cumple: false,
+          tiene_vencidos_criticos: true,
+          tiene_advertencias: true,
+          documentos_criticos_vencidos: [],
+          alertas: [
+            {
+              codigo: 'PERMISO_SADA_VENCIDO',
+              entidad: 'VEHICULO',
+              tipo_documento: 'PERMISO_SADA',
+              vencido: true,
+              critico: true,
+              severidad: 'ERROR',
+              mensaje: 'Permiso SADA del vehículo ABC-123 vencido.',
+            },
+          ],
+        });
+      }
+      if (url.startsWith('/despacho/rutas/rut-1/mapa-ruta')) {
+        return Promise.resolve({
+          id_ruta: 'rut-1',
+          codigo: 'RUTA-001',
+          estado: 'PLANIFICADA',
+          origen: { latitud: 10.4806, longitud: -66.9036, nombre: 'CD Central' },
+          vehiculo: {
+            id_vehiculo: 'veh-1',
+            placa: 'ABC-123',
+            estado: 'EN_RUTA',
+            latitud: 10.485,
+            longitud: -66.88,
+            gps_actualizado_en: null,
+          },
+          paradas: [],
+          paradas_agrupadas_por_cliente: [
+            {
+              clave_grupo: 'cli-1',
+              id_cliente: 'cli-1',
+              cliente_nombre: 'Lubricantes Oriente CA',
+              cliente_rif: 'J-40001122-3',
+              direccion_texto: 'Altamira',
+              latitud: '10.491',
+              longitud: '-66.851',
+              secuencia_inicial: 1,
+              estado_grupo: 'PENDIENTE',
+              cantidad_paradas: 2,
+              parada_ids: ['par-1'],
+              despachos: ['DSP-100'],
+              facturas: ['FAC-100', 'FAC-101'],
+              total_cajas: 5,
+              total_unidades_sueltas: 2,
+              etiqueta_empaque: '5 cj + 2 und',
+              peso_total_kg: '62.00',
+            },
+          ],
+          polilinea: {
+            fuente: 'HAVERSINE',
+            coordenadas: [
+              [10.4806, -66.9036],
+              [10.491, -66.851],
+            ],
+            distancia_km: 6.2,
+            duracion_min: 14,
+          },
+        });
+      }
+      if (url.startsWith('/despacho/rutas')) {
+        return Promise.resolve([{ ...rutasMock[0], etiqueta_empaque: '5 cj + 2 und' }]);
+      }
+      if (url.startsWith('/despacho/paradas')) {
+        return Promise.resolve([
+          { ...paradasMock[0], etiqueta_empaque: '5 cj + 2 und', alerta_desviacion_gps_metros: '620.50' },
+        ]);
+      }
+      if (url.startsWith('/despacho/vehiculos')) return Promise.resolve(vehiculosMock);
+      if (url.startsWith('/despacho/conductores')) return Promise.resolve(conductoresMock);
+      if (url.startsWith('/despacho/zonas-logisticas')) return Promise.resolve(zonasMock);
+      if (url.startsWith('/despacho/tarifas-flete')) return Promise.resolve(tarifasMock);
+      if (url.startsWith('/despacho/causales-novedad')) {
+        return Promise.resolve([
+          {
+            id_causal: 'cau-1',
+            id_empresa: 'emp-1',
+            codigo: 'CLIENTE_CERRADO',
+            nombre: 'Cliente cerrado',
+            tipo: 'ENTREGA_FALLIDA',
+            requiere_foto: true,
+            activo: true,
+          },
+        ]);
+      }
+      if (url.startsWith('/despacho/devoluciones-puerta')) {
+        return Promise.resolve([
+          {
+            id_devolucion_puerta: 'dev-1',
+            id_empresa: 'emp-1',
+            id_ruta: 'rut-1',
+            ruta_codigo: 'RUTA-001',
+            id_cliente: 'cli-1',
+            cliente_nombre: 'Lubricantes Oriente CA',
+            cliente_rif: 'J-40001122-3',
+            factura_numero: 'FAC-000500',
+            causal_nombre: 'Rechazo por avería',
+            items_json: [{ sku: 'LUB-20W50', cantidad: '14', etiqueta_empaque: '1 cj + 2 und' }],
+            estado: 'REGISTRADA_CHOFER',
+            estado_display: 'Registrada por Chofer',
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    vi.mocked(fetchBlob).mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    vi.mocked(post).mockImplementation((url: string) => {
+      if (url.includes('/generar-acceso-qr/')) {
+        return Promise.resolve({
+          id_ruta: 'rut-1',
+          codigo: 'RUTA-001',
+          token_qr: 'tok-qr-xyz',
+          token_acceso_qr: 'tok-qr-xyz',
+          expira_en: '2026-12-12T18:00:00Z',
+          portal_url: 'http://localhost:3000/portales/conductor?qr=tok-qr-xyz',
+        });
+      }
+      if (url.includes('/consolidar-paradas-cliente/')) return Promise.resolve(rutasMock[0]);
+      if (url.includes('/configurar-pin/')) return Promise.resolve({ id_conductor: 'cond-1', pin_configurado: true });
+      if (url.includes('/cargar-catalogo/')) return Promise.resolve({ creadas: 6, actualizadas: 0, total: 6, causales: [] });
+      if (url.includes('/confirmar-recepcion/')) return Promise.resolve({ id_devolucion_puerta: 'dev-1', estado: 'RECIBIDA_GALPON' });
+      return Promise.resolve({});
+    });
+
+    const createObjUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/pdf');
+    const revokeObjUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+
+    wrap(<TmsBackofficePage />);
+
+    // Tab 0 tiene MapaRutaTms
+    expect(await screen.findByTestId('mapa-ruta-tms')).toBeInTheDocument();
+
+    // Tab 1: PDFs, Cumplimiento, QR Chofer y Drawer con Consolidar por cliente + Resumen Multi-Factura
+    fireEvent.click(screen.getByRole('tab', { name: /Rutas VRP/ }));
+    expect(await screen.findByText('5 cj + 2 und')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manifiesto PDF' }));
+    await waitFor(() => expect(fetchBlob).toHaveBeenCalledWith(expect.stringContaining('/despacho/rutas/rut-1/manifiesto-pdf/')));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Carga SKU PDF' }));
+    await waitFor(() => expect(fetchBlob).toHaveBeenCalledWith('/despacho/rutas/rut-1/consolidado-carga-pdf/'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cumplimiento' }));
+    const dlgCumpl = await screen.findByRole('dialog');
+    expect(await within(dlgCumpl).findByText(/Permiso SADA del vehículo ABC-123 vencido/)).toBeInTheDocument();
+    fireEvent.click(within(dlgCumpl).getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'QR Chofer' }));
+    const dlgQr = await screen.findByRole('dialog');
+    expect((within(dlgQr).getByLabelText('Token QR') as HTMLInputElement).value).toBe('tok-qr-xyz');
+    fireEvent.click(within(dlgQr).getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paradas' }));
+    expect(await screen.findByTestId('paradas-agrupadas-cliente')).toHaveTextContent('FAC-100, FAC-101');
+    expect(screen.getByText(/Desviación GPS detectada en entrega: 620\.50 m/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Consolidar por cliente' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/despacho/rutas/rut-1/consolidar-paradas-cliente/', {}, expect.any(Object)),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByText(/Paradas de RUTA-001/)).not.toBeInTheDocument());
+
+    // Tab 3: Conductores -> Configurar PIN 6 dígitos
+    fireEvent.click(screen.getByRole('tab', { name: 'Conductores' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'PIN Chofer' }));
+    const dlgPin = await screen.findByRole('dialog');
+    fireEvent.change(within(dlgPin).getByLabelText('PIN numérico (6 dígitos)'), { target: { value: '654321' } });
+    fireEvent.click(within(dlgPin).getByRole('button', { name: 'Guardar PIN' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/despacho/conductores/cond-1/configurar-pin/', { pin: '654321' }, expect.any(Object)),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Tab 5: Causales y Devoluciones Puerta
+    fireEvent.click(screen.getByRole('tab', { name: 'Causales y Devoluciones Puerta' }));
+    expect(await screen.findByText('Cliente cerrado')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar catálogo estándar' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/despacho/causales-novedad/cargar-catalogo/', {}, expect.any(Object)),
+    );
+    expect(await screen.findByText('FAC-000500')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar recepción' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/despacho/devoluciones-puerta/dev-1/confirmar-recepcion/',
+        expect.objectContaining({ decision: 'RECIBIDA_GALPON' }),
+        expect.any(Object),
+      ),
+    );
+
+    createObjUrlSpy.mockRestore();
+    revokeObjUrlSpy.mockRestore();
+    openSpy.mockRestore();
+  }, 25000);
 });

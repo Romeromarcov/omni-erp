@@ -227,6 +227,12 @@
 | `^categorias-ticket/activas/$` | CategoriaTicketViewSet | CategoriaTicket | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^categorias-ticket/activas\.(?P<format>[a-z0-9]+)/?$` | CategoriaTicketViewSet | CategoriaTicket | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^categorias-ticket\.(?P<format>[a-z0-9]+)/?$` | CategoriaTicketViewSet | CategoriaTicket | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^causales-novedad/$` | CausalNovedadDespachoViewSet | CausalNovedadDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^causales-novedad/(?P<pk>[^/.]+)/$` | CausalNovedadDespachoViewSet | CausalNovedadDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^causales-novedad/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | CausalNovedadDespachoViewSet | CausalNovedadDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^causales-novedad/cargar-catalogo/$` | CausalNovedadDespachoViewSet | CausalNovedadDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^causales-novedad/cargar-catalogo\.(?P<format>[a-z0-9]+)/?$` | CausalNovedadDespachoViewSet | CausalNovedadDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^causales-novedad\.(?P<format>[a-z0-9]+)/?$` | CausalNovedadDespachoViewSet | CausalNovedadDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^centros-costo/$` | CentroCostoViewSet | CentroCosto | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^centros-costo/(?P<pk>[^/.]+)/$` | CentroCostoViewSet | CentroCosto | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^centros-costo/(?P<pk>[^/.]+)/activar/$` | CentroCostoViewSet | CentroCosto | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -301,6 +307,8 @@
 | `^conciliaciones\.(?P<format>[a-z0-9]+)/?$` | ConciliacionLubrikcaViewSet | ConciliacionLubrikca | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^conductores/$` | ConductorViewSet | Conductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^conductores/(?P<pk>[^/.]+)/$` | ConductorViewSet | Conductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^conductores/(?P<pk>[^/.]+)/configurar-pin/$` | ConductorViewSet | Conductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^conductores/(?P<pk>[^/.]+)/configurar-pin\.(?P<format>[a-z0-9]+)/?$` | ConductorViewSet | Conductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^conductores/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConductorViewSet | Conductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^conductores\.(?P<format>[a-z0-9]+)/?$` | ConductorViewSet | Conductor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^config-conciliacion/$` | ConfiguracionConciliacionViewSet | ConfiguracionConciliacion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -609,6 +617,14 @@
 | `^devoluciones-compra/registrar/$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^devoluciones-compra/registrar\.(?P<format>[a-z0-9]+)/?$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^devoluciones-compra\.(?P<format>[a-z0-9]+)/?$` | DevolucionCompraViewSet | DevolucionCompra | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/(?P<pk>[^/.]+)/$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/(?P<pk>[^/.]+)/confirmar-recepcion/$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/(?P<pk>[^/.]+)/confirmar-recepcion\.(?P<format>[a-z0-9]+)/?$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/facturas-retornables/$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta/facturas-retornables\.(?P<format>[a-z0-9]+)/?$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^devoluciones-puerta\.(?P<format>[a-z0-9]+)/?$` | DevolucionPuertaRutaViewSet | DevolucionPuertaRuta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^devoluciones-venta/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^devoluciones-venta/(?P<pk>[^/.]+)/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^devoluciones-venta/(?P<pk>[^/.]+)/generar-nota-credito/$` | DevolucionVentaViewSet | DevolucionVenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1245,14 +1261,14 @@
 | `^pagos/tipos_operacion\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos\.(?P<format>[a-z0-9]+)/?$` | PagoLubrikcaViewSet | PagoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^paradas/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas/(?P<pk>[^/.]+)/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas/(?P<pk>[^/.]+)/registrar-epod/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas/(?P<pk>[^/.]+)/registrar-epod\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas/(?P<pk>[^/.]+)/whatsapp-tracking/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas/(?P<pk>[^/.]+)/whatsapp-tracking\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^paradas\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
+| `^paradas/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas/(?P<pk>[^/.]+)/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas/(?P<pk>[^/.]+)/registrar-epod/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas/(?P<pk>[^/.]+)/registrar-epod\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas/(?P<pk>[^/.]+)/whatsapp-tracking/$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas/(?P<pk>[^/.]+)/whatsapp-tracking\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^paradas\.(?P<format>[a-z0-9]+)/?$` | ParadaEntregaViewSet | ParadaEntrega | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^parametros-sistema/$` | ParametroSistemaViewSet | ParametroSistema | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^parametros-sistema/(?P<pk>[^/.]+)/$` | ParametroSistemaViewSet | ParametroSistema | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^parametros-sistema/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ParametroSistemaViewSet | ParametroSistema | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1383,12 +1399,24 @@
 | `^politicas-acceso/mi-matriz/$` | PoliticaAccesoRolViewSet | PoliticaAccesoRol | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^politicas-acceso/mi-matriz\.(?P<format>[a-z0-9]+)/?$` | PoliticaAccesoRolViewSet | PoliticaAccesoRol | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^politicas-acceso\.(?P<format>[a-z0-9]+)/?$` | PoliticaAccesoRolViewSet | PoliticaAccesoRol | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^portal-conductor/mis-rutas/$` | PortalConductorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
-| `^portal-conductor/mis-rutas\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
-| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/epod/$` | PortalConductorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
-| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/epod\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
-| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/escanear-bulto/$` | PortalConductorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
-| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/escanear-bulto\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
+| `^portal-conductor/autenticar-pin/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/autenticar-pin\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/facturas-retornables/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/facturas-retornables\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/mapa-ruta/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/mapa-ruta\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/mis-rutas/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/mis-rutas\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/epod/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/epod\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/escanear-bulto/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/paradas/(?P<parada_id>[^/.]+)/escanear-bulto\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/registrar-devolucion-puerta/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/registrar-devolucion-puerta\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/registrar-epod/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/registrar-epod\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/registrar-ubicacion/$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
+| `^portal-conductor/registrar-ubicacion\.(?P<format>[a-z0-9]+)/?$` | PortalConductorViewSet | — | — | — | IsConductorOrDriverPortalAuthenticated |
 | `^portal-vendedor/cartera/$` | PortalVendedorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `^portal-vendedor/cartera\.(?P<format>[a-z0-9]+)/?$` | PortalVendedorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `^portal-vendedor/catalogo/$` | PortalVendedorViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
@@ -1711,6 +1739,40 @@
 | `^roles/(?P<pk>[^/.]+)/matriz-acceso\.(?P<format>[a-z0-9]+)/?$` | RolesViewSet | Roles | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^roles/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | RolesViewSet | Roles | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^roles\.(?P<format>[a-z0-9]+)/?$` | RolesViewSet | Roles | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/cancelar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/cancelar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/cerrar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/cerrar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/consolidado-carga-pdf/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/consolidado-carga-pdf\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/consolidar-paradas-cliente/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/consolidar-paradas-cliente\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/emitir-guia-seniat/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/emitir-guia-seniat\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/generar-acceso-qr/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/generar-acceso-qr\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/iniciar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/iniciar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/manifiesto-pdf/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/manifiesto-pdf\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/mapa-ruta/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/mapa-ruta\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/solicitar-delivery/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/solicitar-delivery\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/tracking-delivery/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/tracking-delivery\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/verificar-cumplimiento/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)/verificar-cumplimiento\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/cotizar-delivery/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/cotizar-delivery\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/optimizar-vrp/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/optimizar-vrp\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/torre-control/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho/torre-control\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas-despacho\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas-produccion-detalle/$` | RutaProduccionDetalleViewSet | RutaProduccionDetalle | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas-produccion-detalle/(?P<pk>[^/.]+)/$` | RutaProduccionDetalleViewSet | RutaProduccionDetalle | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas-produccion-detalle/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | RutaProduccionDetalleViewSet | RutaProduccionDetalle | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1725,14 +1787,26 @@
 | `^rutas/(?P<pk>[^/.]+)/cancelar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/cerrar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/cerrar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/consolidado-carga-pdf/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/consolidado-carga-pdf\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/consolidar-paradas-cliente/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/consolidar-paradas-cliente\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/emitir-guia-seniat/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/emitir-guia-seniat\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/generar-acceso-qr/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/generar-acceso-qr\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/iniciar/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/iniciar\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/manifiesto-pdf/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/manifiesto-pdf\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/mapa-ruta/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/mapa-ruta\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/solicitar-delivery/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/solicitar-delivery\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/tracking-delivery/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)/tracking-delivery\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/verificar-cumplimiento/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^rutas/(?P<pk>[^/.]+)/verificar-cumplimiento\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/cotizar-delivery/$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^rutas/cotizar-delivery\.(?P<format>[a-z0-9]+)/?$` | RutaDespachoViewSet | RutaDespacho | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -2066,4 +2140,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 347_
+_Total ViewSets: 349_

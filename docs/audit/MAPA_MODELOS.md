@@ -117,9 +117,11 @@
 | cxc_lubrikca | PromocionPrimeraCompra | ✅ | ✅ | — |
 | cxc_lubrikca | ReglaRecurrencia | ✅ | ✅ | — |
 | cxc_lubrikca | Vinculacion | ✅ | ✅ | — |
+| despacho | CausalNovedadDespacho | ✅ | ✅ | id_empresa+codigo |
 | despacho | Conductor | ✅ | ✅ | id_empresa+cedula |
 | despacho | Despacho | ✅ | ✅ | id_empresa+numero_despacho |
 | despacho | DetalleDespacho | — | ✅ | — |
+| despacho | DevolucionPuertaRuta | ✅ | ✅ | — |
 | despacho | ParadaEntrega | ✅ | ✅ | id_ruta+secuencia |
 | despacho | RutaDespacho | ✅ | ✅ | id_empresa+codigo |
 | despacho | TarifaFlete | ✅ | ✅ | — |
@@ -321,4 +323,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 318_
+_Total modelos: 320_

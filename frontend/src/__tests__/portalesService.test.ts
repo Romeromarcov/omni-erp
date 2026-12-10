@@ -8,12 +8,15 @@ vi.mock('../services/api', () => ({
 
 import { get, post } from '../services/api';
 import {
+  clearDriverPortalSession,
   clearPortalClienteSession,
+  getDriverPortalSession,
   getPortalClienteSession,
   portalClienteService,
   portalConductorService,
   portalVendedorService,
   safeExternalUrl,
+  setDriverPortalSession,
   setPortalClienteSession,
 } from '../services/portalesService';
 
@@ -195,10 +198,16 @@ describe('portalClienteService', () => {
 describe('portalConductorService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearDriverPortalSession();
   });
 
-  it('consulta rutas y ejecuta escanear-bulto y epod con Idempotency-Key', async () => {
-    vi.mocked(get).mockResolvedValue({ empresa_id: 'e1', rutas: [] });
+  afterEach(() => {
+    clearDriverPortalSession();
+    vi.unstubAllGlobals();
+  });
+
+  it('consulta rutas y ejecuta escanear-bulto, epod, ubicacion, facturas-retornables y devolucion-puerta con JWT ERP', async () => {
+    vi.mocked(get).mockResolvedValue({ empresa_id: 'e1', rutas: [], facturas: [] });
     vi.mocked(post).mockResolvedValue({ ok: true });
 
     await portalConductorService.getMisRutas({ conductor: 'c1', empresa: 'e1' });
@@ -220,5 +229,81 @@ describe('portalConductorService', () => {
       { resultado: 'ENTREGADA', receptor_nombre: 'Ana Pérez' },
       expect.any(Object),
     );
+
+    await portalConductorService.registrarUbicacion({ id_ruta: 'r1', latitud: '10.48', longitud: '-66.90' });
+    expect(post).toHaveBeenLastCalledWith(
+      '/despacho/portal-conductor/registrar-ubicacion/',
+      { id_ruta: 'r1', latitud: '10.48', longitud: '-66.90' },
+      expect.any(Object),
+    );
+
+    await portalConductorService.getFacturasRetornables('cli-1', 'r1');
+    expect(get).toHaveBeenLastCalledWith('/despacho/portal-conductor/facturas-retornables/?cliente=cli-1&ruta=r1');
+
+    await portalConductorService.registrarDevolucionPuerta({
+      id_ruta: 'r1',
+      id_cliente: 'cli-1',
+      items: [{ sku: 'LUB-1', cantidad: '2' }],
+    });
+    expect(post).toHaveBeenLastCalledWith(
+      '/despacho/portal-conductor/registrar-devolucion-puerta/',
+      expect.objectContaining({ id_ruta: 'r1', id_cliente: 'cli-1' }),
+      expect.any(Object),
+    );
+  });
+
+  it('Plan 12 Ola C: gestiona DriverPortalSession en sessionStorage y envía X-Driver-Portal-Token aislado', async () => {
+    expect(getDriverPortalSession()).toBeNull();
+    window.sessionStorage.setItem('omni_driver_portal_session_v1', '{invalid');
+    expect(getDriverPortalSession()).toBeNull();
+
+    const sess = {
+      driver_token: 'ci-only-dummy-key-drv-ephem',
+      expira_en: '2026-12-12T12:00:00Z',
+      ruta_id: 'r-qr-1',
+      ruta_codigo: 'RUTA-QR-01',
+      conductor_nombre: 'Pedro Chofer',
+      empresa_id: 'e1',
+    };
+    setDriverPortalSession(sess);
+    expect(getDriverPortalSession()).toEqual(sess);
+
+    const fetchDriverSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, rutas: [], facturas: [] }),
+    });
+    vi.stubGlobal('fetch', fetchDriverSpy);
+
+    await portalConductorService.autenticarPin({
+      token_qr: 'qr-token-valid-1234567890',
+      cedula: 'V-15925879',
+      pin: '123456',
+    });
+    await portalConductorService.getMisRutas();
+    await portalConductorService.escanearBulto('par-1', { codigo_bulto: 'SKU-QR' });
+    await portalConductorService.registrarEpod('par-1', { resultado: 'ENTREGADA', receptor_nombre: 'Luis' });
+    await portalConductorService.registrarUbicacion({ id_ruta: 'r-qr-1', latitud: '10.48', longitud: '-66.90' });
+    await portalConductorService.getFacturasRetornables('cli-1', 'r-qr-1');
+    await portalConductorService.registrarDevolucionPuerta({
+      id_ruta: 'r-qr-1',
+      id_cliente: 'cli-1',
+      items: [{ sku: 'SKU-DEV', cantidad: '1' }],
+    });
+    await portalConductorService.postOfflineOutboxItem(
+      '/despacho/portal-conductor/paradas/par-1/escanear-bulto/',
+      { codigo_bulto: 'SKU-OFFLINE' },
+      'idem-qr-off-1',
+      'ci-only-dummy-key-drv-ephem',
+    );
+
+    expect(fetchDriverSpy).toHaveBeenCalledTimes(8);
+    expect(fetchDriverSpy.mock.calls[1][1].headers['X-Driver-Portal-Token']).toBe('ci-only-dummy-key-drv-ephem');
+    expect(fetchDriverSpy.mock.calls[2][1].headers['X-Driver-Portal-Token']).toBe('ci-only-dummy-key-drv-ephem');
+    expect(fetchDriverSpy.mock.calls[7][1].headers['X-Driver-Portal-Token']).toBe('ci-only-dummy-key-drv-ephem');
+    expect(fetchDriverSpy.mock.calls[7][1].headers['Idempotency-Key']).toBe('idem-qr-off-1');
+
+    clearDriverPortalSession();
+    expect(getDriverPortalSession()).toBeNull();
   });
 });
