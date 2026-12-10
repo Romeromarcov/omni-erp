@@ -1,12 +1,13 @@
 /**
- * Backoffice TMS Logístico, Ruteo VRP IA, Guía SENIAT, Delivery Externo y Torre GPS (PR-10.10).
+ * Backoffice TMS Logístico, Ruteo VRP IA, PDFs de Galpón, Cumplimiento Vial, QR/PIN, Devoluciones en Puerta y Mapa (PR-10.10 + Plan 12 Ola C).
  *
- * 5 pestañas conectadas 1:1 con `apps/despacho/views_tms.py`:
- *   0. Torre de Control GPS (KPIs + telemetría vehículos + actualización GPS + rutas activas)
- *   1. Rutas VRP, Guía SENIAT & Delivery Externo (optimización, iniciar/cancelar, tracking, WhatsApp)
+ * 6 pestañas conectadas 1:1 con `apps/despacho/views_tms.py`:
+ *   0. Torre de Control GPS (KPIs + Mapa Interactivo Leaflet + telemetría vehículos + actualización GPS)
+ *   1. Rutas VRP, PDFs de Galpón, Cumplimiento Vial, QR Chofer & Guía SENIAT
  *   2. Vehículos (CRUD + estado + GPS)
- *   3. Conductores (CRUD + vehículo asignado + disponibilidad)
+ *   3. Conductores (CRUD + vencimientos licencia/médico + PIN 6 dígitos portal chofer)
  *   4. Zonas Logísticas & Tarifas de Flete (CRUD doble)
+ *   5. Causales & Devoluciones en Puerta (catálogo tipificado + auditoría/recepción en galpón)
  */
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,19 +36,28 @@ import {
   Typography,
 } from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';
+import AssignmentReturnOutlined from '@mui/icons-material/AssignmentReturnOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
 import MyLocationOutlined from '@mui/icons-material/MyLocationOutlined';
+import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
+import PinOutlined from '@mui/icons-material/PinOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
+import QrCode2Outlined from '@mui/icons-material/QrCode2Outlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import RouteOutlined from '@mui/icons-material/RouteOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { DataTable, KpiCard, PageContainer, PageHeader, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
+import MapaRutaTms from '../../components/tms/MapaRutaTms';
 import {
   tmsService,
+  type AccesoQrRutaResponse,
+  type CausalNovedadTms,
   type ConductorTms,
   type ConductorTmsPayload,
+  type DevolucionPuertaTms,
   type EstadoVehiculoTms,
   type ParadaEntregaTms,
   type ProveedorDeliveryExterno,
@@ -59,6 +69,7 @@ import {
   type TipoVehiculoTms,
   type VehiculoTms,
   type VehiculoTmsPayload,
+  type VerificarCumplimientoResponse,
   type ZonaLogistica,
   type ZonaLogisticaPayload,
 } from '../../services/tmsService';
@@ -150,6 +161,16 @@ export default function TmsBackofficePage() {
   const { data: despachosPendientes = [] } = useQuery({
     queryKey: tmsKeys.despachosPendientes(empresaId),
     queryFn: () => despachoService.getAll({ empresa: empresaId || undefined, estado: 'PENDIENTE' }),
+  });
+  const { data: causales = [], isLoading: cargandoCausales } = useQuery({
+    queryKey: ['tms', 'causales', empresaId],
+    queryFn: () => tmsService.causales.list(),
+    enabled: tab === 5,
+  });
+  const { data: devolucionesPuerta = [], isLoading: cargandoDevoluciones } = useQuery({
+    queryKey: ['tms', 'devoluciones-puerta', empresaId],
+    queryFn: () => tmsService.devolucionesPuerta.list(),
+    enabled: tab === 5,
   });
 
   // ── GPS Modal (Torre & Vehículos) ──
@@ -298,6 +319,66 @@ export default function TmsBackofficePage() {
     onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo cancelar la ruta.')),
   });
 
+  const consolidarParadas = useMutation({
+    retry: mutationRetry,
+    mutationFn: ({ id, key }: { id: string; key: string }) =>
+      tmsService.rutas.consolidarParadasCliente(id, key),
+    onSuccess: (upd) => {
+      snackbar.success(`Paradas consolidadas por cliente en ${upd.codigo}.`);
+      setRutaDrawer(upd);
+      void queryClient.invalidateQueries({ queryKey: tmsKeys.all() });
+    },
+    onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudieron consolidar las paradas.')),
+  });
+
+  // ── Cumplimiento Vial, PDFs de Galpón y Acceso QR Chofer (Plan 12 Ola C) ──
+  const [cumplimientoRes, setCumplimientoRes] = useState<VerificarCumplimientoResponse | null>(null);
+  const [qrInfo, setQrInfo] = useState<AccesoQrRutaResponse | null>(null);
+
+  const verificarCumplimientoRuta = async (rutaId: string) => {
+    try {
+      const res = await tmsService.rutas.verificarCumplimiento(rutaId);
+      setCumplimientoRes(res);
+    } catch (e: unknown) {
+      setPageError(mensajeDeError(e, 'No se pudo verificar el cumplimiento vial.'));
+    }
+  };
+
+  const generarQrRuta = async (rutaId: string) => {
+    try {
+      const res = await tmsService.rutas.generarAccesoQr(
+        rutaId,
+        { ttl_horas: 48, base_url: window.location.origin },
+        newIdempotencyKey(),
+      );
+      setQrInfo(res);
+      snackbar.success(`Código QR generado para ${res.codigo}.`);
+      void queryClient.invalidateQueries({ queryKey: tmsKeys.rutasAll() });
+    } catch (e: unknown) {
+      setPageError(mensajeDeError(e, 'No se pudo generar el acceso QR del chofer.'));
+    }
+  };
+
+  const descargarPdfRuta = async (ruta: RutaDespachoTms, tipo: 'manifiesto' | 'carga') => {
+    try {
+      const blob =
+        tipo === 'manifiesto'
+          ? await tmsService.rutas.descargarManifiestoPdf(ruta.id_ruta, window.location.origin)
+          : await tmsService.rutas.descargarConsolidadoCargaPdf(ruta.id_ruta);
+      if (typeof URL.createObjectURL === 'function') {
+        const objUrl = URL.createObjectURL(blob);
+        window.open(objUrl, '_blank', 'noopener,noreferrer');
+      }
+      snackbar.success(
+        tipo === 'manifiesto'
+          ? `Manifiesto PDF generado para ${ruta.codigo}.`
+          : `Consolidado de Carga SKU PDF generado para ${ruta.codigo}.`,
+      );
+    } catch (e: unknown) {
+      setPageError(mensajeDeError(e, 'No se pudo descargar el PDF operativo.'));
+    }
+  };
+
   const consultarTrackingExt = async (rutaId: string) => {
     try {
       const res = await tmsService.rutas.trackingDelivery(rutaId);
@@ -309,11 +390,16 @@ export default function TmsBackofficePage() {
     }
   };
 
-  // Drawer paradas + WhatsApp tracking
+  // Drawer paradas + Mapa Ruta + WhatsApp tracking
   const [rutaDrawer, setRutaDrawer] = useState<RutaDespachoTms | null>(null);
   const { data: paradasRuta = [], isLoading: cargandoParadas } = useQuery({
     queryKey: tmsKeys.paradas(rutaDrawer?.id_ruta),
     queryFn: () => tmsService.paradas.list(rutaDrawer?.id_ruta),
+    enabled: Boolean(rutaDrawer),
+  });
+  const { data: mapaRutaDetalle } = useQuery({
+    queryKey: ['tms', 'mapa-ruta', rutaDrawer?.id_ruta],
+    queryFn: () => tmsService.rutas.mapaRuta(rutaDrawer!.id_ruta),
     enabled: Boolean(rutaDrawer),
   });
 
@@ -371,16 +457,22 @@ export default function TmsBackofficePage() {
     onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo eliminar vehículo.')),
   });
 
-  // ── CRUD Conductor ──
+  // ── CRUD Conductor + PIN 6 Dígitos ──
   const [condDlgOpen, setCondDlgOpen] = useState(false);
   const [condEdit, setCondEdit] = useState<ConductorTms | null>(null);
   const [condNombre, setCondNombre] = useState('');
   const [condCedula, setCondCedula] = useState('');
   const [condTel, setCondTel] = useState('');
   const [condLicencia, setCondLicencia] = useState('5TA');
+  const [condLicVence, setCondLicVence] = useState('');
+  const [condMedVence, setCondMedVence] = useState('');
   const [condVehId, setCondVehId] = useState('');
   const [condDisp, setCondDisp] = useState(true);
   const [condErr, setCondErr] = useState('');
+
+  const [pinCondTarget, setPinCondTarget] = useState<ConductorTms | null>(null);
+  const [pinValor, setPinValor] = useState('');
+  const [pinErr, setPinErr] = useState('');
 
   const guardarConductor = useMutation({
     mutationFn: () => {
@@ -389,6 +481,8 @@ export default function TmsBackofficePage() {
         cedula: condCedula.trim(),
         telefono: condTel.trim(),
         licencia_grado: condLicencia.trim() || '5TA',
+        ...(condLicVence ? { licencia_vence: condLicVence } : {}),
+        ...(condMedVence ? { fecha_vencimiento_certificado_medico: condMedVence } : {}),
         id_vehiculo_asignado: condVehId || null,
         disponible: condDisp,
       };
@@ -402,6 +496,21 @@ export default function TmsBackofficePage() {
       void queryClient.invalidateQueries({ queryKey: tmsKeys.conductoresAll() });
     },
     onError: (e: unknown) => setCondErr(mensajeDeError(e, 'No se pudo guardar conductor.')),
+  });
+
+  const configurarPinMut = useMutation({
+    retry: mutationRetry,
+    mutationFn: (key: string) => {
+      if (!pinCondTarget) throw new Error('Conductor requerido');
+      return tmsService.conductores.configurarPin(pinCondTarget.id_conductor, pinValor.trim(), key);
+    },
+    onSuccess: () => {
+      snackbar.success(`PIN de 6 dígitos configurado para ${pinCondTarget?.nombre_completo}.`);
+      setPinCondTarget(null);
+      setPinValor('');
+      void queryClient.invalidateQueries({ queryKey: tmsKeys.conductoresAll() });
+    },
+    onError: (e: unknown) => setPinErr(mensajeDeError(e, 'No se pudo configurar el PIN.')),
   });
 
   const eliminarConductor = useMutation({
@@ -490,6 +599,35 @@ export default function TmsBackofficePage() {
     onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo eliminar la tarifa.')),
   });
 
+  // ── Causales & Devoluciones en Puerta (Galpón) ──
+  const sembrarCausalesMut = useMutation({
+    retry: mutationRetry,
+    mutationFn: (key: string) => tmsService.causales.cargarCatalogo(key),
+    onSuccess: (res) => {
+      snackbar.success(`Catálogo de causales listo (${res.total} causales activas).`);
+      void queryClient.invalidateQueries({ queryKey: ['tms', 'causales'] });
+    },
+    onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo cargar el catálogo de causales.')),
+  });
+
+  const confirmarDevolucionMut = useMutation({
+    retry: mutationRetry,
+    mutationFn: ({
+      id,
+      decision,
+      key,
+    }: {
+      id: string;
+      decision: 'RECIBIDA_GALPON' | 'RECHAZADA';
+      key: string;
+    }) => tmsService.devolucionesPuerta.confirmarRecepcion(id, { decision, ingresar_inventario: true }, key),
+    onSuccess: (res) => {
+      snackbar.success(`Devolución actualizada a ${res.estado}.`);
+      void queryClient.invalidateQueries({ queryKey: ['tms', 'devoluciones-puerta'] });
+    },
+    onError: (e: unknown) => setPageError(mensajeDeError(e, 'No se pudo confirmar la devolución en puerta.')),
+  });
+
   const despachosDispMap = useMemo(
     () => new Map(despachosPendientes.map((d) => [d.id_despacho, d.numero_despacho])),
     [despachosPendientes],
@@ -499,12 +637,64 @@ export default function TmsBackofficePage() {
     [vehiculos],
   );
 
+  // Marcadores agregados para la Torre de Control GPS (Tab 0)
+  const marcadoresTorre = useMemo(() => {
+    const lista: Array<{
+      id_parada: string;
+      secuencia: number;
+      estado: string;
+      etiqueta: string;
+      direccion?: string;
+      latitud: string | null;
+      longitud: string | null;
+    }> = [];
+    for (const r of torre?.rutas ?? []) {
+      for (const p of r.paradas ?? []) {
+        lista.push({
+          id_parada: p.id_parada,
+          secuencia: p.secuencia,
+          estado: p.estado,
+          etiqueta: `${r.codigo} · ${p.despacho}`,
+          direccion: p.direccion_texto,
+          latitud: p.latitud,
+          longitud: p.longitud,
+        });
+      }
+    }
+    return lista;
+  }, [torre?.rutas]);
+
+  const vehiculoPrincipalTorre = useMemo(() => {
+    const conGps = (torre?.vehiculos ?? []).find((v) => v.latitud_actual && v.longitud_actual);
+    return conGps
+      ? {
+          placa: conGps.placa,
+          estado: conGps.estado,
+          latitud: conGps.latitud_actual,
+          longitud: conGps.longitud_actual,
+        }
+      : null;
+  }, [torre?.vehiculos]);
+
   const colsRutas: Column<RutaDespachoTms>[] = [
     { key: 'cod', header: 'Código', render: (r) => r.codigo },
     { key: 'fecha', header: 'Fecha', render: (r) => r.fecha_ruta },
-    { key: 'veh', header: 'Vehículo / Conductor', render: (r) => `${r.vehiculo_placa ?? '—'} · ${r.conductor_nombre ?? '—'}` },
+    {
+      key: 'veh',
+      header: 'Vehículo / Conductor',
+      render: (r) => `${r.vehiculo_placa ?? '—'} · ${r.conductor_nombre ?? '—'}`,
+    },
+    {
+      key: 'emp',
+      header: 'Bultos (Cj+Und)',
+      render: (r) => r.etiqueta_empaque || '—',
+    },
     { key: 'km', header: 'Km', align: 'right', render: (r) => toFixedStr(r.distancia_estimada_km) },
-    { key: 'guia', header: 'Guía SENIAT / Delivery', render: (r) => r.guia_numero_control || r.referencia_delivery_externo || r.proveedor_delivery_externo },
+    {
+      key: 'guia',
+      header: 'Guía SENIAT / Delivery',
+      render: (r) => r.guia_numero_control || r.referencia_delivery_externo || r.proveedor_delivery_externo,
+    },
     { key: 'est', header: 'Estado', render: (r) => <StatusChip value={r.estado} label={r.estado_display ?? r.estado} /> },
     {
       key: 'acc',
@@ -514,6 +704,36 @@ export default function TmsBackofficePage() {
           <Button size="small" onClick={() => setRutaDrawer(r)}>
             Paradas
           </Button>
+          <Button
+            size="small"
+            startIcon={<PictureAsPdfOutlined />}
+            onClick={() => void descargarPdfRuta(r, 'manifiesto')}
+          >
+            Manifiesto PDF
+          </Button>
+          <Button
+            size="small"
+            startIcon={<PictureAsPdfOutlined />}
+            onClick={() => void descargarPdfRuta(r, 'carga')}
+          >
+            Carga SKU PDF
+          </Button>
+          <Button
+            size="small"
+            startIcon={<FactCheckOutlined />}
+            onClick={() => void verificarCumplimientoRuta(r.id_ruta)}
+          >
+            Cumplimiento
+          </Button>
+          {r.estado !== 'COMPLETADA' && r.estado !== 'CANCELADA' && (
+            <Button
+              size="small"
+              startIcon={<QrCode2Outlined />}
+              onClick={() => void generarQrRuta(r.id_ruta)}
+            >
+              QR Chofer
+            </Button>
+          )}
           {r.estado === 'PLANIFICADA' && (
             <>
               <Button
@@ -625,6 +845,17 @@ export default function TmsBackofficePage() {
     { key: 'tel', header: 'Teléfono', render: (c) => c.telefono || '—' },
     { key: 'veh', header: 'Vehículo', render: (c) => c.vehiculo_placa || 'Sin asignar' },
     {
+      key: 'pin',
+      header: 'PIN QR',
+      render: (c) => (
+        <Chip
+          size="small"
+          color={c.pin_configurado ? 'success' : 'default'}
+          label={c.pin_configurado ? 'PIN activo' : 'Sin PIN'}
+        />
+      ),
+    },
+    {
       key: 'disp',
       header: 'Disponible',
       render: (c) => <StatusChip value={c.disponible} label={c.disponible ? 'Disponible' : 'Ocupado'} />,
@@ -636,12 +867,25 @@ export default function TmsBackofficePage() {
         <Stack direction="row" spacing={1}>
           <Button
             size="small"
+            startIcon={<PinOutlined />}
+            onClick={() => {
+              setPinCondTarget(c);
+              setPinValor('');
+              setPinErr('');
+            }}
+          >
+            PIN Chofer
+          </Button>
+          <Button
+            size="small"
             onClick={() => {
               setCondEdit(c);
               setCondNombre(c.nombre_completo);
               setCondCedula(c.cedula);
               setCondTel(c.telefono);
               setCondLicencia(c.licencia_grado);
+              setCondLicVence(c.licencia_vence || '');
+              setCondMedVence(c.fecha_vencimiento_certificado_medico || '');
               setCondVehId(c.id_vehiculo_asignado || '');
               setCondDisp(c.disponible);
               setCondErr('');
@@ -724,11 +968,79 @@ export default function TmsBackofficePage() {
     },
   ];
 
+  const colsCausales: Column<CausalNovedadTms>[] = [
+    { key: 'cod', header: 'Código', render: (c) => c.codigo },
+    { key: 'nom', header: 'Causal', render: (c) => c.nombre },
+    { key: 'tip', header: 'Tipo', render: (c) => c.tipo_display ?? c.tipo },
+    {
+      key: 'foto',
+      header: 'Exige Foto',
+      render: (c) => (c.requiere_foto ? 'Sí' : 'No'),
+    },
+  ];
+
+  const colsDevoluciones: Column<DevolucionPuertaTms>[] = [
+    { key: 'ruta', header: 'Ruta', render: (d) => d.ruta_codigo ?? d.id_ruta },
+    { key: 'cli', header: 'Cliente', render: (d) => `${d.cliente_nombre ?? d.id_cliente} (${d.cliente_rif ?? ''})` },
+    { key: 'fac', header: 'Factura Histórica', render: (d) => d.factura_numero || 'Sin factura asociada' },
+    { key: 'cau', header: 'Causal', render: (d) => d.causal_nombre || '—' },
+    {
+      key: 'items',
+      header: 'Ítems (Cj+Und)',
+      render: (d) =>
+        (d.items_json ?? [])
+          .map((it) => `${it.sku || it.nombre_producto}: ${it.etiqueta_empaque ?? it.cantidad}`)
+          .join(' · ') || '—',
+    },
+    { key: 'est', header: 'Estado', render: (d) => <StatusChip value={d.estado} label={d.estado_display ?? d.estado} /> },
+    {
+      key: 'acc',
+      header: 'Auditoría Galpón',
+      render: (d) =>
+        d.estado === 'REGISTRADA_CHOFER' ? (
+          <Stack direction="row" spacing={0.5}>
+            <Button
+              size="small"
+              color="success"
+              variant="contained"
+              startIcon={<AssignmentReturnOutlined />}
+              onClick={() =>
+                confirmarDevolucionMut.mutate({
+                  id: d.id_devolucion_puerta,
+                  decision: 'RECIBIDA_GALPON',
+                  key: newIdempotencyKey(),
+                })
+              }
+            >
+              Confirmar recepción
+            </Button>
+            <Button
+              size="small"
+              color="error"
+              onClick={() =>
+                confirmarDevolucionMut.mutate({
+                  id: d.id_devolucion_puerta,
+                  decision: 'RECHAZADA',
+                  key: newIdempotencyKey(),
+                })
+              }
+            >
+              Rechazar
+            </Button>
+          </Stack>
+        ) : (
+          <Typography variant="caption" color="text.secondary">
+            Auditada
+          </Typography>
+        ),
+    },
+  ];
+
   return (
     <PageContainer>
       <PageHeader
         title="Torre de Control TMS y Ruteo VRP"
-        subtitle="Gestión integral de flota de despacho, conductores, optimización VRP IA, Guía SENIAT, delivery externo y tracking en vivo."
+        subtitle="Gestión integral de flota de despacho, conductores, optimización VRP IA, PDFs de galpón, cumplimiento vial SADA/RCV, QR/PIN y mapa en vivo."
         actions={
           <Button
             variant="outlined"
@@ -753,6 +1065,7 @@ export default function TmsBackofficePage() {
           <Tab label="Vehículos" />
           <Tab label="Conductores" />
           <Tab label="Zonas y Tarifas Flete" />
+          <Tab label="Causales y Devoluciones Puerta" />
         </Tabs>
       </Paper>
 
@@ -771,6 +1084,13 @@ export default function TmsBackofficePage() {
             <KpiCard label="Vehículos en ruta" value={torre?.kpis.vehiculos_en_ruta ?? 0} tone="warning" />
             <KpiCard label="Paradas pendientes" value={torre?.kpis.paradas_pendientes ?? 0} tone="tint" />
           </Box>
+
+          <MapaRutaTms
+            titulo="Mapa Interactivo de Torre de Control TMS"
+            paradas={marcadoresTorre}
+            vehiculo={vehiculoPrincipalTorre}
+            altura={300}
+          />
 
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Typography variant="h6" sx={{ mb: 1.5 }}>
@@ -793,7 +1113,8 @@ export default function TmsBackofficePage() {
                     sx={{ p: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
                   >
                     <Typography variant="body2" fontWeight={600}>
-                      {v.placa} · {v.marca_modelo} ({v.estado}) — {v.latitud_actual ? `${v.latitud_actual}, ${v.longitud_actual}` : 'Sin señal GPS'}
+                      {v.placa} · {v.marca_modelo} ({v.estado}) —{' '}
+                      {v.latitud_actual ? `${v.latitud_actual}, ${v.longitud_actual}` : 'Sin señal GPS'}
                     </Typography>
                     <Stack direction="row" spacing={1}>
                       {mapHref && (
@@ -847,7 +1168,14 @@ export default function TmsBackofficePage() {
               <MenuItem value="CANCELADA">Cancelada</MenuItem>
             </TextField>
             <Stack direction="row" spacing={1}>
-              <Button variant="outlined" startIcon={<LocalShippingOutlined />} onClick={() => { setCotResult(null); setCotizarOpen(true); }}>
+              <Button
+                variant="outlined"
+                startIcon={<LocalShippingOutlined />}
+                onClick={() => {
+                  setCotResult(null);
+                  setCotizarOpen(true);
+                }}
+              >
                 Cotizar Delivery Ext.
               </Button>
               <Button
@@ -876,7 +1204,12 @@ export default function TmsBackofficePage() {
         <Stack spacing={2}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between">
             <Stack direction="row" spacing={2}>
-              <TextField size="small" label="Buscar vehículo" value={searchVehiculo} onChange={(e) => setSearchVehiculo(e.target.value)} />
+              <TextField
+                size="small"
+                label="Buscar vehículo"
+                value={searchVehiculo}
+                onChange={(e) => setSearchVehiculo(e.target.value)}
+              />
               <TextField
                 select
                 size="small"
@@ -910,7 +1243,13 @@ export default function TmsBackofficePage() {
               Nuevo vehículo
             </Button>
           </Stack>
-          <DataTable columns={colsVehiculos} rows={vehiculos} getRowKey={(v) => v.id_vehiculo} loading={cargandoVehiculos} emptyMessage="Sin vehículos." />
+          <DataTable
+            columns={colsVehiculos}
+            rows={vehiculos}
+            getRowKey={(v) => v.id_vehiculo}
+            loading={cargandoVehiculos}
+            emptyMessage="Sin vehículos."
+          />
         </Stack>
       )}
 
@@ -926,6 +1265,8 @@ export default function TmsBackofficePage() {
                 setCondCedula('');
                 setCondTel('');
                 setCondLicencia('5TA');
+                setCondLicVence('');
+                setCondMedVence('');
                 setCondVehId('');
                 setCondDisp(true);
                 setCondErr('');
@@ -935,7 +1276,13 @@ export default function TmsBackofficePage() {
               Nuevo conductor
             </Button>
           </Stack>
-          <DataTable columns={colsConductores} rows={conductores} getRowKey={(c) => c.id_conductor} loading={cargandoConductores} emptyMessage="Sin conductores." />
+          <DataTable
+            columns={colsConductores}
+            rows={conductores}
+            getRowKey={(c) => c.id_conductor}
+            loading={cargandoConductores}
+            emptyMessage="Sin conductores."
+          />
         </Stack>
       )}
 
@@ -959,11 +1306,22 @@ export default function TmsBackofficePage() {
               Nueva zona
             </Button>
           </Stack>
-          <DataTable columns={colsZonas} rows={zonas} getRowKey={(z) => z.id_zona} loading={cargandoZonas} emptyMessage="Sin zonas logísticas." />
+          <DataTable
+            columns={colsZonas}
+            rows={zonas}
+            getRowKey={(z) => z.id_zona}
+            loading={cargandoZonas}
+            emptyMessage="Sin zonas logísticas."
+          />
 
           <Divider />
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ sm: 'center' }}
+            spacing={2}
+          >
             <Stack direction="row" spacing={2} alignItems="center">
               <Typography variant="h6">Tarifas de Flete</Typography>
               <TextField
@@ -999,7 +1357,48 @@ export default function TmsBackofficePage() {
               Nueva tarifa
             </Button>
           </Stack>
-          <DataTable columns={colsTarifas} rows={tarifas} getRowKey={(t) => t.id_tarifa} loading={cargandoTarifas} emptyMessage="Sin tarifas." />
+          <DataTable
+            columns={colsTarifas}
+            rows={tarifas}
+            getRowKey={(t) => t.id_tarifa}
+            loading={cargandoTarifas}
+            emptyMessage="Sin tarifas."
+          />
+        </Stack>
+      )}
+
+      {tab === 5 && (
+        <Stack spacing={3}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Typography variant="h6">Catálogo Tipificado de Causales de Calle</Typography>
+            <Button
+              variant="outlined"
+              onClick={() => sembrarCausalesMut.mutate(newIdempotencyKey())}
+              disabled={sembrarCausalesMut.isPending}
+            >
+              Cargar catálogo estándar
+            </Button>
+          </Stack>
+          <DataTable
+            columns={colsCausales}
+            rows={causales}
+            getRowKey={(c) => c.id_causal}
+            loading={cargandoCausales}
+            emptyMessage="Sin causales registradas. Use 'Cargar catálogo estándar'."
+          />
+
+          <Divider />
+
+          <Typography variant="h6">
+            Devoluciones en Puerta de Facturas Históricas (Auditoría y Recepción en Galpón)
+          </Typography>
+          <DataTable
+            columns={colsDevoluciones}
+            rows={devolucionesPuerta}
+            getRowKey={(d) => d.id_devolucion_puerta}
+            loading={cargandoDevoluciones}
+            emptyMessage="Sin devoluciones en puerta pendientes."
+          />
         </Stack>
       )}
 
@@ -1015,9 +1414,95 @@ export default function TmsBackofficePage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setGpsVehId('')}>Cancelar</Button>
-          <Button variant="contained" onClick={() => actualizarGps.mutate(newIdempotencyKey())} disabled={actualizarGps.isPending}>
+          <Button
+            variant="contained"
+            onClick={() => actualizarGps.mutate(newIdempotencyKey())}
+            disabled={actualizarGps.isPending}
+          >
             Guardar GPS
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Diálogo PIN 6 dígitos Conductor */}
+      <Dialog open={Boolean(pinCondTarget)} onClose={() => setPinCondTarget(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Configurar PIN Chofer · {pinCondTarget?.nombre_completo}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            {pinErr && <Alert severity="error">{pinErr}</Alert>}
+            <Typography variant="body2" color="text.secondary">
+              Asigne un PIN numérico de 6 dígitos para el ingreso ligero del conductor vía código QR.
+            </Typography>
+            <TextField
+              label="PIN numérico (6 dígitos)"
+              type="password"
+              value={pinValor}
+              onChange={(e) => setPinValor(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              slotProps={{ htmlInput: { maxLength: 6, inputMode: 'numeric' } }}
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPinCondTarget(null)}>Cancelar</Button>
+          <Button
+            variant="contained"
+            disabled={pinValor.length !== 6 || configurarPinMut.isPending}
+            onClick={() => configurarPinMut.mutate(newIdempotencyKey())}
+          >
+            Guardar PIN
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Diálogo Cumplimiento Vial */}
+      <Dialog open={Boolean(cumplimientoRes)} onClose={() => setCumplimientoRes(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Control Preventivo Vial · {cumplimientoRes?.codigo}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ mt: 1 }}>
+            {cumplimientoRes?.cumple ? (
+              <Alert severity="success">
+                Sin documentos críticos vencidos (Licencia, Certificado Médico, RCV, SADA).
+              </Alert>
+            ) : (
+              <Alert severity="error">
+                Atención: Se detectaron documentos viales críticos vencidos en esta ruta.
+              </Alert>
+            )}
+            {(cumplimientoRes?.alertas ?? []).map((a, idx) => (
+              <Alert key={`${a.codigo}-${idx}`} severity={a.vencido ? 'error' : 'warning'}>
+                {a.mensaje}
+              </Alert>
+            ))}
+            {(cumplimientoRes?.alertas ?? []).length === 0 && (
+              <Typography variant="body2" color="text.secondary">
+                No se detectaron alertas ni vencimientos próximos (15 días).
+              </Typography>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCumplimientoRes(null)}>Cerrar</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Diálogo QR Acceso Chofer */}
+      <Dialog open={Boolean(qrInfo)} onClose={() => setQrInfo(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Acceso Ligero QR del Chofer · {qrInfo?.codigo}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Alert severity="info">
+              El conductor escanea el QR del Manifiesto PDF o abre este enlace e ingresa su Cédula + PIN de 6 dígitos.
+            </Alert>
+            <TextField label="URL Portal Chofer QR" value={qrInfo?.portal_url ?? ''} fullWidth InputProps={{ readOnly: true }} />
+            <TextField label="Token QR" value={qrInfo?.token_qr ?? ''} fullWidth InputProps={{ readOnly: true }} />
+            <Typography variant="caption" color="text.secondary">
+              Expira en: {qrInfo?.expira_en}
+            </Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setQrInfo(null)}>Cerrar</Button>
         </DialogActions>
       </Dialog>
 
@@ -1027,7 +1512,13 @@ export default function TmsBackofficePage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {vrpErr && <Alert severity="error">{vrpErr}</Alert>}
-            <TextField select label="Almacén origen VRP" value={vrpAlmacen} onChange={(e) => setVrpAlmacen(e.target.value)} fullWidth>
+            <TextField
+              select
+              label="Almacén origen VRP"
+              value={vrpAlmacen}
+              onChange={(e) => setVrpAlmacen(e.target.value)}
+              fullWidth
+            >
               {almacenes.map((a) => (
                 <MenuItem key={a.id_almacen} value={a.id_almacen}>
                   {a.nombre_almacen}
@@ -1039,10 +1530,15 @@ export default function TmsBackofficePage() {
               label="Despachos pendientes VRP"
               SelectProps={{
                 multiple: true,
-                renderValue: (selected) => (selected as string[]).map((id) => despachosDispMap.get(id) ?? id).join(', '),
+                renderValue: (selected) =>
+                  (selected as string[]).map((id) => despachosDispMap.get(id) ?? id).join(', '),
               }}
               value={vrpDespachos}
-              onChange={(e) => setVrpDespachos(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]))}
+              onChange={(e) =>
+                setVrpDespachos(
+                  typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]),
+                )
+              }
               fullWidth
             >
               {despachosPendientes.map((d) => (
@@ -1060,7 +1556,11 @@ export default function TmsBackofficePage() {
                 renderValue: (selected) => (selected as string[]).map((id) => vehiculosMap.get(id) ?? id).join(', '),
               }}
               value={vrpVehiculos}
-              onChange={(e) => setVrpVehiculos(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]))}
+              onChange={(e) =>
+                setVrpVehiculos(
+                  typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]),
+                )
+              }
               fullWidth
             >
               {vehiculos.map((v) => (
@@ -1073,9 +1573,20 @@ export default function TmsBackofficePage() {
             <Stack direction="row" spacing={1}>
               <TextField label="Origen Lat" value={vrpLat} onChange={(e) => setVrpLat(e.target.value)} fullWidth />
               <TextField label="Origen Lng" value={vrpLng} onChange={(e) => setVrpLng(e.target.value)} fullWidth />
-              <TextField label="Factor tráfico" value={vrpFactor} onChange={(e) => setVrpFactor(e.target.value)} fullWidth />
+              <TextField
+                label="Factor tráfico"
+                value={vrpFactor}
+                onChange={(e) => setVrpFactor(e.target.value)}
+                fullWidth
+              />
             </Stack>
-            <TextField select label="Zona logística opcional" value={vrpZona} onChange={(e) => setVrpZona(e.target.value)} fullWidth>
+            <TextField
+              select
+              label="Zona logística opcional"
+              value={vrpZona}
+              onChange={(e) => setVrpZona(e.target.value)}
+              fullWidth
+            >
               <MenuItem value="">Automática / Ninguna</MenuItem>
               {zonas.map((z) => (
                 <MenuItem key={z.id_zona} value={z.id_zona}>
@@ -1102,7 +1613,13 @@ export default function TmsBackofficePage() {
         <DialogTitle>Cotizar Delivery Externo</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField select label="Proveedor delivery" value={cotProv} onChange={(e) => setCotProv(e.target.value as ProveedorDeliveryExterno)} fullWidth>
+            <TextField
+              select
+              label="Proveedor delivery"
+              value={cotProv}
+              onChange={(e) => setCotProv(e.target.value as ProveedorDeliveryExterno)}
+              fullWidth
+            >
               {PROVEEDORES_EXT.map((p) => (
                 <MenuItem key={p} value={p}>
                   {p}
@@ -1118,7 +1635,11 @@ export default function TmsBackofficePage() {
               <TextField label="Destino Lng" value={cotDesLng} onChange={(e) => setCotDesLng(e.target.value)} fullWidth />
             </Stack>
             <TextField label="Peso (kg)" value={cotPeso} onChange={(e) => setCotPeso(e.target.value)} fullWidth />
-            {cotResult && <Alert severity="info">Tarifa USD: {String(cotResult.tarifa_usd ?? cotResult.precio_usd ?? JSON.stringify(cotResult))}</Alert>}
+            {cotResult && (
+              <Alert severity="info">
+                Tarifa USD: {String(cotResult.tarifa_usd ?? cotResult.precio_usd ?? JSON.stringify(cotResult))}
+              </Alert>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -1135,7 +1656,13 @@ export default function TmsBackofficePage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {delivErr && <Alert severity="error">{delivErr}</Alert>}
-            <TextField select label="Proveedor externo" value={delivProv} onChange={(e) => setDelivProv(e.target.value as ProveedorDeliveryExterno)} fullWidth>
+            <TextField
+              select
+              label="Proveedor externo"
+              value={delivProv}
+              onChange={(e) => setDelivProv(e.target.value as ProveedorDeliveryExterno)}
+              fullWidth
+            >
               {PROVEEDORES_EXT.map((p) => (
                 <MenuItem key={p} value={p}>
                   {p}
@@ -1143,15 +1670,34 @@ export default function TmsBackofficePage() {
               ))}
             </TextField>
             <Stack direction="row" spacing={1}>
-              <TextField label="Latitud destino" value={delivLat} onChange={(e) => setDelivLat(e.target.value)} fullWidth />
-              <TextField label="Longitud destino" value={delivLng} onChange={(e) => setDelivLng(e.target.value)} fullWidth />
+              <TextField
+                label="Latitud destino"
+                value={delivLat}
+                onChange={(e) => setDelivLat(e.target.value)}
+                fullWidth
+              />
+              <TextField
+                label="Longitud destino"
+                value={delivLng}
+                onChange={(e) => setDelivLng(e.target.value)}
+                fullWidth
+              />
             </Stack>
-            <TextField label="Dirección destino" value={delivDir} onChange={(e) => setDelivDir(e.target.value)} fullWidth />
+            <TextField
+              label="Dirección destino"
+              value={delivDir}
+              onChange={(e) => setDelivDir(e.target.value)}
+              fullWidth
+            />
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDelivRuta(null)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => solicitarDelivery.mutate(newIdempotencyKey())} disabled={!delivDir.trim() || solicitarDelivery.isPending}>
+          <Button
+            variant="contained"
+            onClick={() => solicitarDelivery.mutate(newIdempotencyKey())}
+            disabled={!delivDir.trim() || solicitarDelivery.isPending}
+          >
             Solicitar unidad
           </Button>
         </DialogActions>
@@ -1163,7 +1709,13 @@ export default function TmsBackofficePage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {guiaErr && <Alert severity="error">{guiaErr}</Alert>}
-            <TextField select label="Imprenta Digital" value={guiaProv} onChange={(e) => setGuiaProv(e.target.value as ProveedorGuiaSeniat)} fullWidth>
+            <TextField
+              select
+              label="Imprenta Digital"
+              value={guiaProv}
+              onChange={(e) => setGuiaProv(e.target.value as ProveedorGuiaSeniat)}
+              fullWidth
+            >
               <MenuItem value="SIMULADO">Simulado VE</MenuItem>
               <MenuItem value="UNIDIGITAL">Unidigital SENIAT</MenuItem>
             </TextField>
@@ -1171,7 +1723,11 @@ export default function TmsBackofficePage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setGuiaRuta(null)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => emitirGuia.mutate(newIdempotencyKey())} disabled={emitirGuia.isPending}>
+          <Button
+            variant="contained"
+            onClick={() => emitirGuia.mutate(newIdempotencyKey())}
+            disabled={emitirGuia.isPending}
+          >
             Confirmar Guía SENIAT
           </Button>
         </DialogActions>
@@ -1184,8 +1740,19 @@ export default function TmsBackofficePage() {
           <Stack spacing={2} sx={{ mt: 1 }}>
             {vehErr && <Alert severity="error">{vehErr}</Alert>}
             <TextField label="Placa" value={vehPlaca} onChange={(e) => setVehPlaca(e.target.value)} fullWidth />
-            <TextField label="Marca y modelo" value={vehMarca} onChange={(e) => setVehMarca(e.target.value)} fullWidth />
-            <TextField select label="Tipo vehículo" value={vehTipo} onChange={(e) => setVehTipo(e.target.value as TipoVehiculoTms)} fullWidth>
+            <TextField
+              label="Marca y modelo"
+              value={vehMarca}
+              onChange={(e) => setVehMarca(e.target.value)}
+              fullWidth
+            />
+            <TextField
+              select
+              label="Tipo vehículo"
+              value={vehTipo}
+              onChange={(e) => setVehTipo(e.target.value as TipoVehiculoTms)}
+              fullWidth
+            >
               {TIPOS_VEHICULO.map((tv) => (
                 <MenuItem key={tv} value={tv}>
                   {tv}
@@ -1193,14 +1760,28 @@ export default function TmsBackofficePage() {
               ))}
             </TextField>
             <Stack direction="row" spacing={1}>
-              <TextField label="Capacidad (kg)" value={vehCapKg} onChange={(e) => setVehCapKg(e.target.value)} fullWidth />
-              <TextField label="Velocidad (km/h)" value={vehVel} onChange={(e) => setVehVel(e.target.value)} fullWidth />
+              <TextField
+                label="Capacidad (kg)"
+                value={vehCapKg}
+                onChange={(e) => setVehCapKg(e.target.value)}
+                fullWidth
+              />
+              <TextField
+                label="Velocidad (km/h)"
+                value={vehVel}
+                onChange={(e) => setVehVel(e.target.value)}
+                fullWidth
+              />
             </Stack>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setVehDlgOpen(false)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => guardarVehiculo.mutate()} disabled={!vehPlaca.trim() || !vehMarca.trim()}>
+          <Button
+            variant="contained"
+            onClick={() => guardarVehiculo.mutate()}
+            disabled={!vehPlaca.trim() || !vehMarca.trim()}
+          >
             Guardar vehículo
           </Button>
         </DialogActions>
@@ -1211,13 +1792,57 @@ export default function TmsBackofficePage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {condErr && <Alert severity="error">{condErr}</Alert>}
-            <TextField label="Nombre completo" value={condNombre} onChange={(e) => setCondNombre(e.target.value)} fullWidth />
-            <TextField label="Cédula conductor" value={condCedula} onChange={(e) => setCondCedula(e.target.value)} fullWidth />
+            <TextField
+              label="Nombre completo"
+              value={condNombre}
+              onChange={(e) => setCondNombre(e.target.value)}
+              fullWidth
+            />
+            <TextField
+              label="Cédula conductor"
+              value={condCedula}
+              onChange={(e) => setCondCedula(e.target.value)}
+              fullWidth
+            />
             <Stack direction="row" spacing={1}>
-              <TextField label="Teléfono conductor" value={condTel} onChange={(e) => setCondTel(e.target.value)} fullWidth />
-              <TextField label="Grado licencia" value={condLicencia} onChange={(e) => setCondLicencia(e.target.value)} fullWidth />
+              <TextField
+                label="Teléfono conductor"
+                value={condTel}
+                onChange={(e) => setCondTel(e.target.value)}
+                fullWidth
+              />
+              <TextField
+                label="Grado licencia"
+                value={condLicencia}
+                onChange={(e) => setCondLicencia(e.target.value)}
+                fullWidth
+              />
             </Stack>
-            <TextField select label="Vehículo asignado" value={condVehId} onChange={(e) => setCondVehId(e.target.value)} fullWidth>
+            <Stack direction="row" spacing={1}>
+              <TextField
+                label="Vencimiento licencia"
+                type="date"
+                value={condLicVence}
+                onChange={(e) => setCondLicVence(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+                fullWidth
+              />
+              <TextField
+                label="Vencimiento cert. médico"
+                type="date"
+                value={condMedVence}
+                onChange={(e) => setCondMedVence(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+                fullWidth
+              />
+            </Stack>
+            <TextField
+              select
+              label="Vehículo asignado"
+              value={condVehId}
+              onChange={(e) => setCondVehId(e.target.value)}
+              fullWidth
+            >
               <MenuItem value="">Sin vehículo fijo</MenuItem>
               {vehiculos.map((v) => (
                 <MenuItem key={v.id_vehiculo} value={v.id_vehiculo}>
@@ -1225,12 +1850,19 @@ export default function TmsBackofficePage() {
                 </MenuItem>
               ))}
             </TextField>
-            <FormControlLabel control={<Switch checked={condDisp} onChange={(_, v) => setCondDisp(v)} />} label="Conductor disponible" />
+            <FormControlLabel
+              control={<Switch checked={condDisp} onChange={(_, v) => setCondDisp(v)} />}
+              label="Conductor disponible"
+            />
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setCondDlgOpen(false)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => guardarConductor.mutate()} disabled={!condNombre.trim() || !condCedula.trim()}>
+          <Button
+            variant="contained"
+            onClick={() => guardarConductor.mutate()}
+            disabled={!condNombre.trim() || !condCedula.trim()}
+          >
             Guardar conductor
           </Button>
         </DialogActions>
@@ -1241,15 +1873,34 @@ export default function TmsBackofficePage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {zonaErr && <Alert severity="error">{zonaErr}</Alert>}
-            <TextField label="Código zona" value={zonaCodigo} onChange={(e) => setZonaCodigo(e.target.value)} fullWidth />
-            <TextField label="Nombre zona" value={zonaNombre} onChange={(e) => setZonaNombre(e.target.value)} fullWidth />
+            <TextField
+              label="Código zona"
+              value={zonaCodigo}
+              onChange={(e) => setZonaCodigo(e.target.value)}
+              fullWidth
+            />
+            <TextField
+              label="Nombre zona"
+              value={zonaNombre}
+              onChange={(e) => setZonaNombre(e.target.value)}
+              fullWidth
+            />
             <TextField label="Ciudad" value={zonaCiudad} onChange={(e) => setZonaCiudad(e.target.value)} fullWidth />
-            <TextField label="Tarifa base USD" value={zonaTarifaBase} onChange={(e) => setZonaTarifaBase(e.target.value)} fullWidth />
+            <TextField
+              label="Tarifa base USD"
+              value={zonaTarifaBase}
+              onChange={(e) => setZonaTarifaBase(e.target.value)}
+              fullWidth
+            />
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setZonaDlgOpen(false)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => guardarZona.mutate()} disabled={!zonaCodigo.trim() || !zonaNombre.trim()}>
+          <Button
+            variant="contained"
+            onClick={() => guardarZona.mutate()}
+            disabled={!zonaCodigo.trim() || !zonaNombre.trim()}
+          >
             Guardar zona
           </Button>
         </DialogActions>
@@ -1260,14 +1911,26 @@ export default function TmsBackofficePage() {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {tarErr && <Alert severity="error">{tarErr}</Alert>}
-            <TextField select label="Zona tarifa" value={tarZonaId} onChange={(e) => setTarZonaId(e.target.value)} fullWidth>
+            <TextField
+              select
+              label="Zona tarifa"
+              value={tarZonaId}
+              onChange={(e) => setTarZonaId(e.target.value)}
+              fullWidth
+            >
               {zonas.map((z) => (
                 <MenuItem key={z.id_zona} value={z.id_zona}>
                   {z.nombre}
                 </MenuItem>
               ))}
             </TextField>
-            <TextField select label="Tipo cálculo" value={tarTipo} onChange={(e) => setTarTipo(e.target.value as TipoCalculoFlete)} fullWidth>
+            <TextField
+              select
+              label="Tipo cálculo"
+              value={tarTipo}
+              onChange={(e) => setTarTipo(e.target.value as TipoCalculoFlete)}
+              fullWidth
+            >
               {TIPOS_CALCULO_FLETE.map((tc) => (
                 <MenuItem key={tc} value={tc}>
                   {tc}
@@ -1275,9 +1938,24 @@ export default function TmsBackofficePage() {
               ))}
             </TextField>
             <Stack direction="row" spacing={1}>
-              <TextField label="Monto base USD" value={tarBase} onChange={(e) => setTarBase(e.target.value)} fullWidth />
-              <TextField label="Tarifa unidad USD" value={tarUnit} onChange={(e) => setTarUnit(e.target.value)} fullWidth />
-              <TextField label="Mínimo USD" value={tarMin} onChange={(e) => setTarMin(e.target.value)} fullWidth />
+              <TextField
+                label="Monto base USD"
+                value={tarBase}
+                onChange={(e) => setTarBase(e.target.value)}
+                fullWidth
+              />
+              <TextField
+                label="Tarifa unidad USD"
+                value={tarUnit}
+                onChange={(e) => setTarUnit(e.target.value)}
+                fullWidth
+              />
+              <TextField
+                label="Mínimo USD"
+                value={tarMin}
+                onChange={(e) => setTarMin(e.target.value)}
+                fullWidth
+              />
             </Stack>
           </Stack>
         </DialogContent>
@@ -1289,17 +1967,102 @@ export default function TmsBackofficePage() {
         </DialogActions>
       </Dialog>
 
-      {/* Drawer Paradas & Tracking WhatsApp */}
-      <Drawer anchor="right" open={Boolean(rutaDrawer)} onClose={() => setRutaDrawer(null)} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 520 }, p: 3 } } }}>
+      {/* Drawer Paradas, Mapa Interactivo, Consolidación Multi-Factura & Tracking WhatsApp */}
+      <Drawer
+        anchor="right"
+        open={Boolean(rutaDrawer)}
+        onClose={() => setRutaDrawer(null)}
+        slotProps={{ paper: { sx: { width: { xs: '100%', sm: 580 }, p: 3 } } }}
+      >
         {rutaDrawer && (
           <Stack spacing={2}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Typography variant="h6">Paradas de {rutaDrawer.codigo}</Typography>
-              <Button size="small" onClick={() => setRutaDrawer(null)}>
-                Cerrar
-              </Button>
+              <Box>
+                <Typography variant="h6">Paradas de {rutaDrawer.codigo}</Typography>
+                {rutaDrawer.etiqueta_empaque && (
+                  <Typography variant="caption" color="text.secondary">
+                    Carga Total: {rutaDrawer.etiqueta_empaque}
+                  </Typography>
+                )}
+              </Box>
+              <Stack direction="row" spacing={1}>
+                {rutaDrawer.estado === 'PLANIFICADA' && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={consolidarParadas.isPending}
+                    onClick={() =>
+                      consolidarParadas.mutate({ id: rutaDrawer.id_ruta, key: newIdempotencyKey() })
+                    }
+                  >
+                    Consolidar por cliente
+                  </Button>
+                )}
+                <Button size="small" onClick={() => setRutaDrawer(null)}>
+                  Cerrar
+                </Button>
+              </Stack>
             </Stack>
             <Divider />
+
+            <MapaRutaTms
+              titulo={`Mapa de ${rutaDrawer.codigo}`}
+              origen={
+                mapaRutaDetalle?.origen ??
+                (rutaDrawer.origen_lat && rutaDrawer.origen_lng
+                  ? { latitud: rutaDrawer.origen_lat, longitud: rutaDrawer.origen_lng, nombre: 'Almacén' }
+                  : null)
+              }
+              vehiculo={mapaRutaDetalle?.vehiculo ?? null}
+              polilinea={mapaRutaDetalle?.polilinea?.coordenadas}
+              fuentePolilinea={mapaRutaDetalle?.polilinea?.fuente}
+              paradas={paradasRuta.map((p) => ({
+                id_parada: p.id_parada,
+                secuencia: p.secuencia,
+                estado: p.estado,
+                etiqueta: p.cliente_nombre || p.despacho_numero,
+                direccion: p.direccion_texto,
+                empaque: p.etiqueta_empaque,
+                latitud: p.latitud,
+                longitud: p.longitud,
+              }))}
+              altura={230}
+            />
+
+            {(rutaDrawer.paradas_agrupadas_por_cliente ?? mapaRutaDetalle?.paradas_agrupadas_por_cliente ?? [])
+              .length > 0 && (
+              <Paper variant="outlined" sx={{ p: 1.5 }} data-testid="paradas-agrupadas-cliente">
+                <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+                  Resumen Consolidado por Cliente (Multi-Factura)
+                </Typography>
+                <Stack spacing={1}>
+                  {(
+                    rutaDrawer.paradas_agrupadas_por_cliente ??
+                    mapaRutaDetalle?.paradas_agrupadas_por_cliente ??
+                    []
+                  ).map((g) => (
+                    <Stack
+                      key={g.clave_grupo}
+                      direction="row"
+                      justifyContent="space-between"
+                      alignItems="center"
+                      sx={{ fontSize: 13 }}
+                    >
+                      <Box>
+                        <Typography variant="body2" fontWeight={600}>
+                          {g.cliente_nombre} {g.cliente_rif ? `(${g.cliente_rif})` : ''}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Docs: {g.facturas.join(', ') || g.despachos.join(', ')}
+                        </Typography>
+                      </Box>
+                      <Chip size="small" color="primary" variant="outlined" label={g.etiqueta_empaque} />
+                    </Stack>
+                  ))}
+                </Stack>
+              </Paper>
+            )}
+
             {cargandoParadas && <Typography color="text.secondary">Cargando paradas…</Typography>}
             {paradasRuta.map((p: ParadaEntregaTms) => (
               <Paper key={p.id_parada} variant="outlined" sx={{ p: 1.5 }}>
@@ -1307,12 +2070,18 @@ export default function TmsBackofficePage() {
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
                     <Typography fontWeight={600}>
                       #{p.secuencia} · {p.despacho_numero}
+                      {p.etiqueta_empaque ? ` · ${p.etiqueta_empaque}` : ''}
                     </Typography>
                     <Chip size="small" label={p.estado_display ?? p.estado} />
                   </Stack>
                   <Typography variant="body2" color="text.secondary">
                     {p.direccion_texto}
                   </Typography>
+                  {p.alerta_desviacion_gps_metros && (
+                    <Alert severity="warning" sx={{ py: 0 }}>
+                      Desviación GPS detectada en entrega: {p.alerta_desviacion_gps_metros} m (&gt; 500 m).
+                    </Alert>
+                  )}
                   <Stack direction="row" spacing={1}>
                     <Button
                       size="small"
@@ -1327,7 +2096,12 @@ export default function TmsBackofficePage() {
                     >
                       Ver tracking público
                     </Button>
-                    <Button size="small" color="success" startIcon={<WhatsAppIcon />} onClick={() => void abrirWhatsappParada(p.id_parada)}>
+                    <Button
+                      size="small"
+                      color="success"
+                      startIcon={<WhatsAppIcon />}
+                      onClick={() => void abrirWhatsappParada(p.id_parada)}
+                    >
                       WhatsApp tracking
                     </Button>
                   </Stack>

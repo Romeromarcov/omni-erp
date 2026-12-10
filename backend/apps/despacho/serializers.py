@@ -12,6 +12,8 @@ from decimal import Decimal
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.inventario.empaque import formatear_cajas_y_unidades
+
 from . import models
 from .services import ESTADOS_NOTA_DESPACHABLES
 
@@ -31,7 +33,26 @@ def _validar_sin_nul(valor, campo: str) -> None:
 
 class DetalleDespachoSerializer(serializers.ModelSerializer):
     nombre_producto = serializers.CharField(source="id_producto.nombre_producto", read_only=True)
+    sku = serializers.CharField(source="id_producto.sku", read_only=True)
     unidad_medida = serializers.CharField(source="id_unidad_medida.abreviatura", read_only=True)
+    unidades_por_caja = serializers.IntegerField(source="id_producto.unidades_por_caja", read_only=True)
+    cajas = serializers.SerializerMethodField()
+    unidades_sueltas = serializers.SerializerMethodField()
+    etiqueta_empaque = serializers.SerializerMethodField()
+
+    def _empaque(self, obj: models.DetalleDespacho) -> dict:
+        upb = max(1, int(getattr(obj.id_producto, "unidades_por_caja", 1) or 1))
+        return formatear_cajas_y_unidades(obj.cantidad_despachada, upb)
+
+    def get_cajas(self, obj: models.DetalleDespacho) -> int:
+        return int(self._empaque(obj)["cajas"])
+
+    def get_unidades_sueltas(self, obj: models.DetalleDespacho) -> int | float:
+        sueltas = Decimal(str(self._empaque(obj)["unidades_sueltas"]))
+        return int(sueltas) if sueltas == sueltas.to_integral_value() else float(sueltas)
+
+    def get_etiqueta_empaque(self, obj: models.DetalleDespacho) -> str:
+        return str(self._empaque(obj)["etiqueta"])
 
     class Meta:
         model = models.DetalleDespacho
@@ -39,10 +60,15 @@ class DetalleDespachoSerializer(serializers.ModelSerializer):
             "id_detalle_despacho",
             "id_despacho",
             "id_producto",
+            "sku",
             "nombre_producto",
             "cantidad_despachada",
             "cantidad_entregada",
             "cantidad_rechazada",
+            "unidades_por_caja",
+            "cajas",
+            "unidades_sueltas",
+            "etiqueta_empaque",
             "id_unidad_medida",
             "unidad_medida",
             "lote",

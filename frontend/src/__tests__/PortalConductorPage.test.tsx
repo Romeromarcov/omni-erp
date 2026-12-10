@@ -1,8 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '../contexts/AuthContext';
+import { FeedbackProvider } from '../contexts/FeedbackContext';
+import { clearDomainOutbox } from '../lib/domainOutbox';
 import PortalConductorPage from '../pages/Despacho/PortalConductorPage';
-import { comprimirImagenEpod } from '../services/portalesService';
+import AppRouter from '../router';
+import {
+  clearDriverPortalSession,
+  comprimirImagenEpod,
+  getDriverPortalSession,
+  setDriverPortalSession,
+} from '../services/portalesService';
 import * as apiModule from '../services/api';
 import * as empresaUtil from '../utils/empresa';
 
@@ -16,12 +25,20 @@ function makeQC() {
 }
 
 describe('Plan 12 Ola A — PortalConductorPage (ENTREGA_PARCIAL + compresión real ePOD)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    clearDriverPortalSession();
+    await clearDomainOutbox();
+    window.history.replaceState({}, '', '/portales/conductor');
     vi.spyOn(empresaUtil, 'getEmpresaId').mockReturnValue('emp-ola-a');
     Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    cleanup();
+    clearDriverPortalSession();
+    await clearDomainOutbox();
+    window.history.replaceState({}, '', '/');
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -201,5 +218,357 @@ describe('Plan 12 Ola A — PortalConductorPage (ENTREGA_PARCIAL + compresión r
       { id_detalle_despacho: 'det-1', id_producto: 'prod-1', cantidad_entregada: '8.0000' },
       { id_detalle_despacho: 'det-2', id_producto: 'prod-2', cantidad_entregada: '4.0000' },
     ]);
-  });
+  }, 20000);
+
+  it('Plan 12 Ola C: autentica chofer externo por ?qr=... + Cédula + PIN de 6 dígitos, muestra mapa/cajas/facturas agrupadas y registra devolución en puerta (180d)', async () => {
+    window.history.replaceState({}, '', '/portales/conductor?qr=token-qr-manifiesto-1234567890');
+
+    const fetchMock = vi.fn().mockImplementation(async (input: string) => {
+      if (input.includes('/portal-conductor/autenticar-pin/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            driver_token: 'ci-only-dummy-key-drv-1',
+            expira_en: '2026-12-12T18:00:00Z',
+            ruta_id: 'ruta-qr-1',
+            ruta_codigo: 'RUTA-QR-001',
+            conductor_nombre: 'José Gregorio Hernández',
+            empresa_id: 'emp-ola-c',
+          }),
+        };
+      }
+      if (input.includes('/portal-conductor/mis-rutas/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            empresa_id: 'emp-ola-c',
+            causales: [
+              {
+                id_causal: 'cau-averia',
+                codigo: 'AVERIA_ENVASE',
+                nombre: 'Rechazo por avería',
+                tipo: 'DEVOLUCION_PUERTA',
+                requiere_foto: false,
+              },
+            ],
+            rutas: [
+              {
+                id_ruta: 'ruta-qr-1',
+                codigo: 'RUTA-QR-001',
+                estado: 'EN_CURSO',
+                fecha_ruta: '2026-12-10',
+                origen_lat: '10.4806',
+                origen_lng: '-66.9036',
+                vehiculo_placa: 'A88BC9K',
+                vehiculo_lat: '10.4850',
+                vehiculo_lng: '-66.8900',
+                total_cajas: 3,
+                total_unidades_sueltas: 4,
+                etiqueta_empaque: '3 cj + 4 und',
+                paradas_agrupadas_por_cliente: [
+                  {
+                    clave_grupo: 'cli-lub-1',
+                    id_cliente: 'cli-lub-1',
+                    cliente_nombre: 'Autorepuestos El Llano CA',
+                    cliente_rif: 'J-31234567-8',
+                    direccion_texto: 'Av. Bolívar Maracay',
+                    estado_grupo: 'EN_CAMINO',
+                    cantidad_paradas: 2,
+                    parada_ids: ['par-qr-1'],
+                    despachos: ['DESP-101', 'DESP-102'],
+                    facturas: ['FAC-000881', 'FAC-000882'],
+                    total_cajas: 3,
+                    total_unidades_sueltas: 4,
+                    etiqueta_empaque: '3 cj + 4 und',
+                  },
+                ],
+                paradas: [
+                  {
+                    id_parada: 'par-qr-1',
+                    secuencia: 1,
+                    estado: 'EN_CAMINO',
+                    despacho_numero: 'DESP-101',
+                    cliente_id: 'cli-lub-1',
+                    cliente_nombre: 'Autorepuestos El Llano CA',
+                    cliente_rif: 'J-31234567-8',
+                    documentos_fiscales: ['FAC-000881', 'FAC-000882'],
+                    direccion_texto: 'Av. Bolívar Maracay',
+                    latitud: '10.2469',
+                    longitud: '-67.5958',
+                    eta_estimada: null,
+                    waze_url: null,
+                    google_maps_url: null,
+                    total_cajas: 3,
+                    total_unidades_sueltas: 4,
+                    etiqueta_empaque: '3 cj + 4 und',
+                    items_parada: [],
+                  },
+                ],
+              },
+            ],
+          }),
+        };
+      }
+      if (input.includes('/portal-conductor/facturas-retornables/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id_cliente: 'cli-lub-1',
+            facturas: [
+              {
+                id_factura: 'fac-hist-30d',
+                numero_factura: 'FAC-000750',
+                numero_control: '00-000750',
+                fecha_emision: '2026-11-10',
+                dias_antiguedad: 30,
+                monto_total: '240.00',
+                lineas: [],
+              },
+            ],
+          }),
+        };
+      }
+      if (input.includes('/portal-conductor/registrar-ubicacion/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id_vehiculo: 'veh-qr-1',
+            placa: 'A88BC9K',
+            latitud_actual: '10.481000',
+            longitud_actual: '-66.858000',
+          }),
+        };
+      }
+      if (input.includes('/portal-conductor/registrar-devolucion-puerta/')) {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            id_devolucion_puerta: 'dev-puerta-1',
+            estado: 'REGISTRADA_CHOFER',
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <PortalConductorPage />
+      </QueryClientProvider>,
+    );
+
+    // 1. Pantalla ligera de ingreso por QR + Cédula + PIN de 6 dígitos
+    expect(screen.getByTestId('driver-qr-pin-login')).toBeInTheDocument();
+    expect((screen.getByLabelText('Código / Token QR de Ruta') as HTMLInputElement).value).toBe(
+      'token-qr-manifiesto-1234567890',
+    );
+    const btnIngresar = screen.getByRole('button', { name: 'Ingresar a mi Ruta' });
+    expect(btnIngresar).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Cédula del Chofer'), { target: { value: 'V-15925879' } });
+    fireEvent.change(screen.getByLabelText('PIN de 6 dígitos'), { target: { value: '482910' } });
+    expect(btnIngresar).not.toBeDisabled();
+    fireEvent.click(btnIngresar);
+
+    // 2. Sesión efímera guardada en sessionStorage, mapa interactivo y bultos Cajas+Unidades visibles
+    expect(await screen.findByTestId('driver-qr-active-banner')).toHaveTextContent('José Gregorio Hernández');
+    expect(getDriverPortalSession()?.driver_token).toBe('ci-only-dummy-key-drv-1');
+    expect(await screen.findByTestId('mapa-ruta-tms')).toBeInTheDocument();
+    expect(screen.getByTestId('conductor-clientes-agrupados')).toHaveTextContent('FAC-000881, FAC-000882');
+    expect(screen.getByText('Carga: 3 cj + 4 und')).toBeInTheDocument();
+
+    // 3. Reportar GPS del chofer
+    fireEvent.click(screen.getByRole('button', { name: 'Reportar mi GPS' }));
+    expect(await screen.findByText(/Ubicación GPS reportada/)).toBeInTheDocument();
+
+    // 4. Registrar devolución en puerta de factura histórica <= 180 días
+    fireEvent.click(screen.getByRole('button', { name: 'Devolución en puerta' }));
+    expect(await screen.findByText(/Devolución en Puerta \(180 días\)/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('SKU devuelto'), { target: { value: 'LUB-20W50' } });
+    fireEvent.change(screen.getByLabelText('Cantidad devuelta'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Descripción producto devuelto'), {
+      target: { value: 'Paila 20W50 devuelta' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar devolución' }));
+    expect(await screen.findByText(/Devolución en puerta registrada/)).toBeInTheDocument();
+
+    // 5. Salir de la sesión QR limpia sessionStorage
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(await screen.findByRole('button', { name: 'Salir sesión QR' }));
+    expect(getDriverPortalSession()).toBeNull();
+    expect(await screen.findByTestId('driver-qr-pin-login')).toBeInTheDocument();
+  }, 20000);
+
+  it('P0-1: AppRouter + AuthenticatedApp renderizan /despacho/portal-conductor?qr=... y /portal/conductor?qr=... sin JWT y sin redirigir a /login', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ detail: 'No refresh cookie' }),
+      }),
+    );
+
+    // 1) Enlace del QR del Manifiesto PDF: /despacho/portal-conductor?qr=...
+    window.history.pushState({}, '', '/despacho/portal-conductor?qr=tok-qr-router-real-1234567890');
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <FeedbackProvider>
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
+        </FeedbackProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId('driver-qr-pin-login', {}, { timeout: 10000 })).toBeInTheDocument();
+    expect((screen.getByLabelText('Código / Token QR de Ruta') as HTMLInputElement).value).toBe(
+      'tok-qr-router-real-1234567890',
+    );
+    expect(window.location.pathname).toBe('/despacho/portal-conductor');
+
+    cleanup();
+
+    // 2) Ruta pública dedicada: /portal/conductor?qr=...
+    window.history.pushState({}, '', '/portal/conductor?qr=tok-qr-public-route-9876543210');
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <FeedbackProvider>
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
+        </FeedbackProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId('driver-qr-pin-login', {}, { timeout: 10000 })).toBeInTheDocument();
+    expect((screen.getByLabelText('Código / Token QR de Ruta') as HTMLInputElement).value).toBe(
+      'tok-qr-public-route-9876543210',
+    );
+    expect(window.location.pathname).toBe('/portal/conductor');
+
+    cleanup();
+
+    // 3) Sin ?qr= y sin sesión QR ni JWT, /despacho/portal-conductor redirige normalmente a /login
+    window.history.pushState({}, '', '/despacho/portal-conductor');
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <FeedbackProvider>
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
+        </FeedbackProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
+  }, 20000);
+
+  it('P1-2: sincroniza automáticamente la cola offline domainOutbox con X-Driver-Portal-Token al volver online en sesión QR ligera', async () => {
+    setDriverPortalSession({
+      driver_token: 'ci-only-dummy-key-drv-off',
+      expira_en: '2026-12-15T18:00:00Z',
+      ruta_id: 'ruta-off-1',
+      ruta_codigo: 'RUTA-OFF-001',
+      conductor_nombre: 'Chofer Offline QR',
+      empresa_id: 'emp-qr-offline',
+    });
+
+    const fetchMock = vi.fn().mockImplementation(async (input: string) => {
+      if (input.includes('/portal-conductor/mis-rutas/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            empresa_id: 'emp-qr-offline',
+            causales: [],
+            rutas: [
+              {
+                id_ruta: 'ruta-off-1',
+                codigo: 'RUTA-OFF-001',
+                estado: 'EN_CURSO',
+                fecha_ruta: '2026-12-10',
+                vehiculo_placa: 'OFF-123',
+                paradas: [
+                  {
+                    id_parada: 'par-off-1',
+                    secuencia: 1,
+                    estado: 'EN_CAMINO',
+                    despacho_numero: 'DESP-OFF-1',
+                    direccion_texto: 'Zona Industrial',
+                    latitud: '10.2100',
+                    longitud: '-68.0050',
+                    eta_estimada: null,
+                    waze_url: null,
+                    google_maps_url: null,
+                    items_parada: [],
+                  },
+                ],
+              },
+            ],
+          }),
+        };
+      }
+      if (input.includes('/paradas/par-off-1/escanear-bulto/')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id_parada: 'par-off-1',
+            codigo_bulto: 'LUB-OFFLINE-12',
+            verificado: true,
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <PortalConductorPage />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/RUTA-OFF-001/)).toBeInTheDocument();
+
+    // Pasamos el navegador a modo sin red antes de escanear el bulto
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear bulto' }));
+    fireEvent.change(await screen.findByLabelText('SKU o Código de Barras'), {
+      target: { value: 'LUB-OFFLINE-12' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar bulto' }));
+
+    // Queda encolado en domainOutbox (1 operación pendiente)
+    expect(await screen.findByTestId('conductor-outbox-pending')).toHaveTextContent('1 operación(es)');
+
+    // Al recuperar conexión, el efecto de sesión QR ligera vacía el outbox con X-Driver-Portal-Token
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true });
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => {
+      const scanCall = fetchMock.mock.calls.find(([u]) =>
+        String(u).includes('/paradas/par-off-1/escanear-bulto/'),
+      );
+      expect(scanCall).toBeDefined();
+      expect(scanCall![1].headers['X-Driver-Portal-Token']).toBe('ci-only-dummy-key-drv-off');
+      expect(scanCall![1].headers['Idempotency-Key']).toBeTruthy();
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('conductor-outbox-pending')).not.toBeInTheDocument());
+    expect(await screen.findByText(/operación\(es\) offline sincronizada\(s\) automáticamente/)).toBeInTheDocument();
+  }, 20000);
 });

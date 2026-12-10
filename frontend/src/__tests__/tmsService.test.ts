@@ -6,6 +6,7 @@ vi.mock('../services/api', () => ({
   post: vi.fn(),
   patch: vi.fn(),
   del: vi.fn(),
+  fetchBlob: vi.fn(),
 }));
 
 vi.mock('../lib/idempotency', () => ({
@@ -13,7 +14,7 @@ vi.mock('../lib/idempotency', () => ({
   newIdempotencyKey: vi.fn(() => 'idem-tms-1'),
 }));
 
-import { get, post, patch, del } from '../services/api';
+import { get, post, patch, del, fetchBlob } from '../services/api';
 import { tmsService } from '../services/tmsService';
 
 describe('tmsService (PR-10.10)', () => {
@@ -192,5 +193,92 @@ describe('tmsService (PR-10.10)', () => {
     });
     await expect(tmsService.getTrackingPublico('bad')).rejects.toThrow('No existe');
     vi.unstubAllGlobals();
+  });
+
+  it('Plan 12 Ola C: PIN chofer, cumplimiento vial, consolidar cliente, QR, PDFs, mapa, causales y devoluciones puerta', async () => {
+    vi.mocked(post).mockResolvedValue({ id_conductor: 'c1', pin_configurado: true });
+    await tmsService.conductores.configurarPin('c1', '246810');
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/conductores/c1/configurar-pin/',
+      { pin: '246810' },
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
+
+    vi.mocked(patch).mockResolvedValue({ id_ruta: 'r1' });
+    await tmsService.rutas.update('r1', { ayudante_nombre: 'Juan', numeros_precinto: 'P-1,P-2' });
+    expect(patch).toHaveBeenCalledWith('/despacho/rutas/r1/', {
+      ayudante_nombre: 'Juan',
+      numeros_precinto: 'P-1,P-2',
+    });
+
+    await tmsService.rutas.iniciar('r1', undefined, true);
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/rutas/r1/iniciar/',
+      { bloquear_si_vencido: true },
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
+
+    vi.mocked(get).mockResolvedValue({ cumple: true, alertas: [] });
+    await tmsService.rutas.verificarCumplimiento('r1');
+    expect(get).toHaveBeenCalledWith('/despacho/rutas/r1/verificar-cumplimiento/');
+
+    await tmsService.rutas.consolidarParadasCliente('r1');
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/rutas/r1/consolidar-paradas-cliente/',
+      {},
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
+
+    await tmsService.rutas.generarAccesoQr('r1', { ttl_horas: 48, base_url: 'https://app.omni.local' });
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/rutas/r1/generar-acceso-qr/',
+      { ttl_horas: 48, base_url: 'https://app.omni.local' },
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
+
+    vi.mocked(fetchBlob).mockResolvedValue(new Blob(['%PDF-1.4']));
+    await tmsService.rutas.descargarManifiestoPdf('r1', 'https://app.omni.local');
+    expect(fetchBlob).toHaveBeenCalledWith(
+      '/despacho/rutas/r1/manifiesto-pdf/?base_url=https%3A%2F%2Fapp.omni.local',
+    );
+    await tmsService.rutas.descargarConsolidadoCargaPdf('r1');
+    expect(fetchBlob).toHaveBeenCalledWith('/despacho/rutas/r1/consolidado-carga-pdf/');
+
+    await tmsService.rutas.mapaRuta('r1', true);
+    expect(get).toHaveBeenCalledWith('/despacho/rutas/r1/mapa-ruta/?usar_osrm=1');
+    await tmsService.rutas.mapaRuta('r1', false);
+    expect(get).toHaveBeenCalledWith('/despacho/rutas/r1/mapa-ruta/');
+
+    await tmsService.rutas.cerrar('r1', { kilometraje_final: '12500' });
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/rutas/r1/cerrar/',
+      { kilometraje_final: '12500' },
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
+
+    vi.mocked(get).mockResolvedValue([{ id_causal: 'cau-1', codigo: 'CLIENTE_CERRADO' }]);
+    await tmsService.causales.list('ENTREGA_FALLIDA');
+    expect(get).toHaveBeenCalledWith('/despacho/causales-novedad/?tipo=ENTREGA_FALLIDA');
+
+    await tmsService.causales.cargarCatalogo();
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/causales-novedad/cargar-catalogo/',
+      {},
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
+
+    vi.mocked(get).mockResolvedValue([{ id_devolucion_puerta: 'dev-1', estado: 'REGISTRADA_CHOFER' }]);
+    await tmsService.devolucionesPuerta.list({ ruta: 'r1', estado: 'REGISTRADA_CHOFER' });
+    expect(get).toHaveBeenCalledWith('/despacho/devoluciones-puerta/?ruta=r1&estado=REGISTRADA_CHOFER');
+
+    await tmsService.devolucionesPuerta.confirmarRecepcion('dev-1', {
+      decision: 'RECIBIDA_GALPON',
+      ingresar_inventario: true,
+    });
+    expect(post).toHaveBeenCalledWith(
+      '/despacho/devoluciones-puerta/dev-1/confirmar-recepcion/',
+      { decision: 'RECIBIDA_GALPON', ingresar_inventario: true },
+      { headers: { 'Idempotency-Key': 'idem-tms-1' } },
+    );
   });
 });

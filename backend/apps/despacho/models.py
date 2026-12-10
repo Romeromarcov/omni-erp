@@ -298,6 +298,15 @@ class Vehiculo(OmniBaseModel):
 class Conductor(OmniBaseModel):
     """Conductor/chofer habilitado para rutas TMS propias o vinculadas."""
 
+    GRADOS_LICENCIA = [
+        ("1RA", "1ra"),
+        ("2DA", "2da"),
+        ("3RA", "3ra"),
+        ("4TA", "4ta"),
+        ("5TA", "5ta"),
+        ("ESP", "Especial"),
+    ]
+
     id_conductor = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="conductores_despacho")
     id_empleado = models.ForeignKey(
@@ -316,10 +325,34 @@ class Conductor(OmniBaseModel):
     telefono = models.CharField(max_length=30, blank=True, default="")
     licencia_grado = models.CharField(max_length=20, blank=True, default="5TA")
     licencia_vence = models.DateField(null=True, blank=True)
+    fecha_vencimiento_certificado_medico = models.DateField(null=True, blank=True)
+    pin_portal_hash = models.CharField(max_length=256, blank=True, default="")
+    intentos_fallidos_pin = models.PositiveSmallIntegerField(default=0)
+    bloqueado_pin_hasta = models.DateTimeField(null=True, blank=True)
     id_vehiculo_asignado = models.ForeignKey(
         Vehiculo, on_delete=models.SET_NULL, null=True, blank=True, related_name="conductores"
     )
     disponible = models.BooleanField(default=True)
+
+    @property
+    def grado_licencia(self) -> str:
+        return self.licencia_grado
+
+    @grado_licencia.setter
+    def grado_licencia(self, value: str) -> None:
+        self.licencia_grado = value
+
+    @property
+    def fecha_vencimiento_licencia(self):
+        return self.licencia_vence
+
+    @fecha_vencimiento_licencia.setter
+    def fecha_vencimiento_licencia(self, value) -> None:
+        self.licencia_vence = value
+
+    @property
+    def pin_configurado(self) -> bool:
+        return bool(self.pin_portal_hash)
 
     class Meta:
         db_table = "despacho_conductor"
@@ -404,6 +437,18 @@ class RutaDespacho(OmniBaseModel):
     fecha_inicio = models.DateTimeField(null=True, blank=True)
     fecha_fin = models.DateTimeField(null=True, blank=True)
     kilometraje_final = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    ayudante_nombre = models.CharField(max_length=150, blank=True, default="")
+    ayudante_cedula = models.CharField(max_length=30, blank=True, default="")
+    numeros_precinto = models.CharField(
+        max_length=250,
+        blank=True,
+        default="",
+        help_text="Precintos de seguridad del camión separados por coma.",
+    )
+    alertas_cumplimiento = models.JSONField(default=list, blank=True)
+    token_acceso_qr = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    token_acceso_expira_en = models.DateTimeField(null=True, blank=True)
+    geometria_ruta_cache = models.JSONField(default=dict, blank=True)
     observaciones = models.TextField(blank=True, default="")
 
     class Meta:
@@ -482,6 +527,13 @@ class ParadaEntrega(OmniBaseModel):
         blank=True,
         related_name="paradas_entrega_cobro",
     )
+    alerta_desviacion_gps_metros = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Distancia en metros cuando el GPS del ePOD difiere > 500 m del GPS maestro del cliente.",
+    )
 
     class Meta:
         db_table = "despacho_parada_entrega"
@@ -503,3 +555,133 @@ class ParadaEntrega(OmniBaseModel):
 
     def __str__(self):
         return f"{self.id_ruta.codigo} #{self.secuencia} - {self.id_despacho.numero_despacho} [{self.estado}]"
+
+
+class CausalNovedadDespacho(TenantModel):
+    """Catálogo tipificado de causales de novedad en entregas y devoluciones en puerta (Plan 12 · Ola C)."""
+
+    TIPOS = [
+        ("ENTREGA_FALLIDA", "Entrega Fallida"),
+        ("ENTREGA_PARCIAL", "Entrega Parcial"),
+        ("DEVOLUCION_PUERTA", "Devolución en Puerta"),
+    ]
+
+    id_causal = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="causales_novedad_despacho")
+    codigo = models.CharField(max_length=40)
+    nombre = models.CharField(max_length=150)
+    tipo = models.CharField(max_length=25, choices=TIPOS, db_index=True)
+    requiere_foto = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "despacho_causal_novedad"
+        verbose_name = "Causal de Novedad de Despacho"
+        verbose_name_plural = "Causales de Novedad de Despacho"
+        unique_together = (("id_empresa", "codigo"),)
+        ordering = ["tipo", "codigo"]
+
+    def __str__(self) -> str:
+        return f"{self.codigo} - {self.nombre} [{self.tipo}]"
+
+
+class DevolucionPuertaRuta(TenantModel):
+    """Mercancía devuelta en puerta por el cliente sobre facturas históricas (<= 180 días)."""
+
+    ESTADOS = [
+        ("REGISTRADA_CHOFER", "Registrada por Chofer"),
+        ("RECIBIDA_GALPON", "Recibida en Galpón"),
+        ("RECHAZADA", "Rechazada"),
+    ]
+
+    id_devolucion_puerta = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE, related_name="devoluciones_puerta_ruta")
+    id_ruta = models.ForeignKey(RutaDespacho, on_delete=models.CASCADE, related_name="devoluciones_puerta")
+    id_parada = models.ForeignKey(
+        ParadaEntrega,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devoluciones_puerta",
+    )
+    id_cliente = models.ForeignKey("crm.Cliente", on_delete=models.PROTECT, related_name="devoluciones_puerta")
+    id_factura_historica = models.ForeignKey(
+        "ventas.FacturaFiscal",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devoluciones_puerta",
+    )
+    causal = models.ForeignKey(
+        CausalNovedadDespacho,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devoluciones_puerta",
+    )
+    items_json = models.JSONField(default=list, blank=True)
+    foto_evidencia = models.TextField(blank=True, default="")
+    latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    estado = models.CharField(max_length=25, choices=ESTADOS, default="REGISTRADA_CHOFER", db_index=True)
+    observaciones = models.TextField(blank=True, default="")
+    confirmada_por = models.ForeignKey(
+        "core.Usuarios",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="devoluciones_puerta_confirmadas",
+    )
+    fecha_confirmacion = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "despacho_devolucion_puerta"
+        verbose_name = "Devolución en Puerta de Ruta"
+        verbose_name_plural = "Devoluciones en Puerta de Ruta"
+        ordering = ["-fecha_creacion"]
+        indexes = [
+            models.Index(fields=["id_empresa", "estado"]),
+            models.Index(fields=["id_empresa", "id_ruta"]),
+        ]
+
+    def clean(self) -> None:
+        from django.utils import timezone
+
+        super().clean()
+        if not self.id_empresa_id:
+            return
+        if self.id_ruta_id and self.id_ruta.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"id_ruta": "La ruta no pertenece a la empresa."})
+        if self.id_parada_id and self.id_parada is not None:
+            parada = self.id_parada
+            if parada.id_empresa_id != self.id_empresa_id:
+                raise ValidationError({"id_parada": "La parada no pertenece a la empresa."})
+            if self.id_ruta_id and parada.id_ruta_id != self.id_ruta_id:
+                raise ValidationError({"id_parada": "La parada no pertenece a la ruta indicada."})
+        if self.id_cliente_id and self.id_cliente.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"id_cliente": "El cliente no pertenece a la empresa."})
+        if self.causal_id and self.causal is not None and self.causal.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"causal": "La causal no pertenece a la empresa."})
+        if self.id_factura_historica_id and self.id_factura_historica is not None:
+            fac = self.id_factura_historica
+            if fac.id_empresa_id != self.id_empresa_id:
+                raise ValidationError({"id_factura_historica": "La factura histórica no pertenece a la empresa."})
+            if self.id_cliente_id and fac.id_cliente_id != self.id_cliente_id:
+                raise ValidationError(
+                    {"id_factura_historica": "La factura histórica no pertenece al cliente indicado."}
+                )
+            dias = (timezone.localdate() - fac.fecha_emision).days
+            if dias > 180:
+                raise ValidationError(
+                    {
+                        "id_factura_historica": (
+                            f"La factura histórica supera la ventana máxima de 180 días ({dias} días de antigüedad)."
+                        )
+                    }
+                )
+            if dias < 0:
+                raise ValidationError(
+                    {"id_factura_historica": "La factura histórica tiene fecha de emisión futura inválida."}
+                )
+
+    def __str__(self) -> str:
+        return f"DEV-PUERTA {self.id_ruta.codigo} · {self.id_cliente.razon_social} [{self.estado}]"

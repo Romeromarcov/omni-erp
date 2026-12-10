@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -7,6 +7,7 @@ import {
   Card,
   CardContent,
   Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -14,33 +15,48 @@ import {
   FormControlLabel,
   Link,
   MenuItem,
+  Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
+import AssignmentReturnOutlined from '@mui/icons-material/AssignmentReturnOutlined';
 import CameraAltOutlined from '@mui/icons-material/CameraAltOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 import MyLocationOutlined from '@mui/icons-material/MyLocationOutlined';
 import NavigationOutlined from '@mui/icons-material/NavigationOutlined';
+import PinOutlined from '@mui/icons-material/PinOutlined';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import { PageContainer, PageHeader, StatusChip } from '../../components/ui';
+import MapaRutaTms from '../../components/tms/MapaRutaTms';
 import {
+  clearDriverPortalSession,
   comprimirImagenEpod,
+  getDriverPortalSession,
   portalConductorService,
   portalVendedorService,
   safeExternalUrl,
+  setDriverPortalSession,
   type DetalleEPODPayload,
+  type DriverPortalSession,
   type ItemParadaPortalConductor,
   type ParadaPortalConductor,
+  type RutaPortalConductor,
 } from '../../services/portalesService';
 import { tmsService } from '../../services/tmsService';
 import { tmsKeys } from '../../lib/queryKeys';
 import { newIdempotencyKey } from '../../lib/idempotency';
 import { mutationRetry } from '../../lib/queryClient';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
-import { enqueueDomainOutbox, isTransientOfflineError, useDomainOutbox } from '../../lib/domainOutbox';
+import {
+  enqueueDomainOutbox,
+  flushDomainOutbox,
+  isTransientOfflineError,
+  useDomainOutbox,
+} from '../../lib/domainOutbox';
 import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 
@@ -50,8 +66,48 @@ function claveItemParada(item: ItemParadaPortalConductor): string {
   return item.id_detalle_despacho || item.id_producto;
 }
 
-export default function PortalConductorPage() {
-  const empresaId = getEmpresaId();
+function extraerQrQueryInicial(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const directo = sp.get('qr');
+    if (directo) return directo.trim();
+    const hash = window.location.hash || '';
+    const qIdx = hash.indexOf('?');
+    if (qIdx >= 0) {
+      const hsp = new URLSearchParams(hash.slice(qIdx + 1));
+      return (hsp.get('qr') || '').trim();
+    }
+  } catch {
+    /* noop */
+  }
+  return '';
+}
+
+export interface PortalConductorPageProps {
+  initialQrToken?: string;
+  forceQrLoginIfUnauthenticated?: boolean;
+}
+
+export default function PortalConductorPage({
+  initialQrToken,
+  forceQrLoginIfUnauthenticated = false,
+}: PortalConductorPageProps = {}) {
+  const qrInicial = useMemo(
+    () => (initialQrToken?.trim() || extraerQrQueryInicial()),
+    [initialQrToken],
+  );
+  const [driverSession, setDriverSession] = useState<DriverPortalSession | null>(() =>
+    getDriverPortalSession(),
+  );
+  const [modoLoginQr, setModoLoginQr] = useState<boolean>(() =>
+    Boolean((qrInicial || forceQrLoginIfUnauthenticated) && !getDriverPortalSession()),
+  );
+  const [qrTokenInput, setQrTokenInput] = useState<string>(qrInicial);
+  const [qrCedulaInput, setQrCedulaInput] = useState<string>('');
+  const [qrPinInput, setQrPinInput] = useState<string>('');
+
+  const empresaId = driverSession?.empresa_id ?? getEmpresaId();
   const queryClient = useQueryClient();
   const online = useOnlineStatus();
   const { pending: conductorPending, conflicts: conductorConflicts } = useDomainOutbox({
@@ -79,6 +135,8 @@ export default function PortalConductorPage() {
   const [gpsMensaje, setGpsMensaje] = useState('');
   const [observaciones, setObservaciones] = useState('');
   const [motivoRechazo, setMotivoRechazo] = useState('');
+  const [causalSeleccionada, setCausalSeleccionada] = useState('');
+  const [autoAprenderGps, setAutoAprenderGps] = useState(false);
   const [incluirCobro, setIncluirCobro] = useState(false);
   const [cobroMonto, setCobroMonto] = useState('');
   const [cobroMoneda, setCobroMoneda] = useState('');
@@ -87,32 +145,145 @@ export default function PortalConductorPage() {
   const [cantidadesParciales, setCantidadesParciales] = useState<Map<string, string>>(() => new Map());
   const [motivoFaltanteParcial, setMotivoFaltanteParcial] = useState('');
 
+  // Dialogo Devolución en Puerta (Facturas históricas <= 180 días)
+  const [devolucionCtx, setDevolucionCtx] = useState<{
+    ruta: RutaPortalConductor;
+    parada: ParadaPortalConductor;
+  } | null>(null);
+  const [devFacturaId, setDevFacturaId] = useState('');
+  const [devCausalId, setDevCausalId] = useState('');
+  const [devSku, setDevSku] = useState('');
+  const [devNombreProd, setDevNombreProd] = useState('');
+  const [devCantidad, setDevCantidad] = useState('1');
+  const [devObservaciones, setDevObservaciones] = useState('');
+  const [devFotoEvidencia, setDevFotoEvidencia] = useState('');
+
   // Canvas de firma táctil
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dibujandoRef = useRef(false);
+  const flushingQrRef = useRef(false);
+
+  const esSesionQrLigera = Boolean(driverSession);
+  const bloquearConsultasHastaLoginQr = modoLoginQr && !esSesionQrLigera;
+
+  // Sincroniza automáticamente la cola offline del dominio 'conductor' en sesiones ligeras QR + PIN
+  // (donde useGlobalSync de AppLayout no corre porque no existe JWT administrativo).
+  useEffect(() => {
+    const tokenQrActivo = driverSession?.driver_token;
+    const empQrActiva = driverSession?.empresa_id;
+    if (!online || !tokenQrActivo || !empQrActiva || conductorPending.length === 0 || flushingQrRef.current) {
+      return;
+    }
+    flushingQrRef.current = true;
+    void flushDomainOutbox(
+      (endpoint, payload, idempotencyKey) =>
+        portalConductorService.postOfflineOutboxItem(endpoint, payload, idempotencyKey, tokenQrActivo),
+      { domain: 'conductor', empresaId: empQrActiva },
+    )
+      .then((res) => {
+        if (res.enviados > 0) {
+          setFeedback({
+            tipo: 'success',
+            msg: `${res.enviados} operación(es) offline sincronizada(s) automáticamente.`,
+          });
+          void queryClient.invalidateQueries({ queryKey: ['portal-conductor'] });
+        }
+      })
+      .finally(() => {
+        flushingQrRef.current = false;
+      });
+  }, [online, driverSession?.driver_token, driverSession?.empresa_id, conductorPending.length, queryClient]);
 
   const { data: rutasData, isLoading, isError: errorRutas, error: detalleErrorRutas } = useQuery({
-    queryKey: ['portal-conductor', 'mis-rutas', empresaId, filtroConductor],
+    queryKey: ['portal-conductor', 'mis-rutas', empresaId, filtroConductor, driverSession?.driver_token ?? 'jwt'],
     queryFn: () =>
       portalConductorService.getMisRutas({
-        empresa: empresaId ?? undefined,
-        conductor: filtroConductor || undefined,
+        empresa: esSesionQrLigera ? undefined : (empresaId ?? undefined),
+        conductor: esSesionQrLigera ? undefined : (filtroConductor || undefined),
+        driverToken: driverSession?.driver_token,
       }),
+    enabled: !bloquearConsultasHastaLoginQr,
   });
 
   const { data: conductores = [] } = useQuery({
     queryKey: tmsKeys.conductores(),
     queryFn: () => tmsService.conductores.list(),
+    enabled: !esSesionQrLigera && !bloquearConsultasHastaLoginQr,
   });
 
   const { data: monedas = [] } = useQuery({
     queryKey: ['portal-conductor', 'monedas'],
     queryFn: () => portalVendedorService.getMonedasCatalogo(),
+    enabled: !esSesionQrLigera && !bloquearConsultasHastaLoginQr,
   });
 
   const { data: metodosPago = [] } = useQuery({
     queryKey: ['portal-conductor', 'metodos-pago'],
     queryFn: () => portalVendedorService.getMetodosPagoCatalogo(),
+    enabled: !esSesionQrLigera && !bloquearConsultasHastaLoginQr,
+  });
+
+  const { data: facturasRetornablesData } = useQuery({
+    queryKey: [
+      'portal-conductor',
+      'facturas-retornables',
+      devolucionCtx?.parada.cliente_id,
+      devolucionCtx?.ruta.id_ruta,
+      driverSession?.driver_token ?? 'jwt',
+    ],
+    queryFn: () =>
+      portalConductorService.getFacturasRetornables(
+        devolucionCtx!.parada.cliente_id!,
+        devolucionCtx!.ruta.id_ruta,
+        driverSession?.driver_token,
+      ),
+    enabled: Boolean(devolucionCtx?.parada.cliente_id),
+  });
+
+  const loginPinMut = useMutation({
+    mutationFn: () =>
+      portalConductorService.autenticarPin({
+        token_qr: qrTokenInput.trim(),
+        cedula: qrCedulaInput.trim(),
+        pin: qrPinInput.trim(),
+      }),
+    onSuccess: (sess) => {
+      setDriverPortalSession(sess);
+      setDriverSession(sess);
+      setModoLoginQr(false);
+      setQrPinInput('');
+      setFeedback({
+        tipo: 'success',
+        msg: `Bienvenido, ${sess.conductor_nombre}. Ruta activa: ${sess.ruta_codigo}.`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['portal-conductor', 'mis-rutas'] });
+    },
+    onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err, 'No se pudo validar el PIN.') }),
+  });
+
+  const cerrarSesionQr = () => {
+    clearDriverPortalSession();
+    setDriverSession(null);
+    setModoLoginQr(true);
+    setFeedback({ tipo: 'success', msg: 'Sesión ligera del chofer cerrada.' });
+  };
+
+  const reportarUbicacionMut = useMutation({
+    retry: mutationRetry,
+    mutationFn: (rutaId: string) =>
+      portalConductorService.registrarUbicacion(
+        { id_ruta: rutaId, latitud, longitud },
+        newIdempotencyKey(),
+        driverSession?.driver_token,
+      ),
+    onSuccess: (res) => {
+      setFeedback({
+        tipo: 'success',
+        msg: `Ubicación GPS reportada (${res.placa}: ${res.latitud_actual}, ${res.longitud_actual}).`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['portal-conductor', 'mis-rutas'] });
+    },
+    onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
   });
 
   const scanMut = useMutation({
@@ -138,7 +309,12 @@ export default function PortalConductorPage() {
         return encolarOffline();
       }
       try {
-        const res = await portalConductorService.escanearBulto(paradaScan.id_parada, payload, idempotencyKey);
+        const res = await portalConductorService.escanearBulto(
+          paradaScan.id_parada,
+          payload,
+          idempotencyKey,
+          driverSession?.driver_token,
+        );
         return { offlineQueued: false as const, res };
       } catch (err) {
         if (isTransientOfflineError(err)) {
@@ -207,6 +383,8 @@ export default function PortalConductorPage() {
               referencia: cobroRef,
             }
           : null,
+        ...(autoAprenderGps ? { actualizar_gps_cliente: true } : {}),
+        ...(causalSeleccionada ? { causal: causalSeleccionada } : {}),
         ...(detallesEntrega ? { detalles_entrega: detallesEntrega } : {}),
       };
       const endpoint = `/despacho/portal-conductor/paradas/${paradaEpod.id_parada}/epod/`;
@@ -226,7 +404,12 @@ export default function PortalConductorPage() {
         return encolarOffline();
       }
       try {
-        const res = await portalConductorService.registrarEpod(paradaEpod.id_parada, payload, idempotencyKey);
+        const res = await portalConductorService.registrarEpod(
+          paradaEpod.id_parada,
+          payload,
+          idempotencyKey,
+          driverSession?.driver_token,
+        );
         return { offlineQueued: false as const, res };
       } catch (err) {
         if (isTransientOfflineError(err)) {
@@ -258,6 +441,8 @@ export default function PortalConductorPage() {
       setGpsMensaje('');
       setObservaciones('');
       setMotivoRechazo('');
+      setCausalSeleccionada('');
+      setAutoAprenderGps(false);
       setIncluirCobro(false);
       setCobroMonto('');
       setCobroMoneda('');
@@ -265,6 +450,52 @@ export default function PortalConductorPage() {
       setCobroRef('');
       setCantidadesParciales(new Map());
       setMotivoFaltanteParcial('');
+    },
+    onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
+  });
+
+  const registrarDevolucionMut = useMutation({
+    retry: mutationRetry,
+    mutationFn: (idempotencyKey: string) => {
+      if (!devolucionCtx || !devolucionCtx.parada.cliente_id) {
+        throw new Error('La parada debe estar asociada a un cliente.');
+      }
+      return portalConductorService.registrarDevolucionPuerta(
+        {
+          id_ruta: devolucionCtx.ruta.id_ruta,
+          id_parada: devolucionCtx.parada.id_parada,
+          id_cliente: devolucionCtx.parada.cliente_id,
+          id_factura_historica: devFacturaId || null,
+          causal: devCausalId || null,
+          items: [
+            {
+              sku: devSku.trim() || 'ITEM-DEV',
+              nombre_producto: devNombreProd.trim() || devSku.trim() || 'Producto devuelto',
+              cantidad: devCantidad || '1',
+            },
+          ],
+          foto_evidencia: devFotoEvidencia,
+          latitud: latitud || null,
+          longitud: longitud || null,
+          observaciones: devObservaciones,
+        },
+        idempotencyKey,
+        driverSession?.driver_token,
+      );
+    },
+    onSuccess: () => {
+      setFeedback({
+        tipo: 'success',
+        msg: 'Devolución en puerta registrada (pendiente de auditoría y confirmación en galpón).',
+      });
+      setDevolucionCtx(null);
+      setDevFacturaId('');
+      setDevCausalId('');
+      setDevSku('');
+      setDevNombreProd('');
+      setDevCantidad('1');
+      setDevObservaciones('');
+      setDevFotoEvidencia('');
     },
     onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
   });
@@ -334,6 +565,7 @@ export default function PortalConductorPage() {
     }
     setCantidadesParciales(inicial);
     setMotivoFaltanteParcial('');
+    setCausalSeleccionada('');
     setParadaEpod(parada);
   };
 
@@ -378,12 +610,34 @@ export default function PortalConductorPage() {
       }));
 
   const rutas = rutasData?.rutas ?? [];
+  const causalesDisponibles = rutasData?.causales ?? [];
+  const facturasRetornables = facturasRetornablesData?.facturas ?? [];
 
   return (
     <PageContainer>
       <PageHeader
         title="Portal de Conductores"
-        subtitle="Rutas optimizadas VRP, navegación 1-tap Waze/Maps, escaneo de bultos y captura ePOD"
+        subtitle="Rutas optimizadas VRP, acceso ligero QR + PIN, mapa interactivo, bultos Cajas+Unidades, devoluciones en puerta y captura ePOD"
+        actions={
+          esSesionQrLigera ? (
+            <Button
+              variant="outlined"
+              color="secondary"
+              startIcon={<LogoutOutlined />}
+              onClick={cerrarSesionQr}
+            >
+              Salir sesión QR
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              startIcon={<PinOutlined />}
+              onClick={() => setModoLoginQr((prev) => !prev)}
+            >
+              {modoLoginQr ? 'Usar sesión ERP' : 'Acceso Chofer QR + PIN'}
+            </Button>
+          )
+        }
       />
 
       {feedback && (
@@ -391,6 +645,65 @@ export default function PortalConductorPage() {
           {feedback.msg}
         </Alert>
       )}
+
+      {esSesionQrLigera && driverSession && (
+        <Alert severity="success" sx={{ mb: 2 }} data-testid="driver-qr-active-banner">
+          Sesión activa por QR: <strong>{driverSession.conductor_nombre}</strong> · Ruta{' '}
+          <strong>{driverSession.ruta_codigo}</strong>
+        </Alert>
+      )}
+
+      {bloquearConsultasHastaLoginQr && (
+        <Card sx={{ mb: 3, maxWidth: 460 }} data-testid="driver-qr-pin-login">
+          <CardContent>
+            <Stack spacing={2}>
+              <Typography variant="h6">Ingreso Ligero de Chofer (QR + Cédula + PIN)</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Ingrese con el código QR del Manifiesto de Ruta, su número de cédula y su PIN de 6 dígitos sin usuario
+                administrativo del ERP.
+              </Typography>
+              <TextField
+                label="Código / Token QR de Ruta"
+                value={qrTokenInput}
+                onChange={(e) => setQrTokenInput(e.target.value)}
+                size="small"
+                fullWidth
+              />
+              <TextField
+                label="Cédula del Chofer"
+                value={qrCedulaInput}
+                onChange={(e) => setQrCedulaInput(e.target.value)}
+                placeholder="Ej. V-15925879"
+                size="small"
+                fullWidth
+              />
+              <TextField
+                label="PIN de 6 dígitos"
+                type="password"
+                value={qrPinInput}
+                onChange={(e) => setQrPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                slotProps={{ htmlInput: { maxLength: 6, inputMode: 'numeric' } }}
+                size="small"
+                fullWidth
+              />
+              <Button
+                variant="contained"
+                startIcon={<PinOutlined />}
+                disabled={
+                  loginPinMut.isPending ||
+                  qrTokenInput.trim().length < 16 ||
+                  qrCedulaInput.trim().length < 4 ||
+                  qrPinInput.trim().length !== 6
+                }
+                onClick={() => loginPinMut.mutate()}
+              >
+                Ingresar a mi Ruta
+              </Button>
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
+
       {conductorPending.length > 0 && (
         <Alert severity="info" sx={{ mb: 2 }} data-testid="conductor-outbox-pending">
           {`${conductorPending.length} operación(es) de entrega en cola offline pendiente(s) de sincronizar.`}
@@ -402,23 +715,25 @@ export default function PortalConductorPage() {
         </Alert>
       )}
 
-      <TextField
-        select
-        label="Conductor (supervisor)"
-        value={filtroConductor}
-        onChange={(e) => setFiltroConductor(e.target.value)}
-        size="small"
-        sx={{ mb: 2, minWidth: 300 }}
-      >
-        <MenuItem value="">Mis rutas asignadas</MenuItem>
-        {conductores.map((c) => (
-          <MenuItem key={c.id_conductor} value={c.id_conductor}>
-            {c.nombre_completo} ({c.cedula})
-          </MenuItem>
-        ))}
-      </TextField>
+      {!esSesionQrLigera && !bloquearConsultasHastaLoginQr && (
+        <TextField
+          select
+          label="Conductor (supervisor)"
+          value={filtroConductor}
+          onChange={(e) => setFiltroConductor(e.target.value)}
+          size="small"
+          sx={{ mb: 2, minWidth: 300 }}
+        >
+          <MenuItem value="">Mis rutas asignadas</MenuItem>
+          {conductores.map((c) => (
+            <MenuItem key={c.id_conductor} value={c.id_conductor}>
+              {c.nombre_completo} ({c.cedula})
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
 
-      {errorRutas && (
+      {errorRutas && !bloquearConsultasHastaLoginQr && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {mensajeDeError(detalleErrorRutas, 'No se pudieron cargar las rutas asignadas.')}
         </Alert>
@@ -426,100 +741,198 @@ export default function PortalConductorPage() {
 
       {isLoading && <Typography color="text.secondary">Cargando rutas asignadas…</Typography>}
 
-      <Stack spacing={2}>
-        {rutas.map((ruta) => (
-          <Card key={ruta.id_ruta}>
-            <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <LocalShippingOutlined color="primary" />
-                  <Typography variant="h6">
-                    {ruta.codigo} · Vehículo {ruta.vehiculo_placa ?? 'Sin asignar'}
-                  </Typography>
+      {!bloquearConsultasHastaLoginQr && (
+        <Stack spacing={2}>
+          {rutas.map((ruta) => (
+            <Card key={ruta.id_ruta}>
+              <CardContent>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  alignItems={{ xs: 'flex-start', sm: 'center' }}
+                  spacing={1}
+                  mb={2}
+                >
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                    <LocalShippingOutlined color="primary" />
+                    <Typography variant="h6">
+                      {ruta.codigo} · Vehículo {ruta.vehiculo_placa ?? 'Sin asignar'}
+                    </Typography>
+                    {ruta.etiqueta_empaque && (
+                      <Chip size="small" color="primary" variant="outlined" label={`Carga: ${ruta.etiqueta_empaque}`} />
+                    )}
+                  </Stack>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<MyLocationOutlined />}
+                      disabled={reportarUbicacionMut.isPending}
+                      onClick={() => reportarUbicacionMut.mutate(ruta.id_ruta)}
+                    >
+                      Reportar mi GPS
+                    </Button>
+                    <StatusChip value={ruta.estado} colorMap={{ en_curso: 'info', planificada: 'warning' }} />
+                  </Stack>
                 </Stack>
-                <StatusChip value={ruta.estado} colorMap={{ en_curso: 'info', planificada: 'warning' }} />
-              </Stack>
 
-              <Stack spacing={1.5}>
-                {ruta.paradas.map((p) => {
-                  const wazeHref = safeExternalUrl(p.waze_url);
-                  const mapsHref = safeExternalUrl(p.google_maps_url);
-                  return (
-                    <Card key={p.id_parada} variant="outlined">
-                      <CardContent>
+                <Box sx={{ mb: 2 }}>
+                  <MapaRutaTms
+                    titulo="Mapa de Ruta en Vivo"
+                    origen={
+                      ruta.origen_lat && ruta.origen_lng
+                        ? { latitud: ruta.origen_lat, longitud: ruta.origen_lng, nombre: 'Salida Almacén' }
+                        : null
+                    }
+                    vehiculo={
+                      ruta.vehiculo_placa && ruta.vehiculo_lat && ruta.vehiculo_lng
+                        ? {
+                            placa: ruta.vehiculo_placa,
+                            latitud: ruta.vehiculo_lat,
+                            longitud: ruta.vehiculo_lng,
+                          }
+                        : null
+                    }
+                    paradas={ruta.paradas.map((p) => ({
+                      id_parada: p.id_parada,
+                      secuencia: p.secuencia,
+                      estado: p.estado,
+                      etiqueta: p.cliente_nombre || p.despacho_numero,
+                      direccion: p.direccion_texto,
+                      empaque: p.etiqueta_empaque,
+                      latitud: p.latitud,
+                      longitud: p.longitud,
+                    }))}
+                    altura={220}
+                  />
+                </Box>
+
+                {(ruta.paradas_agrupadas_por_cliente ?? []).length > 0 && (
+                  <Paper
+                    variant="outlined"
+                    sx={{ p: 1.5, mb: 2, bgcolor: 'background.default' }}
+                    data-testid="conductor-clientes-agrupados"
+                  >
+                    <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+                      Facturas Agrupadas por Cliente
+                    </Typography>
+                    <Stack spacing={0.75}>
+                      {(ruta.paradas_agrupadas_por_cliente ?? []).map((g) => (
                         <Stack
-                          direction={{ xs: 'column', md: 'row' }}
+                          key={g.clave_grupo}
+                          direction={{ xs: 'column', sm: 'row' }}
                           justifyContent="space-between"
-                          alignItems={{ xs: 'flex-start', md: 'center' }}
-                          spacing={1}
+                          alignItems={{ sm: 'center' }}
                         >
-                          <Box>
-                            <Typography fontWeight={600}>
-                              Parada #{p.secuencia} · {p.despacho_numero}
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                              {p.direccion_texto} · Estado: {p.estado}
-                            </Typography>
-                          </Box>
-
-                          <Stack direction="row" spacing={1} flexWrap="wrap">
-                            {wazeHref && (
-                              <Button
-                                component={Link}
-                                href={wazeHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                size="small"
-                                variant="outlined"
-                                startIcon={<NavigationOutlined />}
-                              >
-                                Waze
-                              </Button>
-                            )}
-                            {mapsHref && (
-                              <Button
-                                component={Link}
-                                href={mapsHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                size="small"
-                                variant="outlined"
-                                startIcon={<MapOutlined />}
-                              >
-                                Google Maps
-                              </Button>
-                            )}
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              startIcon={<QrCodeScannerOutlined />}
-                              onClick={() => setParadaScan(p)}
-                            >
-                              Escanear bulto
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="contained"
-                              startIcon={<CheckCircleOutlined />}
-                              onClick={() => abrirDialogoEpod(p)}
-                            >
-                              Registrar ePOD
-                            </Button>
-                          </Stack>
+                          <Typography variant="body2">
+                            <strong>{g.cliente_nombre}</strong> — Docs: {g.facturas.join(', ') || g.despachos.join(', ')}
+                          </Typography>
+                          <Chip size="small" label={g.etiqueta_empaque} />
                         </Stack>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </Stack>
-            </CardContent>
-          </Card>
-        ))}
+                      ))}
+                    </Stack>
+                  </Paper>
+                )}
 
-        {!isLoading && rutas.length === 0 && (
-          <Typography color="text.secondary">No tienes rutas activas asignadas en este momento.</Typography>
-        )}
-      </Stack>
+                <Stack spacing={1.5}>
+                  {ruta.paradas.map((p) => {
+                    const wazeHref = safeExternalUrl(p.waze_url);
+                    const mapsHref = safeExternalUrl(p.google_maps_url);
+                    return (
+                      <Card key={p.id_parada} variant="outlined">
+                        <CardContent>
+                          <Stack
+                            direction={{ xs: 'column', md: 'row' }}
+                            justifyContent="space-between"
+                            alignItems={{ xs: 'flex-start', md: 'center' }}
+                            spacing={1}
+                          >
+                            <Box>
+                              <Typography fontWeight={600}>
+                                Parada #{p.secuencia} · {p.despacho_numero}
+                                {p.etiqueta_empaque ? ` · ${p.etiqueta_empaque}` : ''}
+                              </Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                {p.cliente_nombre ? `${p.cliente_nombre} · ` : ''}
+                                {p.direccion_texto} · Estado: {p.estado}
+                              </Typography>
+                              {(p.documentos_fiscales ?? []).length > 0 && (
+                                <Typography variant="caption" color="text.secondary">
+                                  Documentos: {(p.documentos_fiscales ?? []).join(', ')}
+                                </Typography>
+                              )}
+                            </Box>
+
+                            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                              {wazeHref && (
+                                <Button
+                                  component={Link}
+                                  href={wazeHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  size="small"
+                                  variant="outlined"
+                                  startIcon={<NavigationOutlined />}
+                                >
+                                  Waze
+                                </Button>
+                              )}
+                              {mapsHref && (
+                                <Button
+                                  component={Link}
+                                  href={mapsHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  size="small"
+                                  variant="outlined"
+                                  startIcon={<MapOutlined />}
+                                >
+                                  Google Maps
+                                </Button>
+                              )}
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<QrCodeScannerOutlined />}
+                                onClick={() => setParadaScan(p)}
+                              >
+                                Escanear bulto
+                              </Button>
+                              {p.cliente_id && (
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  color="warning"
+                                  startIcon={<AssignmentReturnOutlined />}
+                                  onClick={() => setDevolucionCtx({ ruta, parada: p })}
+                                >
+                                  Devolución en puerta
+                                </Button>
+                              )}
+                              <Button
+                                size="small"
+                                variant="contained"
+                                startIcon={<CheckCircleOutlined />}
+                                onClick={() => abrirDialogoEpod(p)}
+                              >
+                                Registrar ePOD
+                              </Button>
+                            </Stack>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </Stack>
+              </CardContent>
+            </Card>
+          ))}
+
+          {!isLoading && rutas.length === 0 && (
+            <Typography color="text.secondary">No tienes rutas activas asignadas en este momento.</Typography>
+          )}
+        </Stack>
+      )}
 
       <Dialog open={Boolean(paradaScan)} onClose={() => setParadaScan(null)} fullWidth maxWidth="xs">
         <DialogTitle>Escanear Bulto · Parada #{paradaScan?.secuencia}</DialogTitle>
@@ -535,8 +948,108 @@ export default function PortalConductorPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setParadaScan(null)}>Cancelar</Button>
-          <Button variant="contained" onClick={() => scanMut.mutate(newIdempotencyKey())} disabled={scanMut.isPending || !codigoBulto.trim()}>
+          <Button
+            variant="contained"
+            onClick={() => scanMut.mutate(newIdempotencyKey())}
+            disabled={scanMut.isPending || !codigoBulto.trim()}
+          >
             Verificar bulto
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Diálogo Devolución en Puerta (Facturas históricas <= 180 días) */}
+      <Dialog open={Boolean(devolucionCtx)} onClose={() => setDevolucionCtx(null)} fullWidth maxWidth="sm">
+        <DialogTitle>
+          Devolución en Puerta (180 días) · {devolucionCtx?.parada.cliente_nombre ?? devolucionCtx?.parada.despacho_numero}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Alert severity="info">
+              Queda registrada por el chofer sin emitir Nota de Crédito ni tocar stock hasta confirmación de recepción en
+              galpón.
+            </Alert>
+            <TextField
+              select
+              label="Factura histórica (últimos 180 días)"
+              value={devFacturaId}
+              onChange={(e) => setDevFacturaId(e.target.value)}
+              size="small"
+              fullWidth
+            >
+              <MenuItem value="">Sin factura específica / Por verificar</MenuItem>
+              {facturasRetornables.map((f) => (
+                <MenuItem key={f.id_factura} value={f.id_factura}>
+                  {f.numero_factura} ({f.fecha_emision} · hace {f.dias_antiguedad}d)
+                </MenuItem>
+              ))}
+            </TextField>
+            {causalesDisponibles.length > 0 && (
+              <TextField
+                select
+                label="Causal de devolución"
+                value={devCausalId}
+                onChange={(e) => setDevCausalId(e.target.value)}
+                size="small"
+                fullWidth
+              >
+                <MenuItem value="">Seleccionar causal</MenuItem>
+                {causalesDisponibles.map((c) => (
+                  <MenuItem key={c.id_causal} value={c.id_causal}>
+                    {c.nombre} {c.requiere_foto ? '(Exige foto)' : ''}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+            <Stack direction="row" spacing={1}>
+              <TextField
+                label="SKU devuelto"
+                value={devSku}
+                onChange={(e) => setDevSku(e.target.value)}
+                size="small"
+                fullWidth
+              />
+              <TextField
+                label="Cantidad devuelta"
+                type="number"
+                value={devCantidad}
+                onChange={(e) => setDevCantidad(e.target.value)}
+                size="small"
+                sx={{ width: 150 }}
+              />
+            </Stack>
+            <TextField
+              label="Descripción producto devuelto"
+              value={devNombreProd}
+              onChange={(e) => setDevNombreProd(e.target.value)}
+              size="small"
+              fullWidth
+            />
+            <TextField
+              label="Foto evidencia devolución (URL o DataURL)"
+              value={devFotoEvidencia}
+              onChange={(e) => setDevFotoEvidencia(e.target.value)}
+              size="small"
+              fullWidth
+            />
+            <TextField
+              label="Observaciones devolución"
+              value={devObservaciones}
+              onChange={(e) => setDevObservaciones(e.target.value)}
+              size="small"
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDevolucionCtx(null)}>Cancelar</Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={registrarDevolucionMut.isPending || Number(devCantidad) <= 0}
+            onClick={() => registrarDevolucionMut.mutate(newIdempotencyKey())}
+          >
+            Registrar devolución
           </Button>
         </DialogActions>
       </Dialog>
@@ -556,6 +1069,24 @@ export default function PortalConductorPage() {
               <MenuItem value="ENTREGA_PARCIAL">Entrega parcial</MenuItem>
               <MenuItem value="RECHAZADA">Rechazada</MenuItem>
             </TextField>
+
+            {resultadoEpod !== 'ENTREGADA' && causalesDisponibles.length > 0 && (
+              <TextField
+                select
+                label="Causal tipificada de novedad"
+                value={causalSeleccionada}
+                onChange={(e) => setCausalSeleccionada(e.target.value)}
+                size="small"
+              >
+                <MenuItem value="">Sin causal específica</MenuItem>
+                {causalesDisponibles.map((c) => (
+                  <MenuItem key={c.id_causal} value={c.id_causal}>
+                    {c.nombre}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+
             {resultadoEpod === 'ENTREGA_PARCIAL' && (
               <Box
                 sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5 }}
@@ -588,7 +1119,7 @@ export default function PortalConductorPage() {
                               {item.nombre_producto}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              {`${item.sku ? `${item.sku} · ` : ''}Despachado: ${maxDesp}`}
+                              {`${item.sku ? `${item.sku} · ` : ''}Despachado: ${maxDesp}${item.etiqueta_empaque ? ` (${item.etiqueta_empaque})` : ''}`}
                             </Typography>
                           </Box>
                           <Stack direction="row" spacing={0.5} alignItems="center">
@@ -640,8 +1171,20 @@ export default function PortalConductorPage() {
               </Box>
             )}
             <Stack direction="row" spacing={1}>
-              <TextField label="Receptor nombre" value={receptorNombre} onChange={(e) => setReceptorNombre(e.target.value)} size="small" fullWidth />
-              <TextField label="Receptor cédula" value={receptorCedula} onChange={(e) => setReceptorCedula(e.target.value)} size="small" fullWidth />
+              <TextField
+                label="Receptor nombre"
+                value={receptorNombre}
+                onChange={(e) => setReceptorNombre(e.target.value)}
+                size="small"
+                fullWidth
+              />
+              <TextField
+                label="Receptor cédula"
+                value={receptorCedula}
+                onChange={(e) => setReceptorCedula(e.target.value)}
+                size="small"
+                fullWidth
+              />
             </Stack>
 
             <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 1, p: 1.5 }}>
@@ -675,7 +1218,12 @@ export default function PortalConductorPage() {
                 style={{ width: '100%', height: 110, backgroundColor: '#fafafa', touchAction: 'none', borderRadius: 4 }}
               />
             </Box>
-            <TextField label="Firma (base64 / trazo)" value={firmaBase64} onChange={(e) => setFirmaBase64(e.target.value)} size="small" />
+            <TextField
+              label="Firma (base64 / trazo)"
+              value={firmaBase64}
+              onChange={(e) => setFirmaBase64(e.target.value)}
+              size="small"
+            />
 
             <Stack direction="row" spacing={1} alignItems="center">
               <Button component="label" variant="outlined" size="small" startIcon={<CameraAltOutlined />}>
@@ -704,9 +1252,27 @@ export default function PortalConductorPage() {
             />
 
             <Stack direction="row" spacing={1} alignItems="center">
-              <TextField label="Latitud entrega" value={latitud} onChange={(e) => setLatitud(e.target.value)} size="small" fullWidth />
-              <TextField label="Longitud entrega" value={longitud} onChange={(e) => setLongitud(e.target.value)} size="small" fullWidth />
-              <Button size="small" variant="outlined" startIcon={<MyLocationOutlined />} onClick={capturarGps} sx={{ whiteSpace: 'nowrap' }}>
+              <TextField
+                label="Latitud entrega"
+                value={latitud}
+                onChange={(e) => setLatitud(e.target.value)}
+                size="small"
+                fullWidth
+              />
+              <TextField
+                label="Longitud entrega"
+                value={longitud}
+                onChange={(e) => setLongitud(e.target.value)}
+                size="small"
+                fullWidth
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<MyLocationOutlined />}
+                onClick={capturarGps}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
                 GPS actual
               </Button>
             </Stack>
@@ -715,6 +1281,10 @@ export default function PortalConductorPage() {
                 {gpsMensaje}
               </Typography>
             )}
+            <FormControlLabel
+              control={<Checkbox checked={autoAprenderGps} onChange={(e) => setAutoAprenderGps(e.target.checked)} />}
+              label="Auto-aprender ubicación GPS del cliente (si no tiene coordenadas registradas)"
+            />
 
             <TextField
               label="Observaciones / motivo rechazo"
@@ -725,15 +1295,29 @@ export default function PortalConductorPage() {
               }}
               size="small"
             />
-            <FormControlLabel
-              control={<Checkbox checked={incluirCobro} onChange={(e) => setIncluirCobro(e.target.checked)} />}
-              label="Registrar cobro contra entrega"
-            />
-            {incluirCobro && (
+            {!esSesionQrLigera && (
+              <FormControlLabel
+                control={<Checkbox checked={incluirCobro} onChange={(e) => setIncluirCobro(e.target.checked)} />}
+                label="Registrar cobro contra entrega"
+              />
+            )}
+            {incluirCobro && !esSesionQrLigera && (
               <Stack spacing={1}>
                 <Stack direction="row" spacing={1}>
-                  <TextField label="Monto cobro" value={cobroMonto} onChange={(e) => setCobroMonto(e.target.value)} size="small" fullWidth />
-                  <TextField label="Referencia cobro" value={cobroRef} onChange={(e) => setCobroRef(e.target.value)} size="small" fullWidth />
+                  <TextField
+                    label="Monto cobro"
+                    value={cobroMonto}
+                    onChange={(e) => setCobroMonto(e.target.value)}
+                    size="small"
+                    fullWidth
+                  />
+                  <TextField
+                    label="Referencia cobro"
+                    value={cobroRef}
+                    onChange={(e) => setCobroRef(e.target.value)}
+                    size="small"
+                    fullWidth
+                  />
                 </Stack>
                 <Stack direction="row" spacing={1}>
                   <TextField
