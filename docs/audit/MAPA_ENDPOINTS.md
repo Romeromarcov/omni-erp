@@ -258,6 +258,8 @@
 | `^conceptos-islr/$` | ConceptoRetencionISLRViewSet | ConceptoRetencionISLR | — | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^conceptos-islr/(?P<pk>[^/.]+)/$` | ConceptoRetencionISLRViewSet | ConceptoRetencionISLR | — | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^conceptos-islr/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConceptoRetencionISLRViewSet | ConceptoRetencionISLR | — | ✅ | IsAuthenticated, HasActiveModulePermission |
+| `^conceptos-islr/cargar-catalogo-seniat/$` | ConceptoRetencionISLRViewSet | ConceptoRetencionISLR | — | ✅ | IsAuthenticated, HasActiveModulePermission |
+| `^conceptos-islr/cargar-catalogo-seniat\.(?P<format>[a-z0-9]+)/?$` | ConceptoRetencionISLRViewSet | ConceptoRetencionISLR | — | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^conceptos-islr\.(?P<format>[a-z0-9]+)/?$` | ConceptoRetencionISLRViewSet | ConceptoRetencionISLR | — | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^conceptos-nomina/$` | ConceptoNominaViewSet | ConceptoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^conceptos-nomina/(?P<pk>[^/.]+)/$` | ConceptoNominaViewSet | ConceptoNomina | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1075,6 +1077,8 @@
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)/$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)/aplicar/$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)/aplicar\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^notas-credito-fiscal/(?P<pk>[^/.]+)/pdf/$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^notas-credito-fiscal/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^notas-credito-fiscal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^notas-credito-fiscal\.(?P<format>[a-z0-9]+)/?$` | NotaCreditoFiscalViewSet | NotaCreditoFiscal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^notas-credito-proveedor/$` | NotaCreditoProveedorViewSet | NotaCreditoProveedor | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1865,6 +1869,14 @@
 | `^unidades-medida/(?P<pk>[^/.]+)/$` | UnidadMedidaViewSet | UnidadMedida | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^unidades-medida/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | UnidadMedidaViewSet | UnidadMedida | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^unidades-medida\.(?P<format>[a-z0-9]+)/?$` | UnidadMedidaViewSet | UnidadMedida | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/(?P<pk>[^/.]+)/$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/(?P<pk>[^/.]+)/activar/$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/(?P<pk>[^/.]+)/activar\.(?P<format>[a-z0-9]+)/?$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/(?P<pk>[^/.]+)/desactivar/$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^unidades-tributarias\.(?P<format>[a-z0-9]+)/?$` | UnidadTributariaViewSet | UnidadTributaria | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^unidades/$` | UnidadFlotaViewSet | UnidadFlota | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^unidades/(?P<pk>[^/.]+)/$` | UnidadFlotaViewSet | UnidadFlota | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^unidades/(?P<pk>[^/.]+)/activar/$` | UnidadFlotaViewSet | UnidadFlota | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -2020,4 +2032,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 344_
+_Total ViewSets: 345_

@@ -32,6 +32,8 @@ from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from apps.integration_hub.connectors.odoo.schema_detector import detectar_campos_modelo
+
 ExecuteFn = Callable[[str, str, list, dict], Any]
 
 # Modelos Odoo consultados (solo lectura).
@@ -97,6 +99,10 @@ class LubrikcaOdooReader:
 
     def __init__(self, execute: ExecuteFn) -> None:
         self._execute = execute
+        self._fields_cache: dict[str, set[str]] = {}
+
+    def _campos_modelo(self, model: str) -> set[str]:
+        return detectar_campos_modelo(self._execute, model, cache=self._fields_cache)
 
     # --- primitivas (solo lectura) -----------------------------------------
     def _search_read(self, model: str, domain: list, fields: list[str], **kwargs: Any) -> list[dict]:
@@ -292,27 +298,82 @@ class LubrikcaOdooReader:
 
     # --- 4. Pagos ----------------------------------------------------------
     def leer_pagos(self, desde: Any = None, limite: int = 300) -> list[dict]:
-        """Lee account.payment inbound (cobros a clientes)."""
+        """Lee account.payment inbound (cobros a clientes) con autodetección dual Odoo 18 / Odoo 20 GS360."""
         domain: list = [["payment_type", "=", "inbound"]]
         if desde:
             domain.append(["write_date", ">", str(desde)])
+
+        base_fields = ["id", "partner_id", "amount", "currency_id", "journal_id", "date"]
+        g360_pago_candidatos = (
+            "g360_fecha_banco",
+            "g360_tasa",
+            "g360_referencia",
+            "g360_referencia_secundaria",
+            "g360_salesperson_id",
+        )
+        campos_pago = self._campos_modelo(MODEL_PAGO)
+        tiene_g360_pago = bool(campos_pago & set(g360_pago_candidatos))
+
+        if tiene_g360_pago:
+            extra_fields = [f for f in (*g360_pago_candidatos, "memo", "payment_reference", "ref") if f in campos_pago]
+            query_fields = [*base_fields, *extra_fields]
+        else:
+            query_fields = base_fields
+
         recs = self._search_read(
             MODEL_PAGO,
             domain,
-            ["id", "partner_id", "amount", "currency_id", "journal_id", "date"],
+            query_fields,
             limit=limite,
         )
         if not recs:
             return []
 
-        # vendedor_email vía partner.user_id.login (2 saltos).
+        # vendedor_email vía g360_salesperson_id (si existe en Odoo 20) o partner.user_id.login (2 saltos).
         partner_ids = {int(_m2o_id(r.get("partner_id"))) for r in recs if _m2o_id(r.get("partner_id"))}
         vendedores = self._vendedor_por_partner(partner_ids)
+        salesperson_logins: dict[int, str] = {}
+        if tiene_g360_pago:
+            sp_uids = {
+                int(_m2o_id(r.get("g360_salesperson_id"))) for r in recs if _m2o_id(r.get("g360_salesperson_id"))
+            }
+            if sp_uids:
+                salesperson_logins = self._user_logins(sp_uids)
 
         out: list[dict] = []
         for r in recs:
             moneda = "USD" if _m2o_name(r.get("currency_id")) == "USD" else "VES"
             pid = _m2o_id(r.get("partner_id"))
+            vendedor_email = vendedores.get(int(pid), "") if pid else ""
+
+            if not tiene_g360_pago:
+                out.append(
+                    {
+                        "pago_id": str(r.get("id", "")),
+                        "cliente_externo_id": pid,
+                        "monto": _dec(r.get("amount")),
+                        "moneda": moneda,
+                        "metodo_pago": _m2o_id(r.get("journal_id")),
+                        "fecha_pago": _datetime_str(r.get("date")),
+                        "vendedor_email": vendedor_email,
+                    }
+                )
+                continue
+
+            sp_uid = _m2o_id(r.get("g360_salesperson_id"))
+            if sp_uid:
+                vendedor_email = (
+                    salesperson_logins.get(int(sp_uid), "")
+                    or _m2o_name(r.get("g360_salesperson_id"))
+                    or vendedor_email
+                )
+
+            fecha_banco = _datetime_str(r.get("g360_fecha_banco"))
+            fecha_contable = _datetime_str(r.get("date"))
+            referencia = str(
+                r.get("g360_referencia") or r.get("memo") or r.get("payment_reference") or r.get("ref") or ""
+            ).strip()
+
             out.append(
                 {
                     "pago_id": str(r.get("id", "")),
@@ -320,8 +381,13 @@ class LubrikcaOdooReader:
                     "monto": _dec(r.get("amount")),
                     "moneda": moneda,
                     "metodo_pago": _m2o_id(r.get("journal_id")),
-                    "fecha_pago": _datetime_str(r.get("date")),
-                    "vendedor_email": vendedores.get(int(pid), "") if pid else "",
+                    "fecha_pago": fecha_banco or fecha_contable,
+                    "fecha_contable": _date_str(r.get("date")),
+                    "fecha_banco": _date_str(r.get("g360_fecha_banco")),
+                    "tasa": _dec(r.get("g360_tasa")),
+                    "referencia": referencia,
+                    "referencia_secundaria": str(r.get("g360_referencia_secundaria") or "").strip(),
+                    "vendedor_email": vendedor_email,
                 }
             )
         return out
@@ -340,46 +406,137 @@ class LubrikcaOdooReader:
 
     # --- 5. Facturas (conciliación) ---------------------------------------
     def leer_facturas(self, so_names: list[str]) -> dict[str, dict]:
-        """Mapa SO name → {monto_facturado_usd, ncs, factura_id}.
+        """Mapa SO name → {monto_facturado_usd, ncs, factura_id, ...} dual Odoo 18 / Odoo 20 GS360.
 
-        - monto_facturado = suma de ``amount_total_signed_usd`` de out_invoice.
-        - ncs = suma de ``amount_total_signed_usd`` de out_refund (notas crédito).
-        Solo posted; ligadas por ``invoice_origin = SO.name``. La compañía
-        factura en VES pero ``amount_total_signed_usd`` da el equivalente USD a
-        la tasa registrada en la factura (gap #15 del MAPA_DATOS_GAPS).
+        - En Odoo 18 actual (sin ``g360_amount_total_ext``): ejecuta exactamente la consulta
+          y cálculo originales sobre ``amount_total_signed_usd``.
+        - En Odoo 20 GS360 (con ``g360_amount_total_ext``): solicita además los campos
+          enriquecidos ``g360_*`` / fiscales VE y normaliza la salida poblando tanto las
+          claves de ``sync.py`` (``monto_facturado_usd``, ``ncs``, ``factura_id``) como los
+          campos canónicos enriquecidos (``monto_usd``, ``saldo_usd``, ``tasa``, ``vendedor``,
+          ``numero_control``, ``documento_fiscal``, ``es_cargo_igtf``).
         """
         if not so_names:
             return {}
-        recs = self._search_read(
-            MODEL_MOVE,
-            [
-                ["invoice_origin", "in", list(so_names)],
-                ["move_type", "in", ["out_invoice", "out_refund"]],
-                ["state", "=", "posted"],
-            ],
-            ["id", "invoice_origin", "move_type", "amount_total_signed_usd"],
+
+        campos_move = self._campos_modelo(MODEL_MOVE)
+        tiene_g360_move = "g360_amount_total_ext" in campos_move
+        domain = [
+            ["invoice_origin", "in", list(so_names)],
+            ["move_type", "in", ["out_invoice", "out_refund"]],
+            ["state", "=", "posted"],
+        ]
+
+        if not tiene_g360_move:
+            recs = self._search_read(
+                MODEL_MOVE,
+                domain,
+                ["id", "invoice_origin", "move_type", "amount_total_signed_usd"],
+            )
+            out: dict[str, dict] = {}
+            for r in recs:
+                so = str(r.get("invoice_origin", "") or "")
+                if not so:
+                    continue
+                info = out.setdefault(
+                    so,
+                    {
+                        "monto_facturado_usd": Decimal("0"),
+                        "ncs": Decimal("0"),
+                        "factura_id": "",
+                    },
+                )
+                usd = abs(_dec(r.get("amount_total_signed_usd")))
+                if str(r.get("move_type", "")) == "out_refund":
+                    info["ncs"] += usd
+                else:
+                    info["monto_facturado_usd"] += usd
+                    if not info["factura_id"]:
+                        info["factura_id"] = str(r.get("id", ""))
+            return out
+
+        g360_move_opcionales = (
+            "name",
+            "amount_total_signed_usd",
+            "amount_residual_signed",
+            "ref",
+            "control_number",
+            "document_type_ve",
+            "g360_currency_rate",
+            "g360_amount_total_ext",
+            "g360_amount_residual_ext",
+            "g360_amount_total_ves",
+            "g360_amount_residual_ves",
+            "g360_salesperson_id",
+            "g360_is_igtf_charge",
         )
-        out: dict[str, dict] = {}
+        query_fields = [
+            "id",
+            "invoice_origin",
+            "move_type",
+            *(f for f in g360_move_opcionales if f in campos_move),
+        ]
+        recs = self._search_read(MODEL_MOVE, domain, query_fields)
+        sp_uids = {int(_m2o_id(r.get("g360_salesperson_id"))) for r in recs if _m2o_id(r.get("g360_salesperson_id"))}
+        sp_logins = self._user_logins(sp_uids) if sp_uids else {}
+
+        out_g360: dict[str, dict] = {}
         for r in recs:
             so = str(r.get("invoice_origin", "") or "")
             if not so:
                 continue
-            info = out.setdefault(
+            info = out_g360.setdefault(
                 so,
                 {
                     "monto_facturado_usd": Decimal("0"),
                     "ncs": Decimal("0"),
                     "factura_id": "",
+                    "monto_usd": Decimal("0"),
+                    "saldo_usd": Decimal("0"),
+                    "monto_ves": Decimal("0"),
+                    "saldo_ves": Decimal("0"),
+                    "tasa": Decimal("0"),
+                    "vendedor": "",
+                    "numero_control": "",
+                    "documento_fiscal": "",
+                    "referencia": "",
+                    "es_cargo_igtf": False,
                 },
             )
-            usd = abs(_dec(r.get("amount_total_signed_usd")))
+            raw_ext = r.get("g360_amount_total_ext")
+            usd = abs(_dec(raw_ext if raw_ext not in (None, False, "") else r.get("amount_total_signed_usd")))
+            residual_ext = abs(_dec(r.get("g360_amount_residual_ext")))
+            total_ves = abs(_dec(r.get("g360_amount_total_ves")))
+            residual_ves = abs(_dec(r.get("g360_amount_residual_ves")))
+
             if str(r.get("move_type", "")) == "out_refund":
                 info["ncs"] += usd
+                info["saldo_usd"] = max(Decimal("0"), info["saldo_usd"] - residual_ext)
+                info["saldo_ves"] = max(Decimal("0"), info["saldo_ves"] - residual_ves)
             else:
                 info["monto_facturado_usd"] += usd
+                info["monto_usd"] += usd
+                info["saldo_usd"] += residual_ext
+                info["monto_ves"] += total_ves
+                info["saldo_ves"] += residual_ves
                 if not info["factura_id"]:
                     info["factura_id"] = str(r.get("id", ""))
-        return out
+                if not info["tasa"] and _dec(r.get("g360_currency_rate")) > 0:
+                    info["tasa"] = _dec(r.get("g360_currency_rate"))
+                if not info["vendedor"]:
+                    sp_uid = _m2o_id(r.get("g360_salesperson_id"))
+                    info["vendedor"] = (sp_logins.get(int(sp_uid), "") if sp_uid else "") or _m2o_name(
+                        r.get("g360_salesperson_id")
+                    )
+                if not info["numero_control"] and r.get("control_number"):
+                    info["numero_control"] = str(r.get("control_number") or "")
+                if not info["documento_fiscal"] and r.get("document_type_ve"):
+                    info["documento_fiscal"] = str(r.get("document_type_ve") or "")
+                if not info["referencia"] and r.get("ref"):
+                    info["referencia"] = str(r.get("ref") or "")
+                if bool(r.get("g360_is_igtf_charge", False)):
+                    info["es_cargo_igtf"] = True
+        return out_g360
 
 
 # --- Fábrica de productor (plumbing fino, reúsa el núcleo) ------------------

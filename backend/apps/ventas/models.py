@@ -562,11 +562,13 @@ class NotaCreditoFiscal(models.Model):
     id_empresa = models.ForeignKey("core.Empresa", on_delete=models.CASCADE)
     id_cliente = models.ForeignKey("crm.Cliente", on_delete=models.CASCADE)
 
-    # Enlaces fiscales - comparte número de control con la factura
+    # Enlaces fiscales - cada NC fiscal posee su propio número de control secuencial SENIAT
     id_factura_origen = models.ForeignKey(
         "FacturaFiscal", on_delete=models.CASCADE, related_name="notas_credito_fiscal"
     )
-    numero_control = models.CharField(max_length=50, help_text="Número de control compartido con la factura")
+    numero_control = models.CharField(
+        max_length=50, help_text="Número de control único secuencial de la nota de crédito fiscal"
+    )
     numero_nota_credito = models.CharField(max_length=50, help_text="Número individual de la nota de crédito")
 
     fecha_emision = models.DateField()

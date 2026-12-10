@@ -167,6 +167,22 @@ class ConductorSerializer(serializers.ModelSerializer):
 class ParadaEntregaSerializer(serializers.ModelSerializer):
     despacho_numero = serializers.CharField(source="id_despacho.numero_despacho", read_only=True)
     estado_display = serializers.CharField(source="get_estado_display", read_only=True)
+    items_parada = serializers.SerializerMethodField()
+
+    def get_items_parada(self, obj: ParadaEntrega) -> list[dict]:
+        despacho = getattr(obj, "id_despacho", None)
+        if despacho is None:
+            return []
+        return [
+            {
+                "id_detalle_despacho": str(det.id_detalle_despacho),
+                "id_producto": str(det.id_producto_id),
+                "sku": str(getattr(det.id_producto, "sku", "") or ""),
+                "nombre_producto": str(getattr(det.id_producto, "nombre_producto", "") or ""),
+                "cantidad_despachada": str(det.cantidad_despachada),
+            }
+            for det in despacho.detalles.select_related("id_producto").all()
+        ]
 
     class Meta:
         model = ParadaEntrega
@@ -197,6 +213,7 @@ class ParadaEntregaSerializer(serializers.ModelSerializer):
             "motivo_rechazo",
             "monto_cobrado_en_sitio",
             "id_pago_cobro",
+            "items_parada",
             "activo",
             "fecha_creacion",
             "fecha_actualizacion",
@@ -347,7 +364,12 @@ class CobroEnSitioInputSerializer(serializers.Serializer):
     referencia = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     id_caja_virtual = serializers.UUIDField(required=False, allow_null=True)
     id_cuenta_bancaria = serializers.UUIDField(required=False, allow_null=True)
-    id_cuenta_por_cobrar = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    id_cuenta_por_cobrar = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        max_value=9_223_372_036_854_775_807,
+    )
 
 
 class DetalleEPODInputSerializer(serializers.Serializer):
@@ -362,17 +384,34 @@ class RegistrarEPODInputSerializer(serializers.Serializer):
     )
     receptor_nombre = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
     receptor_cedula = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
-    firma_base64 = serializers.CharField(required=False, allow_blank=True, default="")
-    foto_url = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    firma_base64 = serializers.CharField(max_length=350_000, required=False, allow_blank=True, default="")
+    foto_url = serializers.CharField(max_length=350_000, required=False, allow_blank=True, default="")
     latitud = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
     longitud = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
-    observaciones = serializers.CharField(required=False, allow_blank=True, default="")
-    motivo_rechazo = serializers.CharField(required=False, allow_blank=True, default="")
+    observaciones = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+    motivo_rechazo = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
     cobro = CobroEnSitioInputSerializer(required=False, allow_null=True)
     detalles_entrega = DetalleEPODInputSerializer(many=True, required=False, default=list)
     kilometraje_final = serializers.DecimalField(
         max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.00")
     )
+
+    def validate(self, attrs: dict) -> dict:
+        for campo in (
+            "receptor_nombre",
+            "receptor_cedula",
+            "firma_base64",
+            "foto_url",
+            "observaciones",
+            "motivo_rechazo",
+        ):
+            val = attrs.get(campo)
+            if isinstance(val, str) and "\x00" in val:
+                raise serializers.ValidationError({campo: "El campo no puede contener caracteres NUL (\\x00)."})
+        cobro = attrs.get("cobro")
+        if isinstance(cobro, dict) and "\x00" in str(cobro.get("referencia") or ""):
+            raise serializers.ValidationError({"cobro": "La referencia no puede contener caracteres NUL (\\x00)."})
+        return attrs
 
 
 class CerrarRutaInputSerializer(serializers.Serializer):

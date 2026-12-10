@@ -10,7 +10,33 @@ from .models import (
     ConceptoRetencionISLR,
     DeclaracionIVA,
     DocumentoImprentaDigital,
+    UnidadTributaria,
 )
+
+
+class UnidadTributariaSerializer(serializers.ModelSerializer):
+    gaceta_oficial = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    valor = serializers.DecimalField(max_digits=14, decimal_places=4, min_value=Decimal("0.0001"))
+
+    class Meta:
+        model = UnidadTributaria
+        # CTF-005: whitelist explícita (CWE-915).
+        fields = [
+            "id_unidad_tributaria",
+            "id_empresa",
+            "gaceta_oficial",
+            "fecha_vigencia",
+            "valor",
+            "activo",
+            "fecha_creacion",
+            "fecha_actualizacion",
+        ]
+        read_only_fields = ["id_unidad_tributaria", "id_empresa", "fecha_creacion", "fecha_actualizacion"]
+
+    def validate_gaceta_oficial(self, value: str) -> str:
+        if "\x00" in str(value or ""):
+            raise serializers.ValidationError("Valor inválido.")
+        return str(value or "").strip()
 
 
 class ConceptoRetencionISLRSerializer(serializers.ModelSerializer):
@@ -23,7 +49,10 @@ class ConceptoRetencionISLRSerializer(serializers.ModelSerializer):
             "nombre",
             "tipo_persona_fiscal",
             "base_imponible_pct",
+            "porcentaje_base_imponible",
             "porcentaje_retencion",
+            "es_tarifa_2",
+            "factor_minimo_ut",
             "aplica_sustraendo",
             "factor_sustraendo_ut",
             "activo",

@@ -154,6 +154,7 @@ _Total tareas Celery: 27_
 
 | Comando | App |
 |---|---|
+| `cargar_catalogo_islr_seniat` | apps.fiscal |
 | `configurar_conector_odoo` | apps.integration_hub |
 | `configurar_conector_sheets` | apps.integration_hub |
 | `configurar_rol_rls` | apps.core |
@@ -176,4 +177,4 @@ _Total tareas Celery: 27_
 | `sincronizar_cxc_lubrikca` | apps.cxc_lubrikca |
 | `validar_conector_odoo` | apps.integration_hub |
 
-_Total commands: 21_
+_Total commands: 22_

@@ -13,15 +13,44 @@ from __future__ import annotations
 
 import re
 
+from django.core.exceptions import ValidationError
+
 
 # ── Constantes ────────────────────────────────────────────────────────────────
 
-RIF_PATTERN = re.compile(r"^([JVEGP])-?(\d{8})-?(\d)$", re.IGNORECASE)
+# Soporta V, E, J, P, G y C (Consejo Comunal), con 8 dígitos + DV (con o sin guiones)
+# o 7 dígitos + guion + DV (se rellena a 8 dígitos con cero a la izquierda).
+RIF_PATTERN = re.compile(r"^(?:([VEJPGC])-?(\d{8})-?(\d)|([VEJPGC])-?(\d{7})-(\d))$", re.IGNORECASE)
+_RIF_BASE_8_PATTERN = re.compile(r"^([VEJPGC])-?(\d{8})$", re.IGNORECASE)
+_RIF_BASE_FLEX_PATTERN = re.compile(r"^([VEJPGC])-(\d{1,7})$", re.IGNORECASE)
 CI_PATTERN = re.compile(r"^([VE])-?(\d{1,8})$", re.IGNORECASE)
 NRO_CTRL_PATTERN = re.compile(r"^(\d{2})-(\d{1,8})$")
 
-# Pesos para el dígito verificador del RIF
+# Factores y pesos oficiales SENIAT Módulo 11 para RIF venezolano
+FACTORES_LETRA_RIF: dict[str, int] = {
+    "V": 1,
+    "E": 2,
+    "J": 3,
+    "P": 4,
+    "G": 5,
+    "C": 6,
+}
 _PESOS_RIF = [4, 3, 2, 7, 6, 5, 4, 3, 2]
+
+
+def _extraer_partes_rif_completo(rif: str) -> tuple[str, str, str] | None:
+    """Extrae (prefijo, cuerpo_8, dv) de un RIF completo válido o devuelve None."""
+    if not isinstance(rif, str) or "\x00" in rif:
+        return None
+    limpio = rif.strip().upper().replace(" ", "")
+    if not limpio:
+        return None
+    match = RIF_PATTERN.match(limpio)
+    if not match:
+        return None
+    if match.group(1) is not None:
+        return match.group(1).upper(), match.group(2).zfill(8), match.group(3)
+    return match.group(4).upper(), match.group(5).zfill(8), match.group(6)
 
 
 # ── Validador de RIF ──────────────────────────────────────────────────────────
@@ -31,7 +60,7 @@ def validar_rif(rif: str) -> bool:
     """
     Valida el FORMATO de un RIF venezolano.
 
-    Verifica que tenga el patrón correcto: tipo (J/V/E/G/P) + 8 dígitos + dígito verificador.
+    Verifica que tenga el patrón correcto: tipo (V/E/J/P/G/C) + 7 u 8 dígitos + dígito verificador.
     No valida el dígito de control matemáticamente (ver `verificar_digito_rif` para eso).
 
     Args:
@@ -39,83 +68,121 @@ def validar_rif(rif: str) -> bool:
 
     Returns:
         True si el formato es válido.
-
-    Examples:
-        >>> validar_rif("J-30543012-5")
-        True
-        >>> validar_rif("V-12345678-3")
-        True
-        >>> validar_rif("X-12345678-5")
-        False
-        >>> validar_rif("12345678")
-        False
     """
-    if not rif:
-        return False
-    return bool(RIF_PATTERN.match(rif.strip().upper()))
+    return _extraer_partes_rif_completo(rif) is not None
+
+
+def calcular_digito_rif(base_rif: str) -> int:
+    """
+    Calcula el dígito verificador oficial SENIAT (Módulo 11) de un RIF venezolano.
+
+    Acepta tanto la base sin verificador (ej. ``J31234567``, ``J-31234567``, ``V-1234567``)
+    como un RIF completo de 9 dígitos numéricos (ignorando el último dígito verificador).
+
+    Fórmula oficial SENIAT:
+      - Factor letra: ``V=1, E=2, J=3, P=4, G=5, C=6``
+      - Pesos: ``[4, 3, 2, 7, 6, 5, 4, 3, 2]`` aplicados a ``[letra, d1..d8]``
+      - ``resto = suma % 11``; ``diferencia = 11 - resto``
+      - ``digito = 0 if diferencia >= 10 else diferencia``
+    """
+    if not isinstance(base_rif, str) or "\x00" in base_rif:
+        raise ValueError("Base de RIF inválida.")
+    limpio = base_rif.strip().upper().replace(" ", "")
+    if not limpio:
+        raise ValueError("Base de RIF vacía.")
+
+    partes_completas = _extraer_partes_rif_completo(limpio)
+    if partes_completas is not None:
+        prefijo, cuerpo_8, _dv = partes_completas
+    else:
+        m8 = _RIF_BASE_8_PATTERN.match(limpio)
+        if m8:
+            prefijo, cuerpo_8 = m8.group(1).upper(), m8.group(2)
+        else:
+            m_flex = _RIF_BASE_FLEX_PATTERN.match(limpio)
+            if not m_flex:
+                raise ValueError(f"Formato de base RIF inválido: {base_rif!r}")
+            prefijo, cuerpo_8 = m_flex.group(1).upper(), m_flex.group(2).zfill(8)
+
+    factor_letra = FACTORES_LETRA_RIF.get(prefijo)
+    if factor_letra is None:
+        raise ValueError(f"Letra de RIF inválida: {prefijo!r}")
+
+    suma = factor_letra * _PESOS_RIF[0] + sum(
+        int(digito) * peso for digito, peso in zip(cuerpo_8, _PESOS_RIF[1:], strict=True)
+    )
+    resto = suma % 11
+    diferencia = 11 - resto
+    return 0 if diferencia >= 10 else diferencia
 
 
 def verificar_digito_rif(rif: str) -> bool:
     """
-    Verifica el dígito de control matemático de un RIF venezolano.
+    Verifica el dígito de control matemático Módulo 11 SENIAT de un RIF venezolano.
 
-    Implementa el algoritmo de pesos de SENIAT:
-    - Factor tipo: J=0, V=1, E=2, G=3, P=4
-    - Pesos: [4, 3, 2, 7, 6, 5, 4, 3, 2] para [tipo, d1..d8]
-    - DV = 11 - (suma % 11), excepto si resto=0→DV=0, resto=1→DV=0
-
-    Args:
-        rif: RIF con formato válido.
-
-    Returns:
-        True si el dígito verificador es correcto.
+    - Factor letra oficial SENIAT: ``V=1, E=2, J=3, P=4, G=5, C=6``
+    - Pesos: ``[4, 3, 2, 7, 6, 5, 4, 3, 2]`` para ``[letra, d1..d8]``
+    - ``DV = 0`` si ``resto in (0, 1)`` (``11 - resto >= 10``), de lo contrario ``11 - resto``.
     """
-    if not rif:
+    partes = _extraer_partes_rif_completo(rif)
+    if partes is None:
         return False
-
-    match = RIF_PATTERN.match(rif.strip().upper())
-    if not match:
-        return False
-
-    tipo, numero, digito_verificador = match.groups()
-    digitos = numero.zfill(8)
-
-    factores = {"J": 0, "V": 1, "E": 2, "G": 3, "P": 4}
-    factor_tipo = factores.get(tipo.upper(), 0)
-
-    suma = factor_tipo * _PESOS_RIF[0]
-    for i, d in enumerate(digitos):
-        suma += int(d) * _PESOS_RIF[i + 1]
-
-    resto = suma % 11
-    if resto in (0, 1):
-        dv_calculado = 0
-    else:
-        dv_calculado = 11 - resto
-
-    return int(digito_verificador) == dv_calculado
+    prefijo, cuerpo_8, digito_verificador = partes
+    esperado = calcular_digito_rif(f"{prefijo}{cuerpo_8}")
+    return int(digito_verificador) == esperado
 
 
 def normalizar_rif(rif: str) -> str:
     """
-    Normaliza un RIF al formato estándar J-XXXXXXXX-D.
-
-    Args:
-        rif: RIF en cualquier formato válido.
-
-    Returns:
-        RIF normalizado, ej. "J-30543012-5".
+    Normaliza un RIF al formato estándar ``J-XXXXXXXX-D``.
 
     Raises:
         ValueError: Si el RIF tiene formato incorrecto.
     """
     if not rif:
         raise ValueError("RIF vacío")
-    match = RIF_PATTERN.match(rif.strip().upper())
-    if not match:
+    partes = _extraer_partes_rif_completo(rif)
+    if partes is None:
         raise ValueError(f"Formato de RIF inválido: {rif!r}")
-    tipo, numero, dv = match.groups()
-    return f"{tipo.upper()}-{numero.zfill(8)}-{dv}"
+    tipo, numero, dv = partes
+    return f"{tipo}-{numero}-{dv}"
+
+
+def normalizar_o_autocompletar_rif(rif: str, verificar_modulo11: bool = False) -> str:
+    """
+    Limpia guiones/espacios, pasa a mayúsculas (``J-31234567-8`` -> ``J312345678``) y:
+      - Si recibe letra + 8 dígitos sin verificador (ej. ``J31234567`` o ``J-31234567``),
+        calcula y anexa automáticamente el 9.º dígito verificador Módulo 11.
+      - Si ``verificar_modulo11=True`` y recibe 9 dígitos cuyo verificador no coincide
+        con Módulo 11, lanza ``django.core.exceptions.ValidationError`` indicando el
+        dígito esperado.
+    """
+    if not isinstance(rif, str) or "\x00" in rif:
+        raise ValidationError("Formato de RIF inválido.")
+    limpio = rif.strip().upper().replace(" ", "")
+    if not limpio:
+        raise ValidationError("El RIF no puede estar vacío.")
+
+    m_base = _RIF_BASE_8_PATTERN.match(limpio)
+    if m_base:
+        prefijo, cuerpo = m_base.group(1).upper(), m_base.group(2)
+        esperado = calcular_digito_rif(f"{prefijo}{cuerpo}")
+        return f"{prefijo}{cuerpo}{esperado}"
+
+    partes = _extraer_partes_rif_completo(limpio)
+    if partes is None:
+        raise ValidationError(f"Formato de RIF inválido: {rif!r}")
+
+    prefijo, cuerpo, dv = partes
+    rif_norm = f"{prefijo}{cuerpo}{dv}"
+    if verificar_modulo11:
+        esperado = calcular_digito_rif(f"{prefijo}{cuerpo}")
+        if int(dv) != esperado:
+            raise ValidationError(
+                f"Dígito verificador RIF inválido para {rif_norm}; "
+                f"dígito esperado: {esperado} ({prefijo}{cuerpo}{esperado})."
+            )
+    return rif_norm
 
 
 # ── Validador de Cédula ───────────────────────────────────────────────────────

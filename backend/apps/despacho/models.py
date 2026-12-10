@@ -469,7 +469,7 @@ class ParadaEntrega(OmniBaseModel):
     epod_receptor_nombre = models.CharField(max_length=150, blank=True, default="")
     epod_receptor_cedula = models.CharField(max_length=40, blank=True, default="")
     epod_firma_base64 = models.TextField(blank=True, default="")
-    epod_foto_url = models.CharField(max_length=500, blank=True, default="")
+    epod_foto_url = models.TextField(blank=True, default="")
     epod_latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     epod_longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     epod_observaciones = models.TextField(blank=True, default="")

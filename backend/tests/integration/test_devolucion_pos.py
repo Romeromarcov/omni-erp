@@ -9,7 +9,7 @@ Montos calculados A MANO en cada test (sin reusar la lógica del service):
 Cubre, todo dentro de UNA transacción (R-CODE-11):
   - reingreso de stock al almacén;
   - nota de crédito interna (venta no fiscal) y FISCAL (venta facturada:
-    correlativo NOTA_CREDITO + numero_control compartido + IVA proporcional);
+    correlativo NOTA_CREDITO + numero_control propio secuencial + IVA proporcional);
   - reverso del dinero: Pago EGRESO en la caja física de la sesión abierta;
   - asiento de reverso cuadrado (DEVOLUCION_VENTA / DEVOLUCION_VENTA_IVA);
   - sobre-devolución rechazada (acumulado por línea/producto);
@@ -471,7 +471,8 @@ class TestDevolucionFiscal:
         assert ncf.monto_iva == Decimal("8.00")
         assert ncf.monto_total == Decimal("58.0000")
         assert ncf.id_factura_origen_id == factura.pk
-        assert ncf.numero_control == factura.numero_control  # control compartido
+        assert ncf.numero_control != factura.numero_control  # control fiscal propio SENIAT
+        assert ncf.numero_control
         assert ncf.estado == "EMITIDA"
         assert ncf.motivo == "DEVOLUCION"
         # Correlativo NOTA_CREDITO existente consumido (1 → 00000001).

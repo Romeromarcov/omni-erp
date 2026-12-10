@@ -33289,6 +33289,34 @@
             },
             "parameters": []
         },
+        "/fiscal/conceptos-islr/cargar-catalogo-seniat/": {
+            "post": {
+                "operationId": "fiscal_conceptos-islr_cargar_catalogo_seniat",
+                "description": "Siembra idempotentemente los 87 conceptos oficiales ISLR SENIAT (001..087).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConceptoRetencionISLR"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConceptoRetencionISLR"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "parameters": []
+        },
         "/fiscal/conceptos-islr/{id}/": {
             "get": {
                 "operationId": "fiscal_conceptos-islr_read",
@@ -34909,6 +34937,255 @@
                     "name": "id",
                     "in": "path",
                     "description": "Un Cadena UUID que identifique este tasa iva empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/fiscal/unidades-tributarias/": {
+            "get": {
+                "operationId": "fiscal_unidades-tributarias_list",
+                "description": "Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa.",
+                "parameters": [
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/UnidadTributaria"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "post": {
+                "operationId": "fiscal_unidades-tributarias_create",
+                "description": "Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "parameters": []
+        },
+        "/fiscal/unidades-tributarias/{id_unidad_tributaria}/": {
+            "get": {
+                "operationId": "fiscal_unidades-tributarias_read",
+                "description": "Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "put": {
+                "operationId": "fiscal_unidades-tributarias_update",
+                "description": "Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "patch": {
+                "operationId": "fiscal_unidades-tributarias_partial_update",
+                "description": "Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "delete": {
+                "operationId": "fiscal_unidades-tributarias_delete",
+                "description": "Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_unidad_tributaria",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Unidad Tributaria.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/fiscal/unidades-tributarias/{id_unidad_tributaria}/activar/": {
+            "post": {
+                "operationId": "fiscal_unidades-tributarias_activar",
+                "description": "POST /{pk}/activar/\nReactiva un registro que fue desactivado.\nBusca el objeto incluyendo inactivos (necesario para reactivar).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_unidad_tributaria",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Unidad Tributaria.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/fiscal/unidades-tributarias/{id_unidad_tributaria}/desactivar/": {
+            "post": {
+                "operationId": "fiscal_unidades-tributarias_desactivar",
+                "description": "POST /{pk}/desactivar/\nDesactiva (borrado lógico) un registro activo.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/UnidadTributaria"
+                        }
+                    }
+                },
+                "tags": [
+                    "fiscal"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_unidad_tributaria",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Unidad Tributaria.",
                     "required": true,
                     "type": "string",
                     "format": "uuid"
@@ -63047,6 +63324,34 @@
                 }
             ]
         },
+        "/ventas/notas-credito-fiscal/{id_nota_credito_fiscal}/pdf/": {
+            "get": {
+                "operationId": "ventas_notas-credito-fiscal_pdf",
+                "description": "GET /api/ventas/notas-credito-fiscal/{pk}/pdf/ — Devuelve el PDF fiscal SENIAT de la NC.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/NotaCreditoFiscal"
+                        }
+                    }
+                },
+                "tags": [
+                    "ventas"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_nota_credito_fiscal",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Nota de Crédito Fiscal.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/ventas/notas-credito-venta/": {
             "get": {
                 "operationId": "ventas_notas-credito-venta_list",
@@ -78589,7 +78894,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-07T02:04:16.546253-04:00"
+                    "default": "2026-12-09T21:30:42.104937-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -78880,6 +79185,13 @@
                     "readOnly": true,
                     "x-nullable": true
                 },
+                "items_parada": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    },
+                    "readOnly": true
+                },
                 "activo": {
                     "title": "Activo",
                     "description": "Indica si el registro está activo (False = borrado lógico).",
@@ -78952,6 +79264,7 @@
                 "id_cuenta_por_cobrar": {
                     "title": "Id cuenta por cobrar",
                     "type": "integer",
+                    "maximum": 9223372036854775807,
                     "minimum": 1,
                     "x-nullable": true
                 }
@@ -79011,13 +79324,14 @@
                 "firma_base64": {
                     "title": "Firma base64",
                     "type": "string",
-                    "default": ""
+                    "default": "",
+                    "maxLength": 350000
                 },
                 "foto_url": {
                     "title": "Foto url",
                     "type": "string",
                     "default": "",
-                    "maxLength": 500
+                    "maxLength": 350000
                 },
                 "latitud": {
                     "title": "Latitud",
@@ -79034,12 +79348,14 @@
                 "observaciones": {
                     "title": "Observaciones",
                     "type": "string",
-                    "default": ""
+                    "default": "",
+                    "maxLength": 2000
                 },
                 "motivo_rechazo": {
                     "title": "Motivo rechazo",
                     "type": "string",
-                    "default": ""
+                    "default": "",
+                    "maxLength": 2000
                 },
                 "cobro": {
                     "$ref": "#/definitions/CobroEnSitioInput"
@@ -83081,8 +83397,25 @@
                     "format": "decimal",
                     "readOnly": true
                 },
+                "porcentaje_base_imponible": {
+                    "title": "Porcentaje base imponible",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
                 "porcentaje_retencion": {
                     "title": "Porcentaje retencion",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
+                },
+                "es_tarifa_2": {
+                    "title": "Es tarifa 2",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "factor_minimo_ut": {
+                    "title": "Factor minimo ut",
                     "type": "string",
                     "format": "decimal",
                     "readOnly": true
@@ -83923,6 +84256,62 @@
                     "title": "Id empresa",
                     "type": "string",
                     "format": "uuid"
+                }
+            }
+        },
+        "UnidadTributaria": {
+            "required": [
+                "fecha_vigencia",
+                "valor"
+            ],
+            "type": "object",
+            "properties": {
+                "id_unidad_tributaria": {
+                    "title": "Id unidad tributaria",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "gaceta_oficial": {
+                    "title": "Gaceta oficial",
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 120
+                },
+                "fecha_vigencia": {
+                    "title": "Fecha vigencia",
+                    "type": "string",
+                    "format": "date"
+                },
+                "valor": {
+                    "title": "Valor",
+                    "type": "string",
+                    "format": "decimal"
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
                 }
             }
         },
@@ -98170,7 +98559,7 @@
                 },
                 "numero_control": {
                     "title": "Numero control",
-                    "description": "Número de control compartido con la factura",
+                    "description": "Número de control único secuencial de la nota de crédito fiscal",
                     "type": "string",
                     "maxLength": 50,
                     "minLength": 1

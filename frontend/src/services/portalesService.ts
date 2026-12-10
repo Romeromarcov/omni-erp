@@ -263,6 +263,14 @@ export interface PortalClienteTrackingResponse {
 
 // ── Portal Conductores TMS ───────────────────────────────────────────────────
 
+export interface ItemParadaPortalConductor {
+  id_detalle_despacho: string;
+  id_producto: string;
+  sku: string;
+  nombre_producto: string;
+  cantidad_despachada: string;
+}
+
 export interface ParadaPortalConductor {
   id_parada: string;
   secuencia: number;
@@ -274,6 +282,7 @@ export interface ParadaPortalConductor {
   eta_estimada: string | null;
   waze_url: string | null;
   google_maps_url: string | null;
+  items_parada?: ItemParadaPortalConductor[];
 }
 
 export interface RutaPortalConductor {
@@ -304,6 +313,12 @@ export interface CobroEnSitioPayload {
   referencia?: string;
 }
 
+export interface DetalleEPODPayload {
+  id_detalle_despacho?: string | null;
+  id_producto?: string | null;
+  cantidad_entregada: string;
+}
+
 export interface RegistrarEPODPayload {
   resultado: 'ENTREGADA' | 'ENTREGA_PARCIAL' | 'RECHAZADA';
   receptor_nombre?: string;
@@ -315,6 +330,7 @@ export interface RegistrarEPODPayload {
   observaciones?: string;
   motivo_rechazo?: string;
   cobro?: CobroEnSitioPayload | null;
+  detalles_entrega?: DetalleEPODPayload[];
 }
 
 export interface RegistrarEPODResponse {
@@ -322,6 +338,58 @@ export interface RegistrarEPODResponse {
   despacho_estado: string;
   pago_id: string | null;
   ruta_completada: boolean;
+}
+
+/**
+ * Comprime una imagen DataURL en cliente mediante `<canvas>` a un lado máximo
+ * (`maxSide = 1024px`) y formato `image/jpeg` (`quality = 0.72`).
+ * En entornos de prueba sin contexto 2D (`jsdom`), retorna el DataURL original intacto.
+ */
+export function comprimirImagenEpod(
+  dataUrl: string,
+  maxSide = 1024,
+  quality = 0.72,
+): Promise<string> {
+  if (!dataUrl || typeof document === 'undefined') {
+    return Promise.resolve(dataUrl);
+  }
+  let probeCtx: CanvasRenderingContext2D | null = null;
+  try {
+    probeCtx = document.createElement('canvas').getContext('2d');
+  } catch {
+    probeCtx = null;
+  }
+  if (!probeCtx || typeof Image === 'undefined') {
+    return Promise.resolve(dataUrl);
+  }
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width || maxSide;
+        const h = img.naturalHeight || img.height || maxSide;
+        const mayor = Math.max(w, h);
+        const factor = mayor > maxSide ? maxSide / mayor : 1;
+        const targetW = Math.max(1, Math.round(w * factor));
+        const targetH = Math.max(1, Math.round(h * factor));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const out = canvas.toDataURL('image/jpeg', quality);
+        resolve(typeof out === 'string' && out.startsWith('data:image/') ? out : dataUrl);
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
 }
 
 // ── Helpers URL y sesión aislada del Portal de Clientes ──────────────────────

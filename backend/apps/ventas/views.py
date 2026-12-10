@@ -1019,6 +1019,24 @@ class NotaCreditoFiscalViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
         return Response(NotaCreditoFiscalSerializer(resultado["nota_credito"]).data, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """GET /api/ventas/notas-credito-fiscal/{pk}/pdf/ — Devuelve el PDF fiscal SENIAT de la NC."""
+        from django.http import HttpResponse
+        from apps.fiscal.pdf_factura import generar_pdf_nota_credito_fiscal
+
+        nc = self.get_object()
+        try:
+            pdf_bytes = generar_pdf_nota_credito_fiscal(nc)
+        except ImportError:
+            logger.exception("Generación de PDF de nota de crédito no disponible")
+            return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
+
+        safe_num = re.sub(r"[^A-Za-z0-9._-]", "_", str(nc.numero_nota_credito or "nc"))
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="nota_credito_{safe_num}.pdf"'
+        return response
+
 
 class DetalleNotaCreditoFiscalViewSet(BaseModelViewSet):
     queryset = DetalleNotaCreditoFiscal.objects.all()

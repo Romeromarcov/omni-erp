@@ -149,7 +149,15 @@ def make_fake_execute(dataset=None):
     def execute(model, method, args, kwargs):
         calls.append((model, method, args, kwargs))
         # write methods nunca deben invocarse (solo lectura).
-        assert method in {"search_read", "read", "search_count"}, f"método de escritura prohibido: {model}.{method}"
+        assert method in {
+            "search_read",
+            "read",
+            "search_count",
+            "fields_get",
+            "read_group",
+        }, f"método de escritura prohibido: {model}.{method}"
+        if method == "fields_get":
+            return data.get((model, method), {})
         return data.get((model, method), [] if method != "search_count" else 0)
 
     execute.calls = calls  # type: ignore[attr-defined]

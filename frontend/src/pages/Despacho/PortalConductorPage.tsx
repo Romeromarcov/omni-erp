@@ -27,9 +27,12 @@ import NavigationOutlined from '@mui/icons-material/NavigationOutlined';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import { PageContainer, PageHeader, StatusChip } from '../../components/ui';
 import {
+  comprimirImagenEpod,
   portalConductorService,
   portalVendedorService,
   safeExternalUrl,
+  type DetalleEPODPayload,
+  type ItemParadaPortalConductor,
   type ParadaPortalConductor,
 } from '../../services/portalesService';
 import { tmsService } from '../../services/tmsService';
@@ -42,6 +45,10 @@ import { getEmpresaId } from '../../utils/empresa';
 import { mensajeDeError } from '../../utils/api';
 
 type ResultadoEPOD = 'ENTREGADA' | 'ENTREGA_PARCIAL' | 'RECHAZADA';
+
+function claveItemParada(item: ItemParadaPortalConductor): string {
+  return item.id_detalle_despacho || item.id_producto;
+}
 
 export default function PortalConductorPage() {
   const empresaId = getEmpresaId();
@@ -77,6 +84,8 @@ export default function PortalConductorPage() {
   const [cobroMoneda, setCobroMoneda] = useState('');
   const [cobroMetodo, setCobroMetodo] = useState('');
   const [cobroRef, setCobroRef] = useState('');
+  const [cantidadesParciales, setCantidadesParciales] = useState<Map<string, string>>(() => new Map());
+  const [motivoFaltanteParcial, setMotivoFaltanteParcial] = useState('');
 
   // Canvas de firma táctil
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -158,6 +167,23 @@ export default function PortalConductorPage() {
     retry: mutationRetry,
     mutationFn: async (idempotencyKey: string) => {
       if (!paradaEpod) throw new Error('Selecciona una parada.');
+      const itemsParada = paradaEpod.items_parada ?? [];
+      const detallesEntrega: DetalleEPODPayload[] | undefined =
+        resultadoEpod === 'ENTREGA_PARCIAL'
+          ? itemsParada.map((item) => {
+              const rawVal = cantidadesParciales.get(claveItemParada(item)) ?? item.cantidad_despachada;
+              const num = Math.max(0, Math.min(Number(item.cantidad_despachada) || 0, Number(rawVal) || 0));
+              return {
+                id_detalle_despacho: item.id_detalle_despacho || null,
+                id_producto: item.id_producto || null,
+                cantidad_entregada: num.toFixed(4),
+              };
+            })
+          : undefined;
+      const obsFinal =
+        resultadoEpod === 'ENTREGA_PARCIAL' && motivoFaltanteParcial.trim()
+          ? [observaciones.trim(), `Faltante: ${motivoFaltanteParcial.trim()}`].filter(Boolean).join(' | ')
+          : observaciones;
       const payload = {
         resultado: resultadoEpod,
         receptor_nombre: receptorNombre,
@@ -166,8 +192,13 @@ export default function PortalConductorPage() {
         foto_url: fotoUrl,
         latitud: latitud || null,
         longitud: longitud || null,
-        observaciones,
-        motivo_rechazo: resultadoEpod === 'RECHAZADA' ? motivoRechazo : '',
+        observaciones: obsFinal,
+        motivo_rechazo:
+          resultadoEpod === 'RECHAZADA'
+            ? motivoRechazo
+            : resultadoEpod === 'ENTREGA_PARCIAL'
+              ? motivoFaltanteParcial.trim()
+              : '',
         cobro: incluirCobro
           ? {
               monto: cobroMonto,
@@ -176,6 +207,7 @@ export default function PortalConductorPage() {
               referencia: cobroRef,
             }
           : null,
+        ...(detallesEntrega ? { detalles_entrega: detallesEntrega } : {}),
       };
       const endpoint = `/despacho/portal-conductor/paradas/${paradaEpod.id_parada}/epod/`;
       const encolarOffline = async () => {
@@ -231,6 +263,8 @@ export default function PortalConductorPage() {
       setCobroMoneda('');
       setCobroMetodo('');
       setCobroRef('');
+      setCantidadesParciales(new Map());
+      setMotivoFaltanteParcial('');
     },
     onError: (err) => setFeedback({ tipo: 'error', msg: mensajeDeError(err) }),
   });
@@ -293,18 +327,55 @@ export default function PortalConductorPage() {
     setFirmaBase64('');
   };
 
+  const abrirDialogoEpod = (parada: ParadaPortalConductor) => {
+    const inicial = new Map<string, string>();
+    for (const item of parada.items_parada ?? []) {
+      inicial.set(claveItemParada(item), String(Number(item.cantidad_despachada) || 0));
+    }
+    setCantidadesParciales(inicial);
+    setMotivoFaltanteParcial('');
+    setParadaEpod(parada);
+  };
+
+  const ajustarCantidadParcial = (item: ItemParadaPortalConductor, nuevoValor: number) => {
+    const maxDesp = Number(item.cantidad_despachada) || 0;
+    const acotado = Math.max(0, Math.min(maxDesp, Number.isFinite(nuevoValor) ? nuevoValor : 0));
+    setCantidadesParciales((prev) => {
+      const next = new Map(prev);
+      next.set(claveItemParada(item), String(acotado));
+      return next;
+    });
+  };
+
   const manejarFotoArchivo = (file: File | undefined) => {
     if (!file) return;
     setFotoPreviewNombre(file.name);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        const fallback = `https://epod.omni.local/foto/${encodeURIComponent(file.name)}`.slice(0, 490);
-        setFotoUrl(reader.result.length <= 490 ? reader.result : fallback);
+        const rawDataUrl = reader.result;
+        void comprimirImagenEpod(rawDataUrl).then((comprimida) => {
+          setFotoUrl(comprimida);
+        });
       }
     };
     reader.readAsDataURL(file);
   };
+
+  const itemsParadaActiva = paradaEpod?.items_parada ?? [];
+  const entregaParcialValida =
+    resultadoEpod !== 'ENTREGA_PARCIAL' ||
+    (itemsParadaActiva.length > 0 &&
+      itemsParadaActiva.every((item) => {
+        const maxDesp = Number(item.cantidad_despachada) || 0;
+        const actual = Number(cantidadesParciales.get(claveItemParada(item)) ?? maxDesp);
+        return Number.isFinite(actual) && actual >= 0 && actual <= maxDesp;
+      }) &&
+      itemsParadaActiva.some((item) => {
+        const maxDesp = Number(item.cantidad_despachada) || 0;
+        const actual = Number(cantidadesParciales.get(claveItemParada(item)) ?? maxDesp);
+        return actual < maxDesp;
+      }));
 
   const rutas = rutasData?.rutas ?? [];
 
@@ -430,7 +501,7 @@ export default function PortalConductorPage() {
                               size="small"
                               variant="contained"
                               startIcon={<CheckCircleOutlined />}
-                              onClick={() => setParadaEpod(p)}
+                              onClick={() => abrirDialogoEpod(p)}
                             >
                               Registrar ePOD
                             </Button>
@@ -485,6 +556,89 @@ export default function PortalConductorPage() {
               <MenuItem value="ENTREGA_PARCIAL">Entrega parcial</MenuItem>
               <MenuItem value="RECHAZADA">Rechazada</MenuItem>
             </TextField>
+            {resultadoEpod === 'ENTREGA_PARCIAL' && (
+              <Box
+                sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1.5 }}
+                data-testid="epod-entrega-parcial-panel"
+              >
+                <Typography variant="subtitle2" gutterBottom>
+                  Detalle de productos entregados (Entrega Parcial)
+                </Typography>
+                {itemsParadaActiva.length === 0 ? (
+                  <Alert severity="warning">
+                    Esta parada no reporta líneas de despacho cargadas para ajuste parcial.
+                  </Alert>
+                ) : (
+                  <Stack spacing={1.25}>
+                    {itemsParadaActiva.map((item) => {
+                      const key = claveItemParada(item);
+                      const maxDesp = Number(item.cantidad_despachada) || 0;
+                      const valorStr = cantidadesParciales.get(key) ?? String(maxDesp);
+                      const actualNum = Number(valorStr);
+                      return (
+                        <Stack
+                          key={key}
+                          direction={{ xs: 'column', sm: 'row' }}
+                          justifyContent="space-between"
+                          alignItems={{ xs: 'flex-start', sm: 'center' }}
+                          spacing={1}
+                        >
+                          <Box>
+                            <Typography variant="body2" fontWeight={600}>
+                              {item.nombre_producto}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {`${item.sku ? `${item.sku} · ` : ''}Despachado: ${maxDesp}`}
+                            </Typography>
+                          </Box>
+                          <Stack direction="row" spacing={0.5} alignItems="center">
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              aria-label={`Disminuir ${item.nombre_producto}`}
+                              onClick={() => ajustarCantidadParcial(item, actualNum - 1)}
+                              disabled={actualNum <= 0}
+                            >
+                              -
+                            </Button>
+                            <TextField
+                              size="small"
+                              type="number"
+                              label={`Entregado ${item.nombre_producto}`}
+                              value={valorStr}
+                              onChange={(e) => ajustarCantidadParcial(item, Number(e.target.value))}
+                              slotProps={{ htmlInput: { min: 0, max: maxDesp, step: 'any' } }}
+                              sx={{ width: 110 }}
+                            />
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              aria-label={`Aumentar ${item.nombre_producto}`}
+                              onClick={() => ajustarCantidadParcial(item, actualNum + 1)}
+                              disabled={actualNum >= maxDesp}
+                            >
+                              +
+                            </Button>
+                          </Stack>
+                        </Stack>
+                      );
+                    })}
+                    {!entregaParcialValida && (
+                      <Alert severity="info">
+                        Ajusta al menos un ítem a una cantidad menor a la despachada para registrar entrega parcial.
+                      </Alert>
+                    )}
+                    <TextField
+                      size="small"
+                      label="Motivo / observación de faltante"
+                      value={motivoFaltanteParcial}
+                      onChange={(e) => setMotivoFaltanteParcial(e.target.value)}
+                      fullWidth
+                    />
+                  </Stack>
+                )}
+              </Box>
+            )}
             <Stack direction="row" spacing={1}>
               <TextField label="Receptor nombre" value={receptorNombre} onChange={(e) => setReceptorNombre(e.target.value)} size="small" fullWidth />
               <TextField label="Receptor cédula" value={receptorCedula} onChange={(e) => setReceptorCedula(e.target.value)} size="small" fullWidth />
@@ -545,7 +699,7 @@ export default function PortalConductorPage() {
               label="URL Foto ePOD"
               value={fotoUrl}
               onChange={(e) => setFotoUrl(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 500 } }}
+              slotProps={{ htmlInput: { maxLength: 350000 } }}
               size="small"
             />
 
@@ -622,6 +776,7 @@ export default function PortalConductorPage() {
             onClick={() => epodMut.mutate(newIdempotencyKey())}
             disabled={
               epodMut.isPending ||
+              !entregaParcialValida ||
               (resultadoEpod === 'RECHAZADA' ? !motivoRechazo.trim() : !receptorNombre.trim()) ||
               (incluirCobro && (!cobroMonto.trim() || !cobroMoneda || !cobroMetodo))
             }
