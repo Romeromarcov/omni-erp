@@ -400,6 +400,7 @@ RLS_TABLES = {
     "fiscal_periodo_fiscal": "id_empresa_id",
     "fiscal_retencionempresaactiva": "empresa_id",
     "fiscal_tasa_iva_empresa": "id_empresa_id",
+    "fiscal_unidad_tributaria": "id_empresa_id",
     # gastos
     "gastos_categoriagasto": "id_empresa_id",
     "gastos_gasto": "id_empresa_id",

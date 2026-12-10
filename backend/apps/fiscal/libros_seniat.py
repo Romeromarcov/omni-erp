@@ -159,7 +159,7 @@ def _filas_libro_ventas(empresa, fecha_inicio: date, fecha_fin: date) -> list[li
             estado__in=["EMITIDA", "APLICADA"],
             activo=True,
         )
-        .select_related("id_cliente", "id_moneda")
+        .select_related("id_cliente", "id_moneda", "id_factura_origen")
         .order_by("fecha_emision", "numero_control")
     )
 

@@ -11,8 +11,13 @@ from .ports import ValidadorFiscal, ValidadorFiscalNoOp
 
 # ── Reglas por país ──────────────────────────────────────────────────────────
 
-_VE_STRICT_RE = re.compile(r"^([VEJGP])-?(\d{8})-?(\d)$", re.IGNORECASE)
-_VE_FLEX_RE = re.compile(r"^([VEJGPB])-?(\d{8})(?:-?(\d))?$", re.IGNORECASE)
+_RE_RIF = re.compile(r"^(?:([VEJPGC])-?(\d{8})-?(\d)|([VEJPGC])-?(\d{7})-(\d))$", re.IGNORECASE)
+_VE_STRICT_RE = _RE_RIF
+_VE_BASE_8_RE = re.compile(r"^([VEJPGC])-?(\d{8})$", re.IGNORECASE)
+_VE_FLEX_RE = re.compile(
+    r"^(?:([VEJPGCB])-?(\d{8})(?:-?(\d))?|([VEJPGCB])-?(\d{7})-(\d))$",
+    re.IGNORECASE,
+)
 
 _CO_PESOS_MOD11: tuple[int, ...] = (3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71)
 _CO_NIT_RE = re.compile(r"^(\d{6,14})-?(\d)$")
@@ -49,30 +54,72 @@ class ValidadorFiscalVE(ValidadorFiscal):
     def etiqueta(self) -> str:
         return "RIF"
 
-    def validar(self, valor: str, *, estricto: bool = True) -> bool:
+    def validar(
+        self,
+        valor: str,
+        *,
+        estricto: bool = True,
+        verificar_modulo11: bool = False,
+    ) -> bool:
         limpio = _limpio_basico(valor)
         if not limpio:
             return False
-        patron = _VE_STRICT_RE if estricto else _VE_FLEX_RE
-        return bool(patron.fullmatch(limpio))
+        limpio_sin_espacios = limpio.replace(" ", "")
+        if verificar_modulo11:
+            from apps.localizacion_ve.validators import verificar_digito_rif
 
-    def normalizar(self, valor: str, *, estricto: bool = True) -> str:
+            return verificar_digito_rif(limpio_sin_espacios)
+        patron = _VE_STRICT_RE if estricto else _VE_FLEX_RE
+        return bool(patron.fullmatch(limpio_sin_espacios))
+
+    def validar_estricto(self, valor: str) -> bool:
+        """Valida formato y dígito verificador oficial SENIAT Módulo 11."""
+        return self.validar(valor, estricto=True, verificar_modulo11=True)
+
+    def normalizar(
+        self,
+        valor: str,
+        *,
+        estricto: bool = True,
+        autocompletar: bool | None = None,
+        verificar_modulo11: bool = False,
+    ) -> str:
         limpio = _limpio_basico(valor)
         if not limpio:
             raise ValueError(self.mensaje_error())
+        limpio_sin_espacios = limpio.replace(" ", "")
+
+        debe_autocompletar = estricto if autocompletar is None else autocompletar
+        if debe_autocompletar:
+            m_base = _VE_BASE_8_RE.fullmatch(limpio_sin_espacios)
+            if m_base:
+                from apps.localizacion_ve.validators import calcular_digito_rif
+
+                tipo_b, cuerpo_b = m_base.group(1).upper(), m_base.group(2)
+                dv_calc = calcular_digito_rif(f"{tipo_b}{cuerpo_b}")
+                return f"{tipo_b}-{cuerpo_b}-{dv_calc}"
+
         patron = _VE_STRICT_RE if estricto else _VE_FLEX_RE
-        match = patron.fullmatch(limpio)
+        match = patron.fullmatch(limpio_sin_espacios)
         if not match:
             raise ValueError(self.mensaje_error())
-        tipo, cuerpo, dv = match.groups()
+
+        if match.group(1) is not None:
+            tipo, cuerpo, dv = match.group(1), match.group(2).zfill(8), match.group(3)
+        else:
+            tipo, cuerpo, dv = match.group(4), match.group(5).zfill(8), match.group(6)
+
         if dv is not None:
-            return f"{tipo.upper()}-{cuerpo}-{dv}"
+            normalizado = f"{tipo.upper()}-{cuerpo}-{dv}"
+            if verificar_modulo11 and not self.validar_estricto(normalizado):
+                raise ValueError(self.mensaje_error())
+            return normalizado
         return f"{tipo.upper()}-{cuerpo}"
 
     def mensaje_error(self, idioma: str | None = None) -> str:
         if _es_en(idioma):
-            return "Invalid RIF: use V/J/E/G/P + 8 digits + check digit (e.g. J-30543012-5)."
-        return "RIF inválido: use V/J/E/G/P seguido de 8 dígitos y dígito verificador (ej. J-30543012-5)."
+            return "Invalid RIF: use V/J/E/G/P/C + 8 digits + check digit (e.g. J-00002967-9)."
+        return "RIF inválido: use V/J/E/G/P/C seguido de 8 dígitos y dígito verificador (ej. J-00002967-9)."
 
 
 class ValidadorFiscalCO(ValidadorFiscal):

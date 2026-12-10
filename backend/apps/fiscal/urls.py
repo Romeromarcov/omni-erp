@@ -19,6 +19,7 @@ from .views_seniat import (
     DeclaracionIVAViewSet,
     DocumentoImprentaDigitalViewSet,
     LibroInventarioArt177View,
+    UnidadTributariaViewSet,
 )
 
 router = DefaultRouter()
@@ -30,6 +31,7 @@ router.register(r"retenciones-iva", ComprobanteRetencionIVAViewSet)
 router.register(r"retenciones-islr", ComprobanteRetencionISLRViewSet)
 router.register(r"declaraciones-iva", DeclaracionIVAViewSet, basename="declaracion-iva")
 router.register(r"imprenta-digital", DocumentoImprentaDigitalViewSet)
+router.register(r"unidades-tributarias", UnidadTributariaViewSet, basename="unidad-tributaria")
 
 urlpatterns = [
     path("", include(router.urls)),

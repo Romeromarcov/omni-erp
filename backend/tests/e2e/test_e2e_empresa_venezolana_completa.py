@@ -1697,7 +1697,7 @@ def test_e2e_empresa_venezolana_completa_desde_cero(db, moneda_usd, empresa_b):
     ret_iva_txt = generar_txt_retenciones_iva_seniat(empresa, f"{f_t0:%Y%m}")
     ret_islr_xml = generar_xml_retenciones_islr_seniat(empresa, f"{f_t0:%Y%m}")
     assert "FC-FIS-0001" in ret_iva_txt
-    assert "FC-FIS-0001" in ret_islr_xml
+    assert "FCFIS0001" in ret_islr_xml
 
     lib_art177 = generar_libro_inventario_art177(empresa, f_t0, f_t2)
     item_vc_art = next((x for x in lib_art177["items"] if x["sku"] == "AV-PROD-01"), None)

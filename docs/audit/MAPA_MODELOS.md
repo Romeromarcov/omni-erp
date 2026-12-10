@@ -169,6 +169,7 @@
 | fiscal | Retencion | ✅ | — | — |
 | fiscal | RetencionEmpresaActiva | ✅ | — | empresa+retencion |
 | fiscal | TasaIVAEmpresa | ✅ | ✅ | id_empresa+tipo |
+| fiscal | UnidadTributaria | ✅ | ✅ | id_empresa+fecha_vigencia |
 | flota | CargaCombustible | ✅ | ✅ | — |
 | flota | DetalleRepuestoMantenimiento | ✅ | ✅ | — |
 | flota | DocumentoVehiculo | ✅ | ✅ | — |
@@ -317,4 +318,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 314_
+_Total modelos: 315_

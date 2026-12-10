@@ -10642,6 +10642,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fiscal/conceptos-islr/cargar-catalogo-seniat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Siembra idempotentemente los 87 conceptos oficiales ISLR SENIAT (001..087). */
+        post: operations["fiscal_conceptos-islr_cargar_catalogo_seniat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fiscal/conceptos-islr/{id}/": {
         parameters: {
             query?: never;
@@ -11315,6 +11332,94 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["fiscal_tasas-iva_partial_update"];
+        trace?: never;
+    };
+    "/fiscal/unidades-tributarias/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa. */
+        get: operations["fiscal_unidades-tributarias_list"];
+        put?: never;
+        /** @description Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa. */
+        post: operations["fiscal_unidades-tributarias_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/unidades-tributarias/{id_unidad_tributaria}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        /** @description Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa. */
+        get: operations["fiscal_unidades-tributarias_read"];
+        /** @description Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa. */
+        put: operations["fiscal_unidades-tributarias_update"];
+        post?: never;
+        /** @description Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa. */
+        delete: operations["fiscal_unidades-tributarias_delete"];
+        options?: never;
+        head?: never;
+        /** @description Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa. */
+        patch: operations["fiscal_unidades-tributarias_partial_update"];
+        trace?: never;
+    };
+    "/fiscal/unidades-tributarias/{id_unidad_tributaria}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["fiscal_unidades-tributarias_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/unidades-tributarias/{id_unidad_tributaria}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["fiscal_unidades-tributarias_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/flota/asignaciones/": {
@@ -19873,6 +19978,26 @@ export interface paths {
         put?: never;
         /** @description POST /api/ventas/notas-credito-fiscal/{pk}/aplicar/ — Aplica NC fiscal, abona CxC y contabiliza. */
         post: operations["ventas_notas-credito-fiscal_aplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ventas/notas-credito-fiscal/{id_nota_credito_fiscal}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
+                id_nota_credito_fiscal: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/ventas/notas-credito-fiscal/{pk}/pdf/ — Devuelve el PDF fiscal SENIAT de la NC. */
+        get: operations["ventas_notas-credito-fiscal_pdf"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -28839,7 +28964,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-07T02:04:16.546253-04:00
+             * @default 2026-12-09T21:30:42.104937-04:00
              */
             fecha_despacho: string;
             /**
@@ -29018,6 +29143,7 @@ export interface components {
              * Format: uuid
              */
             readonly id_pago_cobro?: string | null;
+            readonly items_parada?: Record<string, never>[];
             /**
              * Activo
              * @description Indica si el registro está activo (False = borrado lógico).
@@ -31599,10 +31725,22 @@ export interface components {
              */
             readonly base_imponible_pct?: string;
             /**
+             * Porcentaje base imponible
+             * Format: decimal
+             */
+            readonly porcentaje_base_imponible?: string;
+            /**
              * Porcentaje retencion
              * Format: decimal
              */
             readonly porcentaje_retencion?: string;
+            /** Es tarifa 2 */
+            readonly es_tarifa_2?: boolean;
+            /**
+             * Factor minimo ut
+             * Format: decimal
+             */
+            readonly factor_minimo_ut?: string;
             /** Aplica sustraendo */
             readonly aplica_sustraendo?: boolean;
             /**
@@ -32142,6 +32280,50 @@ export interface components {
              * Format: uuid
              */
             id_empresa: string;
+        };
+        UnidadTributaria: {
+            /**
+             * Id unidad tributaria
+             * Format: uuid
+             */
+            readonly id_unidad_tributaria?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Gaceta oficial
+             * @default
+             */
+            gaceta_oficial: string;
+            /**
+             * Fecha vigencia
+             * Format: date
+             */
+            fecha_vigencia: string;
+            /**
+             * Valor
+             * Format: decimal
+             */
+            valor: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
         };
         HistorialAsignacionConductor: {
             /**
@@ -40937,7 +41119,7 @@ export interface components {
             id_cliente: string;
             /**
              * Numero control
-             * @description Número de control compartido con la factura
+             * @description Número de control único secuencial de la nota de crédito fiscal
              */
             numero_control: string;
             /**
@@ -42142,6 +42324,11 @@ export interface components {
         LicenciaEmpleado: {
             content: {
                 "application/json": components["schemas"]["LicenciaEmpleado"];
+            };
+        };
+        UnidadTributaria: {
+            content: {
+                "application/json": components["schemas"]["UnidadTributaria"];
             };
         };
         Roles: {
@@ -66667,6 +66854,29 @@ export interface operations {
             };
         };
     };
+    "fiscal_conceptos-islr_cargar_catalogo_seniat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptoRetencionISLR"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptoRetencionISLR"];
+                };
+            };
+        };
+    };
     "fiscal_conceptos-islr_read": {
         parameters: {
             query?: never;
@@ -67778,6 +67988,186 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TasaIVAEmpresa"];
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_list": {
+        parameters: {
+            query?: {
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["UnidadTributaria"][];
+                    };
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadTributaria"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadTributaria"];
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadTributaria"];
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadTributaria"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadTributaria"];
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadTributaria"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadTributaria"];
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadTributaria"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadTributaria"];
+                };
+            };
+        };
+    };
+    "fiscal_unidades-tributarias_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Unidad Tributaria. */
+                id_unidad_tributaria: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UnidadTributaria"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadTributaria"];
                 };
             };
         };
@@ -87710,6 +88100,28 @@ export interface operations {
         requestBody: components["requestBodies"]["NotaCreditoFiscal"];
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCreditoFiscal"];
+                };
+            };
+        };
+    };
+    "ventas_notas-credito-fiscal_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Nota de Crédito Fiscal. */
+                id_nota_credito_fiscal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

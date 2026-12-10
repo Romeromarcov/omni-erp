@@ -51,6 +51,7 @@ from apps.integration_hub.connectors.odoo.client import (
     normalize_odoo_host,
     sanitizar_error_odoo,
 )
+from apps.integration_hub.connectors.odoo.schema_detector import mapear_tipo_persona_g360
 
 if TYPE_CHECKING:
     from apps.integration_hub.models import ConectorInstancia
@@ -317,7 +318,7 @@ class OdooConnector(BaseConnector):
         state = raw.get("state_id") or []
         parent = raw.get("parent_id") or []
 
-        return {
+        normalizado = {
             "id_externo": str(raw["id"]),
             "nombre": raw.get("name") or "",
             "email": raw.get("email") or "",
@@ -326,7 +327,7 @@ class OdooConnector(BaseConnector):
             "es_cliente": int(raw.get("customer_rank") or 0) > 0,
             "es_proveedor": int(raw.get("supplier_rank") or 0) > 0,
             "es_empresa": raw.get("company_type") == "company",
-            "identificador_fiscal": raw.get("vat") or "",
+            "identificador_fiscal": raw.get("vat") or raw.get("rif") or "",
             "direccion": raw.get("street") or "",
             "ciudad": raw.get("city") or "",
             "pais_codigo": (
@@ -344,6 +345,15 @@ class OdooConnector(BaseConnector):
             "_checksum": self._checksum(raw),
             "_fuente": "odoo",
         }
+        if "person_type" in raw:
+            normalizado["tipo_persona_fiscal"] = mapear_tipo_persona_g360(raw.get("person_type"))
+        if "taxpayer_type" in raw:
+            normalizado["tipo_contribuyente"] = str(raw.get("taxpayer_type") or "")
+        if "iva_retention_percentage" in raw:
+            normalizado["porcentaje_retencion_iva"] = self._safe_decimal(raw.get("iva_retention_percentage"))
+        if "is_driver" in raw:
+            normalizado["es_conductor"] = bool(raw.get("is_driver", False))
+        return normalizado
 
     # ── Productos ─────────────────────────────────────────────────────────────
 
@@ -381,7 +391,7 @@ class OdooConnector(BaseConnector):
             "product": "almacenable",
         }
 
-        return {
+        normalizado = {
             "id_externo": str(raw["id"]),
             "nombre": raw.get("name") or "",
             "codigo_interno": raw.get("default_code") or "",
@@ -404,6 +414,12 @@ class OdooConnector(BaseConnector):
             "_checksum": self._checksum(raw),
             "_fuente": "odoo",
         }
+        if "units_per_box" in raw:
+            try:
+                normalizado["unidades_por_caja"] = int(raw.get("units_per_box") or 0)
+            except (TypeError, ValueError):
+                normalizado["unidades_por_caja"] = 0
+        return normalizado
 
     # ── Pedidos de Venta ──────────────────────────────────────────────────────
 
@@ -578,7 +594,7 @@ class OdooConnector(BaseConnector):
             "reversed": "revertido",
         }
 
-        return {
+        normalizado = {
             "id_externo": str(raw["id"]),
             "numero": raw.get("name") or "",
             "referencia": raw.get("ref") or "",
@@ -597,6 +613,19 @@ class OdooConnector(BaseConnector):
             "_checksum": self._checksum(raw),
             "_fuente": "odoo",
         }
+        if "control_number" in raw:
+            normalizado["numero_control"] = str(raw.get("control_number") or "")
+        if "document_type_ve" in raw:
+            normalizado["tipo_documento_ve"] = str(raw.get("document_type_ve") or "")
+        if "g360_currency_rate" in raw:
+            normalizado["tasa_cambio"] = self._safe_decimal(raw.get("g360_currency_rate"))
+        if "g360_amount_total_ext" in raw:
+            normalizado["total_usd"] = self._safe_decimal(raw.get("g360_amount_total_ext"))
+        if "g360_amount_residual_ext" in raw:
+            normalizado["saldo_pendiente_usd"] = self._safe_decimal(raw.get("g360_amount_residual_ext"))
+        if "g360_is_igtf_charge" in raw:
+            normalizado["es_cargo_igtf"] = bool(raw.get("g360_is_igtf_charge", False))
+        return normalizado
 
     def _normalizar_factura(self, raw: dict) -> dict:
         return self._normalizar_factura_base(
@@ -684,7 +713,7 @@ class OdooConnector(BaseConnector):
         if recons_norm:
             checksum_payload["_reconciliaciones"] = recons_norm
 
-        return {
+        normalizado = {
             "id_externo": str(raw["id"]),
             "numero": raw.get("name") or "",
             "tipo": raw.get("payment_type") or "",  # inbound | outbound
@@ -692,18 +721,28 @@ class OdooConnector(BaseConnector):
             "socio_id_externo": str(partner[0]) if isinstance(partner, list) and partner else "",
             "socio_nombre": (partner[1] if isinstance(partner, list) and len(partner) > 1 else ""),
             "monto": self._safe_decimal(raw.get("amount")),
-            "fecha": (raw.get("date") or "")[:10],
+            "fecha": (raw.get("g360_fecha_banco") or raw.get("date") or "")[:10],
             "estado": raw.get("state") or "",
             "diario": (journal[1] if isinstance(journal, list) and len(journal) > 1 else ""),
             "moneda": (currency[1] if isinstance(currency, list) and len(currency) > 1 else "USD"),
             # Facturas (account.move) reconciliadas por este pago → reconciliación.
             "facturas_externas": facturas_ext,
             "reconciliaciones": recons_norm,
-            "referencia": raw.get("memo") or raw.get("payment_reference") or raw.get("ref") or "",
+            "referencia": (
+                raw.get("g360_referencia") or raw.get("memo") or raw.get("payment_reference") or raw.get("ref") or ""
+            ),
             "fecha_modificacion_externo": (raw.get("write_date") or "")[:19],
             "_checksum": self._checksum(checksum_payload),
             "_fuente": "odoo",
         }
+        if "g360_fecha_banco" in raw:
+            normalizado["fecha_banco"] = (raw.get("g360_fecha_banco") or "")[:10]
+            normalizado["fecha_contable"] = (raw.get("date") or "")[:10]
+        if "g360_tasa" in raw:
+            normalizado["tasa_cambio"] = self._safe_decimal(raw.get("g360_tasa"))
+        if "g360_referencia_secundaria" in raw:
+            normalizado["referencia_secundaria"] = str(raw.get("g360_referencia_secundaria") or "")
+        return normalizado
 
     # ── Inventario ────────────────────────────────────────────────────────────
 

@@ -272,7 +272,7 @@ def test_odoo_1click_cinco_entidades_preview_e_idempotencia(empresa_a, moneda_us
     assert PlanCuentas.objects.filter(id_empresa=empresa_a).count() == 2
     assert Producto.objects.filter(id_empresa=empresa_a, sku="LUB-15W40").count() == 1
     assert CuentaPorCobrar.objects.filter(empresa=empresa_a, referencia_externa="FAC-0001").count() == 1
-    assert all(method == "search_read" for _, method in fake.calls)
+    assert all(method in {"search_read", "fields_get"} for _, method in fake.calls)
 
 
 def test_saint_profit_galac_csv_parcial_y_errores(empresa_a, moneda_usd):

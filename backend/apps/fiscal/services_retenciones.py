@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
@@ -39,6 +40,18 @@ def _q4(val: Decimal | str | int | float) -> Decimal:
 def _normalizar_rif(raw: str | None) -> str:
     limpio = re.sub(r"[^A-Za-z0-9]", "", str(raw or "")).upper()
     return limpio or "J000000000"
+
+
+def _limpiar_numero_factura_xml_seniat(raw: str | None) -> str:
+    ascii_txt = unicodedata.normalize("NFKD", str(raw or "")).encode("ascii", "ignore").decode("ascii")
+    limpio = re.sub(r"[^A-Za-z0-9]", "", ascii_txt)[:20]
+    return limpio or "0"
+
+
+def _limpiar_numero_control_xml_seniat(raw: str | None) -> str:
+    ascii_txt = unicodedata.normalize("NFKD", str(raw or "")).encode("ascii", "ignore").decode("ascii")
+    limpio = re.sub(r"[^A-Za-z0-9]", "", ascii_txt)[:20]
+    return limpio or "NA"
 
 
 def _validar_periodo_yyyymm(periodo: str) -> str:
@@ -585,7 +598,8 @@ def emitir_retencion_islr(
     """Emite atómicamente Comprobante de Retención ISLR (COMPRA o VENTA) con rebaja a CxP/CxC."""
     from apps.contabilidad.services import generar_asiento_o_fallar
 
-    from .models import ComprobanteRetencionISLR, ConfiguracionFiscalEmpresa
+    from .catalogo_islr_seniat import calcular_tarifa_2_islr, obtener_valor_ut
+    from .models import ComprobanteRetencionISLR
     from .services import PeriodoCerradoError, validar_periodo_abierto
 
     if getattr(contacto, "id_empresa_id", None) != empresa.pk:
@@ -612,25 +626,42 @@ def emitir_retencion_islr(
         raise RetencionFiscalError("El monto de la operación debe ser mayor a cero.")
 
     if valor_ut is None:
-        cfg = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
-        ut_d = cfg.valor_unidad_tributaria if cfg is not None else Decimal("9.0000")
+        ut_d = obtener_valor_ut(empresa, fecha_emision)
     else:
         ut_d = _q4(valor_ut)
 
-    base_pct = Decimal(str(concepto.base_imponible_pct))
+    pct_base_nuevo = Decimal(str(getattr(concepto, "porcentaje_base_imponible", Decimal("100.00"))))
+    pct_base_legacy = Decimal(str(getattr(concepto, "base_imponible_pct", Decimal("100.00"))))
+    base_pct = pct_base_nuevo if pct_base_nuevo != Decimal("100.00") else pct_base_legacy
     pct_ret = Decimal(str(concepto.porcentaje_retencion))
     base_gravable = (monto_d * base_pct / _CIEN).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)
 
-    sustraendo = _CERO
-    if concepto.aplica_sustraendo and Decimal(str(concepto.factor_sustraendo_ut)) > 0:
-        sustraendo = (Decimal(str(concepto.factor_sustraendo_ut)) * ut_d * (pct_ret / _CIEN)).quantize(
-            _CUATRO_DEC, rounding=ROUND_HALF_UP
-        )
-
-    retenido = max(
-        _CERO,
-        (base_gravable * pct_ret / _CIEN - sustraendo).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP),
+    factor_min_ut = Decimal(str(getattr(concepto, "factor_minimo_ut", Decimal("0.0000")) or "0"))
+    bajo_minimo_ut = (
+        factor_min_ut > 0
+        and ut_d > 0
+        and base_gravable < (factor_min_ut * ut_d).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)
     )
+
+    if bajo_minimo_ut:
+        sustraendo = _CERO
+        retenido = _CERO
+    elif bool(getattr(concepto, "es_tarifa_2", False)):
+        if ut_d <= 0:
+            raise RetencionFiscalError(
+                "El valor de la Unidad Tributaria debe ser mayor a cero para calcular Tarifa N° 2."
+            )
+        retenido, pct_ret, sustraendo = calcular_tarifa_2_islr(base_gravable, ut_d)
+    else:
+        sustraendo = _CERO
+        if concepto.aplica_sustraendo and Decimal(str(concepto.factor_sustraendo_ut)) > 0:
+            sustraendo = (Decimal(str(concepto.factor_sustraendo_ut)) * ut_d * (pct_ret / _CIEN)).quantize(
+                _CUATRO_DEC, rounding=ROUND_HALF_UP
+            )
+        retenido = max(
+            _CERO,
+            (base_gravable * pct_ret / _CIEN - sustraendo).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP),
+        )
 
     if tipo_op == "COMPRA" and factura_compra is not None:
         if ComprobanteRetencionISLR.objects.filter(
@@ -753,16 +784,19 @@ def generar_xml_retenciones_islr_seniat(empresa, periodo_yyyymm: str) -> str:
         .order_by("fecha_emision", "numero_comprobante")
     )
     for c in qs:
+        if Decimal(str(c.monto_retenido or "0")) <= Decimal("0"):
+            continue
         det = ET.SubElement(root, "DetalleRetencion")
         ET.SubElement(det, "RifRetenido").text = _normalizar_rif(getattr(c.contacto, "rif", None))
-        ET.SubElement(det, "NumeroFactura").text = c.numero_factura
-        ET.SubElement(det, "NumeroControl").text = c.numero_control or "0"
+        ET.SubElement(det, "NumeroFactura").text = _limpiar_numero_factura_xml_seniat(c.numero_factura)
+        ET.SubElement(det, "NumeroControl").text = _limpiar_numero_control_xml_seniat(c.numero_control)
         ET.SubElement(det, "FechaOperacion").text = c.fecha_emision.strftime("%d/%m/%Y")
-        ET.SubElement(det, "CodigoConcepto").text = c.concepto.codigo
+        ET.SubElement(det, "CodigoConcepto").text = str(c.concepto.codigo or "").strip().zfill(3)
         ET.SubElement(det, "MontoOperacion").text = _q2(c.monto_operacion)
         ET.SubElement(det, "PorcentajeRetencion").text = _q2(c.porcentaje_retencion)
 
-    return ET.tostring(root, encoding="unicode")
+    cuerpo_xml = ET.tostring(root, encoding="iso-8859-1", xml_declaration=False).decode("iso-8859-1")
+    return f'<?xml version="1.0" encoding="ISO-8859-1"?>\n{cuerpo_xml}'
 
 
 def _render_comprobante_pdf(*, titulo: str, lineas: list[tuple[str, str]]) -> bytes:

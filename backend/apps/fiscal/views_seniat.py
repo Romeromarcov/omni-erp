@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import filters, permissions, status, viewsets
@@ -20,8 +21,11 @@ from apps.core.models import Contacto
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     ActiveFilterMixin,
+    BaseModelViewSet,
     BaseReadOnlyViewSet,
+    EmpresaInjectMixin,
     NulSafeFilterMixin,
+    SoftDeleteModelMixin,
     get_empresas_visible,
     validar_uuid_param,
 )
@@ -32,12 +36,14 @@ from apps.localizacion_ve.imprenta_digital import (
 )
 from apps.ventas.models import FacturaFiscal
 
+from .catalogo_islr_seniat import cargar_catalogo_islr_seniat
 from .models import (
     ComprobanteRetencionISLR,
     ComprobanteRetencionIVA,
     ConceptoRetencionISLR,
     DeclaracionIVA,
     DocumentoImprentaDigital,
+    UnidadTributaria,
 )
 from .serializers_seniat import (
     CalcularDeclaracionIVAInputSerializer,
@@ -50,6 +56,7 @@ from .serializers_seniat import (
     EmitirImprentaDigitalInputSerializer,
     EmitirRetencionISLRInputSerializer,
     EmitirRetencionIVAInputSerializer,
+    UnidadTributariaSerializer,
 )
 from .services_declaracion_iva import calcular_declaracion_iva, contabilizar_declaracion_iva
 from .services_retenciones import (
@@ -108,6 +115,69 @@ class ConceptoRetencionISLRViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelVie
         if tipo:
             qs = qs.filter(tipo_persona_fiscal=tipo.upper())
         return qs
+
+    @idempotent(scope="fiscal:catalogo_islr_seniat")
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="cargar-catalogo-seniat",
+        throttle_classes=[*viewsets.ReadOnlyModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def cargar_catalogo_seniat(self, request):
+        """Siembra idempotentemente los 87 conceptos oficiales ISLR SENIAT (001..087)."""
+        raw_emp = request.data.get("id_empresa") if isinstance(request.data, dict) else None
+        empresa = _resolver_empresa_mutacion(request.user, raw_emp)
+        raw_sob = request.data.get("sobrescribir", False) if isinstance(request.data, dict) else False
+        sobrescribir = raw_sob is True or (isinstance(raw_sob, str) and raw_sob.strip().lower() in ("true", "1"))
+        resultado = cargar_catalogo_islr_seniat(empresa, sobrescribir_existentes=sobrescribir)
+        return Response(resultado, status=status.HTTP_200_OK)
+
+
+class UnidadTributariaViewSet(
+    NulSafeFilterMixin,
+    SoftDeleteModelMixin,
+    ActiveFilterMixin,
+    EmpresaInjectMixin,
+    BaseModelViewSet,
+):
+    """Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa."""
+
+    queryset = UnidadTributaria.objects.all()
+    serializer_class = UnidadTributariaSerializer
+    pagination_class = PageNumberPagination
+    filter_backends = [filters.OrderingFilter]
+    ordering_fields = ["fecha_vigencia", "valor"]
+    ordering = ["-fecha_vigencia"]
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .filter(id_empresa__in=get_empresas_visible(self.request.user))
+            .order_by("-fecha_vigencia")
+        )
+
+    def perform_create(self, serializer) -> None:
+        try:
+            with transaction.atomic():
+                super().perform_create(serializer)
+        except IntegrityError as exc:
+            raise ValidationError(
+                {
+                    "fecha_vigencia": "Ya existe una Unidad Tributaria registrada para esta fecha de vigencia en la empresa."
+                }
+            ) from exc
+
+    def perform_update(self, serializer) -> None:
+        try:
+            with transaction.atomic():
+                super().perform_update(serializer)
+        except IntegrityError as exc:
+            raise ValidationError(
+                {
+                    "fecha_vigencia": "Ya existe una Unidad Tributaria registrada para esta fecha de vigencia en la empresa."
+                }
+            ) from exc
 
 
 class ComprobanteRetencionIVAViewSet(NulSafeFilterMixin, ActiveFilterMixin, viewsets.ReadOnlyModelViewSet):
@@ -341,7 +411,8 @@ class ComprobanteRetencionISLRViewSet(NulSafeFilterMixin, ActiveFilterMixin, vie
             xml_str = generar_xml_retenciones_islr_seniat(empresa, periodo)
         except RetencionFiscalError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
-        resp = HttpResponse(xml_str, content_type="application/xml; charset=utf-8")
+        xml_bytes = xml_str.encode("iso-8859-1", errors="replace")
+        resp = HttpResponse(xml_bytes, content_type="application/xml; charset=iso-8859-1")
         resp["Content-Disposition"] = f'attachment; filename="retenciones_islr_{periodo}.xml"'
         return resp
 

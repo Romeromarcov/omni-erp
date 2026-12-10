@@ -16,6 +16,7 @@ class NumeroCorrelativo(models.Model):
         ("NOTA_DEBITO", "Nota de Débito"),
         ("NOTA_CREDITO", "Nota de Crédito"),
         ("NOTA_ENTREGA", "Nota de Entrega"),
+        ("CONTROL_FISCAL", "Número de Control Fiscal"),
         ("ORDEN_COMPRA", "Orden de Compra"),
         ("DESPACHO", "Despacho"),
         ("RETENCION_IVA", "Comprobante Retención IVA"),
@@ -468,7 +469,10 @@ class ConceptoRetencionISLR(models.Model):
     nombre = models.CharField(max_length=200)
     tipo_persona_fiscal = models.CharField(max_length=10, choices=TIPO_PERSONA_CHOICES)
     base_imponible_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("100.00"))
+    porcentaje_base_imponible = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("100.00"))
     porcentaje_retencion = models.DecimalField(max_digits=5, decimal_places=2)
+    es_tarifa_2 = models.BooleanField(default=False)
+    factor_minimo_ut = models.DecimalField(max_digits=10, decimal_places=4, default=Decimal("0.0000"))
     aplica_sustraendo = models.BooleanField(default=False)
     factor_sustraendo_ut = models.DecimalField(max_digits=10, decimal_places=4, default=Decimal("0.0000"))
     activo = models.BooleanField(default=True)
@@ -776,3 +780,30 @@ class DeclaracionIVA(TenantModel, IntegrationFieldsMixin):
 
     def __str__(self) -> str:
         return f"IVA {self.periodo_impositivo} [{self.estado}] Pagar={self.iva_por_pagar} Exc={self.excedente_trasladable}"
+
+
+class UnidadTributaria(TenantModel):
+    """Histórico de valores de Unidad Tributaria (SENIAT) por vigencia y empresa."""
+
+    id_unidad_tributaria = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="unidades_tributarias",
+    )
+    gaceta_oficial = models.CharField(max_length=120, blank=True, default="")
+    fecha_vigencia = models.DateField(db_index=True)
+    valor = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        db_table = "fiscal_unidad_tributaria"
+        verbose_name = "Unidad Tributaria"
+        verbose_name_plural = "Unidades Tributarias"
+        unique_together = (("id_empresa", "fecha_vigencia"),)
+        ordering = ["-fecha_vigencia"]
+        constraints = [
+            models.CheckConstraint(condition=Q(valor__gt=Decimal("0")), name="ck_fiscal_ut_valor_positivo"),
+        ]
+
+    def __str__(self) -> str:
+        return f"UT {self.fecha_vigencia}: {self.valor} Bs ({self.gaceta_oficial or 'SENIAT'})"

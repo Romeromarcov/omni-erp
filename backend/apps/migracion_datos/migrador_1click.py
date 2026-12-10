@@ -36,6 +36,10 @@ from apps.cuentas_por_cobrar.models import CuentaPorCobrar
 from apps.cuentas_por_pagar.models import CuentaPorPagar
 from apps.finanzas.models import Moneda
 from apps.integration_hub.connectors.odoo.client import OdooAuthError, OdooCallError, OdooXMLRPCClient
+from apps.integration_hub.connectors.odoo.schema_detector import (
+    detectar_campos_modelo,
+    mapear_tipo_persona_g360,
+)
 from apps.integration_hub.models import ConectorInstancia
 from apps.inventario.models import CategoriaProducto, Producto, StockActual, UnidadMedida
 from apps.migracion_datos.models import DetalleErrorMigracion, PlantillaMigracion, ProcesoMigracion
@@ -284,6 +288,13 @@ class OdooReadOnlyGuard:
 
     def __init__(self, client: Any) -> None:
         self._client = client
+        self._fields_cache: dict[str, set[str]] = {}
+
+    def _campos_disponibles(self, model: str, base_fields: list[str], opcionales: tuple[str, ...]) -> list[str]:
+        detectados = detectar_campos_modelo(self, model, opcionales, cache=self._fields_cache)
+        if not detectados:
+            return list(base_fields)
+        return [*base_fields, *(f for f in opcionales if f in detectados)]
 
     def call(
         self,
@@ -343,13 +354,19 @@ class OdooReadOnlyGuard:
         ]
 
     def extraer_contactos(self, limite: int = 500) -> list[dict[str, Any]]:
+        base_fields = ["id", "name", "vat", "email", "phone", "street", "customer_rank", "supplier_rank"]
+        fields = self._campos_disponibles(
+            "res.partner",
+            base_fields,
+            ("rif", "person_type", "taxpayer_type", "iva_retention_percentage", "is_driver"),
+        )
         registros = (
             self.call(
                 "res.partner",
                 "search_read",
                 [[["active", "=", True]]],
                 {
-                    "fields": ["id", "name", "vat", "email", "phone", "street", "customer_rank", "supplier_rank"],
+                    "fields": fields,
                     "limit": limite,
                 },
             )
@@ -365,44 +382,54 @@ class OdooReadOnlyGuard:
                 rol = "PROVEEDOR"
             else:
                 rol = "CLIENTE"
-            filas.append(
-                {
-                    "_linea": idx,
-                    "razon_social": rec.get("name") or "",
-                    "rif": rec.get("vat") or "",
-                    "email": rec.get("email") or "",
-                    "telefono": rec.get("phone") or "",
-                    "direccion": rec.get("street") or "",
-                    "rol": rol,
-                }
-            )
+            fila: dict[str, Any] = {
+                "_linea": idx,
+                "razon_social": rec.get("name") or "",
+                "rif": rec.get("vat") or rec.get("rif") or "",
+                "email": rec.get("email") or "",
+                "telefono": rec.get("phone") or "",
+                "direccion": rec.get("street") or "",
+                "rol": rol,
+            }
+            if "person_type" in rec:
+                fila["tipo_persona_fiscal"] = mapear_tipo_persona_g360(rec.get("person_type"))
+            if "taxpayer_type" in rec:
+                fila["tipo_contribuyente"] = str(rec.get("taxpayer_type") or "")
+            if "iva_retention_percentage" in rec:
+                fila["porcentaje_retencion_iva"] = str(rec.get("iva_retention_percentage") or "0")
+            if "is_driver" in rec:
+                fila["es_conductor"] = bool(rec.get("is_driver", False))
+            filas.append(fila)
         return filas
 
     def extraer_productos(self, limite: int = 500) -> list[dict[str, Any]]:
+        base_fields = [
+            "id",
+            "default_code",
+            "name",
+            "list_price",
+            "standard_price",
+            "categ_id",
+            "uom_id",
+            "type",
+            "barcode",
+        ]
+        fields = self._campos_disponibles("product.template", base_fields, ("units_per_box",))
         registros = (
             self.call(
                 "product.template",
                 "search_read",
                 [[["active", "=", True]]],
                 {
-                    "fields": [
-                        "id",
-                        "default_code",
-                        "name",
-                        "list_price",
-                        "standard_price",
-                        "categ_id",
-                        "uom_id",
-                        "type",
-                        "barcode",
-                    ],
+                    "fields": fields,
                     "limit": limite,
                 },
             )
             or []
         )
-        return [
-            {
+        filas_prod: list[dict[str, Any]] = []
+        for idx, rec in enumerate(registros, start=1):
+            fila_p: dict[str, Any] = {
                 "_linea": idx,
                 "sku": rec.get("default_code") or f"ODOO-{rec.get('id')}",
                 "nombre_producto": rec.get("name") or "",
@@ -415,8 +442,13 @@ class OdooReadOnlyGuard:
                 "precio_venta_sugerido": rec.get("list_price") or "0",
                 "codigo_barras": rec.get("barcode") or "",
             }
-            for idx, rec in enumerate(registros, start=1)
-        ]
+            if "units_per_box" in rec:
+                try:
+                    fila_p["unidades_por_caja"] = int(rec.get("units_per_box") or 0)
+                except (TypeError, ValueError):
+                    fila_p["unidades_por_caja"] = 0
+            filas_prod.append(fila_p)
+        return filas_prod
 
     def extraer_stock(self, limite: int = 500) -> list[dict[str, Any]]:
         quants = (
@@ -483,6 +515,28 @@ class OdooReadOnlyGuard:
         return filas
 
     def extraer_cxc_cxp(self, limite: int = 500) -> list[dict[str, Any]]:
+        base_move_fields = [
+            "id",
+            "name",
+            "move_type",
+            "partner_id",
+            "amount_residual",
+            "invoice_date",
+            "invoice_date_due",
+            "ref",
+        ]
+        move_fields = self._campos_disponibles(
+            "account.move",
+            base_move_fields,
+            (
+                "currency_id",
+                "control_number",
+                "document_type_ve",
+                "g360_currency_rate",
+                "g360_amount_total_ext",
+                "g360_amount_residual_ext",
+            ),
+        )
         moves = (
             self.call(
                 "account.move",
@@ -495,16 +549,7 @@ class OdooReadOnlyGuard:
                     ]
                 ],
                 {
-                    "fields": [
-                        "id",
-                        "name",
-                        "move_type",
-                        "partner_id",
-                        "amount_residual",
-                        "invoice_date",
-                        "invoice_date_due",
-                        "ref",
-                    ],
+                    "fields": move_fields,
                     "limit": limite,
                 },
             )
@@ -513,18 +558,22 @@ class OdooReadOnlyGuard:
         partner_ids = sorted({pid for m in moves if (pid := self._m2o_id(m.get("partner_id"))) is not None})
         vat_por_partner: dict[int, tuple[str, str]] = {}
         if partner_ids:
+            partner_fields = self._campos_disponibles("res.partner", ["id", "vat", "name"], ("rif",))
             partners = (
                 self.call(
                     "res.partner",
                     "search_read",
                     [[["id", "in", partner_ids]]],
-                    {"fields": ["id", "vat", "name"], "limit": len(partner_ids)},
+                    {"fields": partner_fields, "limit": len(partner_ids)},
                 )
                 or []
             )
             for p in partners:
                 if p.get("id"):
-                    vat_por_partner[int(p["id"])] = (str(p.get("vat") or ""), str(p.get("name") or ""))
+                    vat_por_partner[int(p["id"])] = (
+                        str(p.get("vat") or p.get("rif") or ""),
+                        str(p.get("name") or ""),
+                    )
 
         filas: list[dict[str, Any]] = []
         for idx, m in enumerate(moves, start=1):
@@ -532,21 +581,72 @@ class OdooReadOnlyGuard:
             vat, p_name = vat_por_partner.get(pid or -1, ("", self._m2o_name(m.get("partner_id"))))
             move_type = str(m.get("move_type") or "out_invoice")
             tipo = "CXP" if move_type == "in_invoice" else "CXC"
-            filas.append(
-                {
-                    "_linea": idx,
-                    "tipo": tipo,
-                    "rif": vat,
-                    "razon_social": p_name,
-                    "referencia_externa": m.get("name") or m.get("ref") or f"ODOO-{m.get('id')}",
-                    "monto": m.get("amount_residual") or "0",
-                    "fecha_emision": m.get("invoice_date") or "",
-                    "fecha_vencimiento": m.get("invoice_date_due") or m.get("invoice_date") or "",
-                    "estado": "PENDIENTE",
-                    "descripcion": m.get("ref") or m.get("name") or "",
-                }
+            residual_ext = m.get("g360_amount_residual_ext")
+            monto_saldo = (
+                residual_ext
+                if residual_ext not in (None, False, "", 0, "0", "0.0")
+                else (m.get("amount_residual") or "0")
             )
+            fila_m: dict[str, Any] = {
+                "_linea": idx,
+                "tipo": tipo,
+                "rif": vat,
+                "razon_social": p_name,
+                "referencia_externa": m.get("name") or m.get("ref") or f"ODOO-{m.get('id')}",
+                "monto": monto_saldo,
+                "fecha_emision": m.get("invoice_date") or "",
+                "fecha_vencimiento": m.get("invoice_date_due") or m.get("invoice_date") or "",
+                "estado": "PENDIENTE",
+                "descripcion": m.get("ref") or m.get("name") or "",
+            }
+            if "control_number" in m:
+                fila_m["numero_control"] = str(m.get("control_number") or "")
+            if "document_type_ve" in m:
+                fila_m["tipo_documento_ve"] = str(m.get("document_type_ve") or "")
+            if "g360_currency_rate" in m:
+                fila_m["tasa_cambio"] = str(m.get("g360_currency_rate") or "0")
+            if "g360_amount_total_ext" in m:
+                fila_m["monto_total_usd"] = str(m.get("g360_amount_total_ext") or "0")
+            filas.append(fila_m)
         return filas
+
+    def extraer_pagos(self, limite: int = 500) -> list[dict[str, Any]]:
+        base_pay_fields = ["id", "name", "partner_id", "payment_type", "amount", "currency_id", "journal_id", "date"]
+        pay_fields = self._campos_disponibles(
+            "account.payment",
+            base_pay_fields,
+            ("memo", "payment_reference", "ref", "g360_fecha_banco", "g360_tasa", "g360_referencia"),
+        )
+        pagos = (
+            self.call(
+                "account.payment",
+                "search_read",
+                [[["state", "in", ["in_process", "paid", "posted"]]]],
+                {"fields": pay_fields, "limit": limite},
+            )
+            or []
+        )
+        filas_pagos: list[dict[str, Any]] = []
+        for idx, p in enumerate(pagos, start=1):
+            fila_pay: dict[str, Any] = {
+                "_linea": idx,
+                "id_externo": str(p.get("id") or ""),
+                "numero": str(p.get("name") or ""),
+                "tipo_pago": str(p.get("payment_type") or ""),
+                "socio": self._m2o_name(p.get("partner_id")),
+                "monto": str(p.get("amount") or "0"),
+                "moneda": self._m2o_name(p.get("currency_id")) or "USD",
+                "diario": self._m2o_name(p.get("journal_id")),
+                "fecha": str(p.get("g360_fecha_banco") or p.get("date") or "")[:10],
+                "fecha_contable": str(p.get("date") or "")[:10],
+                "referencia": str(
+                    p.get("g360_referencia") or p.get("memo") or p.get("payment_reference") or p.get("ref") or ""
+                ),
+            }
+            if "g360_tasa" in p:
+                fila_pay["tasa_cambio"] = str(p.get("g360_tasa") or "0")
+            filas_pagos.append(fila_pay)
+        return filas_pagos
 
 
 def construir_guard_desde_conector(empresa: Any, id_conector: str | uuid.UUID) -> OdooReadOnlyGuard:

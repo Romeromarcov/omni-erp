@@ -97,7 +97,7 @@ class PortalConductorViewSet(viewsets.ViewSet):
                 estado__in=("PLANIFICADA", "EN_CURSO"),
             )
             .select_related("id_vehiculo", "id_conductor")
-            .prefetch_related("paradas__id_despacho")
+            .prefetch_related("paradas__id_despacho__detalles__id_producto")
             .order_by("fecha_ruta", "-fecha_creacion")
         )
         conductor_param = request.query_params.get("conductor")
@@ -128,6 +128,16 @@ class PortalConductorViewSet(viewsets.ViewSet):
             paradas_out = []
             for p in r.paradas.filter(activo=True).order_by("secuencia"):
                 nav = _links_navegacion(p.latitud, p.longitud)
+                items_parada = [
+                    {
+                        "id_detalle_despacho": str(det.id_detalle_despacho),
+                        "id_producto": str(det.id_producto_id),
+                        "sku": str(getattr(det.id_producto, "sku", "") or ""),
+                        "nombre_producto": str(getattr(det.id_producto, "nombre_producto", "") or ""),
+                        "cantidad_despachada": str(det.cantidad_despachada),
+                    }
+                    for det in p.id_despacho.detalles.all()
+                ]
                 paradas_out.append(
                     {
                         "id_parada": str(p.pk),
@@ -140,6 +150,7 @@ class PortalConductorViewSet(viewsets.ViewSet):
                         "eta_estimada": p.eta_estimada.isoformat() if p.eta_estimada else None,
                         "waze_url": nav["waze_url"],
                         "google_maps_url": nav["google_maps_url"],
+                        "items_parada": items_parada,
                     }
                 )
             rutas_out.append(
@@ -222,6 +233,8 @@ class PortalConductorViewSet(viewsets.ViewSet):
                 observaciones=vd["observaciones"],
                 motivo_rechazo=vd["motivo_rechazo"],
                 cobro=vd.get("cobro"),
+                detalles_entrega=vd.get("detalles_entrega"),
+                kilometraje_final=vd.get("kilometraje_final"),
             )
         except TMSError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST, key="detail")

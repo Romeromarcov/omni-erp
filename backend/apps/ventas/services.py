@@ -45,6 +45,59 @@ from apps.inventario.services import (
 logger = logging.getLogger(__name__)
 
 
+def _formatear_control_fiscal_local(serie: str, sec: str) -> str:
+    sec_limpio = str(sec or "").strip()
+    if "-" in sec_limpio:
+        return sec_limpio
+    digitos = "".join(ch for ch in sec_limpio if ch.isdigit()) or "1"
+    return f"{serie}-{int(digitos[-8:]):08d}"
+
+
+def obtener_siguiente_numero_control_fiscal(
+    empresa,
+    *,
+    tipo_documento: str,
+    referencia_documento: str,
+    evitar_colision: str | None = None,
+) -> str:
+    """
+    Obtiene un Número de Control fiscal único secuencial SENIAT (Providencia 0071 / 000102).
+
+    - Si la empresa tiene Imprenta Digital activa en ``ConfiguracionFiscalEmpresa``
+      (``SIMULADO`` o proveedor externo con URL configurada), emite control vía Imprenta Digital.
+    - Si está en modo formas libres / contingencia local, consume ``CONTROL_FISCAL`` con serie
+      de ``ConfiguracionFiscalEmpresa.imprenta_digital_serie`` (default ``00``).
+    """
+    from apps.fiscal.models import ConfiguracionFiscalEmpresa
+    from apps.fiscal.services import siguiente_numero
+    from apps.localizacion_ve.imprenta_digital import ImprentaDigitalError, emitir_en_imprenta_digital
+
+    cfg = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
+    proveedor = str(getattr(cfg, "imprenta_digital_proveedor", "") or "").strip().upper()
+    url_imprenta = str(getattr(cfg, "imprenta_digital_url", "") or "").strip()
+    serie = str(getattr(cfg, "imprenta_digital_serie", "") or "00").strip() or "00"
+
+    if proveedor and (proveedor == "SIMULADO" or url_imprenta):
+        try:
+            doc = emitir_en_imprenta_digital(
+                empresa=empresa,
+                tipo_documento=tipo_documento,
+                referencia_documento=referencia_documento,
+            )
+            nro_asignado = str(doc.numero_control_asignado or "").strip()
+            if nro_asignado and nro_asignado != (evitar_colision or "").strip():
+                return nro_asignado
+        except ImprentaDigitalError as exc:
+            raise VentaError(str(exc)) from exc
+
+    sec = siguiente_numero(empresa, "CONTROL_FISCAL")
+    nro_ctrl = _formatear_control_fiscal_local(serie, sec)
+    if evitar_colision and nro_ctrl == evitar_colision.strip():
+        sec = siguiente_numero(empresa, "CONTROL_FISCAL")
+        nro_ctrl = _formatear_control_fiscal_local(serie, sec)
+    return nro_ctrl
+
+
 # ── obtener_precio (M4) ───────────────────────────────────────────────────────
 
 
@@ -1888,14 +1941,19 @@ def registrar_devolucion_pos(
     nota_credito_venta = None
     nota_credito: NotaCreditoFiscal | NotaCreditoVenta
     if factura is not None:
+        numero_nc_fiscal = siguiente_numero(empresa, "NOTA_CREDITO")
+        numero_ctrl_nc = obtener_siguiente_numero_control_fiscal(
+            empresa,
+            tipo_documento="NOTA_CREDITO",
+            referencia_documento=numero_nc_fiscal,
+            evitar_colision=factura.numero_control,
+        )
         nota_credito_fiscal = NotaCreditoFiscal.objects.create(
             id_empresa=empresa,
             id_cliente=nota_venta.id_cliente,
             id_factura_origen=factura,
-            # Correlativo fiscal existente de NC + número de control compartido
-            # con la factura (semántica del modelo NotaCreditoFiscal).
-            numero_nota_credito=siguiente_numero(empresa, "NOTA_CREDITO"),
-            numero_control=factura.numero_control,
+            numero_nota_credito=numero_nc_fiscal,
+            numero_control=numero_ctrl_nc,
             fecha_emision=hoy,
             base_imponible=base_devuelta,
             monto_iva=iva_devuelto,
@@ -2411,7 +2469,12 @@ def emitir_nota_debito_fiscal(nota_debito, usuario=None) -> dict:
     if not (nd.numero_nota_debito or "").strip():
         nd.numero_nota_debito = siguiente_numero(empresa, "NOTA_DEBITO")
     if not (nd.numero_control or "").strip():
-        nd.numero_control = factura.numero_control
+        nd.numero_control = obtener_siguiente_numero_control_fiscal(
+            empresa,
+            tipo_documento="NOTA_DEBITO",
+            referencia_documento=nd.numero_nota_debito,
+            evitar_colision=factura.numero_control,
+        )
 
     nd.fecha_emision = fecha_emision
     nd.estado = "EMITIDA"

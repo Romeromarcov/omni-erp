@@ -356,32 +356,40 @@ class OdooXMLRPCClient:
         if desde:
             domain.append(["write_date", ">=", desde])
 
+        base_fields = [
+            "id",
+            "name",
+            "email",
+            "phone",
+            "mobile",
+            "street",
+            "city",
+            "country_id",
+            "state_id",
+            "vat",  # número fiscal
+            "customer_rank",
+            "supplier_rank",
+            "company_type",  # person | company
+            "parent_id",  # empresa padre si es contacto
+            "website",
+            "comment",
+            "write_date",
+            "create_date",
+            "active",
+        ]
+        fields = self._campos_disponibles(
+            "res.partner",
+            base_fields,
+            ("rif", "person_type", "taxpayer_type", "iva_retention_percentage", "is_driver"),
+            base_fields,
+        )
+
         return self.call(
             "res.partner",
             "search_read",
             [domain],
             {
-                "fields": [
-                    "id",
-                    "name",
-                    "email",
-                    "phone",
-                    "mobile",
-                    "street",
-                    "city",
-                    "country_id",
-                    "state_id",
-                    "vat",  # número fiscal
-                    "customer_rank",
-                    "supplier_rank",
-                    "company_type",  # person | company
-                    "parent_id",  # empresa padre si es contacto
-                    "website",
-                    "comment",
-                    "write_date",
-                    "create_date",
-                    "active",
-                ],
+                "fields": fields,
                 "limit": limite,
             },
         )
@@ -413,31 +421,38 @@ class OdooXMLRPCClient:
         domain: list = [["active", "=", True]]
         if desde:
             domain.append(["write_date", ">=", desde])
+        base_fields = [
+            "id",
+            "name",
+            "default_code",
+            "description_sale",
+            "list_price",
+            "standard_price",
+            "categ_id",
+            "uom_id",
+            "uom_po_id",
+            "type",  # consu | service | product
+            "sale_ok",
+            "purchase_ok",
+            "active",
+            "barcode",
+            "weight",
+            "volume",
+            "write_date",
+            "create_date",
+        ]
+        fields = self._campos_disponibles(
+            "product.template",
+            base_fields,
+            ("units_per_box",),
+            base_fields,
+        )
         return self.call(
             "product.template",
             "search_read",
             [domain],
             {
-                "fields": [
-                    "id",
-                    "name",
-                    "default_code",
-                    "description_sale",
-                    "list_price",
-                    "standard_price",
-                    "categ_id",
-                    "uom_id",
-                    "uom_po_id",
-                    "type",  # consu | service | product
-                    "sale_ok",
-                    "purchase_ok",
-                    "active",
-                    "barcode",
-                    "weight",
-                    "volume",
-                    "write_date",
-                    "create_date",
-                ],
+                "fields": fields,
                 "limit": limite,
             },
         )
@@ -597,30 +612,47 @@ class OdooXMLRPCClient:
         domain: list = [["move_type", "=", tipo], ["state", "=", "posted"]]
         if desde:
             domain.append(["write_date", ">=", desde])
+        base_fields = [
+            "id",
+            "name",
+            "partner_id",
+            "invoice_origin",
+            "invoice_date",
+            "invoice_date_due",
+            "amount_untaxed",
+            "amount_tax",
+            "amount_total",
+            "amount_residual",
+            "currency_id",
+            "payment_state",
+            "state",
+            "move_type",
+            "ref",
+            "write_date",
+            "create_date",
+        ]
+        fields = self._campos_disponibles(
+            "account.move",
+            base_fields,
+            (
+                "control_number",
+                "document_type_ve",
+                "g360_currency_rate",
+                "g360_amount_total_ext",
+                "g360_amount_residual_ext",
+                "g360_amount_total_ves",
+                "g360_amount_residual_ves",
+                "g360_salesperson_id",
+                "g360_is_igtf_charge",
+            ),
+            base_fields,
+        )
         return self.call(
             "account.move",
             "search_read",
             [domain],
             {
-                "fields": [
-                    "id",
-                    "name",
-                    "partner_id",
-                    "invoice_origin",
-                    "invoice_date",
-                    "invoice_date_due",
-                    "amount_untaxed",
-                    "amount_tax",
-                    "amount_total",
-                    "amount_residual",
-                    "currency_id",
-                    "payment_state",
-                    "state",
-                    "move_type",
-                    "ref",
-                    "write_date",
-                    "create_date",
-                ],
+                "fields": fields,
                 "limit": limite,
                 "order": "invoice_date desc",
             },
@@ -695,7 +727,18 @@ class OdooXMLRPCClient:
         fields = self._campos_disponibles(
             "account.payment",
             base_fields,
-            ("memo", "payment_reference", "ref", "move_id", "reconciled_bill_ids"),
+            (
+                "memo",
+                "payment_reference",
+                "ref",
+                "move_id",
+                "reconciled_bill_ids",
+                "g360_fecha_banco",
+                "g360_tasa",
+                "g360_referencia",
+                "g360_referencia_secundaria",
+                "g360_salesperson_id",
+            ),
             # Fallback estándar compatible con Odoo 18+ (sin 'ref', removido en Odoo 18).
             [*base_fields, "memo", "payment_reference", "move_id", "reconciled_bill_ids"],
         )
