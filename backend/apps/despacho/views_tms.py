@@ -781,18 +781,16 @@ class DevolucionPuertaRutaViewSet(
     @swagger_auto_schema(request_body=RegistrarDevolucionPuertaInputSerializer)
     def create(self, request, *args, **kwargs):
         empresa = _resolver_empresa(request)
-        ser = RegistrarDevolucionPuertaInputSerializer(data=request.data)
+        ser = RegistrarDevolucionPuertaInputSerializer(
+            data=request.data, context={"request": request, "empresa": empresa}
+        )
         ser.is_valid(raise_exception=True)
         vd = ser.validated_data
         if not vd.get("id_ruta"):
             raise ValidationError({"id_ruta": "Debe indicar 'id_ruta'."})
 
-        ruta = RutaDespacho.objects.filter(pk=vd["id_ruta"], id_empresa=empresa, activo=True).first()
-        if ruta is None:
-            raise ValidationError({"id_ruta": "La ruta no existe en la empresa."})
-        cliente = Cliente.objects.filter(pk=vd["id_cliente"], id_empresa=empresa, activo=True).first()
-        if cliente is None:
-            raise ValidationError({"id_cliente": "El cliente no existe en la empresa."})
+        ruta = RutaDespacho.objects.get(pk=vd["id_ruta"], id_empresa=empresa, activo=True)
+        cliente = Cliente.objects.get(pk=vd["id_cliente"], id_empresa=empresa, activo=True)
 
         parada = None
         if vd.get("id_parada"):
@@ -802,17 +800,16 @@ class DevolucionPuertaRutaViewSet(
             if parada is None:
                 raise ValidationError({"id_parada": "La parada no pertenece a la ruta indicada."})
 
-        fac = None
-        if vd.get("id_factura_historica"):
-            fac = FacturaFiscal.objects.filter(pk=vd["id_factura_historica"], id_empresa=empresa).first()
-            if fac is None:
-                raise ValidationError({"id_factura_historica": "La factura histórica no pertenece a la empresa."})
-
-        causal = None
-        if vd.get("causal"):
-            causal = CausalNovedadDespacho.objects.filter(pk=vd["causal"], id_empresa=empresa, activo=True).first()
-            if causal is None:
-                raise ValidationError({"causal": "La causal no existe en la empresa."})
+        fac = (
+            FacturaFiscal.objects.get(pk=vd["id_factura_historica"], id_empresa=empresa)
+            if vd.get("id_factura_historica")
+            else None
+        )
+        causal = (
+            CausalNovedadDespacho.objects.get(pk=vd["causal"], id_empresa=empresa, activo=True)
+            if vd.get("causal")
+            else None
+        )
 
         try:
             dev = registrar_devolucion_puerta_ruta(

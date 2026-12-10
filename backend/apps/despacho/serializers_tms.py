@@ -710,6 +710,45 @@ class RegistrarDevolucionPuertaInputSerializer(serializers.Serializer):
     )
     observaciones = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
 
+    def validate_id_ruta(self, value):
+        empresa = self.context.get("empresa")
+        if value is not None and empresa is not None:
+            if not RutaDespacho.objects.filter(pk=value, id_empresa=empresa, activo=True).exists():
+                raise serializers.ValidationError("La ruta no existe en la empresa.")
+        return value
+
+    def validate_id_parada(self, value):
+        empresa = self.context.get("empresa")
+        if value is not None and empresa is not None:
+            if not ParadaEntrega.objects.filter(pk=value, id_empresa=empresa, activo=True).exists():
+                raise serializers.ValidationError("La parada no existe en la empresa.")
+        return value
+
+    def validate_id_cliente(self, value):
+        empresa = self.context.get("empresa")
+        if value is not None and empresa is not None:
+            from apps.crm.models import Cliente
+
+            if not Cliente.objects.filter(pk=value, id_empresa=empresa, activo=True).exists():
+                raise serializers.ValidationError("El cliente no existe en la empresa.")
+        return value
+
+    def validate_id_factura_historica(self, value):
+        empresa = self.context.get("empresa")
+        if value is not None and empresa is not None:
+            from apps.ventas.models import FacturaFiscal
+
+            if not FacturaFiscal.objects.filter(pk=value, id_empresa=empresa).exists():
+                raise serializers.ValidationError("La factura histórica no pertenece a la empresa.")
+        return value
+
+    def validate_causal(self, value):
+        empresa = self.context.get("empresa")
+        if value is not None and empresa is not None:
+            if not CausalNovedadDespacho.objects.filter(pk=value, id_empresa=empresa, activo=True).exists():
+                raise serializers.ValidationError("La causal no existe en la empresa.")
+        return value
+
     def validate(self, attrs):
         if isinstance(attrs.get("foto_evidencia"), str) and "\x00" in attrs["foto_evidencia"]:
             raise serializers.ValidationError({"foto_evidencia": "La foto no puede contener bytes NUL."})
