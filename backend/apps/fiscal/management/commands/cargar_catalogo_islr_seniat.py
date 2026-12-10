@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand
 
+from apps.core.rls import rls_bypass
 from apps.fiscal.catalogo_islr_seniat import cargar_catalogo_islr_seniat
 
 
 class Command(BaseCommand):
+    # Nota RLS: ConceptoRetencionISLR es catálogo regulatorio global SENIAT (sin id_empresa);
+    # se ejecuta bajo rls_bypass explícito desde estado fail-closed.
     help = "Carga de forma idempotente el catálogo oficial SENIAT de 87 conceptos ISLR (001..087)."
 
     def add_arguments(self, parser) -> None:
@@ -19,7 +22,8 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options) -> None:
-        res = cargar_catalogo_islr_seniat(sobrescribir_existentes=bool(options.get("sobrescribir")))
+        with rls_bypass():
+            res = cargar_catalogo_islr_seniat(sobrescribir_existentes=bool(options.get("sobrescribir")))
         self.stdout.write(
             self.style.SUCCESS(
                 f"Catálogo ISLR SENIAT procesado: total={res['total_catalogo']}, "

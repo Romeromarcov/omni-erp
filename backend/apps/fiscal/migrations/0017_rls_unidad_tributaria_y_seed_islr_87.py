@@ -51,12 +51,16 @@ def _seed_restantes_87(apps, schema_editor):
             factor_sustraendo_ut=Decimal(factor_sust_ut),
             activo=True,
         )
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE;")
 
 
 def _unseed_restantes_87(apps, schema_editor):
     Concepto = apps.get_model("fiscal", "ConceptoRetencionISLR")
     codigos_nuevos = [f"{i:03d}" for i in range(36, 88)]
     Concepto.objects.filter(codigo__in=codigos_nuevos).delete()
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE;")
 
 
 class Migration(migrations.Migration):
