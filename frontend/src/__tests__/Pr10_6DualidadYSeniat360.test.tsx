@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -114,6 +114,32 @@ vi.mock('../services/fiscalService', () => ({
     anular: vi.fn(),
     descargarPdf: vi.fn(),
     exportarXml: vi.fn(),
+    descargarArcAnualPdf: vi.fn(),
+  },
+  actividadMunicipalService: {
+    list: vi.fn(async () => [
+      {
+        id_actividad: 'act-muni-1',
+        id_empresa: 'emp-001',
+        municipio: 'Chacao',
+        codigo: '2.01',
+        nombre: 'Comercio al Mayor',
+        alicuota: '1.500',
+        porcentaje_retencion: '100.00',
+        minimo_tributable_ut: '0.00',
+        activo: true,
+      },
+    ]),
+    create: vi.fn(),
+    cargarCatalogo: vi.fn(),
+  },
+  retencionMunicipalService: {
+    list: vi.fn(),
+    listPaginated: vi.fn(),
+    registrar: vi.fn(),
+    anular: vi.fn(),
+    descargarPdf: vi.fn(),
+    exportarTxt: vi.fn(),
   },
   libroInventarioArt177Service: {
     consultar: vi.fn(),
@@ -133,11 +159,13 @@ vi.mock('../services/fiscalService', () => ({
 import { comprasService } from '../services/comprasService';
 import { facturaFiscalService, notaDebitoFiscalService, notaVentaService } from '../services/ventas';
 import {
+  actividadMunicipalService,
   imprentaDigitalService,
   libroInventarioArt177Service,
   periodoFiscalService,
   retencionIslrService,
   retencionIvaService,
+  retencionMunicipalService,
 } from '../services/fiscalService';
 import { buildNavigation } from '../config/navigation';
 import NotasVentaListPage from '../pages/Ventas/NotasVenta/NotasVentaListPage';
@@ -418,7 +446,144 @@ describe('PR-10.6 — Dualidad FISCAL/GERENCIAL, NotaDebitoFiscal y SENIAT 360°
     expect(await screen.findByText('ISLR-2026-01')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /exportar xml seniat/i }));
     await waitFor(() => expect(retencionIslrService.exportarXml).toHaveBeenCalled());
-  });
+  }, 15000);
+
+  it('RetencionesPage soporta tab MUNICIPAL (IAE): catálogo, descargas PDF/TXT/CSV, registro y anulación', async () => {
+    vi.mocked(retencionIvaService.listPaginated).mockResolvedValue({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    vi.mocked(retencionIslrService.listPaginated).mockResolvedValue({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    });
+    vi.mocked(retencionMunicipalService.listPaginated).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id_comprobante: 'rmuni-1',
+          id_empresa: 'emp-001',
+          numero_comprobante: '20261200000001',
+          tipo_operacion: 'COMPRA',
+          fecha_emision: '2026-12-02',
+          periodo_fiscal: '202612',
+          municipio: 'Chacao',
+          licencia_actividades_economicas: 'LAE-100',
+          actividad_economica: 'act-muni-1',
+          actividad_codigo: '2.01',
+          actividad_nombre: 'Comercio al Mayor',
+          tercero_nombre: 'Proveedor Uno',
+          tercero_rif: 'J-1',
+          numero_factura_origen: 'FC-10',
+          numero_control_origen: '00-10',
+          moneda_documento: 'VES',
+          tasa_cambio: '50.000000',
+          base_imponible_ves: '10000.00',
+          alicuota_aplicada: '1.500',
+          porcentaje_retencion_aplicado: '100.00',
+          monto_retenido_ves: '150.00',
+          monto_retenido_usd: '3.0000',
+          estado: 'EMITIDO',
+          activo: true,
+          fecha_creacion: '2026-12-02T10:00:00Z',
+          fecha_actualizacion: '2026-12-02T10:00:00Z',
+        },
+      ],
+    });
+    vi.mocked(actividadMunicipalService.cargarCatalogo).mockResolvedValue({
+      municipio: 'General',
+      creados: 10,
+      actualizados: 0,
+      existentes: 0,
+      total_catalogo: 10,
+    });
+    vi.mocked(retencionMunicipalService.descargarPdf).mockResolvedValue();
+    vi.mocked(retencionMunicipalService.exportarTxt).mockResolvedValue();
+    vi.mocked(retencionMunicipalService.anular).mockResolvedValue({} as never);
+    vi.mocked(retencionMunicipalService.registrar).mockResolvedValue({
+      id_comprobante: 'rmuni-2',
+      numero_comprobante: '20261200000002',
+    } as never);
+
+    const user = userEvent.setup();
+    renderWithQuery(<RetencionesPage />);
+
+    await user.click(screen.getByRole('tab', { name: /retenciones municipales/i }));
+    expect(await screen.findByText('20261200000001')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/chacao/i), { target: { value: 'Chacao' } });
+    fireEvent.change(screen.getByLabelText(/período impositivo/i), { target: { value: '2026-12' } });
+
+    await user.click(screen.getByRole('button', { name: /cargar catálogo actividades/i }));
+    await waitFor(() => expect(actividadMunicipalService.cargarCatalogo).toHaveBeenCalled());
+
+    await user.click(screen.getByRole('button', { name: /exportar txt municipal/i }));
+    await waitFor(() =>
+      expect(retencionMunicipalService.exportarTxt).toHaveBeenCalledWith('emp-001', '202612', 'TXT', 'Chacao'),
+    );
+    await user.click(screen.getByRole('button', { name: /exportar csv municipal/i }));
+    await waitFor(() =>
+      expect(retencionMunicipalService.exportarTxt).toHaveBeenCalledWith('emp-001', '202612', 'CSV', 'Chacao'),
+    );
+
+    await user.click(screen.getByRole('button', { name: /^pdf$/i }));
+    await waitFor(() =>
+      expect(retencionMunicipalService.descargarPdf).toHaveBeenCalledWith('rmuni-1', '20261200000001'),
+    );
+
+    await user.click(screen.getByRole('button', { name: /^anular$/i }));
+    const cancelAnular = await screen.findByRole('button', { name: /^cancelar$/i });
+    await user.click(cancelAnular);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: /^anular$/i }));
+    await user.click(await screen.findByRole('button', { name: /confirmar anulación/i }));
+    await waitFor(() => expect(retencionMunicipalService.anular).toHaveBeenCalledWith('rmuni-1'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: /^registrar retención municipal$/i }));
+    const dialogCancel = await screen.findByRole('dialog');
+    await user.click(within(dialogCancel).getByRole('button', { name: /^cancelar$/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: /^registrar retención municipal$/i }));
+    const dialogMuni = await screen.findByRole('dialog');
+    await user.click(within(dialogMuni).getByLabelText(/actividad económica municipal/i));
+    await user.click(await screen.findByRole('option', { name: /2\.01/i }));
+    await user.click(within(dialogMuni).getByLabelText(/contacto \(opcional\)/i));
+    await user.click(await screen.findByRole('option', { name: /proveedor fiscal/i }));
+    await user.click(within(dialogMuni).getByLabelText(/tipo operación/i));
+    await user.click(await screen.findByRole('option', { name: /venta \(cliente nos retiene\)/i }));
+    fireEvent.change(within(dialogMuni).getByLabelText(/municipio \/ alcaldía/i), { target: { value: 'Chacao' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/licencia act\. económicas/i), { target: { value: 'LAE-99' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/tercero nombre/i), { target: { value: 'Cliente Alcaldía' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/tercero rif/i), { target: { value: 'J-99887766-5' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/n° factura origen/i), { target: { value: 'FAC-100' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/n° control origen/i), { target: { value: '00-100' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/fecha emisión/i), { target: { value: '2026-12-05' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/base imponible \(bs\.\)/i), { target: { value: '10000' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/tasa cambio bcv/i), { target: { value: '50.25' } });
+    fireEvent.change(within(dialogMuni).getByLabelText(/% retención/i), { target: { value: '80' } });
+    await user.click(within(dialogMuni).getByRole('button', { name: /^registrar retención municipal$/i }));
+    await waitFor(() =>
+      expect(retencionMunicipalService.registrar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actividad_economica: 'act-muni-1',
+          tipo_operacion: 'VENTA',
+          municipio: 'Chacao',
+          licencia_actividades_economicas: 'LAE-99',
+          base_imponible_ves: '10000',
+          porcentaje_retencion: '80',
+        }),
+      ),
+    );
+  }, 15000);
 
   it('LibroInventarioArt177Page renderiza ítems y exporta CSV seguro contra formula injection', async () => {
     vi.mocked(libroInventarioArt177Service.consultar).mockResolvedValue({

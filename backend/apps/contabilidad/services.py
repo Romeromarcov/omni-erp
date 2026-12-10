@@ -85,6 +85,8 @@ TIPOS_ASIENTO = frozenset(
         "RETENCION_IVA_VENTA",
         "RETENCION_ISLR",
         "RETENCION_ISLR_VENTA",
+        "RETENCION_MUNICIPAL_COMPRA",
+        "RETENCION_MUNICIPAL_VENTA",
         "DEPRECIACION_ACTIVO",
         "COSTO_DESTINO",  # Plan 09 Ola 4A: prorrateo de landed costs en importación/compras
         "COSTO_DESTINO_COGS",  # Ola 2D: porción de landed cost de unidades ya vendidas/consumidas
@@ -109,6 +111,7 @@ _TIPO_ASIENTO_TO_DIARIO: dict[str, str] = {
     "NOTA_DEBITO_FISCAL_IVA": "VENTAS",
     "RETENCION_IVA_VENTA": "VENTAS",
     "RETENCION_ISLR_VENTA": "VENTAS",
+    "RETENCION_MUNICIPAL_VENTA": "VENTAS",
     "COSTO_VENTA": "VENTAS",
     "PAGO_CXC": "VENTAS",
     "SOBRANTE_CAJA": "CAJA",
@@ -132,6 +135,7 @@ _TIPO_ASIENTO_TO_DIARIO: dict[str, str] = {
     "PAGO_TERCERO": "COMPRAS",
     "RETENCION_IVA_COMPRA": "COMPRAS",
     "RETENCION_ISLR": "COMPRAS",
+    "RETENCION_MUNICIPAL_COMPRA": "COMPRAS",
     "DEPRECIACION_ACTIVO": "VARIOS",
     "NOMINA": "NOMINA",
     "NOMINA_GERENCIAL": "NOMINA",

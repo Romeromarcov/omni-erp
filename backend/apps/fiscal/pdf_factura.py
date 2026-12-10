@@ -199,7 +199,9 @@ def generar_pdf_factura(factura) -> bytes:
 
     for i, det in enumerate(detalles, 1):
         producto = getattr(det, "id_producto", None)
-        nombre_prod = getattr(producto, "nombre_producto", "—") if producto else "—"
+        nombre_prod = (
+            getattr(producto, "nombre_producto", "—") if producto else (getattr(det, "descripcion", "") or "—")
+        )
         filas_det.append(
             [
                 str(i),
@@ -465,7 +467,9 @@ def generar_pdf_nota_credito_fiscal(nota_credito) -> bytes:
     filas_det = [["#", "Producto / Descripción", "Cant.", "P. Unitario", "Subtotal"]]
     for idx, det in enumerate(detalles, 1):
         producto = getattr(det, "id_producto", None)
-        nombre_prod = getattr(producto, "nombre_producto", "—") if producto else "—"
+        nombre_prod = (
+            getattr(producto, "nombre_producto", "—") if producto else (getattr(det, "descripcion", "") or "—")
+        )
         filas_det.append(
             [
                 str(idx),

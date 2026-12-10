@@ -2,13 +2,14 @@ import logging
 import uuid
 from apps.core.throttling import EscrituraRateThrottle
 
-from django.db import models
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import DataError, IntegrityError, models
 from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import serializers, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -523,6 +524,80 @@ class TasaCambioViewSet(_CatalogoTenantGuardMixin, BaseModelViewSet):
         return TasaCambio.objects.filter(
             Q(id_empresa__isnull=True) | Q(id_empresa__in=get_empresas_visible(self.request.user))
         ).select_related("id_moneda_origen", "id_moneda_destino", "id_usuario_registro", "id_tipo_tasa")
+
+    @action(detail=False, methods=["post"], url_path="sincronizar-bcv")
+    def sincronizar_bcv(self, request):
+        """POST /api/finanzas/tasas-cambio/sincronizar-bcv/ — Sincroniza USD y EUR BCV con Fecha Valor."""
+        if not getattr(request.user, "es_superusuario_omni", False):
+            raise PermissionDenied("Solo un superusuario Omni puede sincronizar o actualizar las tasas globales BCV.")
+        if not isinstance(request.data, dict):
+            raise serializers.ValidationError({"detail": "El cuerpo JSON debe ser un objeto."})
+
+        from datetime import date as _date
+        from decimal import Decimal as _Decimal, InvalidOperation as _InvalidOperation
+
+        from .services_tasas import SincronizacionBCVError, sincronizar_tasas_bcv
+
+        def _parse_opt_date(key: str) -> _date | None:
+            raw = request.data.get(key)
+            if raw in (None, ""):
+                return None
+            if not isinstance(raw, str) or "\x00" in raw:
+                raise serializers.ValidationError({key: "Formato de fecha inválido (use YYYY-MM-DD)."})
+            try:
+                return _date.fromisoformat(raw.strip())
+            except ValueError as exc:
+                raise serializers.ValidationError({key: "Formato de fecha inválido (use YYYY-MM-DD)."}) from exc
+
+        def _parse_opt_dec(key: str) -> _Decimal | None:
+            raw = request.data.get(key)
+            if raw in (None, ""):
+                return None
+            if isinstance(raw, bool):
+                raise serializers.ValidationError({key: "Valor decimal inválido."})
+            try:
+                val = _Decimal(str(raw))
+            except (_InvalidOperation, ValueError) as exc:
+                raise serializers.ValidationError({key: "Valor decimal inválido."}) from exc
+            if not val.is_finite():
+                raise serializers.ValidationError({key: "Valor decimal inválido."})
+            if val <= _Decimal("0") or val > _Decimal("999999.999999"):
+                raise serializers.ValidationError({key: "La tasa debe estar entre 0.000001 y 999999.999999."})
+            return val
+
+        fecha_sync = _parse_opt_date("fecha_sync")
+        fecha_valor = _parse_opt_date("fecha_valor")
+        tasa_usd = _parse_opt_dec("tasa_usd")
+        tasa_eur = _parse_opt_dec("tasa_eur")
+        par_eur_usd = _parse_opt_dec("par_eur_usd")
+
+        try:
+            res = sincronizar_tasas_bcv(
+                fecha_sync=fecha_sync,
+                fecha_valor_override=fecha_valor,
+                tasa_usd_override=tasa_usd,
+                tasa_eur_override=tasa_eur,
+                par_eur_usd_override=par_eur_usd,
+                usuario=request.user,
+            )
+        except (SincronizacionBCVError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise serializers.ValidationError({"detail": str(exc)}) from exc
+
+        return Response(
+            {
+                "fecha_sincronizacion": res["fecha_sincronizacion"].isoformat(),
+                "fecha_valor_efectiva": res["fecha_valor_efectiva"].isoformat(),
+                "es_fecha_valor_futura": res["es_fecha_valor_futura"],
+                "preservo_tasa_vigente_hoy": res["preservo_tasa_vigente_hoy"],
+                "usd": str(res["usd"]),
+                "eur": str(res["eur"]),
+                "fuente_usd": res["fuente_usd"],
+                "fuente_eur": res["fuente_eur"],
+                "tasa_usd_id": str(res["tasa_usd_id"]),
+                "tasa_eur_id": str(res["tasa_eur_id"]),
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 from rest_framework.decorators import action
@@ -1894,6 +1969,7 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
                 usuario=request.user,
                 generar_asiento=bool(datos.get("generar_asiento", True)),
                 descripcion=str(datos.get("descripcion") or ""),
+                generar_documento_diferencial_fiscal=bool(datos.get("generar_documento_diferencial_fiscal", False)),
             )
         except ConciliacionPagoError as exc:
             return _responder_error_conciliacion(exc)
@@ -1905,6 +1981,244 @@ class PagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
                 "asignaciones": AsignacionPagoSerializer(creadas, many=True).data,
             },
             status=status.HTTP_200_OK,
+        )
+
+    @idempotent("finanzas:pago-liquidar-diferencial-fiscal")
+    @action(detail=True, methods=["post"], url_path="liquidar-diferencial-fiscal")
+    def liquidar_diferencial_fiscal(self, request, pk=None):
+        """Liquida un Pago en VES sobre factura indexada a USD emitiendo ND/NC fiscal + IVA proporcional."""
+        from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+        from apps.ventas.models import FacturaFiscal
+
+        from .serializers_conciliacion_pagos import LiquidarDiferencialFiscalInputSerializer
+        from .services_conciliacion_pagos import ConciliacionPagoError, saldo_disponible_pago
+        from .services_operacion_ve import liquidar_cobro_ves_con_diferencial_fiscal
+        from .views_conciliacion_pagos import _responder_error_conciliacion
+
+        if not isinstance(request.data, dict):
+            raise ValidationError({"detail": "El cuerpo de la petición debe ser un objeto JSON."})
+        pago = self.get_object()
+        inp = LiquidarDiferencialFiscalInputSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        vd = inp.validated_data
+
+        fac_obj = None
+        if vd.get("factura"):
+            fac_obj = FacturaFiscal.objects.filter(pk=vd["factura"], id_empresa_id=pago.id_empresa_id).first()
+            if fac_obj is None:
+                return Response({"error": "Factura fiscal no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        cxc_obj = None
+        if vd.get("cuenta_por_cobrar"):
+            cxc_obj = CuentaPorCobrar.objects.filter(pk=vd["cuenta_por_cobrar"], empresa_id=pago.id_empresa_id).first()
+            if cxc_obj is None:
+                return Response({"error": "Cuenta por cobrar no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            res = liquidar_cobro_ves_con_diferencial_fiscal(
+                pago=pago,
+                factura=fac_obj,
+                cuenta_por_cobrar=cxc_obj,
+                tasa_pago=vd.get("tasa_pago"),
+                tasa_factura=vd.get("tasa_factura"),
+                monto_ves_aplicar=vd.get("monto_ves_aplicar"),
+                generar_asiento=bool(vd.get("generar_asiento", True)),
+                usuario=request.user,
+            )
+        except ConciliacionPagoError as exc:
+            return _responder_error_conciliacion(exc)
+        except (DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+        nd = res["nota_debito_fiscal"]
+        nc = res["nota_credito_fiscal"]
+        return Response(
+            {
+                "pago_id": str(pago.pk),
+                "saldo_disponible": str(saldo_disponible_pago(pago)),
+                "factura_id": str(res["factura"].pk),
+                "factura_estado": res["factura"].estado,
+                "cxc_id": res["cuenta_por_cobrar"].pk,
+                "cxc_estado": res["cuenta_por_cobrar"].estado,
+                "monto_usd_liquidado": f"{res['monto_usd_liquidado']:.2f}",
+                "ves_historico": f"{res['ves_historico']:.2f}",
+                "ves_pagado": f"{res['ves_pagado']:.2f}",
+                "diferencial_ves": f"{res['diferencial_ves']:.2f}",
+                "nota_debito_fiscal": (
+                    {
+                        "id_nota_debito_fiscal": str(nd.pk),
+                        "numero_nota_debito": nd.numero_nota_debito,
+                        "numero_control": nd.numero_control,
+                        "motivo": nd.motivo,
+                        "base_imponible": f"{nd.base_imponible:.2f}",
+                        "monto_iva": f"{nd.monto_iva:.2f}",
+                        "monto_total": f"{nd.monto_total:.2f}",
+                        "estado": nd.estado,
+                        "cxc_nd_id": res["cuenta_por_cobrar_nd"].pk if res["cuenta_por_cobrar_nd"] else None,
+                        "cxc_nd_estado": res["cuenta_por_cobrar_nd"].estado if res["cuenta_por_cobrar_nd"] else None,
+                    }
+                    if nd is not None
+                    else None
+                ),
+                "nota_credito_fiscal": (
+                    {
+                        "id_nota_credito_fiscal": str(nc.pk),
+                        "numero_nota_credito": nc.numero_nota_credito,
+                        "numero_control": nc.numero_control,
+                        "motivo": nc.motivo,
+                        "base_imponible": f"{nc.base_imponible:.2f}",
+                        "monto_iva": f"{nc.monto_iva:.2f}",
+                        "monto_total": f"{nc.monto_total:.2f}",
+                        "estado": nc.estado,
+                    }
+                    if nc is not None
+                    else None
+                ),
+                "asignaciones": AsignacionPagoSerializer(res["asignaciones"], many=True).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @idempotent("finanzas:pago-registrar-igtf")
+    @action(detail=False, methods=["post"], url_path="registrar-con-igtf")
+    def registrar_con_igtf(self, request):
+        """Registra un cobro en divisa aplicando uno de los 3 modos de IGTF 3%."""
+        from apps.core.models import Contacto
+        from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+        from apps.finanzas.services import TasaCambioError, resolver_metodo_pago_empresa, resolver_moneda_empresa
+        from apps.ventas.models import FacturaFiscal
+
+        from .serializers_conciliacion_pagos import RegistrarCobroConModoIGTFInputSerializer
+        from .services_conciliacion_pagos import ConciliacionPagoError
+        from .services_operacion_ve import registrar_cobro_con_modo_igtf
+        from .views_conciliacion_pagos import _responder_error_conciliacion
+
+        if not isinstance(request.data, dict):
+            raise ValidationError({"detail": "El cuerpo de la petición debe ser un objeto JSON."})
+        inp = RegistrarCobroConModoIGTFInputSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        vd = inp.validated_data
+
+        empresas = get_empresas_visible(request.user)
+        if vd.get("id_empresa"):
+            empresa = empresas.filter(pk=vd["id_empresa"]).first()
+            if empresa is None:
+                return Response({"error": "Empresa no encontrada o sin acceso."}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            empresa = empresas.first()
+            if empresa is None:
+                raise ValidationError({"id_empresa": "Usuario sin empresa activa asignada."})
+
+        contacto = Contacto.objects.filter(pk=vd["id_contacto"], id_empresa=empresa, activo=True).first()
+        if contacto is None:
+            return Response({"error": "Contacto no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            moneda_div = resolver_moneda_empresa(empresa, vd["id_moneda"], solo_activas=False)
+            metodo_div = resolver_metodo_pago_empresa(empresa, vd["id_metodo_pago"])
+            metodo_ves = (
+                resolver_metodo_pago_empresa(empresa, vd["id_metodo_pago_ves"])
+                if vd.get("id_metodo_pago_ves")
+                else None
+            )
+        except ValueError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+        cta_div = None
+        if vd.get("id_cuenta_bancaria") is not None:
+            cta_div = CuentaBancariaEmpresa.objects.filter(pk=vd["id_cuenta_bancaria"], id_empresa=empresa).first()
+            if cta_div is None:
+                raise ValidationError({"id_cuenta_bancaria": "Cuenta bancaria no encontrada en la empresa activa."})
+
+        caja_div = None
+        if vd.get("id_caja_virtual") is not None:
+            caja_div = Caja.objects.filter(pk=vd["id_caja_virtual"], empresa=empresa).first()
+            if caja_div is None:
+                raise ValidationError({"id_caja_virtual": "Caja virtual no encontrada en la empresa activa."})
+
+        caja_fis = None
+        if vd.get("id_caja_fisica") is not None:
+            caja_fis = CajaFisica.objects.filter(pk=vd["id_caja_fisica"], empresa=empresa).first()
+            if caja_fis is None:
+                raise ValidationError({"id_caja_fisica": "Caja física no encontrada en la empresa activa."})
+
+        cta_ves = None
+        if vd.get("id_cuenta_bancaria_ves") is not None:
+            cta_ves = CuentaBancariaEmpresa.objects.filter(pk=vd["id_cuenta_bancaria_ves"], id_empresa=empresa).first()
+            if cta_ves is None:
+                raise ValidationError(
+                    {"id_cuenta_bancaria_ves": "Cuenta bancaria VES no encontrada en la empresa activa."}
+                )
+
+        caja_ves = None
+        if vd.get("id_caja_virtual_ves") is not None:
+            caja_ves = Caja.objects.filter(pk=vd["id_caja_virtual_ves"], empresa=empresa).first()
+            if caja_ves is None:
+                raise ValidationError({"id_caja_virtual_ves": "Caja virtual VES no encontrada en la empresa activa."})
+
+        cxc_obj = None
+        if vd.get("cuenta_por_cobrar") is not None:
+            cxc_obj = CuentaPorCobrar.objects.filter(pk=vd["cuenta_por_cobrar"], empresa=empresa).first()
+            if cxc_obj is None:
+                raise ValidationError({"cuenta_por_cobrar": "Cuenta por cobrar no encontrada en la empresa activa."})
+
+        fv_obj = None
+        if vd.get("factura_venta") is not None:
+            fv_obj = FacturaFiscal.objects.filter(pk=vd["factura_venta"], id_empresa=empresa).first()
+            if fv_obj is None:
+                raise ValidationError({"factura_venta": "Factura fiscal no encontrada en la empresa activa."})
+
+        try:
+            res = registrar_cobro_con_modo_igtf(
+                empresa=empresa,
+                contacto=contacto,
+                monto_principal_divisa=vd["monto_principal_divisa"],
+                moneda_divisa=moneda_div,
+                metodo_pago_divisa=metodo_div,
+                modo_igtf=vd.get("modo_igtf", "MISMO_METODO"),
+                tasa_bcv=vd.get("tasa_bcv"),
+                alicuota_igtf=vd.get("alicuota_igtf"),
+                fecha_pago=vd.get("fecha_pago"),
+                fecha_valor_banco=vd.get("fecha_valor_banco"),
+                referencia=vd.get("referencia", ""),
+                referencia_secundaria=vd.get("referencia_secundaria", ""),
+                cuenta_bancaria_divisa=cta_div,
+                caja_virtual_divisa=caja_div,
+                caja_fisica=caja_fis,
+                metodo_pago_ves=metodo_ves,
+                cuenta_bancaria_ves=cta_ves,
+                caja_virtual_ves=caja_ves,
+                referencia_ves=vd.get("referencia_ves", ""),
+                fecha_valor_banco_ves=vd.get("fecha_valor_banco_ves"),
+                cuenta_por_cobrar=cxc_obj,
+                factura_venta=fv_obj,
+                generar_asiento=bool(vd.get("generar_asiento", True)),
+                usuario=request.user,
+            )
+        except ConciliacionPagoError as exc:
+            return _responder_error_conciliacion(exc)
+        except TasaCambioError as exc:
+            return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
+        except (DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+        return Response(
+            {
+                "modo_igtf": res["modo_igtf"],
+                "monto_principal_divisa": f"{res['monto_principal_divisa']:.2f}",
+                "monto_igtf_divisa": f"{res['monto_igtf_divisa']:.2f}",
+                "monto_igtf_ves": f"{res['monto_igtf_ves']:.2f}",
+                "tasa_bcv_aplicada": f"{res['tasa_bcv_aplicada']:.4f}",
+                "pago_principal": PagoSerializer(res["pago_principal"], context={"request": request}).data,
+                "pago_igtf_ves": (
+                    PagoSerializer(res["pago_igtf_ves"], context={"request": request}).data
+                    if res["pago_igtf_ves"] is not None
+                    else None
+                ),
+                "cxc_cargo_igtf_id": res["cxc_cargo_igtf"].pk if res["cxc_cargo_igtf"] is not None else None,
+                "asignaciones": AsignacionPagoSerializer(res["asignaciones"], many=True).data,
+            },
+            status=status.HTTP_201_CREATED,
         )
 
     @swagger_auto_schema(

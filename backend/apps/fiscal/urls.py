@@ -12,9 +12,11 @@ from .views_libros import (
 )
 from .views_parafiscales import PagoContribucionParafiscalViewSet
 from .views_seniat import (
+    ActividadEconomicaMunicipalViewSet,
     CalcularIGTFITFView,
     ComprobanteRetencionISLRViewSet,
     ComprobanteRetencionIVAViewSet,
+    ComprobanteRetencionMunicipalViewSet,
     ConceptoRetencionISLRViewSet,
     DeclaracionIVAViewSet,
     DocumentoImprentaDigitalViewSet,
@@ -29,6 +31,8 @@ router.register(r"pagos-parafiscales", PagoContribucionParafiscalViewSet)
 router.register(r"conceptos-islr", ConceptoRetencionISLRViewSet)
 router.register(r"retenciones-iva", ComprobanteRetencionIVAViewSet)
 router.register(r"retenciones-islr", ComprobanteRetencionISLRViewSet)
+router.register(r"actividades-municipales", ActividadEconomicaMunicipalViewSet, basename="actividad-municipal")
+router.register(r"retenciones-municipales", ComprobanteRetencionMunicipalViewSet, basename="retencion-municipal")
 router.register(r"declaraciones-iva", DeclaracionIVAViewSet, basename="declaracion-iva")
 router.register(r"imprenta-digital", DocumentoImprentaDigitalViewSet)
 router.register(r"unidades-tributarias", UnidadTributariaViewSet, basename="unidad-tributaria")

@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -162,6 +163,18 @@ def obtener_precio(producto, empresa, contacto=None, fecha: date | None = None) 
 
 class VentaError(Exception):
     pass
+
+
+class LimiteLineasFacturaError(VentaError, DjangoValidationError):
+    """Excepción dual (VentaError + Django ValidationError) al superar max_lineas_factura en modo BLOQUEAR."""
+
+    def __init__(self, message: str) -> None:
+        self._mensaje_claro = str(message)
+        VentaError.__init__(self, self._mensaje_claro)
+        DjangoValidationError.__init__(self, self._mensaje_claro)
+
+    def __str__(self) -> str:
+        return self._mensaje_claro
 
 
 # Alias para compatibilidad con código existente
@@ -1073,6 +1086,8 @@ def emitir_factura_fiscal(
     empresa=None,
     descuento_global_porcentaje: Decimal | None = None,
     descuento_global_monto: Decimal | None = None,
+    _skip_auto_split: bool = False,
+    _forzar_cxc_independiente: bool = False,
 ) -> dict:
     """
     Crea FacturaFiscal + DetalleFacturaFiscal (individual, consolidada desde N notas
@@ -1162,11 +1177,6 @@ def emitir_factura_fiscal(
     except PeriodoCerradoError as exc:
         raise VentaError(str(exc)) from exc
 
-    if not numero_factura:
-        numero_factura = siguiente_numero(empresa, "FACTURA")
-    if not numero_control:
-        numero_control = siguiente_numero(empresa, "NOTA_ENTREGA")
-
     if moneda is None:
         if factura_directa_data and factura_directa_data.get("id_moneda") is not None:
             moneda = factura_directa_data["id_moneda"]
@@ -1181,6 +1191,62 @@ def emitir_factura_fiscal(
             moneda = resolver_moneda_empresa(empresa, moneda, solo_activas=False)
         except ValueError as exc:
             raise VentaError(str(exc)) from exc
+
+    bruto_detalles_notas: list[dict[str, Any]] = []
+    if notas:
+        for nv in notas:
+            for d in nv.detalles.select_related("id_producto"):
+                bruto_detalles_notas.append(
+                    {
+                        "id_producto": d.id_producto,
+                        "id_variante": None,
+                        "cantidad": Decimal(str(d.cantidad)),
+                        "precio_unitario": Decimal(str(d.precio_unitario)),
+                        "descuento_porcentaje": Decimal(str(getattr(d, "descuento_porcentaje", 0) or 0)),
+                        "descuento_monto": Decimal(str(getattr(d, "descuento_monto", 0) or 0)),
+                        "subtotal": Decimal(str(d.subtotal)),
+                        "observaciones": d.observaciones,
+                    }
+                )
+        lineas_fuente_split = bruto_detalles_notas
+    else:
+        lineas_fuente_split = list(detalles_directos or [])
+
+    if not _skip_auto_split and empresa is not None:
+        from apps.fiscal.models import ConfiguracionFiscalEmpresa
+
+        cfg_limite = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
+        max_lineas_cfg = int(getattr(cfg_limite, "max_lineas_factura", 0) or 0)
+        modo_limite_cfg = str(getattr(cfg_limite, "modo_limite_lineas", "SIN_LIMITE") or "SIN_LIMITE").strip().upper()
+        total_lineas_solicitud = len(lineas_fuente_split)
+
+        if max_lineas_cfg > 0 and modo_limite_cfg != "SIN_LIMITE" and total_lineas_solicitud > max_lineas_cfg:
+            if modo_limite_cfg == "BLOQUEAR":
+                raise LimiteLineasFacturaError(
+                    f"El documento excede el límite máximo configurado de {max_lineas_cfg} líneas imprimibles "
+                    f"por factura (total solicitado: {total_lineas_solicitud} líneas)."
+                )
+            if modo_limite_cfg == "AUTO_SPLIT":
+                return _ejecutar_auto_split_facturas(
+                    empresa=empresa,
+                    cliente=cliente,
+                    cotizacion_origen=cotizacion_origen,
+                    notas=notas,
+                    factura_directa_data=factura_directa_data,
+                    lineas_fuente=lineas_fuente_split,
+                    max_lineas=max_lineas_cfg,
+                    moneda=moneda,
+                    tasa_cambio=tasa_cambio,
+                    fecha_emision=fecha_emision,
+                    usuario=usuario,
+                    descuento_global_porcentaje=descuento_global_porcentaje,
+                    descuento_global_monto=descuento_global_monto,
+                )
+
+    if not numero_factura:
+        numero_factura = siguiente_numero(empresa, "FACTURA")
+    if not numero_control:
+        numero_control = siguiente_numero(empresa, "NOTA_ENTREGA")
 
     tasa_resuelta = _resolver_tasa_bcv_factura(
         empresa,
@@ -1218,21 +1284,7 @@ def emitir_factura_fiscal(
     )
 
     if notas:
-        bruto_detalles: list[dict[str, Any]] = []
-        for nv in notas:
-            for d in nv.detalles.select_related("id_producto"):
-                bruto_detalles.append(
-                    {
-                        "id_producto": d.id_producto,
-                        "id_variante": None,
-                        "cantidad": Decimal(str(d.cantidad)),
-                        "precio_unitario": Decimal(str(d.precio_unitario)),
-                        "descuento_porcentaje": Decimal(str(getattr(d, "descuento_porcentaje", 0) or 0)),
-                        "descuento_monto": Decimal(str(getattr(d, "descuento_monto", 0) or 0)),
-                        "subtotal": Decimal(str(d.subtotal)),
-                        "observaciones": d.observaciones,
-                    }
-                )
+        bruto_detalles = bruto_detalles_notas
         bruto_sum = sum((item["subtotal"] for item in bruto_detalles), Decimal("0"))
         subtotal = max(
             bruto_sum * (Decimal("1") - desc_glob_pct / Decimal("100")) - desc_glob_mto,
@@ -1269,7 +1321,7 @@ def emitir_factura_fiscal(
                 }
             )
     else:
-        raw_dets = list(detalles_directos or [])
+        raw_dets = lineas_fuente_split
         base_sum = Decimal("0")
         iva_sum = Decimal("0")
         for item in raw_dets:
@@ -1323,10 +1375,15 @@ def emitir_factura_fiscal(
                 total = subtotal + monto_iva + monto_igtf
 
     fd_extra = factura_directa_data or {}
+    pedido_origen_obj = fd_extra.get("id_pedido_origen") or next(
+        (nv.id_pedido_origen for nv in notas if getattr(nv, "id_pedido_origen_id", None)),
+        None,
+    )
     factura = FacturaFiscal.objects.create(
         id_empresa=empresa,
         id_cliente=cliente,
         id_cotizacion_origen=cotizacion_origen,
+        id_pedido_origen=pedido_origen_obj,
         id_nota_venta_origen=notas[0] if notas else fd_extra.get("id_nota_venta_origen"),
         numero_control=numero_control,
         numero_factura=numero_factura,
@@ -1396,7 +1453,7 @@ def emitir_factura_fiscal(
         nv.ambito = "FISCAL"
         nv.save(update_fields=["convertido_a_factura", "id_factura_resultante", "estado", "ambito"])
 
-    # GAP-01 + BUG-A4 + Ola 2C: una sola CuentaPorCobrar por flujo o consolidación
+    # GAP-01 + BUG-A4 + Ola 2C: una sola CuentaPorCobrar por flujo o consolidación (salvo split multi-factura)
     dias_credito = getattr(cliente, "dias_credito", None) or 30
     documento_json_cxc: dict[str, Any] = {
         "id_factura": str(factura.id_factura),
@@ -1406,6 +1463,8 @@ def emitir_factura_fiscal(
         "monto_igtf": str(monto_igtf),
         "monto_total": str(total),
     }
+    if factura.id_pedido_origen_id:
+        documento_json_cxc["id_pedido"] = str(factura.id_pedido_origen_id)
     if notas:
         documento_json_cxc["id_nota_venta"] = str(notas[0].id_nota_venta)
         if len(notas) > 1:
@@ -1414,7 +1473,7 @@ def emitir_factura_fiscal(
             documento_json_cxc["id_pedido"] = str(notas[0].id_pedido_origen_id)
 
     cxc = None
-    if notas:
+    if notas and not _forzar_cxc_independiente:
         # Buscar todas las CxCs abiertas del flujo/notas consolidadas y unificarlas en la primera
         q_cxc = models.Q()
         for nv in notas:
@@ -1484,12 +1543,318 @@ def emitir_factura_fiscal(
 
     return {
         "factura": factura,
+        "facturas": [factura],
         "asiento": asiento,
         "asiento_iva": asiento_iva,
         "asiento_iva_error": asiento_iva_error,
         "cxc": cxc,
         "documento_legal": documento_legal,
     }
+
+
+def _prorratear_descuento_lotes(
+    chunks: list[list[dict[str, Any]]],
+    descuento_total: Decimal,
+) -> list[Decimal]:
+    """Distribuye un descuento global fijo proporcionalmente por subtotal de cada lote."""
+    if not chunks:
+        return []
+    if descuento_total <= Decimal("0"):
+        return [Decimal("0.00") for _ in chunks]
+    subtotales = [sum((Decimal(str(item["subtotal"])) for item in lote), Decimal("0")) for lote in chunks]
+    suma_total = sum(subtotales, Decimal("0"))
+    if suma_total <= Decimal("0"):
+        return [Decimal("0.00") for _ in chunks]
+    asignados: list[Decimal] = []
+    acum = Decimal("0.00")
+    for idx, sub in enumerate(subtotales):
+        if idx == len(subtotales) - 1:
+            mto = max(descuento_total - acum, Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        else:
+            mto = (descuento_total * sub / suma_total).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            acum += mto
+        asignados.append(mto)
+    return asignados
+
+
+def _limpiar_cxcs_preliminares_sin_abonos(empresa, *, pedido=None, notas=None) -> None:
+    """Elimina CxCs preliminares sin factura ni abonos antes de emitir N facturas divididas."""
+    from apps.cuentas_por_cobrar.models import CuentaPorCobrar
+
+    q_cxc = models.Q()
+    if pedido is not None:
+        q_cxc |= models.Q(documento_json__id_pedido=str(pedido.id_pedido))
+    for nv in notas or []:
+        q_cxc |= models.Q(documento_json__id_nota_venta=str(nv.id_nota_venta))
+        if getattr(nv, "id_pedido_origen_id", None):
+            q_cxc |= models.Q(documento_json__id_pedido=str(nv.id_pedido_origen_id))
+    if not q_cxc:
+        return
+
+    preliminares = list(
+        CuentaPorCobrar.objects.select_for_update(of=("self",))
+        .filter(empresa=empresa, id_factura_fiscal__isnull=True)
+        .filter(q_cxc)
+    )
+    for cxc_pre in preliminares:
+        tiene_abonos = cxc_pre.abonos.exists() or cxc_pre.asignaciones_pago.exists()
+        if not tiene_abonos:
+            cxc_pre.delete()
+
+
+def _ejecutar_auto_split_facturas(
+    *,
+    empresa,
+    cliente,
+    cotizacion_origen,
+    notas: list,
+    factura_directa_data: dict | None,
+    lineas_fuente: list[dict[str, Any]],
+    max_lineas: int,
+    moneda,
+    tasa_cambio: Decimal | None,
+    fecha_emision: date,
+    usuario,
+    descuento_global_porcentaje: Decimal | None,
+    descuento_global_monto: Decimal | None,
+) -> dict[str, Any]:
+    """Divide ``M > max_lineas`` líneas en ``ceil(M / max_lineas)`` FacturaFiscal correlativas."""
+    from apps.fiscal.services import siguiente_numero
+
+    fd_base = dict(factura_directa_data or {})
+    # Evitar arrastrar totales fijos del documento completo a cada sub-factura
+    for campo_total in ("monto_total", "base_imponible", "monto_iva", "monto_igtf"):
+        fd_base.pop(campo_total, None)
+
+    pedido_origen = fd_base.get("id_pedido_origen") or next(
+        (nv.id_pedido_origen for nv in notas if getattr(nv, "id_pedido_origen_id", None)),
+        None,
+    )
+    desc_pct = Decimal(
+        str(
+            descuento_global_porcentaje
+            if descuento_global_porcentaje is not None
+            else (
+                fd_base.get("descuento_global_porcentaje")
+                if factura_directa_data is not None
+                else (notas[0].descuento_global_porcentaje if len(notas) == 1 else 0)
+            )
+            or 0
+        )
+    )
+    desc_mto_total = Decimal(
+        str(
+            descuento_global_monto
+            if descuento_global_monto is not None
+            else (
+                fd_base.get("descuento_global_monto")
+                if factura_directa_data is not None
+                else sum((Decimal(str(n.descuento_global_monto or 0)) for n in notas), Decimal("0"))
+            )
+            or 0
+        )
+    )
+
+    _limpiar_cxcs_preliminares_sin_abonos(empresa, pedido=pedido_origen, notas=notas)
+
+    chunks = [lineas_fuente[i : i + max_lineas] for i in range(0, len(lineas_fuente), max_lineas)]
+    descuentos_lote = _prorratear_descuento_lotes(chunks, desc_mto_total)
+
+    resultados: list[dict[str, Any]] = []
+    ultimo_control: str | None = None
+    obs_base = str(fd_base.get("observaciones") or "").strip()
+
+    for idx, (chunk, desc_chunk) in enumerate(zip(chunks, descuentos_lote, strict=True), start=1):
+        nro_fact = siguiente_numero(empresa, "FACTURA")
+        nro_ctrl = obtener_siguiente_numero_control_fiscal(
+            empresa,
+            tipo_documento="FACTURA",
+            referencia_documento=nro_fact,
+            evitar_colision=ultimo_control,
+        )
+        ultimo_control = nro_ctrl
+        etiqueta_parte = f"Parte {idx}/{len(chunks)}"
+        obs_parte = f"{obs_base} ({etiqueta_parte})".strip() if obs_base else etiqueta_parte
+
+        fd_chunk = {
+            **fd_base,
+            "id_empresa": empresa,
+            "id_cliente": cliente,
+            "id_cotizacion_origen": cotizacion_origen,
+            "id_pedido_origen": pedido_origen,
+            "id_nota_venta_origen": notas[0] if notas else fd_base.get("id_nota_venta_origen"),
+            "fecha_emision": fecha_emision,
+            "observaciones": obs_parte,
+        }
+        res_parte = emitir_factura_fiscal(
+            numero_factura=nro_fact,
+            numero_control=nro_ctrl,
+            moneda=moneda,
+            usuario=usuario,
+            factura_directa_data=fd_chunk,
+            detalles_directos=chunk,
+            tasa_cambio=tasa_cambio,
+            empresa=empresa,
+            descuento_global_porcentaje=desc_pct,
+            descuento_global_monto=desc_chunk,
+            _skip_auto_split=True,
+            _forzar_cxc_independiente=True,
+        )
+        if notas:
+            res_parte["factura"].notas_venta_consolidadas.set(notas)
+        resultados.append(res_parte)
+
+    primera_factura = resultados[0]["factura"]
+    if notas:
+        _compensar_asientos_puente_notas(empresa, notas, primera_factura, usuario)
+        for nv in notas:
+            nv.convertido_a_factura = True
+            nv.id_factura_resultante = primera_factura
+            nv.estado = "FACTURADA"
+            nv.ambito = "FISCAL"
+            nv.save(update_fields=["convertido_a_factura", "id_factura_resultante", "estado", "ambito"])
+
+    return {
+        **resultados[0],
+        "facturas": [r["factura"] for r in resultados],
+        "resultados_split": resultados,
+        "total_facturas_emitidas": len(resultados),
+    }
+
+
+@transaction.atomic
+def emitir_facturas_desde_pedido_con_split(
+    pedido,
+    *,
+    usuario=None,
+    moneda=None,
+    tasa_cambio: Decimal | None = None,
+    fecha_emision: date | None = None,
+    max_lineas_override: int | None = None,
+) -> list[dict[str, Any]]:
+    """Emite 1 o N ``FacturaFiscal`` correlativas desde un ``Pedido`` respetando límite de forma libre.
+
+    - Si ``modo_limite_lineas == "BLOQUEAR"`` (y no se pasa ``max_lineas_override``) y el pedido
+      excede ``max_lineas_factura``, lanza ``LimiteLineasFacturaError``.
+    - Si ``modo_limite_lineas == "AUTO_SPLIT"`` o se pasa ``max_lineas_override``, divide las
+      ``M`` líneas del pedido en ``ceil(M / max_lineas)`` facturas fiscales correlativas, cada
+      una con su propio ``numero_factura``, ``numero_control`` secuencial, IVA/totales exactos,
+      ``CuentaPorCobrar`` y ``AsientoContable``, todas vinculadas a ``id_pedido_origen = pedido``.
+    """
+    from apps.fiscal.models import ConfiguracionFiscalEmpresa
+    from apps.fiscal.services import siguiente_numero
+    from apps.ventas.models import FacturaFiscal, Pedido
+
+    pedido = (
+        Pedido.objects.select_for_update(of=("self",))
+        .select_related("id_empresa", "id_cliente", "id_cotizacion_origen")
+        .get(pk=pedido.pk)
+    )
+    if pedido.estado in ("CANCELADO", "RECHAZADO"):
+        raise VentaError(f"No se puede facturar un pedido en estado {pedido.estado}.")
+
+    empresa = pedido.id_empresa
+    if FacturaFiscal.objects.filter(id_empresa=empresa, id_pedido_origen=pedido).exclude(estado="ANULADA").exists():
+        raise VentaError(f"El pedido {pedido.numero_pedido} ya tiene facturas fiscales emitidas.")
+
+    detalles = list(pedido.detalles.select_related("id_producto").order_by("pk"))
+    if not detalles:
+        raise VentaError("El pedido no tiene líneas de detalle para facturar.")
+
+    cfg_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
+    cfg_max = int(getattr(cfg_fiscal, "max_lineas_factura", 0) or 0)
+    cfg_modo = str(getattr(cfg_fiscal, "modo_limite_lineas", "SIN_LIMITE") or "SIN_LIMITE").strip().upper()
+
+    if max_lineas_override is not None:
+        tamano_lote = int(max_lineas_override)
+        if tamano_lote <= 0:
+            raise VentaError("El parámetro max_lineas_override debe ser mayor a cero.")
+    else:
+        if cfg_max > 0 and cfg_modo == "BLOQUEAR" and len(detalles) > cfg_max:
+            raise LimiteLineasFacturaError(
+                f"El pedido {pedido.numero_pedido} excede el límite máximo configurado de {cfg_max} "
+                f"líneas imprimibles por factura (total del pedido: {len(detalles)} líneas)."
+            )
+        if cfg_max > 0 and cfg_modo == "AUTO_SPLIT":
+            tamano_lote = cfg_max
+        else:
+            tamano_lote = len(detalles)
+
+    lineas_fuente: list[dict[str, Any]] = [
+        {
+            "id_producto": d.id_producto,
+            "id_variante": None,
+            "cantidad": Decimal(str(d.cantidad)),
+            "precio_unitario": Decimal(str(d.precio_unitario)),
+            "descuento_porcentaje": Decimal(str(getattr(d, "descuento_porcentaje", 0) or 0)),
+            "descuento_monto": Decimal(str(getattr(d, "descuento_monto", 0) or 0)),
+            "subtotal": Decimal(str(d.subtotal)),
+            "observaciones": d.observaciones,
+        }
+        for d in detalles
+    ]
+
+    fecha_ef = fecha_emision or timezone.localdate()
+    moneda_ef = (
+        moneda
+        or (getattr(pedido.id_cotizacion_origen, "id_moneda", None) if pedido.id_cotizacion_origen_id else None)
+        or getattr(empresa, "id_moneda_base", None)
+    )
+
+    if len(lineas_fuente) > tamano_lote:
+        split_res = _ejecutar_auto_split_facturas(
+            empresa=empresa,
+            cliente=pedido.id_cliente,
+            cotizacion_origen=pedido.id_cotizacion_origen,
+            notas=[],
+            factura_directa_data={
+                "id_empresa": empresa,
+                "id_cliente": pedido.id_cliente,
+                "id_cotizacion_origen": pedido.id_cotizacion_origen,
+                "id_pedido_origen": pedido,
+                "fecha_emision": fecha_ef,
+                "observaciones": pedido.observaciones or f"Pedido {pedido.numero_pedido}",
+            },
+            lineas_fuente=lineas_fuente,
+            max_lineas=tamano_lote,
+            moneda=moneda_ef,
+            tasa_cambio=tasa_cambio,
+            fecha_emision=fecha_ef,
+            usuario=usuario,
+            descuento_global_porcentaje=Decimal(str(pedido.descuento_global_porcentaje or 0)),
+            descuento_global_monto=Decimal(str(pedido.descuento_global_monto or 0)),
+        )
+        return list(split_res["resultados_split"])
+
+    _limpiar_cxcs_preliminares_sin_abonos(empresa, pedido=pedido, notas=[])
+    nro_fact = siguiente_numero(empresa, "FACTURA")
+    nro_ctrl = obtener_siguiente_numero_control_fiscal(
+        empresa,
+        tipo_documento="FACTURA",
+        referencia_documento=nro_fact,
+    )
+    unico = emitir_factura_fiscal(
+        numero_factura=nro_fact,
+        numero_control=nro_ctrl,
+        moneda=moneda_ef,
+        usuario=usuario,
+        factura_directa_data={
+            "id_empresa": empresa,
+            "id_cliente": pedido.id_cliente,
+            "id_cotizacion_origen": pedido.id_cotizacion_origen,
+            "id_pedido_origen": pedido,
+            "fecha_emision": fecha_ef,
+            "observaciones": pedido.observaciones or f"Pedido {pedido.numero_pedido}",
+        },
+        detalles_directos=lineas_fuente,
+        tasa_cambio=tasa_cambio,
+        empresa=empresa,
+        descuento_global_porcentaje=Decimal(str(pedido.descuento_global_porcentaje or 0)),
+        descuento_global_monto=Decimal(str(pedido.descuento_global_monto or 0)),
+        _skip_auto_split=True,
+        _forzar_cxc_independiente=True,
+    )
+    return [unico]
 
 
 # ── registrar_devolucion_pos (1.G) ────────────────────────────────────────────

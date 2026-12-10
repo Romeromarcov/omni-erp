@@ -9,15 +9,18 @@ vi.mock('../services/api', () => ({
   fetchBlob: vi.fn(),
 }));
 
-import { del, get, post, fetchText, fetchBlob } from '../services/api';
+import { del, get, post, put, fetchText, fetchBlob } from '../services/api';
 import {
+  actividadMunicipalService,
   conceptoIslrService,
+  configuracionFiscalService,
   imprentaDigitalService,
   libroInventarioArt177Service,
   libroService,
   periodoFiscalService,
   retencionIslrService,
   retencionIvaService,
+  retencionMunicipalService,
   tasaIVAService,
 } from '../services/fiscalService';
 
@@ -120,8 +123,29 @@ describe('libroService — descarga TXT con Accept compatible (no 406)', () => {
     clickSpy.mockRestore();
   });
 
-  it('tasaIVAService.delete llama DELETE en /fiscal/tasas-iva/{id}/', async () => {
+  it('tasaIVAService y configuracionFiscalService cubren getByEmpresa, create, update y delete', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce({ count: 1, results: [{ id_configuracion: 'cfg-1' }] })
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce({ count: 1, results: [{ id_tasa: 'tasa-1' }] })
+      .mockResolvedValueOnce(null as never);
+    vi.mocked(put)
+      .mockResolvedValueOnce({ id_configuracion: 'cfg-1' })
+      .mockResolvedValueOnce({ id_tasa: 'tasa-1' });
+    vi.mocked(post)
+      .mockResolvedValueOnce({ id_configuracion: 'cfg-2' })
+      .mockResolvedValueOnce({ id_tasa: 'tasa-2' });
     vi.mocked(del).mockResolvedValueOnce(undefined);
+
+    expect(await configuracionFiscalService.getByEmpresa('emp-1')).toEqual({ id_configuracion: 'cfg-1' });
+    expect(await configuracionFiscalService.getByEmpresa('emp-2')).toBeNull();
+    await configuracionFiscalService.update('cfg-1', { max_lineas_factura: 15 });
+    await configuracionFiscalService.create({ max_lineas_factura: 20 });
+
+    expect(await tasaIVAService.getByEmpresa('emp-1')).toEqual([{ id_tasa: 'tasa-1' }]);
+    expect(await tasaIVAService.getByEmpresa('emp-2')).toEqual([]);
+    await tasaIVAService.update('tasa-1', { activo: true });
+    await tasaIVAService.create({ nombre: 'General' });
     await tasaIVAService.delete('tasa-1');
     expect(del).toHaveBeenCalledWith('/fiscal/tasas-iva/tasa-1/');
   });
@@ -312,5 +336,90 @@ describe('SENIAT 360° services (PR-10.6)', () => {
 
     await imprentaDigitalService.anular('imp-1', 'Error');
     expect(post).toHaveBeenNthCalledWith(3, '/fiscal/imprenta-digital/imp-1/anular/', { motivo: 'Error' });
+  });
+
+  it('actividadMunicipalService, retencionMunicipalService y descargarArcAnualPdf cubren todas sus ramas', async () => {
+    vi.mocked(get)
+      .mockResolvedValueOnce({ results: [{ id_actividad: 'act-1', codigo: '2.01' }] })
+      .mockResolvedValueOnce([{ id_actividad: 'act-2', codigo: '3.01' }])
+      .mockResolvedValueOnce({ results: [{ id_comprobante: 'muni-1' }] })
+      .mockResolvedValueOnce([{ id_comprobante: 'muni-2' }]);
+    vi.mocked(post)
+      .mockResolvedValueOnce({ id_actividad: 'act-new', codigo: '2.05' })
+      .mockResolvedValueOnce({ municipio: 'Chacao', creados: 8, actualizados: 0, existentes: 0, total_catalogo: 8 })
+      .mockResolvedValueOnce({ id_comprobante: 'muni-1', numero_comprobante: '20261200000001' })
+      .mockResolvedValueOnce({ id_comprobante: 'muni-1', estado: 'ANULADO' });
+    vi.mocked(fetchBlob).mockResolvedValue(new Blob(['%PDF-']));
+    Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:muni'), configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    const acts1 = await actividadMunicipalService.list();
+    expect(acts1).toHaveLength(1);
+    expect(get).toHaveBeenNthCalledWith(1, '/fiscal/actividades-municipales/?page_size=200');
+
+    const acts2 = await actividadMunicipalService.list({ municipio: 'Chacao', search: '2.01' });
+    expect(acts2).toHaveLength(1);
+    expect(get).toHaveBeenNthCalledWith(
+      2,
+      '/fiscal/actividades-municipales/?page_size=200&municipio=Chacao&search=2.01',
+    );
+
+    await actividadMunicipalService.create({ municipio: 'Chacao', codigo: '2.05', nombre: 'Comercio' });
+    await actividadMunicipalService.cargarCatalogo({ id_empresa: 'emp-1', municipio: 'Chacao' });
+    expect(post).toHaveBeenNthCalledWith(1, '/fiscal/actividades-municipales/', {
+      municipio: 'Chacao',
+      codigo: '2.05',
+      nombre: 'Comercio',
+    });
+    expect(post).toHaveBeenNthCalledWith(
+      2,
+      '/fiscal/actividades-municipales/cargar-catalogo/',
+      { id_empresa: 'emp-1', municipio: 'Chacao' },
+      expect.objectContaining({ headers: expect.any(Object) }),
+    );
+
+    const muniList = await retencionMunicipalService.list();
+    expect(muniList).toHaveLength(1);
+    const muniPaged = await retencionMunicipalService.listPaginated({
+      periodo: '202612',
+      estado: 'EMITIDO',
+      tipo_operacion: 'COMPRA',
+      municipio: 'Chacao',
+      search: 'J-1',
+      page: 2,
+      page_size: 25,
+    });
+    expect(muniPaged.count).toBe(1);
+
+    await retencionMunicipalService.registrar({
+      actividad_economica: 'act-1',
+      tipo_operacion: 'COMPRA',
+      base_imponible_ves: '1000.00',
+    });
+    await retencionMunicipalService.anular('muni-1');
+    await retencionMunicipalService.descargarPdf('muni-1', '20261200000001');
+    await retencionMunicipalService.descargarPdf('muni-1');
+    await retencionMunicipalService.exportarTxt('emp-1', '202612', 'TXT', 'Chacao');
+    await retencionMunicipalService.exportarTxt('emp-1', '202612', 'CSV');
+    await retencionIslrService.descargarArcAnualPdf({
+      empresaId: 'emp-1',
+      anio: 2026,
+      rifSujeto: 'J-12345678-9',
+    });
+    await retencionIslrService.descargarArcAnualPdf({
+      anio: 2026,
+      contactoId: 'con-1',
+    });
+
+    expect(fetchBlob).toHaveBeenCalledWith(
+      '/fiscal/retenciones-municipales/exportar-txt/?id_empresa=emp-1&periodo=202612&formato=TXT&municipio=Chacao',
+      { headers: { Accept: '*/*' } },
+    );
+    expect(fetchBlob).toHaveBeenCalledWith(
+      '/fiscal/retenciones-islr/arc-anual-pdf/?anio=2026&id_empresa=emp-1&rif_sujeto=J-12345678-9',
+      { headers: { Accept: '*/*' } },
+    );
+    clickSpy.mockRestore();
   });
 });

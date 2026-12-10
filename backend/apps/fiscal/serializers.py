@@ -4,6 +4,8 @@ from .models import ConfiguracionFiscalEmpresa, TasaIVAEmpresa
 
 
 class ConfiguracionFiscalEmpresaSerializer(serializers.ModelSerializer):
+    max_lineas_factura = serializers.IntegerField(min_value=0, max_value=32767, required=False, default=0)
+
     class Meta:
         model = ConfiguracionFiscalEmpresa
         # CTF-005 (fase 3): whitelist explícita (defensa en profundidad CWE-915).
@@ -16,6 +18,8 @@ class ConfiguracionFiscalEmpresaSerializer(serializers.ModelSerializer):
             "imprenta_digital_proveedor",
             "imprenta_digital_url",
             "imprenta_digital_serie",
+            "max_lineas_factura",
+            "modo_limite_lineas",
             "fecha_creacion",
             "fecha_actualizacion",
             "id_empresa",

@@ -150,8 +150,10 @@
 | finanzas | TipoTasaCambio | ✅ | ✅ | — |
 | finanzas | TransaccionDatafono | — | ✅ | — |
 | finanzas | TransaccionFinanciera | ✅ | ✅ | — |
+| fiscal | ActividadEconomicaMunicipal | ✅ | ✅ | id_empresa+municipio+codigo |
 | fiscal | ComprobanteRetencionISLR | ✅ | ✅ | id_empresa+numero_comprobante |
 | fiscal | ComprobanteRetencionIVA | ✅ | ✅ | id_empresa+numero_comprobante |
+| fiscal | ComprobanteRetencionMunicipal | ✅ | ✅ | id_empresa+numero_comprobante |
 | fiscal | ConceptoRetencionISLR | — | ✅ | — |
 | fiscal | ConfiguracionFiscalEmpresa | ✅ | ✅ | — |
 | fiscal | ConfiguracionImpuesto | ✅ | — | — |
@@ -163,6 +165,7 @@
 | fiscal | EmpresaContribucionParafiscal | ✅ | — | — |
 | fiscal | Impuesto | ✅ | — | — |
 | fiscal | ImpuestoEmpresaActiva | ✅ | — | empresa+impuesto |
+| fiscal | LineaComprobanteRetencionIVA | ✅ | ✅ | — |
 | fiscal | NumeroCorrelativo | ✅ | ✅ | id_empresa+tipo |
 | fiscal | PagoContribucionParafiscal | ✅ | ✅ | — |
 | fiscal | PeriodoFiscal | ✅ | ✅ | id_empresa+año+mes |
@@ -318,4 +321,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 315_
+_Total modelos: 318_

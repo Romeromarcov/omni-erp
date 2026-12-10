@@ -179,6 +179,21 @@ def _resolver_contacto_documento(empresa: "Empresa", documento: Any) -> "Contact
         if not externo_id:
             raise ConciliacionPagoError("La CuentaPorCobrar no tiene cliente ni identificador externo.")
 
+        if externo_id.startswith("contacto:"):
+            raw_cto_id = externo_id[len("contacto:") :].strip()
+            try:
+                cto_uuid = UUID(raw_cto_id)
+            except (ValueError, TypeError) as exc:
+                raise ConciliacionPagoError(f"Identificador de contacto externo inválido: '{externo_id}'.") from exc
+            cto = Contacto.objects.filter(pk=cto_uuid).first()
+            if cto is None:
+                raise ConciliacionPagoError(f"El Contacto referenciado por '{externo_id}' no existe.")
+            if cto.id_empresa_id != empresa.pk:
+                raise ConciliacionTenantError("El contacto de la CuentaPorCobrar pertenece a otra empresa.")
+            if not cto.activo:
+                raise ConciliacionPagoError("El contacto asociado a CuentaPorCobrar está inactivo.")
+            return cto
+
         if externo_id.startswith("proveedor:"):
             raw_prov_id = externo_id[len("proveedor:") :].strip()
             try:
@@ -321,9 +336,11 @@ def _es_instancia_no_guardada(obj: Any) -> bool:
 
 
 def saldo_disponible_pago(pago: "Pago") -> Decimal:
-    """Retorna el saldo no asignado disponible de un ``Pago`` (siempre >= 0)."""
+    """Retorna el saldo comercial no asignado disponible de un ``Pago`` (siempre >= 0, excluyendo porción IGTF/impuesto)."""
     if _es_instancia_no_guardada(pago):
         raise ConciliacionPagoError("Debe indicar un Pago guardado en base de datos.")
+    if getattr(pago, "tipo_documento", "") == "IMPUESTO":
+        return _CERO
     total_asignado: Decimal = pago.asignaciones.filter(estado="ACTIVA", activo=True).aggregate(
         total=Coalesce(
             Sum("monto_asignado_pago"),
@@ -331,7 +348,8 @@ def saldo_disponible_pago(pago: "Pago") -> Decimal:
             output_field=DecimalField(max_digits=18, decimal_places=4),
         )
     )["total"]
-    disponible = (Decimal(str(pago.monto)) - Decimal(str(total_asignado))).quantize(
+    porcion_igtf = Decimal(str(getattr(pago, "monto_igtf", None) or "0"))
+    disponible = (Decimal(str(pago.monto)) - porcion_igtf - Decimal(str(total_asignado))).quantize(
         _CUATRO_DECIMALES, rounding=ROUND_HALF_UP
     )
     return max(_CERO, disponible)
@@ -431,6 +449,7 @@ def saldo_a_favor_contacto(
 
     qs = (
         Pago.objects.filter(id_empresa=empresa, id_contacto=contacto)
+        .exclude(tipo_documento="IMPUESTO")
         .select_related("id_moneda")
         .annotate(
             monto_asignado_agg=Coalesce(
@@ -440,11 +459,16 @@ def saldo_a_favor_contacto(
                 ),
                 _CERO,
                 output_field=DecimalField(max_digits=18, decimal_places=4),
-            )
+            ),
+            monto_igtf_agg=Coalesce(
+                F("monto_igtf"),
+                _CERO,
+                output_field=DecimalField(max_digits=18, decimal_places=4),
+            ),
         )
         .annotate(
             saldo_disponible_agg=ExpressionWrapper(
-                F("monto") - F("monto_asignado_agg"),
+                F("monto") - F("monto_igtf_agg") - F("monto_asignado_agg"),
                 output_field=DecimalField(max_digits=18, decimal_places=4),
             )
         )
@@ -1104,6 +1128,8 @@ def _calcular_diferencial_cambiario(
     fecha_ref: date,
 ) -> tuple[Decimal, str]:
     """Calcula monto y signo del diferencial cambiario (``GANANCIA`` / ``PERDIDA``) en moneda base."""
+    if getattr(documento, "es_cargo_igtf", False):
+        return _CERO, ""
     moneda_base = empresa.id_moneda_base
     moneda_funcional_id = empresa.id_moneda_base_id or empresa.id_moneda_pais_id
     if (
@@ -1226,6 +1252,20 @@ def _resolver_monto_asiento_moneda_base(
             fecha=fecha_ref,
         )
     except TasaCambioError as exc:
+        from apps.finanzas.services import obtener_tasa_cambio
+
+        try:
+            tasa_inversa = obtener_tasa_cambio(
+                moneda_base,
+                pago.id_moneda,
+                empresa=empresa,
+                fecha=fecha_ref,
+            )
+            if tasa_inversa.valor_tasa > Decimal("0"):
+                return (monto_pago / tasa_inversa.valor_tasa).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        except TasaCambioError:
+            pass
+
         from apps.contabilidad.services import contabilidad_habilitada
 
         tiene_mapeo = MapeoContable.objects.filter(
@@ -1259,6 +1299,7 @@ def aplicar_pago_a_documentos(
     generar_asiento: bool = True,
     descripcion: str = "",
     modo_historico_externo: bool = False,
+    generar_documento_diferencial_fiscal: bool = False,
 ) -> list["AsignacionPago"]:
     """Aplica un ``Pago`` a 1..N documentos destino dentro de una transacción atómica."""
     from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
@@ -1273,6 +1314,44 @@ def aplicar_pago_a_documentos(
         raise ConciliacionPagoError("Debe indicar un Pago guardado en base de datos.")
     if not asignaciones or isinstance(asignaciones, (str, bytes, Mapping)):
         raise ConciliacionPagoError("Debe especificar al menos una asignación válida.")
+
+    if generar_documento_diferencial_fiscal:
+        from .services_operacion_ve import liquidar_cobro_ves_con_diferencial_fiscal
+
+        todas_asignaciones: list[AsignacionPago] = []
+        for item in asignaciones:
+            tipo_doc, pk_norm = _normalizar_target_item(item)
+            doc_locked = _lock_target_documento(tipo_doc, pk_norm)
+            if tipo_doc == "CUENTA_POR_COBRAR":
+                res_dif = liquidar_cobro_ves_con_diferencial_fiscal(
+                    pago=pago,
+                    cuenta_por_cobrar=doc_locked,
+                    tasa_pago=_parse_tasa_opcional(item.get("tasa_liquidacion"), "tasa_liquidacion"),
+                    tasa_factura=_parse_tasa_opcional(item.get("tasa_original"), "tasa_original"),
+                    monto_ves_aplicar=_parse_decimal_positivo(item.get("monto_asignado_pago"), "monto_asignado_pago")
+                    if item.get("monto_asignado_pago") is not None
+                    else None,
+                    generar_asiento=generar_asiento,
+                    usuario=usuario,
+                )
+            elif tipo_doc == "FACTURA_VENTA":
+                res_dif = liquidar_cobro_ves_con_diferencial_fiscal(
+                    pago=pago,
+                    factura=doc_locked,
+                    tasa_pago=_parse_tasa_opcional(item.get("tasa_liquidacion"), "tasa_liquidacion"),
+                    tasa_factura=_parse_tasa_opcional(item.get("tasa_original"), "tasa_original"),
+                    monto_ves_aplicar=_parse_decimal_positivo(item.get("monto_asignado_pago"), "monto_asignado_pago")
+                    if item.get("monto_asignado_pago") is not None
+                    else None,
+                    generar_asiento=generar_asiento,
+                    usuario=usuario,
+                )
+            else:
+                raise ConciliacionPagoError(
+                    "generar_documento_diferencial_fiscal solo aplica a FACTURA_VENTA o CUENTA_POR_COBRAR."
+                )
+            todas_asignaciones.extend(res_dif["asignaciones"])
+        return todas_asignaciones
 
     # 1. Validar y normalizar estructura del lote antes de adquirir locks.
     items_normalizados: list[tuple[Mapping[str, Any], str, int | UUID, Decimal]] = []
@@ -1291,6 +1370,9 @@ def aplicar_pago_a_documentos(
 
     empresa_id = _extraer_empresa_id(pago_locked)
     empresa = pago_locked.id_empresa
+
+    if pago_locked.tipo_documento == "IMPUESTO":
+        raise ConciliacionPagoError("Un pago de tipo IMPUESTO no puede imputarse a documentos comerciales.")
 
     if pago_locked.tipo_operacion == "INGRESO":
         tipos_permitidos = TIPOS_DOCUMENTO_INGRESO

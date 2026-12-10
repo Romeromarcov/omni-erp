@@ -133,6 +133,12 @@ class ConciliarDocumentosInputSerializer(serializers.Serializer):
     asignaciones = LineaConciliacionInputSerializer(many=True, allow_empty=False)
     descripcion = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
     generar_asiento = serializers.BooleanField(required=False, default=True)
+    generar_documento_diferencial_fiscal = serializers.BooleanField(required=False, default=False)
+
+    def validate_descripcion(self, value: str) -> str:
+        if "\x00" in str(value or ""):
+            raise serializers.ValidationError("Descripción inválida.")
+        return str(value or "").strip()
 
 
 class CrearAsignacionPagoInputSerializer(ConciliarDocumentosInputSerializer):
@@ -240,3 +246,115 @@ class EstadoConciliacionContactoResponseSerializer(serializers.Serializer):
     pagos_disponibles = PagoDisponibleConciliacionSerializer(many=True, read_only=True)
     obligaciones_abiertas = ObligacionAbiertaConciliacionSerializer(many=True, read_only=True)
     asignaciones_activas = AsignacionPagoSerializer(many=True, read_only=True)
+
+
+class LiquidarDiferencialFiscalInputSerializer(serializers.Serializer):
+    """Payload de entrada para ``POST /api/finanzas/pagos/{id}/liquidar-diferencial-fiscal/``."""
+
+    factura = serializers.UUIDField(required=False, allow_null=True)
+    cuenta_por_cobrar = serializers.IntegerField(
+        min_value=1,
+        max_value=9_223_372_036_854_775_807,
+        required=False,
+        allow_null=True,
+    )
+    tasa_pago = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=6,
+        min_value=Decimal("0.000001"),
+        max_value=Decimal("999999.999999"),
+        required=False,
+        allow_null=True,
+    )
+    tasa_factura = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=6,
+        min_value=Decimal("0.000001"),
+        max_value=Decimal("999999.999999"),
+        required=False,
+        allow_null=True,
+    )
+    monto_ves_aplicar = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        max_value=Decimal("999999999.99"),
+        required=False,
+        allow_null=True,
+    )
+    generar_asiento = serializers.BooleanField(required=False, default=True)
+
+    def validate(self, attrs):
+        if not attrs.get("factura") and not attrs.get("cuenta_por_cobrar"):
+            raise serializers.ValidationError(
+                "Debe especificar 'factura' (UUID) o 'cuenta_por_cobrar' (ID) para liquidar el diferencial."
+            )
+        return attrs
+
+
+class RegistrarCobroConModoIGTFInputSerializer(serializers.Serializer):
+    """Payload de entrada para ``POST /api/finanzas/pagos/registrar-con-igtf/``."""
+
+    id_empresa = serializers.UUIDField(required=False)
+    id_contacto = serializers.UUIDField()
+    monto_principal_divisa = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        max_value=Decimal("9999999.99"),
+    )
+    id_moneda = serializers.UUIDField()
+    id_metodo_pago = serializers.UUIDField()
+    modo_igtf = serializers.ChoiceField(
+        choices=["MISMO_METODO", "METODO_ALTERNO_VES", "CARGO_DIFERIDO_VES"],
+        required=False,
+        default="MISMO_METODO",
+    )
+    tasa_bcv = serializers.DecimalField(
+        max_digits=18,
+        decimal_places=6,
+        min_value=Decimal("0.000001"),
+        max_value=Decimal("999999.999999"),
+        required=False,
+        allow_null=True,
+    )
+    alicuota_igtf = serializers.DecimalField(
+        max_digits=5,
+        decimal_places=4,
+        min_value=Decimal("0"),
+        max_value=Decimal("100"),
+        required=False,
+        allow_null=True,
+    )
+    fecha_pago = serializers.DateTimeField(required=False, allow_null=True)
+    fecha_valor_banco = serializers.DateField(required=False, allow_null=True)
+    referencia = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    referencia_secundaria = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    id_cuenta_bancaria = serializers.UUIDField(required=False, allow_null=True)
+    id_caja_virtual = serializers.UUIDField(required=False, allow_null=True)
+    id_caja_fisica = serializers.UUIDField(required=False, allow_null=True)
+    id_metodo_pago_ves = serializers.UUIDField(required=False, allow_null=True)
+    id_cuenta_bancaria_ves = serializers.UUIDField(required=False, allow_null=True)
+    id_caja_virtual_ves = serializers.UUIDField(required=False, allow_null=True)
+    referencia_ves = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    fecha_valor_banco_ves = serializers.DateField(required=False, allow_null=True)
+    cuenta_por_cobrar = serializers.IntegerField(
+        min_value=1,
+        max_value=9_223_372_036_854_775_807,
+        required=False,
+        allow_null=True,
+    )
+    factura_venta = serializers.UUIDField(required=False, allow_null=True)
+    generar_asiento = serializers.BooleanField(required=False, default=True)
+
+    def validate(self, attrs):
+        for campo in ("referencia", "referencia_secundaria", "referencia_ves"):
+            val = str(attrs.get(campo) or "")
+            if "\x00" in val:
+                raise serializers.ValidationError({campo: "Valor inválido."})
+            attrs[campo] = val.strip()
+        if attrs.get("modo_igtf") == "METODO_ALTERNO_VES" and not attrs.get("id_metodo_pago_ves"):
+            raise serializers.ValidationError(
+                {"id_metodo_pago_ves": "Requerido cuando modo_igtf es METODO_ALTERNO_VES."}
+            )
+        return attrs

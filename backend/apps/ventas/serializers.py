@@ -564,8 +564,27 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
             validated_data["id_moneda"] = moneda
 
         nota_origen = validated_data.get("id_nota_venta_origen")
+        pedido_origen = validated_data.get("id_pedido_origen")
+        if pedido_origen is not None and empresa is not None and pedido_origen.id_empresa_id != empresa.pk:
+            raise serializers.ValidationError({"id_pedido_origen": "El pedido no pertenece a esta empresa."})
         estado_req = validated_data.get("estado") or "BORRADOR"
         lineas, base_sum, iva_lineas = self._preparar_lineas(detalles_data, empresa=empresa)
+
+        if empresa is not None and not notas_venta_ids and nota_origen is None and estado_req == "BORRADOR":
+            from apps.fiscal.models import ConfiguracionFiscalEmpresa
+
+            cfg_lim = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
+            max_lim = int(getattr(cfg_lim, "max_lineas_factura", 0) or 0)
+            modo_lim = str(getattr(cfg_lim, "modo_limite_lineas", "SIN_LIMITE") or "SIN_LIMITE").strip().upper()
+            if max_lim > 0 and modo_lim == "BLOQUEAR" and len(lineas) > max_lim:
+                raise serializers.ValidationError(
+                    {
+                        "detalles": (
+                            f"El documento excede el límite máximo configurado de {max_lim} líneas imprimibles "
+                            f"por factura (total solicitado: {len(lineas)} líneas)."
+                        )
+                    }
+                )
 
         # Delegar transaccionalmente a emitir_factura_fiscal cuando se solicita emisión
         # o viene desde nota(s) de venta, manteniendo BORRADOR editable cuando se solicita draft.
@@ -657,6 +676,9 @@ class FacturaFiscalSerializer(serializers.ModelSerializer):
         validated_data.pop("notas_venta_ids", None)
         if "id_cliente" in validated_data:
             _validar_cliente_empresa(validated_data["id_cliente"], instance.id_empresa)
+        if "id_pedido_origen" in validated_data and validated_data["id_pedido_origen"] is not None:
+            if validated_data["id_pedido_origen"].id_empresa_id != instance.id_empresa_id:
+                raise serializers.ValidationError({"id_pedido_origen": "El pedido no pertenece a esta empresa."})
         if detalles_data is not None and instance.estado != "BORRADOR":
             raise serializers.ValidationError(
                 {"detalles": "No se pueden modificar los detalles de una factura fiscal fuera de BORRADOR."}
@@ -1144,6 +1166,9 @@ class NotaVentaSerializer(serializers.ModelSerializer):
         detalles_data = validated_data.pop("detalles", None)
         if "id_cliente" in validated_data:
             _validar_cliente_empresa(validated_data["id_cliente"], instance.id_empresa)
+        if "id_pedido_origen" in validated_data and validated_data["id_pedido_origen"] is not None:
+            if validated_data["id_pedido_origen"].id_empresa_id != instance.id_empresa_id:
+                raise serializers.ValidationError({"id_pedido_origen": "El pedido no pertenece a esta empresa."})
         if detalles_data is not None and instance.estado != "BORRADOR":
             raise serializers.ValidationError(
                 {"detalles": "No se pueden modificar los detalles de una nota de venta fuera de BORRADOR."}
@@ -1217,6 +1242,8 @@ class DetalleNotaCreditoFiscalSerializer(serializers.ModelSerializer):
             "id_nota_credito_fiscal",
             "id_producto",
             "id_variante",
+            "descripcion",
+            "alicuota_iva",
             "cantidad",
             "precio_unitario",
             "descuento_porcentaje",

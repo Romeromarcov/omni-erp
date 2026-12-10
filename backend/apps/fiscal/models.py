@@ -1,7 +1,9 @@
 from decimal import Decimal
+from typing import Any
 
 from apps.core.uuid import uuid7
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -21,6 +23,7 @@ class NumeroCorrelativo(models.Model):
         ("DESPACHO", "Despacho"),
         ("RETENCION_IVA", "Comprobante Retención IVA"),
         ("RETENCION_ISLR", "Comprobante Retención ISLR"),
+        ("RETENCION_MUNICIPAL", "Comprobante Retención Municipal"),
         ("GUIA_DESPACHO", "Guía de Despacho"),
     ]
 
@@ -250,6 +253,19 @@ class ConfiguracionFiscalEmpresa(models.Model):
     )
     imprenta_digital_url = models.URLField(blank=True, default="")
     imprenta_digital_serie = models.CharField(max_length=16, blank=True, default="00")
+    max_lineas_factura = models.PositiveSmallIntegerField(
+        default=0,
+        help_text="0 = sin límite; >0 = máximo de líneas imprimibles por forma libre preimpresa.",
+    )
+    modo_limite_lineas = models.CharField(
+        max_length=16,
+        choices=[
+            ("SIN_LIMITE", "Sin límite"),
+            ("BLOQUEAR", "Bloquear emisión si excede"),
+            ("AUTO_SPLIT", "Dividir automáticamente en múltiples facturas"),
+        ],
+        default="SIN_LIMITE",
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
 
@@ -498,6 +514,10 @@ class ComprobanteRetencionIVA(TenantModel, IntegrationFieldsMixin):
         ("03", "03 - Nota de Crédito"),
     ]
     ESTADO_CHOICES = [("EMITIDO", "Emitido"), ("ANULADO", "Anulado")]
+    QUINCENA_CHOICES = [
+        (1, "Primera Quincena (01-15)"),
+        (2, "Segunda Quincena (16-Fin)"),
+    ]
 
     id_comprobante = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_empresa = models.ForeignKey(
@@ -507,6 +527,7 @@ class ComprobanteRetencionIVA(TenantModel, IntegrationFieldsMixin):
     )
     numero_comprobante = models.CharField(max_length=20)
     tipo_operacion = models.CharField(max_length=16, choices=TIPO_OPERACION_CHOICES, default="COMPRA")
+    quincena = models.PositiveSmallIntegerField(choices=QUINCENA_CHOICES, default=1)
     contacto = models.ForeignKey(
         "core.Contacto",
         on_delete=models.PROTECT,
@@ -561,7 +582,20 @@ class ComprobanteRetencionIVA(TenantModel, IntegrationFieldsMixin):
             ),
             models.CheckConstraint(condition=Q(base_imponible__gte=Decimal("0")), name="ck_ret_iva_base_no_neg"),
             models.CheckConstraint(condition=Q(monto_retenido__gte=Decimal("0")), name="ck_ret_iva_monto_no_neg"),
+            models.CheckConstraint(condition=Q(quincena__in=[1, 2]), name="ck_ret_iva_quincena_1_2"),
         ]
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        quincena_explicit = not args and "quincena" in kwargs and kwargs["quincena"] is not None
+        if not args and kwargs.get("quincena") is None:
+            kwargs.pop("quincena", None)
+        super().__init__(*args, **kwargs)
+        self._quincena_explicit = quincena_explicit
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if self._state.adding and not getattr(self, "_quincena_explicit", False) and self.fecha_emision:
+            self.quincena = 1 if self.fecha_emision.day <= 15 else 2
+        super().save(*args, **kwargs)
 
     def clean(self) -> None:
         from django.core.exceptions import ValidationError
@@ -807,3 +841,281 @@ class UnidadTributaria(TenantModel):
 
     def __str__(self) -> str:
         return f"UT {self.fecha_vigencia}: {self.valor} Bs ({self.gaceta_oficial or 'SENIAT'})"
+
+
+class LineaComprobanteRetencionIVA(TenantModel):
+    """Línea de detalle de un ComprobanteRetencionIVA agrupado (multi-factura y/o multi-alícuota)."""
+
+    id_linea = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="lineas_retencion_iva",
+    )
+    comprobante = models.ForeignKey(
+        ComprobanteRetencionIVA,
+        on_delete=models.CASCADE,
+        related_name="lineas",
+    )
+    orden = models.PositiveSmallIntegerField(default=1)
+    factura_compra = models.ForeignKey(
+        "compras.FacturaCompra",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lineas_retencion_iva",
+    )
+    factura_venta = models.ForeignKey(
+        "ventas.FacturaFiscal",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lineas_retencion_iva",
+    )
+    fecha_documento = models.DateField(null=True, blank=True)
+    tipo_transaccion = models.CharField(
+        max_length=4,
+        choices=ComprobanteRetencionIVA.TIPO_TRANSACCION_CHOICES,
+        default="01",
+    )
+    numero_documento = models.CharField(max_length=64)
+    numero_control = models.CharField(max_length=64, blank=True, default="")
+    numero_documento_afectado = models.CharField(max_length=64, blank=True, default="0")
+    monto_total_documento = models.DecimalField(max_digits=18, decimal_places=4)
+    monto_exento = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
+    base_imponible = models.DecimalField(max_digits=18, decimal_places=4)
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("16.00"))
+    monto_iva = models.DecimalField(max_digits=18, decimal_places=4)
+    porcentaje_retencion = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("75.00"))
+    monto_retenido = models.DecimalField(max_digits=18, decimal_places=4)
+
+    class Meta:
+        db_table = "fiscal_linea_comprobante_retencion_iva"
+        verbose_name = "Línea de Comprobante de Retención IVA"
+        verbose_name_plural = "Líneas de Comprobante de Retención IVA"
+        ordering = ["orden", "fecha_creacion"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(porcentaje_retencion__gte=Decimal("0")) & Q(porcentaje_retencion__lte=Decimal("100")),
+                name="ck_lin_ret_iva_pct_rango",
+            ),
+            models.CheckConstraint(condition=Q(base_imponible__gte=Decimal("0")), name="ck_lin_ret_iva_base_no_neg"),
+            models.CheckConstraint(condition=Q(monto_exento__gte=Decimal("0")), name="ck_lin_ret_iva_exento_no_neg"),
+            models.CheckConstraint(condition=Q(monto_retenido__gte=Decimal("0")), name="ck_lin_ret_iva_monto_no_neg"),
+        ]
+
+    def clean(self) -> None:
+        from django.core.exceptions import ValidationError
+
+        super().clean()
+        if self.comprobante_id and self.id_empresa_id and self.comprobante.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"comprobante": "El comprobante no pertenece a la empresa."})
+        if (
+            self.factura_compra is not None
+            and self.id_empresa_id
+            and self.factura_compra.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"factura_compra": "La factura de compra no pertenece a la empresa."})
+        if (
+            self.factura_venta is not None
+            and self.id_empresa_id
+            and self.factura_venta.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"factura_venta": "La factura de venta no pertenece a la empresa."})
+
+    def __str__(self) -> str:
+        return f"LineaRetIVA {self.numero_documento} ({self.alicuota_iva}% -> {self.monto_retenido})"
+
+
+class ActividadEconomicaMunicipal(TenantModel):
+    """Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio/alcaldía."""
+
+    id_actividad = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="actividades_municipales",
+    )
+    id_sucursal = models.ForeignKey(
+        "core.Sucursal",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="actividades_municipales",
+    )
+    municipio = models.CharField(max_length=100)
+    codigo = models.CharField(max_length=32)
+    nombre = models.CharField(max_length=255)
+    alicuota = models.DecimalField(
+        max_digits=6,
+        decimal_places=3,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+    )
+    porcentaje_retencion = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=Decimal("100.00"),
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+    )
+    minimo_tributable_ut = models.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        default=Decimal("0.0000"),
+        validators=[MinValueValidator(Decimal("0"))],
+    )
+
+    class Meta:
+        db_table = "fiscal_actividad_economica_municipal"
+        verbose_name = "Actividad Económica Municipal"
+        verbose_name_plural = "Actividades Económicas Municipales"
+        unique_together = (("id_empresa", "municipio", "codigo"),)
+        ordering = ["municipio", "codigo"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(alicuota__gte=Decimal("0")) & Q(alicuota__lte=Decimal("100")),
+                name="ck_act_muni_alicuota_0_100",
+            ),
+            models.CheckConstraint(
+                condition=Q(porcentaje_retencion__gte=Decimal("0")) & Q(porcentaje_retencion__lte=Decimal("100")),
+                name="ck_act_muni_pct_ret_0_100",
+            ),
+            models.CheckConstraint(
+                condition=Q(minimo_tributable_ut__gte=Decimal("0")),
+                name="ck_act_muni_min_ut_no_neg",
+            ),
+        ]
+
+    def clean(self) -> None:
+        from django.core.exceptions import ValidationError
+
+        super().clean()
+        if self.id_sucursal is not None and self.id_empresa_id:
+            if self.id_sucursal.id_empresa_id != self.id_empresa_id:
+                raise ValidationError({"id_sucursal": "La sucursal no pertenece a la empresa activa."})
+
+    def __str__(self) -> str:
+        return f"[{self.municipio}] {self.codigo} - {self.nombre} ({self.alicuota}%)"
+
+
+class ComprobanteRetencionMunicipal(TenantModel, IntegrationFieldsMixin):
+    """Comprobante de Retención Municipal (Impuesto a las Actividades Económicas - IAE)."""
+
+    TIPO_OPERACION_CHOICES = [("COMPRA", "Compra"), ("VENTA", "Venta")]
+    ESTADO_CHOICES = [("EMITIDO", "Emitido"), ("ANULADO", "Anulado")]
+
+    id_comprobante = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="comprobantes_retencion_municipal",
+    )
+    id_sucursal = models.ForeignKey(
+        "core.Sucursal",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="comprobantes_retencion_municipal",
+    )
+    contacto = models.ForeignKey(
+        "core.Contacto",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="comprobantes_retencion_municipal",
+    )
+    numero_comprobante = models.CharField(max_length=24)
+    tipo_operacion = models.CharField(max_length=16, choices=TIPO_OPERACION_CHOICES, default="COMPRA")
+    fecha_emision = models.DateField(db_index=True)
+    periodo_fiscal = models.CharField(max_length=6, db_index=True)
+    municipio = models.CharField(max_length=100)
+    licencia_actividades_economicas = models.CharField(max_length=80, blank=True, default="")
+    actividad_economica = models.ForeignKey(
+        ActividadEconomicaMunicipal,
+        on_delete=models.PROTECT,
+        related_name="comprobantes",
+    )
+    id_factura_venta = models.ForeignKey(
+        "ventas.FacturaFiscal",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="retenciones_municipales",
+    )
+    id_factura_compra = models.ForeignKey(
+        "compras.FacturaCompra",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="retenciones_municipales",
+    )
+    tercero_nombre = models.CharField(max_length=255)
+    tercero_rif = models.CharField(max_length=32)
+    numero_factura_origen = models.CharField(max_length=64)
+    numero_control_origen = models.CharField(max_length=64, blank=True, default="")
+    moneda_documento = models.CharField(max_length=8, default="VES")
+    tasa_cambio = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal("1.000000"))
+    base_imponible_ves = models.DecimalField(max_digits=18, decimal_places=2)
+    alicuota_aplicada = models.DecimalField(max_digits=6, decimal_places=3)
+    porcentaje_retencion_aplicado = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("100.00"))
+    monto_retenido_ves = models.DecimalField(max_digits=18, decimal_places=2)
+    monto_retenido_usd = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
+    id_asiento_contable = models.ForeignKey(
+        "contabilidad.AsientoContable",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="retenciones_municipales",
+    )
+    estado = models.CharField(max_length=16, choices=ESTADO_CHOICES, default="EMITIDO", db_index=True)
+
+    class Meta:
+        db_table = "fiscal_comprobante_retencion_municipal"
+        verbose_name = "Comprobante de Retención Municipal"
+        verbose_name_plural = "Comprobantes de Retención Municipal"
+        unique_together = (("id_empresa", "numero_comprobante"),)
+        ordering = ["-fecha_emision", "-numero_comprobante"]
+        constraints = [
+            models.CheckConstraint(condition=Q(tasa_cambio__gt=Decimal("0")), name="ck_ret_muni_tasa_gt_0"),
+            models.CheckConstraint(condition=Q(base_imponible_ves__gte=Decimal("0")), name="ck_ret_muni_base_no_neg"),
+            models.CheckConstraint(condition=Q(monto_retenido_ves__gte=Decimal("0")), name="ck_ret_muni_monto_no_neg"),
+            models.CheckConstraint(
+                condition=Q(alicuota_aplicada__gte=Decimal("0")) & Q(alicuota_aplicada__lte=Decimal("100")),
+                name="ck_ret_muni_alic_0_100",
+            ),
+            models.CheckConstraint(
+                condition=Q(porcentaje_retencion_aplicado__gte=Decimal("0"))
+                & Q(porcentaje_retencion_aplicado__lte=Decimal("100")),
+                name="ck_ret_muni_pct_0_100",
+            ),
+        ]
+
+    def clean(self) -> None:
+        from django.core.exceptions import ValidationError
+
+        super().clean()
+        if self.actividad_economica_id and self.id_empresa_id:
+            if self.actividad_economica.id_empresa_id != self.id_empresa_id:
+                raise ValidationError({"actividad_economica": "La actividad municipal no pertenece a la empresa."})
+        if self.contacto is not None and self.id_empresa_id and self.contacto.id_empresa_id != self.id_empresa_id:
+            raise ValidationError({"contacto": "El contacto no pertenece a la empresa."})
+        if (
+            self.id_sucursal is not None
+            and self.id_empresa_id
+            and self.id_sucursal.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"id_sucursal": "La sucursal no pertenece a la empresa."})
+        if (
+            self.id_factura_compra is not None
+            and self.id_empresa_id
+            and self.id_factura_compra.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"id_factura_compra": "La factura de compra no pertenece a la empresa."})
+        if (
+            self.id_factura_venta is not None
+            and self.id_empresa_id
+            and self.id_factura_venta.id_empresa_id != self.id_empresa_id
+        ):
+            raise ValidationError({"id_factura_venta": "La factura de venta no pertenece a la empresa."})
+
+    def __str__(self) -> str:
+        return f"RetMuni {self.numero_comprobante} [{self.municipio}] ({self.monto_retenido_ves} VES) [{self.estado}]"

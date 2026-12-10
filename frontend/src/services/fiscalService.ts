@@ -11,6 +11,8 @@ export interface ConfiguracionFiscalEmpresa {
   contribuyente_iva: boolean;
   aplica_igtf: boolean;
   tasa_igtf: string;
+  max_lineas_factura?: number;
+  modo_limite_lineas?: 'SIN_LIMITE' | 'BLOQUEAR' | 'AUTO_SPLIT';
   fecha_creacion: string;
   fecha_actualizacion: string;
 }
@@ -431,6 +433,218 @@ export const retencionIslrService = {
     await descargarArchivoAutenticado(
       `/fiscal/retenciones-islr/exportar-xml/?${qs.toString()}`,
       `retenciones_islr_${periodoAAAAMM}.xml`,
+    );
+  },
+
+  async descargarArcAnualPdf(params: {
+    empresaId?: string;
+    anio: number;
+    rifSujeto?: string;
+    contactoId?: string;
+  }): Promise<void> {
+    const qs = new URLSearchParams({ anio: String(params.anio) });
+    if (params.empresaId) qs.set('id_empresa', params.empresaId);
+    if (params.rifSujeto) qs.set('rif_sujeto', params.rifSujeto);
+    if (params.contactoId) qs.set('contacto', params.contactoId);
+    const etiqueta = params.rifSujeto || params.contactoId || 'sujeto';
+    await descargarArchivoAutenticado(
+      `/fiscal/retenciones-islr/arc-anual-pdf/?${qs.toString()}`,
+      `ARC_${params.anio}_${etiqueta}.pdf`,
+    );
+  },
+};
+
+export interface ActividadEconomicaMunicipal {
+  id_actividad: string;
+  id_empresa: string;
+  id_sucursal?: string | null;
+  municipio: string;
+  codigo: string;
+  nombre: string;
+  alicuota: string;
+  porcentaje_retencion: string;
+  minimo_tributable_ut: string;
+  activo: boolean;
+  fecha_creacion?: string;
+  fecha_actualizacion?: string;
+}
+
+export interface CargarCatalogoMunicipalResponse {
+  municipio: string;
+  creados: number;
+  actualizados: number;
+  existentes: number;
+  total_catalogo: number;
+}
+
+export interface ComprobanteRetencionMunicipal {
+  id_comprobante: string;
+  id_empresa: string;
+  id_sucursal?: string | null;
+  contacto?: string | null;
+  numero_comprobante: string;
+  tipo_operacion: 'COMPRA' | 'VENTA';
+  fecha_emision: string;
+  periodo_fiscal: string;
+  municipio: string;
+  licencia_actividades_economicas: string;
+  actividad_economica: string;
+  actividad_codigo?: string;
+  actividad_nombre?: string;
+  id_factura_venta?: string | null;
+  id_factura_compra?: string | null;
+  tercero_nombre: string;
+  tercero_rif: string;
+  numero_factura_origen: string;
+  numero_control_origen: string;
+  moneda_documento: string;
+  tasa_cambio: string;
+  base_imponible_ves: string;
+  alicuota_aplicada: string;
+  porcentaje_retencion_aplicado: string;
+  monto_retenido_ves: string;
+  monto_retenido_usd: string;
+  id_asiento_contable?: string | null;
+  estado: 'EMITIDO' | 'ANULADO';
+  activo: boolean;
+  fecha_creacion: string;
+  fecha_actualizacion: string;
+}
+
+export interface RegistrarRetencionMunicipalPayload {
+  id_empresa?: string;
+  id_sucursal?: string | null;
+  contacto?: string | null;
+  actividad_economica: string;
+  tipo_operacion?: 'COMPRA' | 'VENTA';
+  fecha_emision?: string;
+  municipio?: string;
+  licencia_actividades_economicas?: string;
+  id_factura_compra?: string | null;
+  id_factura_venta?: string | null;
+  tercero_nombre?: string;
+  tercero_rif?: string;
+  numero_factura_origen?: string;
+  numero_control_origen?: string;
+  moneda_documento?: string;
+  tasa_cambio?: string;
+  base_imponible_ves?: string;
+  base_imponible_documento?: string;
+  alicuota?: string;
+  porcentaje_retencion?: string;
+  numero_comprobante?: string;
+}
+
+export const actividadMunicipalService = {
+  async list(params?: { municipio?: string; search?: string }): Promise<ActividadEconomicaMunicipal[]> {
+    const qs = new URLSearchParams({ page_size: '200' });
+    if (params?.municipio) qs.set('municipio', params.municipio);
+    if (params?.search) qs.set('search', params.search);
+    const resp = await get<
+      PaginatedResponse<ActividadEconomicaMunicipal> | ActividadEconomicaMunicipal[]
+    >(`/fiscal/actividades-municipales/?${qs.toString()}`);
+    return toList<ActividadEconomicaMunicipal>(resp);
+  },
+
+  async create(
+    payload: Partial<ActividadEconomicaMunicipal>,
+  ): Promise<ActividadEconomicaMunicipal> {
+    return post<ActividadEconomicaMunicipal>(
+      '/fiscal/actividades-municipales/',
+      payload as Record<string, unknown>,
+    );
+  },
+
+  async cargarCatalogo(params?: {
+    id_empresa?: string;
+    municipio?: string;
+    sobrescribir?: boolean;
+  }): Promise<CargarCatalogoMunicipalResponse> {
+    return post<CargarCatalogoMunicipalResponse>(
+      '/fiscal/actividades-municipales/cargar-catalogo/',
+      (params ?? {}) as Record<string, unknown>,
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
+  },
+};
+
+export const retencionMunicipalService = {
+  async listPaginated(params?: {
+    periodo?: string;
+    estado?: string;
+    tipo_operacion?: string;
+    municipio?: string;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedResponse<ComprobanteRetencionMunicipal>> {
+    const qs = new URLSearchParams();
+    if (params?.periodo) qs.set('periodo', params.periodo);
+    if (params?.estado) qs.set('estado', params.estado);
+    if (params?.tipo_operacion) qs.set('tipo_operacion', params.tipo_operacion);
+    if (params?.municipio) qs.set('municipio', params.municipio);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    qs.set('page_size', String(params?.page_size ?? 20));
+    const resp = await get<
+      PaginatedResponse<ComprobanteRetencionMunicipal> | ComprobanteRetencionMunicipal[]
+    >(`/fiscal/retenciones-municipales/?${qs.toString()}`);
+    return normalizePaginated(resp);
+  },
+
+  async list(params?: {
+    periodo?: string;
+    estado?: string;
+    tipo_operacion?: string;
+    municipio?: string;
+    search?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<ComprobanteRetencionMunicipal[]> {
+    const page = await this.listPaginated({ ...params, page_size: params?.page_size ?? 100 });
+    return page.results;
+  },
+
+  async registrar(
+    payload: RegistrarRetencionMunicipalPayload,
+  ): Promise<ComprobanteRetencionMunicipal> {
+    return post<ComprobanteRetencionMunicipal>(
+      '/fiscal/retenciones-municipales/registrar/',
+      payload as unknown as Record<string, unknown>,
+      { headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() } },
+    );
+  },
+
+  async anular(idComprobante: string): Promise<ComprobanteRetencionMunicipal> {
+    return post<ComprobanteRetencionMunicipal>(
+      `/fiscal/retenciones-municipales/${idComprobante}/anular/`,
+      {},
+    );
+  },
+
+  async descargarPdf(idComprobante: string, numeroComprobante?: string): Promise<void> {
+    await descargarArchivoAutenticado(
+      `/fiscal/retenciones-municipales/${idComprobante}/pdf/`,
+      `retencion_municipal_${numeroComprobante || idComprobante}.pdf`,
+    );
+  },
+
+  async exportarTxt(
+    empresaId: string,
+    periodoAAAAMM: string,
+    formato: 'TXT' | 'CSV' = 'TXT',
+    municipio?: string,
+  ): Promise<void> {
+    const qs = new URLSearchParams({
+      id_empresa: empresaId,
+      periodo: periodoAAAAMM,
+      formato,
+    });
+    if (municipio) qs.set('municipio', municipio);
+    const ext = formato === 'CSV' ? 'csv' : 'txt';
+    await descargarArchivoAutenticado(
+      `/fiscal/retenciones-municipales/exportar-txt/?${qs.toString()}`,
+      `retenciones_municipales_${periodoAAAAMM}.${ext}`,
     );
   },
 };

@@ -15,6 +15,16 @@
 | `^abonos-cxp/(?P<pk>[^/.]+)/$` | AbonoCxPViewSet | AbonoCxP | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^abonos-cxp/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | AbonoCxPViewSet | AbonoCxP | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^abonos-cxp\.(?P<format>[a-z0-9]+)/?$` | AbonoCxPViewSet | AbonoCxP | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/(?P<pk>[^/.]+)/$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/(?P<pk>[^/.]+)/activar/$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/(?P<pk>[^/.]+)/activar\.(?P<format>[a-z0-9]+)/?$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/(?P<pk>[^/.]+)/desactivar/$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/cargar-catalogo/$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales/cargar-catalogo\.(?P<format>[a-z0-9]+)/?$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^actividades-municipales\.(?P<format>[a-z0-9]+)/?$` | ActividadEconomicaMunicipalViewSet | ActividadEconomicaMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^actividades/$` | ActividadViewSet | Actividad | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^actividades/(?P<pk>[^/.]+)/$` | ActividadViewSet | Actividad | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^actividades/(?P<pk>[^/.]+)/activar/$` | ActividadViewSet | Actividad | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1217,6 +1227,8 @@
 | `^pagos/(?P<pk>[^/.]+)/conciliar-documentos\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/(?P<pk>[^/.]+)/desactivar/$` | PagoLubrikcaViewSet | PagoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | PagoLubrikcaViewSet | PagoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^pagos/(?P<pk>[^/.]+)/liquidar-diferencial-fiscal/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^pagos/(?P<pk>[^/.]+)/liquidar-diferencial-fiscal\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/(?P<pk>[^/.]+)/pdf/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/(?P<pk>[^/.]+)/sugerir-distribucion/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1225,6 +1237,8 @@
 | `^pagos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/procesar-vueltos/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/procesar-vueltos\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^pagos/registrar-con-igtf/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^pagos/registrar-con-igtf\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/tipos_documento/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/tipos_documento\.(?P<format>[a-z0-9]+)/?$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pagos/tipos_operacion/$` | PagoViewSet | Pago | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1261,6 +1275,8 @@
 | `^pedidos/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | PedidoLubrikcaViewSet | PedidoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pedidos/(?P<pk>[^/.]+)/evaluar-credito/$` | PedidoViewSet | Pedido | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pedidos/(?P<pk>[^/.]+)/evaluar-credito\.(?P<format>[a-z0-9]+)/?$` | PedidoViewSet | Pedido | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^pedidos/(?P<pk>[^/.]+)/facturar-con-split/$` | PedidoViewSet | Pedido | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^pedidos/(?P<pk>[^/.]+)/facturar-con-split\.(?P<format>[a-z0-9]+)/?$` | PedidoViewSet | Pedido | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pedidos/(?P<pk>[^/.]+)/pdf/$` | PedidoViewSet | Pedido | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pedidos/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | PedidoViewSet | Pedido | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^pedidos/(?P<pk>[^/.]+)/recalcular/$` | PedidoLubrikcaViewSet | PedidoLubrikca | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1641,30 +1657,46 @@
 | `^resumenes-asistencia-diario/reporte_mensual/$` | ResumenAsistenciaDiarioViewSet | ResumenAsistenciaDiario | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^resumenes-asistencia-diario/reporte_mensual\.(?P<format>[a-z0-9]+)/?$` | ResumenAsistenciaDiarioViewSet | ResumenAsistenciaDiario | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^resumenes-asistencia-diario\.(?P<format>[a-z0-9]+)/?$` | ResumenAsistenciaDiarioViewSet | ResumenAsistenciaDiario | — | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
-| `^retenciones-islr/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/(?P<pk>[^/.]+)/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/(?P<pk>[^/.]+)/anular/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/(?P<pk>[^/.]+)/pdf/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/emitir/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/emitir\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/exportar-xml/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr/exportar-xml\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-islr\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/(?P<pk>[^/.]+)/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/(?P<pk>[^/.]+)/anular/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/(?P<pk>[^/.]+)/pdf/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/emitir/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/emitir\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/exportar-txt/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva/exportar-txt\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
-| `^retenciones-iva\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
+| `^retenciones-islr/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/(?P<pk>[^/.]+)/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/(?P<pk>[^/.]+)/anular/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/(?P<pk>[^/.]+)/pdf/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/arc-anual-pdf/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/arc-anual-pdf\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/emitir/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/emitir\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/exportar-xml/$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr/exportar-xml\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-islr\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionISLRViewSet | ComprobanteRetencionISLR | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/(?P<pk>[^/.]+)/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/(?P<pk>[^/.]+)/anular/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/(?P<pk>[^/.]+)/pdf/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/emitir-agrupado/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/emitir-agrupado\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/emitir/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/emitir\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/exportar-txt/$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva/exportar-txt\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-iva\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionIVAViewSet | ComprobanteRetencionIVA | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/(?P<pk>[^/.]+)/$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/(?P<pk>[^/.]+)/anular/$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/(?P<pk>[^/.]+)/anular\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/(?P<pk>[^/.]+)/pdf/$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/(?P<pk>[^/.]+)/pdf\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/exportar-txt/$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/exportar-txt\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/registrar/$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales/registrar\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^retenciones-municipales\.(?P<format>[a-z0-9]+)/?$` | ComprobanteRetencionMunicipalViewSet | ComprobanteRetencionMunicipal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^roles/$` | RolesViewSet | Roles | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^roles/(?P<pk>[^/.]+)/$` | RolesViewSet | Roles | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^roles/(?P<pk>[^/.]+)/activar/$` | RolesViewSet | Roles | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1800,6 +1832,8 @@
 | `^tasas-cambio/$` | TasaCambioViewSet | TasaCambio | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^tasas-cambio/(?P<pk>[^/.]+)/$` | TasaCambioViewSet | TasaCambio | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^tasas-cambio/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | TasaCambioViewSet | TasaCambio | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^tasas-cambio/sincronizar-bcv/$` | TasaCambioViewSet | TasaCambio | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^tasas-cambio/sincronizar-bcv\.(?P<format>[a-z0-9]+)/?$` | TasaCambioViewSet | TasaCambio | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^tasas-cambio\.(?P<format>[a-z0-9]+)/?$` | TasaCambioViewSet | TasaCambio | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^tasas-iva/$` | TasaIVAEmpresaViewSet | TasaIVAEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^tasas-iva/(?P<pk>[^/.]+)/$` | TasaIVAEmpresaViewSet | TasaIVAEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -2032,4 +2066,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 345_
+_Total ViewSets: 347_

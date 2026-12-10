@@ -1633,6 +1633,12 @@ class PagoSerializer(serializers.ModelSerializer):
                 return contacto
         return None
 
+    def validate_referencia_secundaria(self, value):
+        texto = str(value or "")
+        if "\x00" in texto:
+            raise serializers.ValidationError("Referencia secundaria inválida.")
+        return texto.strip()
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
         from apps.core.viewsets import get_empresas_visible
@@ -1764,9 +1770,13 @@ class PagoSerializer(serializers.ModelSerializer):
             "tipo_documento",
             "id_documento",
             "fecha_pago",
+            "fecha_valor_banco",
             "monto",
             "tasa",
+            "modo_igtf",
+            "monto_igtf",
             "referencia",
+            "referencia_secundaria",
             "observaciones",
             "fecha_creacion",
             "fecha_actualizacion",
@@ -1806,6 +1816,7 @@ class PagoSerializer(serializers.ModelSerializer):
             "usuario_registro_nombre",
             "documento_info",
             "transaccion_financiera_info",
+            "monto_igtf",
         ]
 
 

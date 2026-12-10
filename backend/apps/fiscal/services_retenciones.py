@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from io import BytesIO
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
 from django.utils import timezone
@@ -18,6 +18,7 @@ _CIEN = Decimal("100")
 _DOS_DEC = Decimal("0.01")
 _CUATRO_DEC = Decimal("0.0001")
 _PERIODO_RE = re.compile(r"^\d{6}$")
+_COMPROBANTE_SENIAT_14_RE = re.compile(r"^\d{14}$")
 
 _TIPOS_ENTRADA = frozenset({"ENTRADA", "RECEPCION_COMPRA"})
 _TIPOS_RETIRO = frozenset({"SALIDA_INTERNA"})
@@ -317,6 +318,22 @@ def _contabilizar_retencion_islr_venta(comp, empresa, monto: Decimal, usuario=No
     return asiento
 
 
+def validar_numero_comprobante_seniat_14(numero_comprobante: str | None) -> str:
+    """Valida formato oficial SENIAT de 14 dígitos numéricos (AAAAMM + 8 correlativos)."""
+    limpio = str(numero_comprobante or "").strip()
+    if not _COMPROBANTE_SENIAT_14_RE.match(limpio):
+        raise RetencionFiscalError(
+            f"Número de comprobante SENIAT inválido '{numero_comprobante}'. "
+            "Debe contener exactamente 14 dígitos numéricos (AAAAMM + 8 dígitos)."
+        )
+    mes = int(limpio[4:6])
+    if mes < 1 or mes > 12:
+        raise RetencionFiscalError(
+            f"Número de comprobante SENIAT inválido '{numero_comprobante}': mes '{limpio[4:6]}' fuera de rango 01..12."
+        )
+    return limpio
+
+
 @transaction.atomic
 def emitir_retencion_iva(
     *,
@@ -337,12 +354,14 @@ def emitir_retencion_iva(
     factura_compra=None,
     factura_venta=None,
     numero_comprobante: str | None = None,
+    quincena: int | None = None,
+    validar_formato_14_digitos: bool = False,
     usuario=None,
 ):
     """Emite atómicamente un Comprobante de Retención de IVA con afectación a CxP/CxC e idempotencia por documento."""
     from apps.contabilidad.services import generar_asiento_o_fallar
 
-    from .models import ComprobanteRetencionIVA
+    from .models import ComprobanteRetencionIVA, LineaComprobanteRetencionIVA
     from .services import PeriodoCerradoError, validar_periodo_abierto
 
     if getattr(contacto, "id_empresa_id", None) != empresa.pk:
@@ -355,6 +374,9 @@ def emitir_retencion_iva(
     tipo_op = str(tipo_operacion or "COMPRA").strip().upper()
     if tipo_op not in ("COMPRA", "VENTA"):
         raise RetencionFiscalError("El tipo de operación debe ser COMPRA o VENTA.")
+
+    if quincena is not None and quincena not in (1, 2):
+        raise RetencionFiscalError("La quincena debe ser 1 (01-15) o 2 (16-Fin).")
 
     try:
         validar_periodo_abierto(empresa, fecha_emision)
@@ -383,32 +405,53 @@ def emitir_retencion_iva(
     ret_d = (iva_d * pct_d / _CIEN).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)
     total_d = _q4(monto_total_documento) if monto_total_documento is not None else (base_d + exento_d + iva_d)
 
-    # Guardia de duplicidad por documento
+    # Guardia de duplicidad por documento (comprobante simple o agrupado)
     if tipo_op == "COMPRA" and factura_compra is not None:
-        if ComprobanteRetencionIVA.objects.filter(
+        ya_en_padre = ComprobanteRetencionIVA.objects.filter(
             id_empresa=empresa,
             factura_compra=factura_compra,
             tipo_operacion="COMPRA",
             estado="EMITIDO",
             activo=True,
-        ).exists():
+        ).exists()
+        ya_en_linea = LineaComprobanteRetencionIVA.objects.filter(
+            id_empresa=empresa,
+            factura_compra=factura_compra,
+            activo=True,
+            comprobante__tipo_operacion="COMPRA",
+            comprobante__estado="EMITIDO",
+            comprobante__activo=True,
+        ).exists()
+        if ya_en_padre or ya_en_linea:
             raise RetencionFiscalError(
                 f"La factura de compra '{factura_compra.numero_factura}' ya posee una retención de IVA emitida."
             )
     if tipo_op == "VENTA" and factura_venta is not None:
-        if ComprobanteRetencionIVA.objects.filter(
+        ya_en_padre_v = ComprobanteRetencionIVA.objects.filter(
             id_empresa=empresa,
             factura_venta=factura_venta,
             tipo_operacion="VENTA",
             estado="EMITIDO",
             activo=True,
-        ).exists():
+        ).exists()
+        ya_en_linea_v = LineaComprobanteRetencionIVA.objects.filter(
+            id_empresa=empresa,
+            factura_venta=factura_venta,
+            activo=True,
+            comprobante__tipo_operacion="VENTA",
+            comprobante__estado="EMITIDO",
+            comprobante__activo=True,
+        ).exists()
+        if ya_en_padre_v or ya_en_linea_v:
             raise RetencionFiscalError(
                 f"La factura de venta '{factura_venta.numero_factura}' ya posee una retención de IVA emitida."
             )
 
     periodo = f"{fecha_emision:%Y%m}"
     comp_num_limpio = str(numero_comprobante or "").strip()
+    if validar_formato_14_digitos and tipo_op == "VENTA":
+        comp_num_limpio = validar_numero_comprobante_seniat_14(comp_num_limpio)
+
     if comp_num_limpio:
         if ComprobanteRetencionIVA.objects.filter(id_empresa=empresa, numero_comprobante=comp_num_limpio).exists():
             raise RetencionFiscalError(f"Ya existe un comprobante de retención IVA con número '{comp_num_limpio}'.")
@@ -416,10 +459,12 @@ def emitir_retencion_iva(
     else:
         numero_comp_final = _generar_correlativo_comprobante(empresa, "RETENCION_IVA", periodo)
 
+    quincena_eff = quincena if quincena is not None else (1 if fecha_emision.day <= 15 else 2)
     comp = ComprobanteRetencionIVA(
         id_empresa=empresa,
         numero_comprobante=numero_comp_final,
         tipo_operacion=tipo_op,
+        quincena=quincena_eff,
         contacto=contacto,
         factura_compra=factura_compra,
         factura_venta=factura_venta,
@@ -476,6 +521,373 @@ def emitir_retencion_iva(
     return comp
 
 
+def registrar_retencion_iva_cliente(
+    *,
+    validar_formato_14_digitos: bool = True,
+    **kwargs: Any,
+):
+    """Registra una retención de IVA recibida de cliente (VENTA), validando 14 dígitos SENIAT cuando se indica."""
+    kwargs["tipo_operacion"] = "VENTA"
+    fv = kwargs.get("factura_venta")
+    if fv is not None:
+        if not kwargs.get("numero_documento"):
+            kwargs["numero_documento"] = fv.numero_factura
+        if "numero_control" not in kwargs:
+            kwargs["numero_control"] = getattr(fv, "numero_control", "") or ""
+    return emitir_retencion_iva(validar_formato_14_digitos=validar_formato_14_digitos, **kwargs)
+
+
+@transaction.atomic
+def registrar_comprobante_iva_agrupado(
+    *,
+    empresa,
+    contacto,
+    lineas: list[dict[str, Any]],
+    fecha_emision: date,
+    tipo_operacion: str = "COMPRA",
+    quincena: int | None = None,
+    porcentaje_retencion: Decimal | None = None,
+    numero_comprobante: str | None = None,
+    validar_formato_14_digitos: bool = False,
+    usuario=None,
+):
+    """Emite un único ComprobanteRetencionIVA quincenal agrupando múltiples facturas y/o múltiples alícuotas."""
+    from apps.compras.models import FacturaCompra
+    from apps.contabilidad.services import generar_asiento_o_fallar
+    from apps.ventas.models import FacturaFiscal
+
+    from .models import ComprobanteRetencionIVA, LineaComprobanteRetencionIVA
+    from .services import PeriodoCerradoError, validar_periodo_abierto
+
+    if getattr(contacto, "id_empresa_id", None) != empresa.pk:
+        raise RetencionFiscalError("El contacto no pertenece a la empresa.")
+    if not isinstance(lineas, list) or not lineas:
+        raise RetencionFiscalError("Debe especificar al menos una línea de documento/alícuota a agrupar.")
+
+    tipo_op = str(tipo_operacion or "COMPRA").strip().upper()
+    if tipo_op not in ("COMPRA", "VENTA"):
+        raise RetencionFiscalError("El tipo de operación debe ser COMPRA o VENTA.")
+    if quincena is not None and quincena not in (1, 2):
+        raise RetencionFiscalError("La quincena debe ser 1 (01-15) o 2 (16-Fin).")
+
+    try:
+        validar_periodo_abierto(empresa, fecha_emision)
+    except PeriodoCerradoError as exc:
+        raise RetencionFiscalError(str(exc)) from exc
+
+    pct_default_raw = porcentaje_retencion
+    if pct_default_raw is None:
+        pct_cfg = getattr(contacto, "porcentaje_retencion_iva", None)
+        pct_default_raw = Decimal(str(pct_cfg)) if pct_cfg and Decimal(str(pct_cfg)) > 0 else Decimal("75.00")
+    pct_default = Decimal(str(pct_default_raw)).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    if pct_default < 0 or pct_default > _CIEN:
+        raise RetencionFiscalError("El porcentaje de retención IVA debe estar entre 0 y 100.")
+
+    periodo = f"{fecha_emision:%Y%m}"
+    comp_num_limpio = str(numero_comprobante or "").strip()
+    if validar_formato_14_digitos and tipo_op == "VENTA":
+        comp_num_limpio = validar_numero_comprobante_seniat_14(comp_num_limpio)
+    if comp_num_limpio:
+        if ComprobanteRetencionIVA.objects.filter(id_empresa=empresa, numero_comprobante=comp_num_limpio).exists():
+            raise RetencionFiscalError(f"Ya existe un comprobante de retención IVA con número '{comp_num_limpio}'.")
+        numero_comp_final = comp_num_limpio[:20]
+    else:
+        numero_comp_final = _generar_correlativo_comprobante(empresa, "RETENCION_IVA", periodo)
+
+    lineas_preparadas: list[dict[str, Any]] = []
+    pares_doc_alicuota: set[tuple[str, Decimal]] = set()
+    docs_exento_imputado: set[str] = set()
+    docs_orden: list[str] = []
+    totales_por_doc: dict[str, Decimal] = {}
+    retencion_por_fc: dict[Any, tuple[Any, Decimal]] = {}
+    retencion_por_fv: dict[Any, tuple[Any, Decimal]] = {}
+
+    for idx, raw in enumerate(lineas, start=1):
+        if not isinstance(raw, dict):
+            raise RetencionFiscalError(f"Línea {idx}: estructura inválida.")
+
+        fc_obj = None
+        fv_obj = None
+        raw_fc = raw.get("factura_compra")
+        raw_fv = raw.get("factura_venta")
+        if raw_fc is not None and raw_fc != "":
+            if tipo_op != "COMPRA":
+                raise RetencionFiscalError(f"Línea {idx}: factura_compra solo aplica en COMPRA.")
+            fc_obj = (
+                raw_fc
+                if isinstance(raw_fc, FacturaCompra)
+                else FacturaCompra.objects.filter(pk=raw_fc, id_empresa=empresa, activo=True).first()
+            )
+            if fc_obj is None or fc_obj.id_empresa_id != empresa.pk:
+                raise RetencionFiscalError(f"Línea {idx}: factura de compra no encontrada en la empresa.")
+            prov = getattr(fc_obj, "id_proveedor", None) or getattr(
+                getattr(fc_obj, "id_orden_compra", None), "id_proveedor", None
+            )
+            if prov is not None and getattr(prov, "contacto_id", None) and prov.contacto_id != contacto.pk:
+                raise RetencionFiscalError(
+                    f"Línea {idx}: la factura de compra '{fc_obj.numero_factura}' pertenece a otro proveedor."
+                )
+
+        if raw_fv is not None and raw_fv != "":
+            if tipo_op != "VENTA":
+                raise RetencionFiscalError(f"Línea {idx}: factura_venta solo aplica en VENTA.")
+            fv_obj = (
+                raw_fv
+                if isinstance(raw_fv, FacturaFiscal)
+                else FacturaFiscal.objects.filter(pk=raw_fv, id_empresa=empresa, activo=True).first()
+            )
+            if fv_obj is None or fv_obj.id_empresa_id != empresa.pk:
+                raise RetencionFiscalError(f"Línea {idx}: factura de venta no encontrada en la empresa.")
+            cli = getattr(fv_obj, "id_cliente", None)
+            if cli is not None and getattr(cli, "contacto_id", None) and cli.contacto_id != contacto.pk:
+                raise RetencionFiscalError(
+                    f"Línea {idx}: la factura de venta '{fv_obj.numero_factura}' pertenece a otro cliente."
+                )
+
+        nro_doc = str(
+            raw.get("numero_documento")
+            or (fc_obj.numero_factura if fc_obj is not None else "")
+            or (fv_obj.numero_factura if fv_obj is not None else "")
+        ).strip()
+        if not nro_doc:
+            raise RetencionFiscalError(f"Línea {idx}: debe indicar numero_documento.")
+
+        nro_ctrl = str(
+            raw.get("numero_control")
+            if raw.get("numero_control") is not None
+            else (
+                getattr(fc_obj, "numero_control", "")
+                if fc_obj is not None
+                else (getattr(fv_obj, "numero_control", "") if fv_obj is not None else "")
+            )
+            or ""
+        ).strip()
+
+        fecha_doc = raw.get("fecha_documento") or (
+            fc_obj.fecha_emision
+            if fc_obj is not None
+            else (fv_obj.fecha_emision if fv_obj is not None else fecha_emision)
+        )
+        tipo_tx = str(raw.get("tipo_transaccion") or "01").strip()
+        if tipo_tx not in ("01", "02", "03"):
+            raise RetencionFiscalError(f"Línea {idx}: tipo_transaccion inválido '{tipo_tx}'.")
+
+        doc_key = (
+            f"fc:{fc_obj.pk}"
+            if fc_obj is not None
+            else (f"fv:{fv_obj.pk}" if fv_obj is not None else f"doc:{nro_doc}")
+        )
+        if doc_key not in docs_orden:
+            docs_orden.append(doc_key)
+
+        # Anti-duplicado contra comprobantes previos ya emitidos
+        if fc_obj is not None:
+            if (
+                ComprobanteRetencionIVA.objects.filter(
+                    id_empresa=empresa,
+                    factura_compra=fc_obj,
+                    tipo_operacion="COMPRA",
+                    estado="EMITIDO",
+                    activo=True,
+                ).exists()
+                or LineaComprobanteRetencionIVA.objects.filter(
+                    id_empresa=empresa,
+                    factura_compra=fc_obj,
+                    activo=True,
+                    comprobante__tipo_operacion="COMPRA",
+                    comprobante__estado="EMITIDO",
+                    comprobante__activo=True,
+                ).exists()
+            ):
+                raise RetencionFiscalError(
+                    f"La factura de compra '{fc_obj.numero_factura}' ya posee una retención de IVA activa."
+                )
+        if fv_obj is not None:
+            if (
+                ComprobanteRetencionIVA.objects.filter(
+                    id_empresa=empresa,
+                    factura_venta=fv_obj,
+                    tipo_operacion="VENTA",
+                    estado="EMITIDO",
+                    activo=True,
+                ).exists()
+                or LineaComprobanteRetencionIVA.objects.filter(
+                    id_empresa=empresa,
+                    factura_venta=fv_obj,
+                    activo=True,
+                    comprobante__tipo_operacion="VENTA",
+                    comprobante__estado="EMITIDO",
+                    comprobante__activo=True,
+                ).exists()
+            ):
+                raise RetencionFiscalError(
+                    f"La factura de venta '{fv_obj.numero_factura}' ya posee una retención de IVA activa."
+                )
+
+        base_l = _q4(raw.get("base_imponible", 0))
+        exento_raw = _q4(raw.get("monto_exento", 0))
+        alic_l = Decimal(str(raw.get("alicuota_iva", "16.00"))).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+        if base_l < 0 or exento_raw < 0 or alic_l < 0 or alic_l > _CIEN:
+            raise RetencionFiscalError(f"Línea {idx}: montos base/exento o alícuota inválidos.")
+
+        if (doc_key, alic_l) in pares_doc_alicuota:
+            raise RetencionFiscalError(
+                f"Línea {idx}: la alícuota {alic_l}% está duplicada para el documento '{nro_doc}' en el mismo comprobante."
+            )
+        pares_doc_alicuota.add((doc_key, alic_l))
+
+        # Regla SENIAT TXT: el Monto Exento de una misma factura va solo en su primera fila
+        if doc_key in docs_exento_imputado:
+            exento_l = _CERO
+        else:
+            exento_l = exento_raw
+            docs_exento_imputado.add(doc_key)
+
+        iva_l = (
+            _q4(raw["monto_iva"])
+            if raw.get("monto_iva") is not None
+            else (base_l * alic_l / _CIEN).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)
+        )
+        pct_l = (
+            Decimal(str(raw["porcentaje_retencion"])).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+            if raw.get("porcentaje_retencion") is not None
+            else pct_default
+        )
+        if pct_l < 0 or pct_l > _CIEN:
+            raise RetencionFiscalError(f"Línea {idx}: porcentaje_retencion fuera de rango 0..100.")
+        ret_l = (iva_l * pct_l / _CIEN).quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)
+
+        total_l_explicit = _q4(raw["monto_total_documento"]) if raw.get("monto_total_documento") is not None else None
+        totales_por_doc[doc_key] = totales_por_doc.get(doc_key, _CERO) + base_l + exento_l + iva_l
+
+        if fc_obj is not None and ret_l > 0:
+            prev_fc = retencion_por_fc.get(fc_obj.pk, (fc_obj, _CERO))[1]
+            retencion_por_fc[fc_obj.pk] = (fc_obj, prev_fc + ret_l)
+        if fv_obj is not None and ret_l > 0:
+            prev_fv = retencion_por_fv.get(fv_obj.pk, (fv_obj, _CERO))[1]
+            retencion_por_fv[fv_obj.pk] = (fv_obj, prev_fv + ret_l)
+
+        lineas_preparadas.append(
+            {
+                "orden": idx,
+                "doc_key": doc_key,
+                "factura_compra": fc_obj,
+                "factura_venta": fv_obj,
+                "fecha_documento": fecha_doc,
+                "tipo_transaccion": tipo_tx,
+                "numero_documento": nro_doc,
+                "numero_control": nro_ctrl,
+                "numero_documento_afectado": str(raw.get("numero_documento_afectado") or "0").strip() or "0",
+                "monto_total_explicit": total_l_explicit,
+                "monto_exento": exento_l,
+                "base_imponible": base_l,
+                "alicuota_iva": alic_l,
+                "monto_iva": iva_l,
+                "porcentaje_retencion": pct_l,
+                "monto_retenido": ret_l,
+            }
+        )
+
+    for lp in lineas_preparadas:
+        lp["monto_total_documento"] = (
+            lp["monto_total_explicit"] if lp["monto_total_explicit"] is not None else totales_por_doc[lp["doc_key"]]
+        )
+
+    sum_base = sum((lp["base_imponible"] for lp in lineas_preparadas), _CERO)
+    sum_exento = sum((lp["monto_exento"] for lp in lineas_preparadas), _CERO)
+    sum_iva = sum((lp["monto_iva"] for lp in lineas_preparadas), _CERO)
+    sum_ret = sum((lp["monto_retenido"] for lp in lineas_preparadas), _CERO)
+    sum_total_docs = sum((totales_por_doc[dk] for dk in docs_orden), _CERO)
+
+    primera = lineas_preparadas[0]
+    unico_doc = len(docs_orden) == 1
+    quincena_eff = quincena if quincena is not None else (1 if fecha_emision.day <= 15 else 2)
+
+    comp = ComprobanteRetencionIVA(
+        id_empresa=empresa,
+        numero_comprobante=numero_comp_final,
+        tipo_operacion=tipo_op,
+        quincena=quincena_eff,
+        contacto=contacto,
+        factura_compra=primera["factura_compra"] if unico_doc else None,
+        factura_venta=primera["factura_venta"] if unico_doc else None,
+        fecha_emision=fecha_emision,
+        periodo_impositivo=periodo,
+        numero_documento=primera["numero_documento"] if unico_doc else f"AGRUPADO-{len(docs_orden)}-DOCS",
+        numero_control=primera["numero_control"] if unico_doc else "",
+        numero_documento_afectado=primera["numero_documento_afectado"] if unico_doc else "0",
+        tipo_transaccion=primera["tipo_transaccion"] if unico_doc else "01",
+        monto_total_documento=sum_total_docs,
+        monto_exento=sum_exento,
+        base_imponible=sum_base,
+        alicuota_iva=primera["alicuota_iva"],
+        monto_iva=sum_iva,
+        porcentaje_retencion=primera["porcentaje_retencion"],
+        monto_retenido=sum_ret,
+        estado="EMITIDO",
+    )
+    comp.full_clean()
+    comp.save()
+
+    for lp in lineas_preparadas:
+        linea_obj = LineaComprobanteRetencionIVA(
+            id_empresa=empresa,
+            comprobante=comp,
+            orden=lp["orden"],
+            factura_compra=lp["factura_compra"],
+            factura_venta=lp["factura_venta"],
+            fecha_documento=lp["fecha_documento"],
+            tipo_transaccion=lp["tipo_transaccion"],
+            numero_documento=lp["numero_documento"],
+            numero_control=lp["numero_control"],
+            numero_documento_afectado=lp["numero_documento_afectado"],
+            monto_total_documento=lp["monto_total_documento"],
+            monto_exento=lp["monto_exento"],
+            base_imponible=lp["base_imponible"],
+            alicuota_iva=lp["alicuota_iva"],
+            monto_iva=lp["monto_iva"],
+            porcentaje_retencion=lp["porcentaje_retencion"],
+            monto_retenido=lp["monto_retenido"],
+        )
+        linea_obj.full_clean()
+        linea_obj.save()
+
+    for fc_item, monto_ret_fc in retencion_por_fc.values():
+        _reducir_cxp_por_retencion(
+            empresa=empresa,
+            factura_compra=fc_item,
+            monto_retenido=monto_ret_fc,
+            numero_comprobante=numero_comp_final,
+            etiqueta="IVA",
+            usuario=usuario,
+        )
+    for fv_item, monto_ret_fv in retencion_por_fv.values():
+        _reducir_cxc_por_retencion(
+            empresa=empresa,
+            factura_venta=fv_item,
+            monto_retenido=monto_ret_fv,
+            numero_comprobante=numero_comp_final,
+            etiqueta="IVA",
+            usuario=usuario,
+        )
+
+    if sum_ret > 0:
+        tipo_asiento = "RETENCION_IVA_COMPRA" if tipo_op == "COMPRA" else "RETENCION_IVA_VENTA"
+        asiento, _err = generar_asiento_o_fallar(
+            tipo_asiento,
+            comp,
+            empresa=empresa,
+            monto=sum_ret,
+            usuario=usuario,
+            ambito="FISCAL",
+        )
+        if asiento is not None:
+            comp.asiento_contable = asiento
+            comp.save(update_fields=["asiento_contable"])
+
+    return comp
+
+
 def _anular_comprobante_y_asiento(model_cls, comprobante, *, etiqueta: str, usuario=None):
     from apps.contabilidad.models import AsientoContable
     from apps.contabilidad.services import revertir_asiento
@@ -528,16 +940,86 @@ def _anular_comprobante_y_asiento(model_cls, comprobante, *, etiqueta: str, usua
 
 @transaction.atomic
 def anular_retencion_iva(comprobante, *, usuario=None):
-    from .models import ComprobanteRetencionIVA
+    from apps.contabilidad.models import AsientoContable
+    from apps.contabilidad.services import revertir_asiento
 
-    return _anular_comprobante_y_asiento(ComprobanteRetencionIVA, comprobante, etiqueta="IVA", usuario=usuario)
+    from .models import ComprobanteRetencionIVA, LineaComprobanteRetencionIVA
+    from .services import PeriodoCerradoError, validar_periodo_abierto
+
+    lineas_activas = list(
+        LineaComprobanteRetencionIVA.objects.filter(comprobante=comprobante, activo=True).select_related(
+            "factura_compra", "factura_venta"
+        )
+    )
+    if not lineas_activas:
+        return _anular_comprobante_y_asiento(ComprobanteRetencionIVA, comprobante, etiqueta="IVA", usuario=usuario)
+
+    locked = ComprobanteRetencionIVA.objects.select_for_update().get(pk=comprobante.pk)
+    if locked.estado == "ANULADO":
+        raise RetencionFiscalError("El comprobante de retención IVA ya está anulado.")
+    try:
+        validar_periodo_abierto(locked.id_empresa, locked.fecha_emision)
+    except PeriodoCerradoError as exc:
+        raise RetencionFiscalError(str(exc)) from exc
+
+    if locked.asiento_contable_id is not None:
+        asiento = AsientoContable.objects.select_for_update().get(pk=locked.asiento_contable_id)
+        if asiento.estado_asiento == "BORRADOR":
+            asiento.estado_asiento = "ANULADO"
+            asiento.save(update_fields=["estado_asiento"])
+        elif asiento.estado_asiento == "APROBADO" and asiento.asiento_revertido_id is None:
+            revertir_asiento(
+                asiento,
+                usuario=usuario,
+                motivo=f"Anulación comprobante {locked.numero_comprobante}",
+            )
+
+    if locked.tipo_operacion == "COMPRA":
+        por_fc: dict[Any, tuple[Any, Decimal]] = {}
+        for ln in lineas_activas:
+            if ln.factura_compra_id is not None:
+                prev = por_fc.get(ln.factura_compra_id, (ln.factura_compra, _CERO))[1]
+                por_fc[ln.factura_compra_id] = (ln.factura_compra, prev + Decimal(str(ln.monto_retenido)))
+        for fc_obj, mto in por_fc.values():
+            _restaurar_cxp_por_anulacion(
+                empresa=locked.id_empresa,
+                factura_compra=fc_obj,
+                monto_retenido=mto,
+                numero_comprobante=locked.numero_comprobante,
+                etiqueta="IVA",
+            )
+    else:
+        fvs_vistas: set[Any] = set()
+        for ln in lineas_activas:
+            if ln.factura_venta_id is not None and ln.factura_venta_id not in fvs_vistas:
+                fvs_vistas.add(ln.factura_venta_id)
+                _restaurar_cxc_por_anulacion(
+                    empresa=locked.id_empresa,
+                    factura_venta=ln.factura_venta,
+                    numero_comprobante=locked.numero_comprobante,
+                    etiqueta="IVA",
+                )
+
+    locked.estado = "ANULADO"
+    locked.save(update_fields=["estado", "fecha_actualizacion"])
+    return locked
 
 
-def generar_txt_retenciones_iva_seniat(empresa, periodo_yyyymm: str) -> str:
+def generar_txt_retenciones_iva_seniat(
+    empresa,
+    periodo_yyyymm: str,
+    *,
+    quincena: int | None = None,
+) -> str:
     """Exporta archivo TXT SENIAT de 16 columnas separadas por tabulador (solo agente en COMPRA)."""
-    from .models import ComprobanteRetencionIVA
+    from django.db.models import Prefetch
+
+    from .models import ComprobanteRetencionIVA, LineaComprobanteRetencionIVA
 
     periodo = _validar_periodo_yyyymm(periodo_yyyymm)
+    if quincena is not None and quincena not in (1, 2):
+        raise RetencionFiscalError("La quincena debe ser 1 o 2.")
+
     rif_agente = _normalizar_rif(getattr(empresa, "identificador_fiscal", None))
     qs = (
         ComprobanteRetencionIVA.objects.filter(
@@ -548,32 +1030,73 @@ def generar_txt_retenciones_iva_seniat(empresa, periodo_yyyymm: str) -> str:
             activo=True,
         )
         .select_related("contacto")
+        .prefetch_related(
+            Prefetch(
+                "lineas",
+                queryset=LineaComprobanteRetencionIVA.objects.filter(activo=True).order_by("orden", "fecha_creacion"),
+            )
+        )
         .order_by("fecha_emision", "numero_comprobante")
     )
+    if quincena is not None:
+        qs = qs.filter(quincena=quincena)
 
     lineas: list[str] = []
     for c in qs:
         tipo_op_txt = "C" if c.tipo_operacion == "COMPRA" else "V"
         rif_sujeto = _normalizar_rif(getattr(c.contacto, "rif", None))
-        cols = [
-            rif_agente,
-            c.periodo_impositivo,
-            c.fecha_emision.strftime("%Y-%m-%d"),
-            tipo_op_txt,
-            c.tipo_transaccion,
-            rif_sujeto,
-            c.numero_documento,
-            c.numero_control or "0",
-            _q2(c.monto_total_documento),
-            _q2(c.base_imponible),
-            _q2(c.monto_retenido),
-            c.numero_documento_afectado or "0",
-            c.numero_comprobante,
-            _q2(c.monto_exento),
-            _q2(c.alicuota_iva),
-            "0",
-        ]
-        lineas.append("\t".join(cols))
+        detalles_agrupados = list(c.lineas.all())
+        if detalles_agrupados:
+            facturas_exento_emitido: set[str] = set()
+            for ln in detalles_agrupados:
+                doc_key = str(ln.factura_compra_id or ln.factura_venta_id or ln.numero_documento)
+                if doc_key in facturas_exento_emitido:
+                    exento_fila = Decimal("0.00")
+                else:
+                    exento_fila = Decimal(str(ln.monto_exento or "0"))
+                    facturas_exento_emitido.add(doc_key)
+                fecha_doc = (ln.fecha_documento or c.fecha_emision).strftime("%Y-%m-%d")
+                nro_ctrl = (ln.numero_control or "").strip() or "NA"
+                cols = [
+                    rif_agente,
+                    c.periodo_impositivo,
+                    fecha_doc,
+                    tipo_op_txt,
+                    ln.tipo_transaccion or "01",
+                    rif_sujeto,
+                    ln.numero_documento,
+                    nro_ctrl,
+                    _q2(ln.monto_total_documento),
+                    _q2(ln.base_imponible),
+                    _q2(ln.monto_retenido),
+                    (ln.numero_documento_afectado or "0").strip() or "0",
+                    c.numero_comprobante,
+                    _q2(exento_fila),
+                    _q2(ln.alicuota_iva),
+                    "0",
+                ]
+                lineas.append("\t".join(cols))
+        else:
+            nro_ctrl_legacy = (c.numero_control or "").strip() or "NA"
+            cols = [
+                rif_agente,
+                c.periodo_impositivo,
+                c.fecha_emision.strftime("%Y-%m-%d"),
+                tipo_op_txt,
+                c.tipo_transaccion,
+                rif_sujeto,
+                c.numero_documento,
+                nro_ctrl_legacy,
+                _q2(c.monto_total_documento),
+                _q2(c.base_imponible),
+                _q2(c.monto_retenido),
+                c.numero_documento_afectado or "0",
+                c.numero_comprobante,
+                _q2(c.monto_exento),
+                _q2(c.alicuota_iva),
+                "0",
+            ]
+            lineas.append("\t".join(cols))
     return "\n".join(lineas)
 
 
@@ -1032,3 +1555,60 @@ def generar_libro_inventario_art177(empresa, fecha_inicio: date, fecha_fin: date
         "valor_total_fiscal": str(valor_total_fiscal.quantize(_CUATRO_DEC, rounding=ROUND_HALF_UP)),
         "items": filas,
     }
+
+
+if TYPE_CHECKING:
+    from .pdf_arc_islr import construir_resumen_arc_anual, generar_pdf_arc_anual
+    from .services_retenciones_municipales import (
+        anular_retencion_municipal,
+        generar_pdf_comprobante_retencion_municipal,
+        generar_txt_retenciones_municipales,
+        registrar_retencion_municipal,
+    )
+
+_REEXPORTS_MUNICIPALES = (
+    "anular_retencion_municipal",
+    "generar_pdf_comprobante_retencion_municipal",
+    "generar_txt_retenciones_municipales",
+    "registrar_retencion_municipal",
+)
+_REEXPORTS_ARC = (
+    "construir_resumen_arc_anual",
+    "generar_pdf_arc_anual",
+)
+
+
+def __getattr__(name: str) -> Any:
+    if name in _REEXPORTS_MUNICIPALES:
+        from . import services_retenciones_municipales as _muni
+
+        return getattr(_muni, name)
+    if name in _REEXPORTS_ARC:
+        from . import pdf_arc_islr as _arc
+
+        return getattr(_arc, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+__all__ = [
+    "RetencionFiscalError",
+    "anular_retencion_islr",
+    "anular_retencion_iva",
+    "anular_retencion_municipal",
+    "calcular_igtf_y_itf_bancario",
+    "construir_resumen_arc_anual",
+    "emitir_retencion_islr",
+    "emitir_retencion_iva",
+    "generar_libro_inventario_art177",
+    "generar_pdf_arc_anual",
+    "generar_pdf_comprobante_retencion_islr",
+    "generar_pdf_comprobante_retencion_iva",
+    "generar_pdf_comprobante_retencion_municipal",
+    "generar_txt_retenciones_iva_seniat",
+    "generar_txt_retenciones_municipales",
+    "generar_xml_retenciones_islr_seniat",
+    "registrar_comprobante_iva_agrupado",
+    "registrar_retencion_iva_cliente",
+    "registrar_retencion_municipal",
+    "validar_numero_comprobante_seniat_14",
+]

@@ -229,6 +229,9 @@ class AsignacionPagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
                     usuario=req.user,
                     generar_asiento=bool(datos.get("generar_asiento", True)),
                     descripcion=str(datos.get("descripcion") or ""),
+                    generar_documento_diferencial_fiscal=bool(
+                        datos.get("generar_documento_diferencial_fiscal", False)
+                    ),
                 )
             except ConciliacionPagoError as exc:
                 return _responder_error_conciliacion(exc)
