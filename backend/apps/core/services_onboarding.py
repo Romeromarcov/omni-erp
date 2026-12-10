@@ -36,6 +36,8 @@ _VE_ONLY_MAPEOS: frozenset[str] = frozenset(
         "RETENCION_IVA_VENTA",
         "RETENCION_ISLR",
         "RETENCION_ISLR_VENTA",
+        "RETENCION_MUNICIPAL_COMPRA",
+        "RETENCION_MUNICIPAL_VENTA",
     }
 )
 
@@ -186,6 +188,8 @@ MAPEOS_CONTABLES_ESTANDAR: dict[str, tuple[str, str, str]] = {
     "RETENCION_IVA_VENTA": ("1.1.06", "1.1.03", "VTA-F"),
     "RETENCION_ISLR": ("2.1.01", "2.1.04", "CMP-F"),
     "RETENCION_ISLR_VENTA": ("1.1.06", "1.1.03", "VTA-F"),
+    "RETENCION_MUNICIPAL_COMPRA": ("2.1.01", "2.1.03", "CMP-F"),
+    "RETENCION_MUNICIPAL_VENTA": ("1.1.06", "1.1.03", "VTA-F"),
     "DEPRECIACION_ACTIVO": ("6.1.05", "1.2.02", "VAR-F"),
     "COSTO_DESTINO": ("1.1.04", "1.1.07", "CMP-F"),
     "COSTO_DESTINO_COGS": ("5.1.01", "1.1.07", "CMP-F"),

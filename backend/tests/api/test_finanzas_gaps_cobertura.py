@@ -293,7 +293,7 @@ class TestTasaOficialBCVView:
             {
                 "moneda_origen": "USD",
                 "moneda_destino": "VES",
-                "fecha": datetime.date.today().isoformat(),
+                "fecha": timezone.localdate().isoformat(),
             },
         )
         assert resp.status_code == 200

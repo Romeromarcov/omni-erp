@@ -227,6 +227,9 @@ class FacturaFiscal(models.Model):
     id_cotizacion_origen = models.ForeignKey(
         "Cotizacion", on_delete=models.SET_NULL, null=True, blank=True, related_name="facturas_derivadas"
     )
+    id_pedido_origen = models.ForeignKey(
+        "Pedido", on_delete=models.SET_NULL, null=True, blank=True, related_name="facturas_derivadas"
+    )
     id_nota_venta_origen = models.ForeignKey(
         "NotaVenta", on_delete=models.SET_NULL, null=True, blank=True, related_name="facturas_derivadas"
     )
@@ -585,10 +588,11 @@ class NotaCreditoFiscal(models.Model):
 
     # Motivo fiscal
     motivo = models.CharField(
-        max_length=20,
+        max_length=25,
         choices=[
             ("DEVOLUCION", "Devolución"),
             ("DESCUENTO", "Descuento"),
+            ("DIFERENCIA_CAMBIARIA", "Diferencia Cambiaria"),
             ("ERROR_FACTURACION", "Error de Facturación"),
             ("ANULACION", "Anulación"),
             ("AJUSTE_PRECIO", "Ajuste de Precio"),
@@ -626,7 +630,11 @@ class DetalleNotaCreditoFiscal(models.Model):
     id_detalle_nota_credito = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     id_nota_credito_fiscal = models.ForeignKey("NotaCreditoFiscal", related_name="detalles", on_delete=models.CASCADE)
     id_producto = models.ForeignKey(
-        "inventario.Producto", on_delete=models.CASCADE, related_name="detalles_nota_credito_fiscal"
+        "inventario.Producto",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="detalles_nota_credito_fiscal",
     )
     id_variante = models.ForeignKey(
         "inventario.VarianteProducto",
@@ -635,6 +643,8 @@ class DetalleNotaCreditoFiscal(models.Model):
         blank=True,
         related_name="detalles_nota_credito_fiscal",
     )
+    descripcion = models.CharField(max_length=255, blank=True, default="")
+    alicuota_iva = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("16.00"))
     cantidad = models.DecimalField(max_digits=18, decimal_places=4)
     precio_unitario = models.DecimalField(max_digits=18, decimal_places=4)
     descuento_porcentaje = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
@@ -650,7 +660,8 @@ class DetalleNotaCreditoFiscal(models.Model):
         verbose_name_plural = "Detalles de Nota de Crédito Fiscal"
 
     def __str__(self):
-        return f"{self.id_nota_credito_fiscal.numero_nota_credito} - {self.id_producto.nombre_producto}"
+        desc = self.id_producto.nombre_producto if self.id_producto else (self.descripcion or "Concepto Fiscal")
+        return f"{self.id_nota_credito_fiscal.numero_nota_credito} - {desc}"
 
 
 class NotaDebitoFiscal(models.Model):

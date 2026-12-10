@@ -383,8 +383,10 @@ RLS_TABLES = {
     "finanzas_tasacambio": "id_empresa_id",
     "finanzas_tipo_tasa_cambio": "id_empresa_id",
     # fiscal
+    "fiscal_actividad_economica_municipal": "id_empresa_id",
     "fiscal_comprobante_retencion_islr": "id_empresa_id",
     "fiscal_comprobante_retencion_iva": "id_empresa_id",
+    "fiscal_comprobante_retencion_municipal": "id_empresa_id",
     "fiscal_configuracion_empresa": "id_empresa_id",
     "fiscal_configuracionimpuesto": "empresa_id",
     "fiscal_configuracionretencion": "empresa_id",
@@ -393,6 +395,7 @@ RLS_TABLES = {
     "fiscal_declaracion_iva": "id_empresa_id",
     "fiscal_documento_imprenta_digital": "id_empresa_id",
     "fiscal_empresacontribucionparafiscal": "empresa_id",
+    "fiscal_linea_comprobante_retencion_iva": "id_empresa_id",
     "fiscal_pago_contribucion_parafiscal": "id_empresa_id",
     "fiscal_impuesto": "empresa_id",
     "fiscal_impuestoempresaactiva": "empresa_id",

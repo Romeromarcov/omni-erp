@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import IntegrityError
+from django.db import DataError, IntegrityError
 from django.db.models import Prefetch, Q
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import filters, status, viewsets
@@ -262,6 +262,80 @@ class PedidoViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
             raise ValidationError(str(exc)) from exc
 
         return Response(NotaVentaSerializer(nota).data, status=status.HTTP_201_CREATED)
+
+    @idempotent("ventas:facturar-pedido-split")
+    @action(detail=True, methods=["post"], url_path="facturar-con-split")
+    def facturar_con_split(self, request, pk=None):
+        """
+        POST /api/ventas/pedidos/{pk}/facturar-con-split/
+
+        Emite 1 o N FacturaFiscal correlativas desde el Pedido aplicando el límite
+        de líneas imprimibles en forma libre (ConfiguracionFiscalEmpresa o max_lineas).
+        """
+        if not isinstance(request.data, dict):
+            raise ValidationError({"detail": "El cuerpo JSON debe ser un objeto."})
+
+        from apps.finanzas.services import resolver_moneda_empresa
+
+        from .services import VentaError, emitir_facturas_desde_pedido_con_split
+
+        pedido = self.get_object()
+        raw_max = request.data.get("max_lineas")
+        max_override: int | None = None
+        if raw_max not in (None, ""):
+            if isinstance(raw_max, bool):
+                raise ValidationError({"max_lineas": "Debe ser un entero mayor a cero."})
+            try:
+                max_override = int(raw_max)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError({"max_lineas": "Debe ser un entero mayor a cero."}) from exc
+            if max_override <= 0 or max_override > 32767:
+                raise ValidationError({"max_lineas": "Debe estar entre 1 y 32767."})
+
+        moneda = None
+        moneda_id = request.data.get("id_moneda")
+        if moneda_id not in (None, ""):
+            if not isinstance(moneda_id, str) or "\x00" in moneda_id:
+                raise ValidationError({"id_moneda": "Moneda inválida."})
+            try:
+                moneda = resolver_moneda_empresa(pedido.id_empresa, moneda_id)
+            except ValueError as exc:
+                raise ValidationError({"id_moneda": str(exc)}) from exc
+
+        tasa_raw = request.data.get("tasa_cambio")
+        tasa_dec: Decimal | None = None
+        if tasa_raw not in (None, ""):
+            if isinstance(tasa_raw, bool):
+                raise ValidationError({"tasa_cambio": "Tasa inválida."})
+            try:
+                tasa_dec = Decimal(str(tasa_raw))
+            except (InvalidOperation, ValueError, TypeError) as exc:
+                raise ValidationError({"tasa_cambio": "Tasa inválida."}) from exc
+            if not tasa_dec.is_finite():
+                raise ValidationError({"tasa_cambio": "Tasa inválida."})
+            if tasa_dec <= Decimal("0") or tasa_dec > Decimal("999999.9999"):
+                raise ValidationError({"tasa_cambio": "La tasa debe estar entre 0.0001 y 999999.9999."})
+
+        try:
+            resultados = emitir_facturas_desde_pedido_con_split(
+                pedido,
+                usuario=request.user,
+                moneda=moneda,
+                tasa_cambio=tasa_dec,
+                max_lineas_override=max_override,
+            )
+        except (VentaError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+        facturas = [r["factura"] for r in resultados]
+        return Response(
+            {
+                "pedido_id": str(pedido.id_pedido),
+                "total_facturas": len(facturas),
+                "facturas": FacturaFiscalSerializer(facturas, many=True).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(detail=True, methods=["get"], url_path="pdf")
     def pdf(self, request, pk=None):

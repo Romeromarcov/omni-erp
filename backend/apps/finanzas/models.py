@@ -1912,17 +1912,40 @@ class Pago(models.Model):
         help_text="ID del documento específico (opcional para anticipos o conciliación múltiple).",
     )
 
+    MODO_IGTF_CHOICES = [
+        ("MISMO_METODO", "Mismo método en divisas"),
+        ("METODO_ALTERNO_VES", "Pago separado del IGTF en Bs"),
+        ("CARGO_DIFERIDO_VES", "Cargo diferido fijo en Bs no indexado"),
+    ]
+
     # Información del pago
     fecha_pago = models.DateTimeField()
+    fecha_valor_banco = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Fecha real del movimiento en extracto bancario, independiente de la fecha contable.",
+    )
     monto = models.DecimalField(max_digits=18, decimal_places=4)
     id_moneda = models.ForeignKey("Moneda", on_delete=models.CASCADE, related_name="pagos")
     tasa = models.DecimalField(max_digits=18, decimal_places=4, default=1)
+    modo_igtf = models.CharField(
+        max_length=24,
+        choices=MODO_IGTF_CHOICES,
+        default="MISMO_METODO",
+    )
+    monto_igtf = models.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        default=Decimal("0.0000"),
+        help_text="Porción del monto correspondiente a IGTF percibido (no disponible como anticipo comercial).",
+    )
 
     # Método de pago
     id_metodo_pago = models.ForeignKey("MetodoPago", on_delete=models.CASCADE, related_name="pagos")
 
     # Referencias y observaciones
     referencia = models.CharField(max_length=100, null=True, blank=True)
+    referencia_secundaria = models.CharField(max_length=120, blank=True, default="")
     observaciones = models.TextField(null=True, blank=True)
 
     # Asociación financiera (opcional - dependiendo del método)
@@ -2025,6 +2048,9 @@ class Pago(models.Model):
             models.Index(fields=["tipo_documento", "id_documento"]),
             models.Index(fields=["id_metodo_pago", "fecha_pago"]),
             models.Index(fields=["id_empresa", "id_contacto", "tipo_operacion"]),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(monto_igtf__gte=0), name="ck_pago_monto_igtf_no_neg"),
         ]
 
     def __str__(self):

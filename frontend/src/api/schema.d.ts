@@ -10128,6 +10128,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzas/pagos/registrar-con-igtf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Registra un cobro en divisa aplicando uno de los 3 modos de IGTF 3%. */
+        post: operations["finanzas_pagos_registrar_con_igtf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzas/pagos/tipos_documento/": {
         parameters: {
             query?: never;
@@ -10195,6 +10212,26 @@ export interface paths {
         put?: never;
         /** @description Aplica un ``Pago`` a 1..N documentos abiertos en una transacción atómica. */
         post: operations["finanzas_pagos_conciliar_documentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finanzas/pagos/{id_pago}/liquidar-diferencial-fiscal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago. */
+                id_pago: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Liquida un Pago en VES sobre factura indexada a USD emitiendo ND/NC fiscal + IVA proporcional. */
+        post: operations["finanzas_pagos_liquidar_diferencial_fiscal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10484,6 +10521,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finanzas/tasas-cambio/sincronizar-bcv/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /api/finanzas/tasas-cambio/sincronizar-bcv/ — Sincroniza USD y EUR BCV con Fecha Valor. */
+        post: operations["finanzas_tasas-cambio_sincronizar_bcv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/finanzas/tasas-cambio/{id_tasa_cambio}/": {
         parameters: {
             query?: never;
@@ -10606,6 +10660,111 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["finanzas_transacciones-financieras_partial_update"];
+        trace?: never;
+    };
+    "/fiscal/actividades-municipales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio. */
+        get: operations["fiscal_actividades-municipales_list"];
+        put?: never;
+        /** @description Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio. */
+        post: operations["fiscal_actividades-municipales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/actividades-municipales/cargar-catalogo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Siembra idempotentemente el catálogo base de actividades económicas municipales. */
+        post: operations["fiscal_actividades-municipales_cargar_catalogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/actividades-municipales/{id_actividad}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        /** @description Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio. */
+        get: operations["fiscal_actividades-municipales_read"];
+        /** @description Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio. */
+        put: operations["fiscal_actividades-municipales_update"];
+        post?: never;
+        /** @description Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio. */
+        delete: operations["fiscal_actividades-municipales_delete"];
+        options?: never;
+        head?: never;
+        /** @description Clasificador de Actividades Económicas Municipales (IAE) por empresa y municipio. */
+        patch: operations["fiscal_actividades-municipales_partial_update"];
+        trace?: never;
+    };
+    "/fiscal/actividades-municipales/{id_actividad}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["fiscal_actividades-municipales_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/actividades-municipales/{id_actividad}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["fiscal_actividades-municipales_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/fiscal/calcular-igtf-itf/": {
@@ -11077,6 +11236,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fiscal/retenciones-islr/arc-anual-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Genera el Certificado Anual ARC de ISLR (PDF ReportLab — Art. 24 Decreto 1.808). */
+        get: operations["fiscal_retenciones-islr_arc_anual_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fiscal/retenciones-islr/emitir/": {
         parameters: {
             query?: never;
@@ -11188,6 +11364,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fiscal/retenciones-iva/emitir-agrupado/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Emite un Comprobante de Retención IVA quincenal agrupado (multi-factura y/o multi-alícuota). */
+        post: operations["fiscal_retenciones-iva_emitir_agrupado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fiscal/retenciones-iva/emitir/": {
         parameters: {
             query?: never;
@@ -11212,7 +11405,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Exporta relación TXT SENIAT de 16 columnas para el período ?periodo=AAAAMM. */
+        /** @description Exporta relación TXT SENIAT de 16 columnas para el período ?periodo=AAAAMM[&quincena=1|2]. */
         get: operations["fiscal_retenciones-iva_exportar_txt"];
         put?: never;
         post?: never;
@@ -11274,6 +11467,118 @@ export interface paths {
         };
         /** @description Descarga PDF del comprobante de retención IVA. */
         get: operations["fiscal_retenciones-iva_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/retenciones-municipales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Comprobantes de Retención Municipal (IAE): registro COMPRA/VENTA, anulación, PDF y TXT/CSV. */
+        get: operations["fiscal_retenciones-municipales_list"];
+        put?: never;
+        /** @description Comprobantes de Retención Municipal (IAE): registro COMPRA/VENTA, anulación, PDF y TXT/CSV. */
+        post: operations["fiscal_retenciones-municipales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/retenciones-municipales/exportar-txt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Exporta TXT/CSV tabular de retenciones municipales del período ?periodo=AAAAMM. */
+        get: operations["fiscal_retenciones-municipales_exportar_txt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/retenciones-municipales/registrar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Registra atómicamente una Retención Municipal (IAE) en COMPRA o VENTA. */
+        post: operations["fiscal_retenciones-municipales_registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/retenciones-municipales/{id_comprobante}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención Municipal. */
+                id_comprobante: string;
+            };
+            cookie?: never;
+        };
+        /** @description Comprobantes de Retención Municipal (IAE): registro COMPRA/VENTA, anulación, PDF y TXT/CSV. */
+        get: operations["fiscal_retenciones-municipales_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/retenciones-municipales/{id_comprobante}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención Municipal. */
+                id_comprobante: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Anula un Comprobante de Retención Municipal revirtiendo asiento y restituyendo CxP/CxC. */
+        post: operations["fiscal_retenciones-municipales_anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fiscal/retenciones-municipales/{id_comprobante}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención Municipal. */
+                id_comprobante: string;
+            };
+            cookie?: never;
+        };
+        /** @description Descarga PDF del Comprobante de Retención Municipal (IAE). */
+        get: operations["fiscal_retenciones-municipales_pdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20440,6 +20745,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ventas/pedidos/{id_pedido}/facturar-con-split/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pedido. */
+                id_pedido: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/ventas/pedidos/{pk}/facturar-con-split/
+         * @description Emite 1 o N FacturaFiscal correlativas desde el Pedido aplicando el límite
+         *     de líneas imprimibles en forma libre (ConfiguracionFiscalEmpresa o max_lineas).
+         */
+        post: operations["ventas_pedidos_facturar_con_split"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ventas/pedidos/{id_pedido}/pdf/": {
         parameters: {
             query?: never;
@@ -24869,7 +25198,7 @@ export interface components {
              * Tipo asiento
              * @enum {string}
              */
-            tipo_asiento: "FACTURA_VENTA" | "FACTURA_VENTA_IVA" | "FACTURA_VENTA_IGTF" | "NOTA_VENTA" | "DEVOLUCION_VENTA" | "DEVOLUCION_VENTA_IVA" | "NOTA_DEBITO_FISCAL" | "NOTA_DEBITO_FISCAL_IVA" | "FACTURA_COMPRA" | "FACTURA_COMPRA_IVA" | "DEVOLUCION_COMPRA" | "DEVOLUCION_COMPRA_IVA" | "GASTO" | "GASTO_IVA" | "RECEPCION_MERCANCIA" | "COSTO_VENTA" | "AJUSTE_INVENTARIO" | "SALIDA_INTERNA" | "PAGO_CXC" | "PAGO_CXP" | "GANANCIA_CAMBIARIA" | "PERDIDA_CAMBIARIA" | "SOBRANTE_CAJA" | "FALTANTE_CAJA" | "NOMINA" | "NOMINA_GERENCIAL" | "PROVISION_NOMINA" | "CAMBIO_DIVISA" | "PAGO_TERCERO" | "PAGO_PARAFISCAL" | "RETENCION_IVA_COMPRA" | "RETENCION_IVA_VENTA" | "RETENCION_ISLR" | "RETENCION_ISLR_VENTA" | "DEPRECIACION_ACTIVO" | "COSTO_DESTINO" | "COSTO_DESTINO_COGS" | "MERMA_TRANSITO" | "CONSUMO_WIP" | "MOD_WIP" | "CIF_WIP" | "PRODUCCION_TERMINADA_WIP" | "VARIACION_COSTO_WIP" | "AJUSTE_CONTEO";
+            tipo_asiento: "FACTURA_VENTA" | "FACTURA_VENTA_IVA" | "FACTURA_VENTA_IGTF" | "NOTA_VENTA" | "DEVOLUCION_VENTA" | "DEVOLUCION_VENTA_IVA" | "NOTA_DEBITO_FISCAL" | "NOTA_DEBITO_FISCAL_IVA" | "FACTURA_COMPRA" | "FACTURA_COMPRA_IVA" | "DEVOLUCION_COMPRA" | "DEVOLUCION_COMPRA_IVA" | "GASTO" | "GASTO_IVA" | "RECEPCION_MERCANCIA" | "COSTO_VENTA" | "AJUSTE_INVENTARIO" | "SALIDA_INTERNA" | "PAGO_CXC" | "PAGO_CXP" | "GANANCIA_CAMBIARIA" | "PERDIDA_CAMBIARIA" | "SOBRANTE_CAJA" | "FALTANTE_CAJA" | "NOMINA" | "NOMINA_GERENCIAL" | "PROVISION_NOMINA" | "CAMBIO_DIVISA" | "PAGO_TERCERO" | "PAGO_PARAFISCAL" | "RETENCION_IVA_COMPRA" | "RETENCION_IVA_VENTA" | "RETENCION_ISLR" | "RETENCION_ISLR_VENTA" | "RETENCION_MUNICIPAL_COMPRA" | "RETENCION_MUNICIPAL_VENTA" | "DEPRECIACION_ACTIVO" | "COSTO_DESTINO" | "COSTO_DESTINO_COGS" | "MERMA_TRANSITO" | "CONSUMO_WIP" | "MOD_WIP" | "CIF_WIP" | "PRODUCCION_TERMINADA_WIP" | "VARIACION_COSTO_WIP" | "AJUSTE_CONTEO";
             /**
              * Descripcion plantilla
              * @description Plantilla de descripción. Use {tipo}, {numero}.
@@ -28757,6 +29086,15 @@ export interface components {
             readonly contacto_id?: string | null;
             /** Saldo pendiente */
             readonly saldo_pendiente?: string;
+            /** Retencion iva esperada */
+            readonly retencion_iva_esperada?: string;
+            /** Saldo neto cobrar sin retencion */
+            readonly saldo_neto_cobrar_sin_retencion?: string;
+            /**
+             * Es cargo igtf
+             * @description Cargo diferido fijo en VES por IGTF 3% (no re-indexable a USD aunque varíe la tasa).
+             */
+            readonly es_cargo_igtf?: boolean;
             /**
              * Cliente externo id
              * @description ID del deudor en la fuente externa (p. ej. partner_id de Odoo). Se usa cuando no hay FK a crm.Cliente.
@@ -28964,7 +29302,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-09T21:30:42.104937-04:00
+             * @default 2026-12-10T02:05:45.358519-04:00
              */
             fecha_despacho: string;
             /**
@@ -29946,6 +30284,11 @@ export interface components {
              * @default true
              */
             generar_asiento: boolean;
+            /**
+             * Generar documento diferencial fiscal
+             * @default false
+             */
+            generar_documento_diferencial_fiscal: boolean;
             /**
              * Pago
              * Format: uuid
@@ -31041,6 +31384,12 @@ export interface components {
              */
             fecha_pago: string;
             /**
+             * Fecha valor banco
+             * Format: date
+             * @description Fecha real del movimiento en extracto bancario, independiente de la fecha contable.
+             */
+            fecha_valor_banco?: string | null;
+            /**
              * Monto
              * Format: decimal
              */
@@ -31050,8 +31399,21 @@ export interface components {
              * Format: decimal
              */
             tasa?: string;
+            /**
+             * Modo igtf
+             * @enum {string}
+             */
+            modo_igtf?: "MISMO_METODO" | "METODO_ALTERNO_VES" | "CARGO_DIFERIDO_VES";
+            /**
+             * Monto igtf
+             * Format: decimal
+             * @description Porción del monto correspondiente a IGTF percibido (no disponible como anticipo comercial).
+             */
+            readonly monto_igtf?: string;
             /** Referencia */
             referencia?: string | null;
+            /** Referencia secundaria */
+            referencia_secundaria?: string;
             /** Observaciones */
             observaciones?: string | null;
             /**
@@ -31176,6 +31538,11 @@ export interface components {
              * @default true
              */
             generar_asiento: boolean;
+            /**
+             * Generar documento diferencial fiscal
+             * @default false
+             */
+            generar_documento_diferencial_fiscal: boolean;
         };
         PropuestaDistribucionItem: {
             /** Tipo documento */
@@ -31704,6 +32071,63 @@ export interface components {
             /** Monto base */
             monto_base?: string;
         };
+        ActividadEconomicaMunicipal: {
+            /**
+             * Id actividad
+             * Format: uuid
+             */
+            readonly id_actividad?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id sucursal
+             * Format: uuid
+             */
+            id_sucursal?: string | null;
+            /** Municipio */
+            municipio: string;
+            /** Codigo */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Alicuota
+             * Format: decimal
+             */
+            alicuota: string;
+            /**
+             * Porcentaje retencion
+             * Format: decimal
+             * @default 100.00
+             */
+            porcentaje_retencion: string;
+            /**
+             * Minimo tributable ut
+             * Format: decimal
+             * @default 0.0000
+             */
+            minimo_tributable_ut: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
         ConceptoRetencionISLR: {
             /**
              * Id
@@ -31783,6 +32207,16 @@ export interface components {
             imprenta_digital_url?: string;
             /** Imprenta digital serie */
             imprenta_digital_serie?: string;
+            /**
+             * Max lineas factura
+             * @default 0
+             */
+            max_lineas_factura: number;
+            /**
+             * Modo limite lineas
+             * @enum {string}
+             */
+            modo_limite_lineas?: "SIN_LIMITE" | "BLOQUEAR" | "AUTO_SPLIT";
             /**
              * Fecha creacion
              * Format: date-time
@@ -32137,6 +32571,76 @@ export interface components {
              */
             readonly fecha_actualizacion?: string;
         };
+        LineaComprobanteRetencionIVA: {
+            /**
+             * Id linea
+             * Format: uuid
+             */
+            readonly id_linea?: string;
+            /** Orden */
+            readonly orden?: number;
+            /**
+             * Factura compra
+             * Format: uuid
+             */
+            readonly factura_compra?: string | null;
+            /**
+             * Factura venta
+             * Format: uuid
+             */
+            readonly factura_venta?: string | null;
+            /**
+             * Fecha documento
+             * Format: date
+             */
+            readonly fecha_documento?: string | null;
+            /**
+             * Tipo transaccion
+             * @enum {string}
+             */
+            readonly tipo_transaccion?: "01" | "02" | "03";
+            /** Numero documento */
+            readonly numero_documento?: string;
+            /** Numero control */
+            readonly numero_control?: string;
+            /** Numero documento afectado */
+            readonly numero_documento_afectado?: string;
+            /**
+             * Monto total documento
+             * Format: decimal
+             */
+            readonly monto_total_documento?: string;
+            /**
+             * Monto exento
+             * Format: decimal
+             */
+            readonly monto_exento?: string;
+            /**
+             * Base imponible
+             * Format: decimal
+             */
+            readonly base_imponible?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            readonly alicuota_iva?: string;
+            /**
+             * Monto iva
+             * Format: decimal
+             */
+            readonly monto_iva?: string;
+            /**
+             * Porcentaje retencion
+             * Format: decimal
+             */
+            readonly porcentaje_retencion?: string;
+            /**
+             * Monto retenido
+             * Format: decimal
+             */
+            readonly monto_retenido?: string;
+        };
         ComprobanteRetencionIVA: {
             /**
              * Id comprobante
@@ -32155,6 +32659,11 @@ export interface components {
              * @enum {string}
              */
             readonly tipo_operacion?: "COMPRA" | "VENTA";
+            /**
+             * Quincena
+             * @enum {integer}
+             */
+            readonly quincena?: 1 | 2;
             /**
              * Contacto
              * Format: uuid
@@ -32237,6 +32746,133 @@ export interface components {
              * Format: uuid
              */
             readonly asiento_contable?: string | null;
+            readonly lineas?: components["schemas"]["LineaComprobanteRetencionIVA"][];
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        ComprobanteRetencionMunicipal: {
+            /**
+             * Id comprobante
+             * Format: uuid
+             */
+            readonly id_comprobante?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Id sucursal
+             * Format: uuid
+             */
+            readonly id_sucursal?: string | null;
+            /**
+             * Contacto
+             * Format: uuid
+             */
+            readonly contacto?: string | null;
+            /** Numero comprobante */
+            readonly numero_comprobante?: string;
+            /**
+             * Tipo operacion
+             * @enum {string}
+             */
+            readonly tipo_operacion?: "COMPRA" | "VENTA";
+            /**
+             * Fecha emision
+             * Format: date
+             */
+            readonly fecha_emision?: string;
+            /** Periodo fiscal */
+            readonly periodo_fiscal?: string;
+            /** Municipio */
+            readonly municipio?: string;
+            /** Licencia actividades economicas */
+            readonly licencia_actividades_economicas?: string;
+            /**
+             * Actividad economica
+             * Format: uuid
+             */
+            readonly actividad_economica?: string;
+            /** Actividad codigo */
+            readonly actividad_codigo?: string;
+            /** Actividad nombre */
+            readonly actividad_nombre?: string;
+            /**
+             * Id factura venta
+             * Format: uuid
+             */
+            readonly id_factura_venta?: string | null;
+            /**
+             * Id factura compra
+             * Format: uuid
+             */
+            readonly id_factura_compra?: string | null;
+            /** Tercero nombre */
+            readonly tercero_nombre?: string;
+            /** Tercero rif */
+            readonly tercero_rif?: string;
+            /** Numero factura origen */
+            readonly numero_factura_origen?: string;
+            /** Numero control origen */
+            readonly numero_control_origen?: string;
+            /** Moneda documento */
+            readonly moneda_documento?: string;
+            /**
+             * Tasa cambio
+             * Format: decimal
+             */
+            readonly tasa_cambio?: string;
+            /**
+             * Base imponible ves
+             * Format: decimal
+             */
+            readonly base_imponible_ves?: string;
+            /**
+             * Alicuota aplicada
+             * Format: decimal
+             */
+            readonly alicuota_aplicada?: string;
+            /**
+             * Porcentaje retencion aplicado
+             * Format: decimal
+             */
+            readonly porcentaje_retencion_aplicado?: string;
+            /**
+             * Monto retenido ves
+             * Format: decimal
+             */
+            readonly monto_retenido_ves?: string;
+            /**
+             * Monto retenido usd
+             * Format: decimal
+             */
+            readonly monto_retenido_usd?: string;
+            /**
+             * Id asiento contable
+             * Format: uuid
+             */
+            readonly id_asiento_contable?: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "EMITIDO" | "ANULADO";
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
             /**
              * Fecha de Creación
              * Format: date-time
@@ -40489,12 +41125,19 @@ export interface components {
              * Id producto
              * Format: uuid
              */
-            id_producto: string;
+            id_producto?: string | null;
             /**
              * Id variante
              * Format: uuid
              */
             id_variante?: string | null;
+            /** Descripcion */
+            descripcion?: string;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            alicuota_iva?: string;
             /**
              * Cantidad
              * Format: decimal
@@ -41065,6 +41708,11 @@ export interface components {
              */
             id_cotizacion_origen?: string | null;
             /**
+             * Id pedido origen
+             * Format: uuid
+             */
+            id_pedido_origen?: string | null;
+            /**
              * Id nota venta origen
              * Format: uuid
              */
@@ -41161,7 +41809,7 @@ export interface components {
              * Motivo
              * @enum {string}
              */
-            motivo: "DEVOLUCION" | "DESCUENTO" | "ERROR_FACTURACION" | "ANULACION" | "AJUSTE_PRECIO" | "OTRO";
+            motivo: "DEVOLUCION" | "DESCUENTO" | "DIFERENCIA_CAMBIARIA" | "ERROR_FACTURACION" | "ANULACION" | "AJUSTE_PRECIO" | "OTRO";
             /**
              * Estado
              * @enum {string}
@@ -42801,6 +43449,11 @@ export interface components {
                 "application/json": components["schemas"]["DetalleNotaCreditoVenta"];
             };
         };
+        ComprobanteRetencionMunicipal: {
+            content: {
+                "application/json": components["schemas"]["ComprobanteRetencionMunicipal"];
+            };
+        };
         MetodoPago: {
             content: {
                 "application/json": components["schemas"]["MetodoPago"];
@@ -43149,6 +43802,11 @@ export interface components {
         TransaccionFinanciera: {
             content: {
                 "application/json": components["schemas"]["TransaccionFinanciera"];
+            };
+        };
+        ActividadEconomicaMunicipal: {
+            content: {
+                "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
             };
         };
         ConfiguracionFiscalEmpresa: {
@@ -65508,6 +66166,25 @@ export interface operations {
             };
         };
     };
+    finanzas_pagos_registrar_con_igtf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Pago"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pago"];
+                };
+            };
+        };
+    };
     finanzas_pagos_tipos_documento: {
         parameters: {
             query?: {
@@ -65682,6 +66359,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConciliarDocumentosResponse"];
+                };
+            };
+        };
+    };
+    finanzas_pagos_liquidar_diferencial_fiscal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pago. */
+                id_pago: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Pago"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pago"];
                 };
             };
         };
@@ -66304,6 +67003,25 @@ export interface operations {
             };
         };
     };
+    "finanzas_tasas-cambio_sincronizar_bcv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TasaCambio"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasaCambio"];
+                };
+            };
+        };
+    };
     "finanzas_tasas-cambio_read": {
         parameters: {
             query?: never;
@@ -66800,6 +67518,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransaccionFinanciera"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ActividadEconomicaMunicipal"][];
+                    };
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActividadEconomicaMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_cargar_catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActividadEconomicaMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActividadEconomicaMunicipal"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "fiscal_actividades-municipales_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActividadEconomicaMunicipal"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActividadEconomicaMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_actividades-municipales_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Actividad Económica Municipal. */
+                id_actividad: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ActividadEconomicaMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActividadEconomicaMunicipal"];
                 };
             };
         };
@@ -67566,6 +68485,39 @@ export interface operations {
             };
         };
     };
+    "fiscal_retenciones-islr_arc_anual_pdf": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ComprobanteRetencionISLR"][];
+                    };
+                };
+            };
+        };
+    };
     "fiscal_retenciones-islr_emitir": {
         parameters: {
             query?: never;
@@ -67717,6 +68669,25 @@ export interface operations {
             };
         };
     };
+    "fiscal_retenciones-iva_emitir_agrupado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ComprobanteRetencionIVA"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprobanteRetencionIVA"];
+                };
+            };
+        };
+    };
     "fiscal_retenciones-iva_emitir": {
         parameters: {
             query?: never;
@@ -67831,6 +68802,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComprobanteRetencionIVA"];
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_list": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ComprobanteRetencionMunicipal"][];
+                    };
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ComprobanteRetencionMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprobanteRetencionMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_exportar_txt": {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ComprobanteRetencionMunicipal"][];
+                    };
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_registrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ComprobanteRetencionMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprobanteRetencionMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención Municipal. */
+                id_comprobante: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprobanteRetencionMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención Municipal. */
+                id_comprobante: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ComprobanteRetencionMunicipal"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprobanteRetencionMunicipal"];
+                };
+            };
+        };
+    };
+    "fiscal_retenciones-municipales_pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Comprobante de Retención Municipal. */
+                id_comprobante: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprobanteRetencionMunicipal"];
                 };
             };
         };
@@ -89001,6 +90142,28 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pedido"];
+                };
+            };
+        };
+    };
+    ventas_pedidos_facturar_con_split: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Pedido. */
+                id_pedido: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Pedido"];
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

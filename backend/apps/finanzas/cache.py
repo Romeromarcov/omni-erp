@@ -285,14 +285,15 @@ def obtener_tasa_oficial_bcv_payload(
     def _factory() -> dict[str, Any] | None:
         tasa = (
             TasaCambio.objects.filter(
-                fecha_tasa=fecha,
+                fecha_tasa__lte=fecha,
+                fecha_tasa__gte=fecha - timedelta(days=7),
                 id_moneda_origen_id=origen_id,
                 id_moneda_destino_id=destino_id,
                 tipo_tasa="OFICIAL_BCV",
                 id_empresa__isnull=True,
             )
             .select_related("id_moneda_origen", "id_moneda_destino", "id_usuario_registro")
-            .order_by("-fecha_tasa")
+            .order_by("-fecha_tasa", "-fecha_creacion")
             .first()
         )
         if tasa is None:

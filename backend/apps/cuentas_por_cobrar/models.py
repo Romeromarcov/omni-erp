@@ -68,6 +68,10 @@ class CuentaPorCobrar(models.Model):
         blank=True,
         related_name="cuentas_por_cobrar",
     )
+    es_cargo_igtf = models.BooleanField(
+        default=False,
+        help_text="Cargo diferido fijo en VES por IGTF 3% (no re-indexable a USD aunque varíe la tasa).",
+    )
 
     class Meta:
         constraints = [
@@ -77,6 +81,118 @@ class CuentaPorCobrar(models.Model):
                 name="cxc_cliente_o_externo_requerido",
             ),
         ]
+
+    @property
+    def saldo_pendiente_actual(self) -> Decimal:
+        """Saldo pendiente actual en la moneda de la CuentaPorCobrar (>= 0.00)."""
+        from decimal import ROUND_HALF_UP
+
+        from django.db.models import Sum
+
+        if self.estado == "pagada":
+            return Decimal("0.00")
+        total_abonado = getattr(self, "total_abonado_agg", None)
+        if total_abonado is None:
+            total_abonado = self.abonos.aggregate(t=Sum("monto"))["t"] or Decimal("0.00")
+        restante = (Decimal(str(self.monto)) - Decimal(str(total_abonado))).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        return max(Decimal("0.00"), restante)
+
+    @property
+    def retencion_iva_esperada(self) -> Decimal:
+        """Retención de IVA esperada aún no aplicada para clientes Contribuyentes Especiales."""
+        from decimal import ROUND_HALF_UP
+
+        from apps.fiscal.models import ComprobanteRetencionIVA, LineaComprobanteRetencionIVA
+        from apps.ventas.models import FacturaFiscal
+
+        if self.estado == "pagada" or self.es_cargo_igtf:
+            return Decimal("0.00")
+        saldo = self.saldo_pendiente_actual
+        if saldo <= Decimal("0.00"):
+            return Decimal("0.00")
+
+        pct_ret = Decimal("0.00")
+        if self.cliente_id and self.cliente and getattr(self.cliente, "contacto_id", None):
+            cto = self.cliente.contacto
+            if cto is not None:
+                pct_cfg = Decimal(str(getattr(cto, "porcentaje_retencion_iva", None) or "0"))
+                if pct_cfg > Decimal("0"):
+                    pct_ret = pct_cfg
+                elif getattr(cto, "tipo_contribuyente", "") == "ESPECIAL" or getattr(
+                    cto, "es_agente_retencion_iva", False
+                ):
+                    pct_ret = Decimal("75.00")
+
+        doc_json = self.documento_json if isinstance(self.documento_json, dict) else {}
+        if pct_ret <= Decimal("0") and doc_json.get("porcentaje_retencion_iva"):
+            try:
+                pct_ret = Decimal(str(doc_json["porcentaje_retencion_iva"]))
+            except Exception:
+                pct_ret = Decimal("0.00")
+
+        if pct_ret <= Decimal("0"):
+            return Decimal("0.00")
+
+        factura = self.id_factura_fiscal
+        if factura is None and doc_json.get("id_factura") and self.empresa_id:
+            factura = FacturaFiscal.objects.filter(
+                pk=doc_json["id_factura"],
+                id_empresa_id=self.empresa_id,
+            ).first()
+
+        if factura is not None:
+            ya_aplicada = (
+                ComprobanteRetencionIVA.objects.filter(
+                    id_empresa_id=self.empresa_id,
+                    factura_venta=factura,
+                    tipo_operacion="VENTA",
+                    estado="EMITIDO",
+                    activo=True,
+                ).exists()
+                or LineaComprobanteRetencionIVA.objects.filter(
+                    id_empresa_id=self.empresa_id,
+                    factura_venta=factura,
+                    activo=True,
+                    comprobante__tipo_operacion="VENTA",
+                    comprobante__estado="EMITIDO",
+                    comprobante__activo=True,
+                ).exists()
+            )
+            if ya_aplicada:
+                return Decimal("0.00")
+
+            iva_doc = Decimal(str(factura.monto_iva or "0"))
+            if self.id_moneda_id and factura.id_moneda_id and self.id_moneda_id != factura.id_moneda_id:
+                tasa_f = Decimal(str(factura.tasa_cambio or "1"))
+                cxc_iso = (getattr(self.id_moneda, "codigo_iso", "") or "").upper()
+                fac_iso = (getattr(factura.id_moneda, "codigo_iso", "") or "").upper()
+                if tasa_f > Decimal("0"):
+                    if cxc_iso == "VES" and fac_iso != "VES":
+                        iva_doc = iva_doc * tasa_f
+                    elif cxc_iso != "VES" and fac_iso == "VES":
+                        iva_doc = iva_doc / tasa_f
+        elif doc_json.get("monto_iva"):
+            try:
+                iva_doc = Decimal(str(doc_json["monto_iva"]))
+            except Exception:
+                iva_doc = Decimal("0")
+        else:
+            iva_doc = Decimal("0")
+
+        if iva_doc <= Decimal("0"):
+            return Decimal("0.00")
+        return (iva_doc * pct_ret / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    @property
+    def saldo_neto_cobrar_sin_retencion(self) -> Decimal:
+        """Saldo líquido a cobrar en calle descontando la retención de IVA esperada pendiente."""
+        from decimal import ROUND_HALF_UP
+
+        saldo = self.saldo_pendiente_actual
+        esperada = self.retencion_iva_esperada
+        return max(Decimal("0.00"), (saldo - esperada).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
     @property
     def cliente_ref(self) -> str:

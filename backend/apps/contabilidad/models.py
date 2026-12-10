@@ -296,6 +296,8 @@ class MapeoContable(models.Model):
         ("RETENCION_IVA_VENTA", "Retención IVA en Ventas"),
         ("RETENCION_ISLR", "Retención ISLR"),
         ("RETENCION_ISLR_VENTA", "Retención ISLR en Ventas"),
+        ("RETENCION_MUNICIPAL_COMPRA", "Retención Municipal IAE en Compras"),
+        ("RETENCION_MUNICIPAL_VENTA", "Retención Municipal IAE en Ventas"),
         ("DEPRECIACION_ACTIVO", "Depreciación de Activos Fijos"),
         ("COSTO_DESTINO", "Costo en Destino (Landed Cost)"),
         ("COSTO_DESTINO_COGS", "Costo en Destino sobre Unidades Vendidas (COGS)"),

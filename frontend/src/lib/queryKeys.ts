@@ -1115,6 +1115,30 @@ export const fiscalKeys = {
       filtros?.estado ?? null,
       filtros?.page ?? 1,
     ] as const,
+  actividadesMunicipalesAll: () => ['fiscal', 'actividades-municipales'] as const,
+  actividadesMunicipales: (empresaId?: string | null, municipio?: string | null) =>
+    ['fiscal', 'actividades-municipales', empresaId ?? null, municipio ?? null] as const,
+  retencionesMunicipalesAll: () => ['fiscal', 'retenciones-municipales'] as const,
+  retencionesMunicipales: (
+    empresaId?: string | null,
+    filtros?: {
+      periodo?: string;
+      estado?: string;
+      tipo_operacion?: string;
+      municipio?: string;
+      page?: number;
+    },
+  ) =>
+    [
+      'fiscal',
+      'retenciones-municipales',
+      empresaId ?? null,
+      filtros?.periodo ?? null,
+      filtros?.estado ?? null,
+      filtros?.tipo_operacion ?? null,
+      filtros?.municipio ?? null,
+      filtros?.page ?? 1,
+    ] as const,
   libroArt177: (empresaId?: string | null, periodo?: string | null, desde?: string | null, hasta?: string | null) =>
     ['fiscal', 'libro-art177', empresaId ?? null, periodo ?? null, desde ?? null, hasta ?? null] as const,
   periodos: (empresaId?: string | null) => ['fiscal', 'periodos', empresaId ?? null] as const,

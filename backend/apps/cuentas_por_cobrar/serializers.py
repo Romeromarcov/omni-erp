@@ -11,6 +11,8 @@ class CuentaPorCobrarSerializer(serializers.ModelSerializer):
     cliente_ref = serializers.CharField(read_only=True)
     contacto_id = serializers.SerializerMethodField()
     saldo_pendiente = serializers.SerializerMethodField()
+    retencion_iva_esperada = serializers.SerializerMethodField()
+    saldo_neto_cobrar_sin_retencion = serializers.SerializerMethodField()
 
     class Meta:
         model = CuentaPorCobrar
@@ -21,6 +23,9 @@ class CuentaPorCobrarSerializer(serializers.ModelSerializer):
             "cliente_ref",
             "contacto_id",
             "saldo_pendiente",
+            "retencion_iva_esperada",
+            "saldo_neto_cobrar_sin_retencion",
+            "es_cargo_igtf",
             "cliente_externo_id",
             "cliente_externo_nombre",
             "monto",
@@ -37,6 +42,11 @@ class CuentaPorCobrarSerializer(serializers.ModelSerializer):
             "id_factura_fiscal",
             "cliente",
             "empresa",
+        ]
+        read_only_fields = [
+            "retencion_iva_esperada",
+            "saldo_neto_cobrar_sin_retencion",
+            "es_cargo_igtf",
         ]
 
     @swagger_serializer_method(serializer_or_field=serializers.UUIDField(allow_null=True))
@@ -74,3 +84,11 @@ class CuentaPorCobrarSerializer(serializers.ModelSerializer):
 
             total_abonado = obj.abonos.aggregate(t=Sum("monto"))["t"] or Decimal("0")
         return str(obj.monto - total_abonado)
+
+    @swagger_serializer_method(serializer_or_field=serializers.CharField())
+    def get_retencion_iva_esperada(self, obj) -> str:
+        return f"{obj.retencion_iva_esperada:.2f}"
+
+    @swagger_serializer_method(serializer_or_field=serializers.CharField())
+    def get_saldo_neto_cobrar_sin_retencion(self, obj) -> str:
+        return f"{obj.saldo_neto_cobrar_sin_retencion:.2f}"
