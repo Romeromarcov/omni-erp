@@ -8,9 +8,8 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ("compras", "0018_alter_facturacompra_unique_together_and_more"),
+        ("compras", "0012_trazabilidad_procurement"),
         ("contabilidad", "0028_alter_mapeocontable_tipo_asiento"),
         ("core", "0036_drop_integracion_b2b_tables"),
         ("fiscal", "0017_rls_unidad_tributaria_y_seed_islr_87"),
@@ -86,9 +85,7 @@ class Migration(migrations.Migration):
                         decimal_places=4,
                         default=Decimal("0.0000"),
                         max_digits=12,
-                        validators=[
-                            django.core.validators.MinValueValidator(Decimal("0"))
-                        ],
+                        validators=[django.core.validators.MinValueValidator(Decimal("0"))],
                     ),
                 ),
             ],
@@ -180,9 +177,7 @@ class Migration(migrations.Migration):
                 ("moneda_documento", models.CharField(default="VES", max_length=8)),
                 (
                     "tasa_cambio",
-                    models.DecimalField(
-                        decimal_places=6, default=Decimal("1.000000"), max_digits=18
-                    ),
+                    models.DecimalField(decimal_places=6, default=Decimal("1.000000"), max_digits=18),
                 ),
                 (
                     "base_imponible_ves",
@@ -194,9 +189,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "porcentaje_retencion_aplicado",
-                    models.DecimalField(
-                        decimal_places=2, default=Decimal("100.00"), max_digits=6
-                    ),
+                    models.DecimalField(decimal_places=2, default=Decimal("100.00"), max_digits=6),
                 ),
                 (
                     "monto_retenido_ves",
@@ -204,9 +197,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "monto_retenido_usd",
-                    models.DecimalField(
-                        decimal_places=4, default=Decimal("0.0000"), max_digits=18
-                    ),
+                    models.DecimalField(decimal_places=4, default=Decimal("0.0000"), max_digits=18),
                 ),
                 (
                     "estado",
@@ -290,9 +281,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "monto_exento",
-                    models.DecimalField(
-                        decimal_places=4, default=Decimal("0.0000"), max_digits=18
-                    ),
+                    models.DecimalField(decimal_places=4, default=Decimal("0.0000"), max_digits=18),
                 ),
                 (
                     "base_imponible",
@@ -300,16 +289,12 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "alicuota_iva",
-                    models.DecimalField(
-                        decimal_places=2, default=Decimal("16.00"), max_digits=5
-                    ),
+                    models.DecimalField(decimal_places=2, default=Decimal("16.00"), max_digits=5),
                 ),
                 ("monto_iva", models.DecimalField(decimal_places=4, max_digits=18)),
                 (
                     "porcentaje_retencion",
-                    models.DecimalField(
-                        decimal_places=2, default=Decimal("75.00"), max_digits=5
-                    ),
+                    models.DecimalField(decimal_places=2, default=Decimal("75.00"), max_digits=5),
                 ),
                 (
                     "monto_retenido",
@@ -518,9 +503,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="actividadeconomicamunicipal",
             constraint=models.CheckConstraint(
-                condition=models.Q(
-                    ("alicuota__gte", Decimal("0")), ("alicuota__lte", Decimal("100"))
-                ),
+                condition=models.Q(("alicuota__gte", Decimal("0")), ("alicuota__lte", Decimal("100"))),
                 name="ck_act_muni_alicuota_0_100",
             ),
         ),
