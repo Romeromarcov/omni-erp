@@ -1,6 +1,8 @@
-from apps.core.uuid import uuid7
-
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+from apps.core.base_models import TenantModel
+from apps.core.uuid import uuid7
 
 
 class PersonalizacionConfig(models.Model):
@@ -241,3 +243,167 @@ class PropuestaCambioERP(models.Model):
 
     def __str__(self):
         return f"[{self.nivel}/{self.estado}] {self.titulo} ({self.id_empresa_id})"
+
+
+class ReporteDinamico(TenantModel):
+    """
+    7.ª primitiva declarativa de Omni Studio IA (Plan 12 Ola D):
+    Reporte dinámico 100 % declarativo (sin eval/exec) sobre Safe ORM Query Builder.
+    """
+
+    CATEGORIA_CHOICES = [
+        ("VENTAS", "Ventas"),
+        ("FINANZAS", "Finanzas"),
+        ("CXC", "Cuentas por Cobrar"),
+        ("INVENTARIO", "Inventario"),
+        ("COMPRAS", "Compras"),
+        ("FISCAL", "Fiscal"),
+        ("DESPACHO", "Despacho y TMS"),
+        ("NOMINA", "Nómina y RRHH"),
+        ("GENERAL", "General"),
+    ]
+    FORMATO_CHOICES = [
+        ("XLSX", "Excel (.xlsx)"),
+        ("PDF", "Documento PDF (.pdf)"),
+        ("CSV", "CSV UTF-8 BOM (.csv)"),
+        ("XML", "XML (.xml)"),
+    ]
+    ORIENTACION_PDF_CHOICES = [
+        ("AUTO", "Automática (Horizontal si > 7 columnas)"),
+        ("PORTRAIT", "Vertical (Portrait)"),
+        ("LANDSCAPE", "Horizontal (Landscape)"),
+    ]
+
+    id_reporte = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="reportes_dinamicos",
+        db_index=True,
+    )
+    codigo = models.SlugField(max_length=80)
+    nombre = models.CharField(max_length=160)
+    descripcion = models.TextField(blank=True, default="")
+    categoria = models.CharField(
+        max_length=30,
+        choices=CATEGORIA_CHOICES,
+        default="GENERAL",
+        db_index=True,
+    )
+    modelo_base = models.CharField(max_length=80, db_index=True)
+    definicion_json = models.JSONField(default=dict, blank=True)
+    formato_defecto = models.CharField(
+        max_length=10,
+        choices=FORMATO_CHOICES,
+        default="XLSX",
+    )
+    orientacion_pdf = models.CharField(
+        max_length=15,
+        choices=ORIENTACION_PDF_CHOICES,
+        default="AUTO",
+    )
+    es_plantilla_sistema = models.BooleanField(default=False)
+    creado_por = models.ForeignKey(
+        "core.Usuarios",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reportes_dinamicos_creados",
+    )
+
+    class Meta:
+        db_table = "personalizacion_reporte_dinamico"
+        verbose_name = "Reporte Dinámico"
+        verbose_name_plural = "Reportes Dinámicos"
+        unique_together = [["id_empresa", "codigo"]]
+        ordering = ["nombre"]
+        indexes = [
+            models.Index(fields=["id_empresa", "categoria"]),
+            models.Index(fields=["id_empresa", "activo"]),
+        ]
+
+    def __str__(self):
+        return f"{self.nombre} [{self.codigo}] ({self.id_empresa_id})"
+
+
+class SuscripcionReporte(TenantModel):
+    """
+    Programación automática de envío por correo con adjunto binario (Plan 12 Ola D).
+    Ejecutada por Celery Beat cada 15 min bajo aislamiento estricto RLS por tenant.
+    """
+
+    FRECUENCIA_CHOICES = [
+        ("DIARIA", "Diaria"),
+        ("SEMANAL", "Semanal"),
+        ("QUINCENAL", "Quincenal"),
+        ("MENSUAL", "Mensual"),
+    ]
+    FORMATO_CHOICES = ReporteDinamico.FORMATO_CHOICES
+
+    id_suscripcion = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    id_empresa = models.ForeignKey(
+        "core.Empresa",
+        on_delete=models.CASCADE,
+        related_name="suscripciones_reportes",
+        db_index=True,
+    )
+    reporte = models.ForeignKey(
+        "personalizacion.ReporteDinamico",
+        on_delete=models.CASCADE,
+        related_name="suscripciones",
+    )
+    nombre = models.CharField(max_length=150)
+    frecuencia = models.CharField(
+        max_length=20,
+        choices=FRECUENCIA_CHOICES,
+        default="SEMANAL",
+    )
+    hora_envio = models.PositiveSmallIntegerField(
+        default=8,
+        validators=[MinValueValidator(0), MaxValueValidator(23)],
+    )
+    minuto_envio = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(59)],
+    )
+    dia_semana = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(6)],
+    )
+    dia_mes = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(28)],
+    )
+    formato = models.CharField(
+        max_length=10,
+        choices=FORMATO_CHOICES,
+        default="XLSX",
+    )
+    parametros_valores = models.JSONField(default=dict, blank=True)
+    destinatarios_emails = models.JSONField(default=list)
+    enviar_si_vacio = models.BooleanField(default=False)
+    ultima_ejecucion_en = models.DateTimeField(null=True, blank=True)
+    proxima_ejecucion_en = models.DateTimeField(null=True, blank=True, db_index=True)
+    ultimo_estado = models.CharField(max_length=40, blank=True, default="")
+    ultimo_error = models.TextField(blank=True, default="")
+    creado_por = models.ForeignKey(
+        "core.Usuarios",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="suscripciones_reportes_creadas",
+    )
+
+    class Meta:
+        db_table = "personalizacion_suscripcion_reporte"
+        verbose_name = "Suscripción de Reporte Dinámico"
+        verbose_name_plural = "Suscripciones de Reportes Dinámicos"
+        ordering = ["proxima_ejecucion_en", "-fecha_creacion"]
+        indexes = [
+            models.Index(fields=["id_empresa", "activo", "proxima_ejecucion_en"]),
+        ]
+
+    def __str__(self):
+        return f"{self.nombre} -> {self.formato} ({self.frecuencia})"

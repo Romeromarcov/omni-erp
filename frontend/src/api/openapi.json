@@ -54408,6 +54408,967 @@
                 }
             ]
         },
+        "/personalizacion/reportes-dinamicos/": {
+            "get": {
+                "operationId": "personalizacion_reportes-dinamicos_list",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "categoria",
+                        "in": "query",
+                        "description": "categoria",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "VENTAS",
+                            "FINANZAS",
+                            "CXC",
+                            "INVENTARIO",
+                            "COMPRAS",
+                            "FISCAL",
+                            "DESPACHO",
+                            "NOMINA",
+                            "GENERAL"
+                        ]
+                    },
+                    {
+                        "name": "modelo_base",
+                        "in": "query",
+                        "description": "modelo_base",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "formato_defecto",
+                        "in": "query",
+                        "description": "formato_defecto",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "XLSX",
+                            "PDF",
+                            "CSV",
+                            "XML"
+                        ]
+                    },
+                    {
+                        "name": "es_plantilla_sistema",
+                        "in": "query",
+                        "description": "es_plantilla_sistema",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ReporteDinamico"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_create",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/reportes-dinamicos/cargar-plantillas/": {
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_cargar_plantillas",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/reportes-dinamicos/catalogo-modelos/": {
+            "get": {
+                "operationId": "personalizacion_reportes-dinamicos_catalogo_modelos",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "categoria",
+                        "in": "query",
+                        "description": "categoria",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "VENTAS",
+                            "FINANZAS",
+                            "CXC",
+                            "INVENTARIO",
+                            "COMPRAS",
+                            "FISCAL",
+                            "DESPACHO",
+                            "NOMINA",
+                            "GENERAL"
+                        ]
+                    },
+                    {
+                        "name": "modelo_base",
+                        "in": "query",
+                        "description": "modelo_base",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "formato_defecto",
+                        "in": "query",
+                        "description": "formato_defecto",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "XLSX",
+                            "PDF",
+                            "CSV",
+                            "XML"
+                        ]
+                    },
+                    {
+                        "name": "es_plantilla_sistema",
+                        "in": "query",
+                        "description": "es_plantilla_sistema",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ReporteDinamico"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/reportes-dinamicos/importar-definicion/": {
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_importar_definicion",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ImportarDefinicionReporteInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/reportes-dinamicos/previsualizar-definicion/": {
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_previsualizar_definicion",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/PrevisualizarDefinicionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/PrevisualizarDefinicionInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/reportes-dinamicos/{id_reporte}/": {
+            "get": {
+                "operationId": "personalizacion_reportes-dinamicos_read",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "put": {
+                "operationId": "personalizacion_reportes-dinamicos_update",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "patch": {
+                "operationId": "personalizacion_reportes-dinamicos_partial_update",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "delete": {
+                "operationId": "personalizacion_reportes-dinamicos_delete",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_reporte",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/reportes-dinamicos/{id_reporte}/activar/": {
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_activar",
+                "description": "POST /{pk}/activar/\nReactiva un registro que fue desactivado.\nBusca el objeto incluyendo inactivos (necesario para reactivar).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_reporte",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/reportes-dinamicos/{id_reporte}/desactivar/": {
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_desactivar",
+                "description": "POST /{pk}/desactivar/\nDesactiva (borrado lógico) un registro activo.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_reporte",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/reportes-dinamicos/{id_reporte}/ejecutar/": {
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_ejecutar",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/EjecutarReporteInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/EjecutarReporteInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_reporte",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/reportes-dinamicos/{id_reporte}/exportar-definicion/": {
+            "get": {
+                "operationId": "personalizacion_reportes-dinamicos_exportar_definicion",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_reporte",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/reportes-dinamicos/{id_reporte}/exportar/": {
+            "get": {
+                "operationId": "personalizacion_reportes-dinamicos_exportar_read",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ReporteDinamico"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "post": {
+                "operationId": "personalizacion_reportes-dinamicos_exportar_create",
+                "description": "Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).\nSoporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON\ncacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ExportarReporteInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ExportarReporteInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_reporte",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/suscripciones-reportes/": {
+            "get": {
+                "operationId": "personalizacion_suscripciones-reportes_list",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [
+                    {
+                        "name": "reporte",
+                        "in": "query",
+                        "description": "reporte",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "frecuencia",
+                        "in": "query",
+                        "description": "frecuencia",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "DIARIA",
+                            "SEMANAL",
+                            "QUINCENAL",
+                            "MENSUAL"
+                        ]
+                    },
+                    {
+                        "name": "formato",
+                        "in": "query",
+                        "description": "formato",
+                        "required": false,
+                        "type": "string",
+                        "enum": [
+                            "XLSX",
+                            "PDF",
+                            "CSV",
+                            "XML"
+                        ]
+                    },
+                    {
+                        "name": "activo",
+                        "in": "query",
+                        "description": "activo",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/SuscripcionReporte"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "post": {
+                "operationId": "personalizacion_suscripciones-reportes_create",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": []
+        },
+        "/personalizacion/suscripciones-reportes/{id_suscripcion}/": {
+            "get": {
+                "operationId": "personalizacion_suscripciones-reportes_read",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "put": {
+                "operationId": "personalizacion_suscripciones-reportes_update",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "patch": {
+                "operationId": "personalizacion_suscripciones-reportes_partial_update",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "delete": {
+                "operationId": "personalizacion_suscripciones-reportes_delete",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_suscripcion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Suscripción de Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/suscripciones-reportes/{id_suscripcion}/activar/": {
+            "post": {
+                "operationId": "personalizacion_suscripciones-reportes_activar",
+                "description": "POST /{pk}/activar/\nReactiva un registro que fue desactivado.\nBusca el objeto incluyendo inactivos (necesario para reactivar).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_suscripcion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Suscripción de Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/suscripciones-reportes/{id_suscripcion}/desactivar/": {
+            "post": {
+                "operationId": "personalizacion_suscripciones-reportes_desactivar",
+                "description": "POST /{pk}/desactivar/\nDesactiva (borrado lógico) un registro activo.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_suscripcion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Suscripción de Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/personalizacion/suscripciones-reportes/{id_suscripcion}/enviar-ahora/": {
+            "post": {
+                "operationId": "personalizacion_suscripciones-reportes_enviar_ahora",
+                "description": "Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SuscripcionReporte"
+                        }
+                    }
+                },
+                "tags": [
+                    "personalizacion"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_suscripcion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Suscripción de Reporte Dinámico.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/proveedores/contactos-proveedor/": {
             "get": {
                 "operationId": "proveedores_contactos-proveedor_list",
@@ -81386,7 +82347,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-10T15:50:20.808488-04:00"
+                    "default": "2026-12-10T20:03:32.243014-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -96637,6 +97598,347 @@
                     "type": "string",
                     "maxLength": 4000,
                     "minLength": 3
+                }
+            }
+        },
+        "ReporteDinamico": {
+            "required": [
+                "codigo",
+                "nombre",
+                "modelo_base"
+            ],
+            "type": "object",
+            "properties": {
+                "id_reporte": {
+                    "title": "Id reporte",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "codigo": {
+                    "title": "Codigo",
+                    "type": "string",
+                    "format": "slug",
+                    "pattern": "^[-a-zA-Z0-9_]+$",
+                    "maxLength": 80,
+                    "minLength": 1
+                },
+                "nombre": {
+                    "title": "Nombre",
+                    "type": "string",
+                    "maxLength": 160,
+                    "minLength": 1
+                },
+                "descripcion": {
+                    "title": "Descripcion",
+                    "type": "string"
+                },
+                "categoria": {
+                    "title": "Categoria",
+                    "type": "string",
+                    "enum": [
+                        "VENTAS",
+                        "FINANZAS",
+                        "CXC",
+                        "INVENTARIO",
+                        "COMPRAS",
+                        "FISCAL",
+                        "DESPACHO",
+                        "NOMINA",
+                        "GENERAL"
+                    ]
+                },
+                "modelo_base": {
+                    "title": "Modelo base",
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                },
+                "definicion_json": {
+                    "title": "Definicion json",
+                    "type": "object"
+                },
+                "formato_defecto": {
+                    "title": "Formato defecto",
+                    "type": "string",
+                    "enum": [
+                        "XLSX",
+                        "PDF",
+                        "CSV",
+                        "XML"
+                    ]
+                },
+                "orientacion_pdf": {
+                    "title": "Orientacion pdf",
+                    "type": "string",
+                    "enum": [
+                        "AUTO",
+                        "PORTRAIT",
+                        "LANDSCAPE"
+                    ]
+                },
+                "es_plantilla_sistema": {
+                    "title": "Es plantilla sistema",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "creado_por": {
+                    "title": "Creado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "ImportarDefinicionReporteInput": {
+            "required": [
+                "definicion"
+            ],
+            "type": "object",
+            "properties": {
+                "definicion": {
+                    "title": "Definicion",
+                    "type": "object"
+                },
+                "sobrescribir": {
+                    "title": "Sobrescribir",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "PrevisualizarDefinicionInput": {
+            "required": [
+                "modelo_base",
+                "definicion_json"
+            ],
+            "type": "object",
+            "properties": {
+                "modelo_base": {
+                    "title": "Modelo base",
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1
+                },
+                "definicion_json": {
+                    "title": "Definicion json",
+                    "type": "object"
+                },
+                "parametros_valores": {
+                    "title": "Parametros valores",
+                    "type": "object",
+                    "default": {}
+                }
+            }
+        },
+        "EjecutarReporteInput": {
+            "type": "object",
+            "properties": {
+                "parametros_valores": {
+                    "title": "Parametros valores",
+                    "type": "object",
+                    "default": {}
+                },
+                "usar_cache": {
+                    "title": "Usar cache",
+                    "type": "boolean",
+                    "default": true
+                }
+            }
+        },
+        "ExportarReporteInput": {
+            "type": "object",
+            "properties": {
+                "formato": {
+                    "title": "Formato",
+                    "type": "string",
+                    "enum": [
+                        "XLSX",
+                        "PDF",
+                        "CSV",
+                        "XML"
+                    ],
+                    "default": "XLSX"
+                },
+                "parametros_valores": {
+                    "title": "Parametros valores",
+                    "type": "object",
+                    "default": {}
+                }
+            }
+        },
+        "SuscripcionReporte": {
+            "required": [
+                "reporte",
+                "nombre"
+            ],
+            "type": "object",
+            "properties": {
+                "id_suscripcion": {
+                    "title": "Id suscripcion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "reporte": {
+                    "title": "Reporte",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "reporte_nombre": {
+                    "title": "Reporte nombre",
+                    "type": "string",
+                    "readOnly": true
+                },
+                "nombre": {
+                    "title": "Nombre",
+                    "type": "string",
+                    "maxLength": 150,
+                    "minLength": 1
+                },
+                "frecuencia": {
+                    "title": "Frecuencia",
+                    "type": "string",
+                    "enum": [
+                        "DIARIA",
+                        "SEMANAL",
+                        "QUINCENAL",
+                        "MENSUAL"
+                    ]
+                },
+                "hora_envio": {
+                    "title": "Hora envio",
+                    "type": "integer",
+                    "default": 8,
+                    "maximum": 23,
+                    "minimum": 0
+                },
+                "minuto_envio": {
+                    "title": "Minuto envio",
+                    "type": "integer",
+                    "default": 0,
+                    "maximum": 59,
+                    "minimum": 0
+                },
+                "dia_semana": {
+                    "title": "Dia semana",
+                    "type": "integer",
+                    "maximum": 6,
+                    "minimum": 0,
+                    "x-nullable": true
+                },
+                "dia_mes": {
+                    "title": "Dia mes",
+                    "type": "integer",
+                    "maximum": 28,
+                    "minimum": 1,
+                    "x-nullable": true
+                },
+                "formato": {
+                    "title": "Formato",
+                    "type": "string",
+                    "enum": [
+                        "XLSX",
+                        "PDF",
+                        "CSV",
+                        "XML"
+                    ]
+                },
+                "parametros_valores": {
+                    "title": "Parametros valores",
+                    "type": "object"
+                },
+                "destinatarios_emails": {
+                    "title": "Destinatarios emails",
+                    "type": "object"
+                },
+                "enviar_si_vacio": {
+                    "title": "Enviar si vacio",
+                    "type": "boolean"
+                },
+                "ultima_ejecucion_en": {
+                    "title": "Ultima ejecucion en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "proxima_ejecucion_en": {
+                    "title": "Proxima ejecucion en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "ultimo_estado": {
+                    "title": "Ultimo estado",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "ultimo_error": {
+                    "title": "Ultimo error",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "creado_por": {
+                    "title": "Creado por",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
                 }
             }
         },

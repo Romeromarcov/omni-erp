@@ -716,6 +716,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "flota.verificar_vencimientos_documentos_todos",
         "schedule": _crontab(hour=12, minute=0),
     },
+    # Envío programado de suscripciones de Reportes Dinámicos IA (XLSX/PDF/CSV/XML) — Plan 12 Ola D
+    "personalizacion-despachar-suscripciones-reportes": {
+        "task": "personalizacion.despachar_suscripciones_reportes",
+        "schedule": _crontab(minute="*/15"),
+    },
 }
 
 # ─────────────────────────────────────────────────────────────────

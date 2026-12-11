@@ -1,6 +1,9 @@
+import json
 import logging
 
-from django.db import IntegrityError, transaction
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import DataError, IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
@@ -15,17 +18,39 @@ from apps.core.viewsets import (
     BaseModelViewSet,
     BaseReadOnlyViewSet,
     NulSafeFilterMixin,
+    SoftDeleteModelMixin,
     get_empresas_visible,
     resolver_empresa_activa,
     validar_uuid_param,
 )
 
-from .models import EntidadInstancia, PersonalizacionConfig, PropuestaCambioERP
+from .models import EntidadInstancia, PersonalizacionConfig, PropuestaCambioERP, ReporteDinamico, SuscripcionReporte
+from .reportes_engine import (
+    PRESETS_FECHA_CANONICOS,
+    ReporteAccesoDenegadoError,
+    ReporteDefinicionInvalidaError,
+    cargar_plantillas_reportes,
+    ejecutar_reporte_declarativo,
+    invalidar_cache_reporte,
+    listar_catalogo_modelos_reporte,
+)
+from .reportes_exporters import (
+    _safe_filename,
+    exportar_definicion_portable,
+    importar_definicion_portable,
+    renderizar_reporte_binario,
+)
 from .serializers import (
+    EjecutarReporteInputSerializer,
     EntidadInstanciaSerializer,
+    ExportarReporteInputSerializer,
     GenerarPropuestaInputSerializer,
+    ImportarDefinicionReporteInputSerializer,
     PersonalizacionConfigSerializer,
+    PrevisualizarDefinicionInputSerializer,
     PropuestaCambioERPSerializer,
+    ReporteDinamicoSerializer,
+    SuscripcionReporteSerializer,
 )
 from .studio_ia import (
     StudioError,
@@ -35,6 +60,7 @@ from .studio_ia import (
     rechazar_propuesta,
     revertir_propuesta,
 )
+from .tasks import calcular_proxima_ejecucion_suscripcion, ejecutar_envio_suscripcion
 
 logger = logging.getLogger("omni.personalizacion")
 
@@ -276,6 +302,8 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
         try:
             actualizada = aplicar_propuesta(prop, usuario=request.user)
             return Response(PropuestaCambioERPSerializer(actualizada).data, status=status.HTTP_200_OK)
+        except ReporteAccesoDenegadoError as exc:
+            raise PermissionDenied(str(exc)) from exc
         except StudioError as exc:
             return domain_error_response(exc, status_code=status.HTTP_409_CONFLICT, key="detail")
         except Exception as exc:  # noqa: BLE001
@@ -299,3 +327,343 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
             return Response(PropuestaCambioERPSerializer(actualizada).data, status=status.HTTP_200_OK)
         except StudioError as exc:
             return domain_error_response(exc, status_code=status.HTTP_409_CONFLICT, key="detail")
+
+
+def _exigir_dict_payload(request) -> dict:
+    if request.data is None:
+        return {}
+    if not isinstance(request.data, dict):
+        raise ValidationError({"detail": "El cuerpo de la petición debe ser un objeto JSON."})
+    return request.data
+
+
+class ReporteDinamicoViewSet(NulSafeFilterMixin, SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
+    """
+    Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+    Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+    cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+    """
+
+    queryset = ReporteDinamico.objects.all()
+    serializer_class = ReporteDinamicoSerializer
+    modulo_activo = "personalizacion"
+    lookup_value_regex = r"[0-9a-fA-F-]{36}"
+    filterset_fields = ["categoria", "modelo_base", "formato_defecto", "es_plantilla_sistema", "activo"]
+    search_fields = ["codigo", "nombre", "descripcion", "modelo_base"]
+    ordering_fields = ["nombre", "codigo", "categoria", "fecha_creacion", "fecha_actualizacion"]
+    ordering = ["nombre"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return ReporteDinamico.objects.none()
+        qs = super().get_queryset()
+        return qs.select_related("id_empresa", "creado_por").filter(id_empresa__in=_empresas(self.request))
+
+    def get_object(self):
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        if lookup_url_kwarg in self.kwargs:
+            validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
+        return super().get_object()
+
+    def perform_create(self, serializer):
+        empresa = resolver_empresa_activa(self.request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        try:
+            with transaction.atomic():
+                serializer.save(
+                    id_empresa=empresa,
+                    creado_por=self.request.user if getattr(self.request.user, "is_authenticated", False) else None,
+                )
+        except (DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError(
+                {"detail": "No se pudo crear el reporte dinámico (código duplicado o datos inválidos)."}
+            ) from exc
+
+    def perform_update(self, serializer):
+        try:
+            with transaction.atomic():
+                inst = serializer.save()
+                invalidar_cache_reporte(inst)
+        except (DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError(
+                {"detail": "No se pudo actualizar el reporte dinámico por restricción de integridad."}
+            ) from exc
+
+    @action(detail=False, methods=["get"], url_path="catalogo-modelos")
+    def catalogo_modelos(self, request):
+        empresa = resolver_empresa_activa(request)
+        modelos = listar_catalogo_modelos_reporte(empresa=empresa, usuario=request.user)
+        return Response(
+            {
+                "modelos": modelos,
+                "presets_fecha": list(PRESETS_FECHA_CANONICOS),
+                "formatos": ["XLSX", "PDF", "CSV", "XML"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="cargar-plantillas",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def cargar_plantillas(self, request):
+        _exigir_dict_payload(request)
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        try:
+            res = cargar_plantillas_reportes(empresa, usuario=request.user)
+        except (ReporteDefinicionInvalidaError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        return Response(res, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(request_body=PrevisualizarDefinicionInputSerializer)
+    @action(detail=False, methods=["post"], url_path="previsualizar-definicion")
+    def previsualizar_definicion(self, request):
+        payload = _exigir_dict_payload(request)
+        ser = PrevisualizarDefinicionInputSerializer(data=payload)
+        ser.is_valid(raise_exception=True)
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        try:
+            resultado = ejecutar_reporte_declarativo(
+                empresa=empresa,
+                modelo_base=ser.validated_data["modelo_base"],
+                definicion=ser.validated_data["definicion_json"],
+                parametros_valores=ser.validated_data.get("parametros_valores") or {},
+                usuario=request.user,
+                usar_cache=False,
+            )
+            return Response(resultado, status=status.HTTP_200_OK)
+        except ReporteAccesoDenegadoError as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except (ReporteDefinicionInvalidaError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+    @swagger_auto_schema(request_body=EjecutarReporteInputSerializer)
+    @action(detail=True, methods=["post"], url_path="ejecutar")
+    def ejecutar(self, request, pk=None):
+        reporte = self.get_object()
+        payload = _exigir_dict_payload(request)
+        ser = EjecutarReporteInputSerializer(data=payload)
+        ser.is_valid(raise_exception=True)
+        try:
+            resultado = ejecutar_reporte_declarativo(
+                empresa=reporte.id_empresa,
+                modelo_base=reporte.modelo_base,
+                definicion=reporte.definicion_json or {},
+                parametros_valores=ser.validated_data.get("parametros_valores") or {},
+                usuario=request.user,
+                reporte_obj=reporte,
+                usar_cache=bool(ser.validated_data.get("usar_cache", True)),
+            )
+            return Response(resultado, status=status.HTTP_200_OK)
+        except ReporteAccesoDenegadoError as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except (ReporteDefinicionInvalidaError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+    @swagger_auto_schema(methods=["post"], request_body=ExportarReporteInputSerializer)
+    @action(detail=True, methods=["get", "post"], url_path="exportar")
+    def exportar(self, request, pk=None):
+        reporte = self.get_object()
+        if request.method == "POST":
+            payload = _exigir_dict_payload(request)
+            ser = ExportarReporteInputSerializer(data=payload)
+            ser.is_valid(raise_exception=True)
+            formato = ser.validated_data.get("formato") or reporte.formato_defecto
+            params_val = ser.validated_data.get("parametros_valores") or {}
+        else:
+            raw_fmt = str(request.query_params.get("formato") or reporte.formato_defecto).strip().upper()
+            if "\x00" in raw_fmt:
+                raise ValidationError({"formato": "Formato inválido."})
+            formato = raw_fmt
+            params_val = {}
+            raw_params = request.query_params.get("parametros_valores")
+            if raw_params:
+                if "\x00" in raw_params:
+                    raise ValidationError({"parametros_valores": "Parámetros inválidos."})
+                try:
+                    parsed = json.loads(raw_params)
+                except ValueError as exc:
+                    raise ValidationError({"parametros_valores": "JSON inválido."}) from exc
+                if not isinstance(parsed, dict):
+                    raise ValidationError({"parametros_valores": "Debe ser un objeto JSON."})
+                params_val = parsed
+
+        try:
+            resultado = ejecutar_reporte_declarativo(
+                empresa=reporte.id_empresa,
+                modelo_base=reporte.modelo_base,
+                definicion=reporte.definicion_json or {},
+                parametros_valores=params_val,
+                usuario=request.user,
+                reporte_obj=reporte,
+                usar_cache=True,
+            )
+            binario, mimetype, filename = renderizar_reporte_binario(
+                formato,
+                resultado,
+                empresa=reporte.id_empresa,
+                reporte_obj=reporte,
+            )
+        except ReporteAccesoDenegadoError as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except (ReporteDefinicionInvalidaError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+        resp = HttpResponse(binario, content_type=mimetype)
+        resp["Content-Disposition"] = f'attachment; filename="{_safe_filename(filename, filename.rsplit(".", 1)[-1])}"'
+        return resp
+
+    @action(detail=True, methods=["get"], url_path="exportar-definicion")
+    def exportar_definicion(self, request, pk=None):
+        reporte = self.get_object()
+        try:
+            doc = exportar_definicion_portable(reporte)
+        except ReporteDefinicionInvalidaError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        raw_bytes = json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8")
+        fname = _safe_filename(f"reporte_{reporte.codigo}_definicion", "json")
+        resp = HttpResponse(raw_bytes, content_type="application/json; charset=utf-8")
+        resp["Content-Disposition"] = f'attachment; filename="{fname}"'
+        return resp
+
+    @swagger_auto_schema(
+        request_body=ImportarDefinicionReporteInputSerializer,
+        responses={201: ReporteDinamicoSerializer},
+    )
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="importar-definicion",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def importar_definicion(self, request):
+        payload = _exigir_dict_payload(request)
+        if "definicion" in payload:
+            ser = ImportarDefinicionReporteInputSerializer(data=payload)
+            ser.is_valid(raise_exception=True)
+            doc_importar = ser.validated_data["definicion"]
+            sobrescribir = bool(ser.validated_data.get("sobrescribir", False))
+        else:
+            doc_importar = payload
+            sobrescribir = bool(payload.get("sobrescribir", False))
+
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        try:
+            with transaction.atomic():
+                reporte = importar_definicion_portable(
+                    empresa,
+                    doc_importar,
+                    usuario=request.user,
+                    sobrescribir=sobrescribir,
+                )
+            return Response(self.get_serializer(reporte).data, status=status.HTTP_201_CREATED)
+        except ReporteAccesoDenegadoError as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except (ReporteDefinicionInvalidaError, DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+
+
+class SuscripcionReporteViewSet(NulSafeFilterMixin, SoftDeleteModelMixin, ActiveFilterMixin, BaseModelViewSet):
+    """
+    Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D).
+    """
+
+    queryset = SuscripcionReporte.objects.all()
+    serializer_class = SuscripcionReporteSerializer
+    modulo_activo = "personalizacion"
+    lookup_value_regex = r"[0-9a-fA-F-]{36}"
+    filterset_fields = ["reporte", "frecuencia", "formato", "activo"]
+    search_fields = ["nombre", "reporte__nombre", "reporte__codigo"]
+    ordering_fields = ["proxima_ejecucion_en", "ultima_ejecucion_en", "fecha_creacion", "nombre"]
+    ordering = ["proxima_ejecucion_en", "-fecha_creacion"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return SuscripcionReporte.objects.none()
+        qs = super().get_queryset()
+        return qs.select_related("id_empresa", "reporte", "creado_por").filter(id_empresa__in=_empresas(self.request))
+
+    def get_object(self):
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        if lookup_url_kwarg in self.kwargs:
+            validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
+        return super().get_object()
+
+    def perform_create(self, serializer):
+        empresa = resolver_empresa_activa(self.request)
+        if empresa is None:
+            raise PermissionDenied("Sin empresa asignada.")
+        reporte = serializer.validated_data["reporte"]
+        if reporte.id_empresa_id != empresa.pk:
+            raise ValidationError({"reporte": "El reporte seleccionado no pertenece a la empresa activa."})
+        proxima = calcular_proxima_ejecucion_suscripcion(
+            frecuencia=serializer.validated_data.get("frecuencia", "SEMANAL"),
+            hora_envio=serializer.validated_data.get("hora_envio", 8),
+            minuto_envio=serializer.validated_data.get("minuto_envio", 0),
+            dia_semana=serializer.validated_data.get("dia_semana"),
+            dia_mes=serializer.validated_data.get("dia_mes"),
+            empresa=empresa,
+        )
+        try:
+            with transaction.atomic():
+                serializer.save(
+                    id_empresa=empresa,
+                    proxima_ejecucion_en=proxima,
+                    creado_por=self.request.user if getattr(self.request.user, "is_authenticated", False) else None,
+                )
+        except (DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": "No se pudo guardar la suscripción de reporte."}) from exc
+
+    def perform_update(self, serializer):
+        inst = serializer.instance
+        empresa = inst.id_empresa
+        proxima = calcular_proxima_ejecucion_suscripcion(
+            frecuencia=serializer.validated_data.get("frecuencia", inst.frecuencia),
+            hora_envio=serializer.validated_data.get("hora_envio", inst.hora_envio),
+            minuto_envio=serializer.validated_data.get("minuto_envio", inst.minuto_envio),
+            dia_semana=serializer.validated_data.get("dia_semana", inst.dia_semana),
+            dia_mes=serializer.validated_data.get("dia_mes", inst.dia_mes),
+            empresa=empresa,
+        )
+        try:
+            with transaction.atomic():
+                serializer.save(proxima_ejecucion_en=proxima)
+        except (DjangoValidationError, IntegrityError, DataError) as exc:
+            raise ValidationError({"detail": "No se pudo actualizar la suscripción de reporte."}) from exc
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="enviar-ahora",
+        throttle_classes=[*BaseModelViewSet.throttle_classes, EscrituraRateThrottle],
+    )
+    def enviar_ahora(self, request, pk=None):
+        _exigir_dict_payload(request)
+        suscripcion = self.get_object()
+        try:
+            res = ejecutar_envio_suscripcion(
+                suscripcion,
+                usuario=request.user,
+                actualizar_proxima=False,
+            )
+            return Response(res, status=status.HTTP_200_OK)
+        except ReporteAccesoDenegadoError as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except ReporteDefinicionInvalidaError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        except Exception as exc:  # noqa: BLE001
+            return unexpected_error_response(
+                exc,
+                logger=logger,
+                context="personalizacion.SuscripcionReporte.enviar_ahora",
+                public_message="No se pudo enviar el reporte por correo.",
+            )

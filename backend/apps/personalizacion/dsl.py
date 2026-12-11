@@ -190,9 +190,108 @@ def _validar_conectores(conectores: list[dict]) -> list[str]:
     return errores
 
 
+# ── Primitiva 7: reportes (Plan 12 Ola D) ────────────────────────────────────
+
+_EMAIL_SIMPLE_RE_DSL = None
+
+
+def _validar_email_dsl(correo: Any) -> bool:
+    import re  # noqa: PLC0415
+
+    global _EMAIL_SIMPLE_RE_DSL
+    if _EMAIL_SIMPLE_RE_DSL is None:
+        _EMAIL_SIMPLE_RE_DSL = re.compile(r"^[^@\s\x00\r\n]+@[^@\s\x00\r\n]+\.[^@\s\x00\r\n]+$")
+    if not isinstance(correo, str):
+        return False
+    limpio = correo.strip()
+    return bool(limpio and len(limpio) <= 254 and _EMAIL_SIMPLE_RE_DSL.match(limpio))
+
+
+def _validar_reportes(reportes: list[dict]) -> list[str]:
+    from .reportes_engine import ReporteDefinicionInvalidaError, validar_definicion_reporte  # noqa: PLC0415
+
+    errores: list[str] = []
+    codigos_vistos: set[str] = set()
+    formatos_validos = {"XLSX", "PDF", "CSV", "XML"}
+    orientaciones_validas = {"AUTO", "PORTRAIT", "LANDSCAPE"}
+    frecuencias_validas = {"DIARIA", "SEMANAL", "QUINCENAL", "MENSUAL"}
+
+    for i, r in enumerate(reportes):
+        prefijo = f"reportes[{i}]"
+        if not isinstance(r, dict):
+            errores.append(f"{prefijo}: debe ser un objeto")
+            continue
+        codigo = str(r.get("codigo") or "").strip().lower()
+        if not codigo:
+            errores.append(f"{prefijo}: falta 'codigo'")
+        elif codigo in codigos_vistos:
+            errores.append(f"{prefijo}: codigo '{codigo}' duplicado")
+        else:
+            codigos_vistos.add(codigo)
+
+        if not str(r.get("nombre") or "").strip():
+            errores.append(f"{prefijo}: falta 'nombre'")
+
+        modelo_base = str(r.get("modelo_base") or "").strip()
+        definicion_json = r.get("definicion_json")
+        if not modelo_base:
+            errores.append(f"{prefijo}: falta 'modelo_base'")
+        elif not isinstance(definicion_json, dict):
+            errores.append(f"{prefijo}: falta 'definicion_json' (objeto declarativo)")
+        else:
+            try:
+                validar_definicion_reporte(modelo_base, definicion_json)
+            except ReporteDefinicionInvalidaError as exc:
+                errores.append(f"{prefijo}: {exc}")
+
+        fmt = str(r.get("formato_defecto") or "XLSX").strip().upper()
+        if fmt not in formatos_validos:
+            errores.append(f"{prefijo}: formato_defecto '{fmt}' inválido. Válidos: {sorted(formatos_validos)}")
+
+        ori = str(r.get("orientacion_pdf") or "AUTO").strip().upper()
+        if ori not in orientaciones_validas:
+            errores.append(f"{prefijo}: orientacion_pdf '{ori}' inválida. Válidas: {sorted(orientaciones_validas)}")
+
+        susc = r.get("suscripcion")
+        if susc is not None:
+            if not isinstance(susc, dict):
+                errores.append(f"{prefijo}.suscripcion: debe ser un objeto")
+            else:
+                frec = str(susc.get("frecuencia") or "SEMANAL").strip().upper()
+                if frec not in frecuencias_validas:
+                    errores.append(
+                        f"{prefijo}.suscripcion: frecuencia '{frec}' inválida. Válidas: {sorted(frecuencias_validas)}"
+                    )
+                hora = susc.get("hora_envio", 8)
+                minuto = susc.get("minuto_envio", 0)
+                if isinstance(hora, bool) or not isinstance(hora, int) or not (0 <= hora <= 23):
+                    errores.append(f"{prefijo}.suscripcion: hora_envio debe ser un entero entre 0 y 23")
+                if isinstance(minuto, bool) or not isinstance(minuto, int) or not (0 <= minuto <= 59):
+                    errores.append(f"{prefijo}.suscripcion: minuto_envio debe ser un entero entre 0 y 59")
+                dia_sem = susc.get("dia_semana")
+                if dia_sem is not None and (
+                    isinstance(dia_sem, bool) or not isinstance(dia_sem, int) or not (0 <= dia_sem <= 6)
+                ):
+                    errores.append(f"{prefijo}.suscripcion: dia_semana debe estar entre 0 y 6")
+                dia_mes = susc.get("dia_mes")
+                if dia_mes is not None and (
+                    isinstance(dia_mes, bool) or not isinstance(dia_mes, int) or not (1 <= dia_mes <= 28)
+                ):
+                    errores.append(f"{prefijo}.suscripcion: dia_mes debe estar entre 1 y 28")
+                fmt_s = str(susc.get("formato") or fmt).strip().upper()
+                if fmt_s not in formatos_validos:
+                    errores.append(f"{prefijo}.suscripcion: formato '{fmt_s}' inválido")
+                dests = susc.get("destinatarios_emails")
+                if not isinstance(dests, list) or not dests or len(dests) > 20:
+                    errores.append(f"{prefijo}.suscripcion: destinatarios_emails debe ser una lista de 1 a 20 correos")
+                elif not all(_validar_email_dsl(e) for e in dests):
+                    errores.append(f"{prefijo}.suscripcion: destinatarios_emails contiene correos inválidos")
+    return errores
+
+
 # ── Validador principal ───────────────────────────────────────────────────────
 
-PRIMITIVAS_VALIDAS = {"campos", "entidades", "estados", "reglas", "vistas", "conectores"}
+PRIMITIVAS_VALIDAS = {"campos", "entidades", "estados", "reglas", "vistas", "conectores", "reportes"}
 
 
 def validar_config(config: dict[str, Any]) -> list[str]:
@@ -254,13 +353,19 @@ def validar_config(config: dict[str, Any]) -> list[str]:
         else:
             errores.extend(_validar_conectores(config["conectores"]))
 
+    if "reportes" in config:
+        if not isinstance(config["reportes"], list):
+            errores.append("'reportes' debe ser una lista")
+        else:
+            errores.extend(_validar_reportes(config["reportes"]))
+
     return errores
 
 
 # ── Aplicador (runtime completo) ──────────────────────────────────────────────
 
 
-def aplicar_config(config: dict[str, Any], empresa) -> dict[str, Any]:
+def aplicar_config(config: dict[str, Any], empresa, *, usuario: Any = None) -> dict[str, Any]:
     """
     Aplica un PersonalizacionConfig a una empresa y persiste la configuración
     en PersonalizacionConfig, desactivando la versión anterior.
@@ -388,6 +493,92 @@ def aplicar_config(config: dict[str, Any], empresa) -> dict[str, Any]:
             }
         )
         aplicadas.append(f"conector:{conector['nombre']} → {conector['evento_origen']}")
+
+    # Primitiva 7: reportes — persiste ReporteDinamico (+ SuscripcionReporte opcional) (Plan 12 Ola D)
+    reportes = config.get("reportes", [])
+    if reportes:
+        from .models import ReporteDinamico, SuscripcionReporte  # noqa: PLC0415
+        from .reportes_engine import (  # noqa: PLC0415
+            validar_definicion_reporte,
+            verificar_permisos_ejecucion_reporte,
+        )
+        from .tasks import calcular_proxima_ejecucion_suscripcion  # noqa: PLC0415
+
+        actor_auth = usuario if (usuario is not None and getattr(usuario, "is_authenticated", False)) else None
+        resultado["reportes"] = []
+        categorias_rep = {c for c, _ in ReporteDinamico.CATEGORIA_CHOICES}
+        for rep_def in reportes:
+            codigo_r = str(rep_def["codigo"]).strip().lower()[:80]
+            modelo_r = str(rep_def["modelo_base"]).strip()
+            if actor_auth is not None:
+                verificar_permisos_ejecucion_reporte(empresa, modelo_r, usuario=actor_auth)
+            def_norm = validar_definicion_reporte(modelo_r, rep_def["definicion_json"])
+            cat_r = str(rep_def.get("categoria") or "GENERAL").strip().upper()
+            if cat_r not in categorias_rep:
+                cat_r = "GENERAL"
+            fmt_r = str(rep_def.get("formato_defecto") or "XLSX").strip().upper()
+            ori_r = str(rep_def.get("orientacion_pdf") or "AUTO").strip().upper()
+
+            defaults_rep: dict[str, Any] = {
+                "nombre": str(rep_def["nombre"]).strip()[:160],
+                "descripcion": str(rep_def.get("descripcion") or ""),
+                "categoria": cat_r,
+                "modelo_base": modelo_r,
+                "definicion_json": def_norm,
+                "formato_defecto": fmt_r,
+                "orientacion_pdf": ori_r,
+                "activo": True,
+            }
+            if actor_auth is not None:
+                defaults_rep["creado_por"] = actor_auth
+
+            rep_obj, _ = ReporteDinamico.objects.update_or_create(
+                id_empresa=empresa,
+                codigo=codigo_r,
+                defaults=defaults_rep,
+            )
+            resultado["reportes"].append(codigo_r)
+            aplicadas.append(f"reporte:{codigo_r} ({modelo_r})")
+
+            susc_def = rep_def.get("suscripcion")
+            if isinstance(susc_def, dict):
+                frec_s = str(susc_def.get("frecuencia") or "SEMANAL").strip().upper()
+                hora_s = int(susc_def.get("hora_envio", 8))
+                min_s = int(susc_def.get("minuto_envio", 0))
+                d_sem = susc_def.get("dia_semana")
+                d_mes = susc_def.get("dia_mes")
+                fmt_s = str(susc_def.get("formato") or fmt_r).strip().upper()
+                nombre_s = str(susc_def.get("nombre") or f"Envío programado: {rep_obj.nombre}")[:150]
+                proxima = calcular_proxima_ejecucion_suscripcion(
+                    frecuencia=frec_s,
+                    hora_envio=hora_s,
+                    minuto_envio=min_s,
+                    dia_semana=d_sem,
+                    dia_mes=d_mes,
+                    empresa=empresa,
+                )
+                defaults_susc: dict[str, Any] = {
+                    "frecuencia": frec_s,
+                    "hora_envio": hora_s,
+                    "minuto_envio": min_s,
+                    "dia_semana": d_sem,
+                    "dia_mes": d_mes,
+                    "formato": fmt_s,
+                    "parametros_valores": dict(susc_def.get("parametros_valores") or {}),
+                    "destinatarios_emails": [str(e).strip() for e in (susc_def.get("destinatarios_emails") or [])],
+                    "enviar_si_vacio": bool(susc_def.get("enviar_si_vacio", False)),
+                    "proxima_ejecucion_en": proxima,
+                    "activo": True,
+                }
+                if actor_auth is not None:
+                    defaults_susc["creado_por"] = actor_auth
+                SuscripcionReporte.objects.update_or_create(
+                    id_empresa=empresa,
+                    reporte=rep_obj,
+                    nombre=nombre_s,
+                    defaults=defaults_susc,
+                )
+                aplicadas.append(f"suscripcion_reporte:{codigo_r} ({frec_s})")
 
     # ── Calcular siguiente versión ────────────────────────────────────────────
     ultima = (

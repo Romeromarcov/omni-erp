@@ -17751,6 +17751,387 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/personalizacion/reportes-dinamicos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        get: operations["personalizacion_reportes-dinamicos_list"];
+        put?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        post: operations["personalizacion_reportes-dinamicos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/cargar-plantillas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        post: operations["personalizacion_reportes-dinamicos_cargar_plantillas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/catalogo-modelos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        get: operations["personalizacion_reportes-dinamicos_catalogo_modelos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/importar-definicion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        post: operations["personalizacion_reportes-dinamicos_importar_definicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/previsualizar-definicion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        post: operations["personalizacion_reportes-dinamicos_previsualizar_definicion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/{id_reporte}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        get: operations["personalizacion_reportes-dinamicos_read"];
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        put: operations["personalizacion_reportes-dinamicos_update"];
+        post?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        delete: operations["personalizacion_reportes-dinamicos_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        patch: operations["personalizacion_reportes-dinamicos_partial_update"];
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/{id_reporte}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["personalizacion_reportes-dinamicos_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/{id_reporte}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["personalizacion_reportes-dinamicos_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/{id_reporte}/ejecutar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        post: operations["personalizacion_reportes-dinamicos_ejecutar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/{id_reporte}/exportar-definicion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        get: operations["personalizacion_reportes-dinamicos_exportar_definicion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/reportes-dinamicos/{id_reporte}/exportar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        get: operations["personalizacion_reportes-dinamicos_exportar_read"];
+        put?: never;
+        /**
+         * @description Motor Universal Declarativo de Reportes Dinámicos IA (Plan 12 Ola D).
+         *     Soporta catálogo de modelos/presets, plantillas ejecutivas en 1 clic, vista previa JSON
+         *     cacheada, exportación binaria (XLSX, PDF, CSV, XML) y portabilidad JSON.
+         */
+        post: operations["personalizacion_reportes-dinamicos_exportar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/suscripciones-reportes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        get: operations["personalizacion_suscripciones-reportes_list"];
+        put?: never;
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        post: operations["personalizacion_suscripciones-reportes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/suscripciones-reportes/{id_suscripcion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        get: operations["personalizacion_suscripciones-reportes_read"];
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        put: operations["personalizacion_suscripciones-reportes_update"];
+        post?: never;
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        delete: operations["personalizacion_suscripciones-reportes_delete"];
+        options?: never;
+        head?: never;
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        patch: operations["personalizacion_suscripciones-reportes_partial_update"];
+        trace?: never;
+    };
+    "/personalizacion/suscripciones-reportes/{id_suscripcion}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/activar/
+         *     Reactiva un registro que fue desactivado.
+         *     Busca el objeto incluyendo inactivos (necesario para reactivar).
+         */
+        post: operations["personalizacion_suscripciones-reportes_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/suscripciones-reportes/{id_suscripcion}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /{pk}/desactivar/
+         *     Desactiva (borrado lógico) un registro activo.
+         */
+        post: operations["personalizacion_suscripciones-reportes_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/personalizacion/suscripciones-reportes/{id_suscripcion}/enviar-ahora/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Programación automática y despacho inmediato de Reportes Dinámicos por correo (Plan 12 Ola D). */
+        post: operations["personalizacion_suscripciones-reportes_enviar_ahora"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/proveedores/contactos-proveedor/": {
         parameters: {
             query?: never;
@@ -30083,7 +30464,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-10T15:50:20.808488-04:00
+             * @default 2026-12-10T20:03:32.243014-04:00
              */
             fecha_despacho: string;
             /**
@@ -39551,6 +39932,202 @@ export interface components {
             /** Prompt */
             prompt: string;
         };
+        ReporteDinamico: {
+            /**
+             * Id reporte
+             * Format: uuid
+             */
+            readonly id_reporte?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Codigo
+             * Format: slug
+             */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /** Descripcion */
+            descripcion?: string;
+            /**
+             * Categoria
+             * @enum {string}
+             */
+            categoria?: "VENTAS" | "FINANZAS" | "CXC" | "INVENTARIO" | "COMPRAS" | "FISCAL" | "DESPACHO" | "NOMINA" | "GENERAL";
+            /** Modelo base */
+            modelo_base: string;
+            /** Definicion json */
+            definicion_json?: Record<string, never>;
+            /**
+             * Formato defecto
+             * @enum {string}
+             */
+            formato_defecto?: "XLSX" | "PDF" | "CSV" | "XML";
+            /**
+             * Orientacion pdf
+             * @enum {string}
+             */
+            orientacion_pdf?: "AUTO" | "PORTRAIT" | "LANDSCAPE";
+            /** Es plantilla sistema */
+            readonly es_plantilla_sistema?: boolean;
+            /**
+             * Creado por
+             * Format: uuid
+             */
+            readonly creado_por?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        ImportarDefinicionReporteInput: {
+            /** Definicion */
+            definicion: Record<string, never>;
+            /**
+             * Sobrescribir
+             * @default false
+             */
+            sobrescribir: boolean;
+        };
+        PrevisualizarDefinicionInput: {
+            /** Modelo base */
+            modelo_base: string;
+            /** Definicion json */
+            definicion_json: Record<string, never>;
+            /**
+             * Parametros valores
+             * @default {}
+             */
+            parametros_valores: Record<string, never>;
+        };
+        EjecutarReporteInput: {
+            /**
+             * Parametros valores
+             * @default {}
+             */
+            parametros_valores: Record<string, never>;
+            /**
+             * Usar cache
+             * @default true
+             */
+            usar_cache: boolean;
+        };
+        ExportarReporteInput: {
+            /**
+             * Formato
+             * @default XLSX
+             * @enum {string}
+             */
+            formato: "XLSX" | "PDF" | "CSV" | "XML";
+            /**
+             * Parametros valores
+             * @default {}
+             */
+            parametros_valores: Record<string, never>;
+        };
+        SuscripcionReporte: {
+            /**
+             * Id suscripcion
+             * Format: uuid
+             */
+            readonly id_suscripcion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Reporte
+             * Format: uuid
+             */
+            reporte: string;
+            /** Reporte nombre */
+            readonly reporte_nombre?: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Frecuencia
+             * @enum {string}
+             */
+            frecuencia?: "DIARIA" | "SEMANAL" | "QUINCENAL" | "MENSUAL";
+            /**
+             * Hora envio
+             * @default 8
+             */
+            hora_envio: number;
+            /**
+             * Minuto envio
+             * @default 0
+             */
+            minuto_envio: number;
+            /** Dia semana */
+            dia_semana?: number | null;
+            /** Dia mes */
+            dia_mes?: number | null;
+            /**
+             * Formato
+             * @enum {string}
+             */
+            formato?: "XLSX" | "PDF" | "CSV" | "XML";
+            /** Parametros valores */
+            parametros_valores?: Record<string, never>;
+            /** Destinatarios emails */
+            destinatarios_emails?: Record<string, never>;
+            /** Enviar si vacio */
+            enviar_si_vacio?: boolean;
+            /**
+             * Ultima ejecucion en
+             * Format: date-time
+             */
+            readonly ultima_ejecucion_en?: string | null;
+            /**
+             * Proxima ejecucion en
+             * Format: date-time
+             */
+            readonly proxima_ejecucion_en?: string | null;
+            /** Ultimo estado */
+            readonly ultimo_estado?: string;
+            /** Ultimo error */
+            readonly ultimo_error?: string;
+            /**
+             * Creado por
+             * Format: uuid
+             */
+            readonly creado_por?: string | null;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
         ContactoProveedor: {
             /**
              * Id contacto
@@ -44587,6 +45164,11 @@ export interface components {
                 "application/json": components["schemas"]["CajaVirtualUsuario"];
             };
         };
+        ReporteDinamico: {
+            content: {
+                "application/json": components["schemas"]["ReporteDinamico"];
+            };
+        };
         BaseConocimientoArticulo: {
             content: {
                 "application/json": components["schemas"]["BaseConocimientoArticulo"];
@@ -45215,6 +45797,11 @@ export interface components {
         EntidadInstancia: {
             content: {
                 "application/json": components["schemas"]["EntidadInstancia"];
+            };
+        };
+        SuscripcionReporte: {
+            content: {
+                "application/json": components["schemas"]["SuscripcionReporte"];
             };
         };
         ContactoProveedor: {
@@ -83540,6 +84127,614 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PropuestaCambioERP"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_list": {
+        parameters: {
+            query?: {
+                /** @description categoria */
+                categoria?: "VENTAS" | "FINANZAS" | "CXC" | "INVENTARIO" | "COMPRAS" | "FISCAL" | "DESPACHO" | "NOMINA" | "GENERAL";
+                /** @description modelo_base */
+                modelo_base?: string;
+                /** @description formato_defecto */
+                formato_defecto?: "XLSX" | "PDF" | "CSV" | "XML";
+                /** @description es_plantilla_sistema */
+                es_plantilla_sistema?: string;
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ReporteDinamico"][];
+                    };
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ReporteDinamico"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_cargar_plantillas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ReporteDinamico"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_catalogo_modelos": {
+        parameters: {
+            query?: {
+                /** @description categoria */
+                categoria?: "VENTAS" | "FINANZAS" | "CXC" | "INVENTARIO" | "COMPRAS" | "FISCAL" | "DESPACHO" | "NOMINA" | "GENERAL";
+                /** @description modelo_base */
+                modelo_base?: string;
+                /** @description formato_defecto */
+                formato_defecto?: "XLSX" | "PDF" | "CSV" | "XML";
+                /** @description es_plantilla_sistema */
+                es_plantilla_sistema?: string;
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ReporteDinamico"][];
+                    };
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_importar_definicion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportarDefinicionReporteInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_previsualizar_definicion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrevisualizarDefinicionInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrevisualizarDefinicionInput"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ReporteDinamico"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ReporteDinamico"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ReporteDinamico"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ReporteDinamico"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_ejecutar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EjecutarReporteInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EjecutarReporteInput"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_exportar_definicion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_exportar_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteDinamico"];
+                };
+            };
+        };
+    };
+    "personalizacion_reportes-dinamicos_exportar_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Reporte Dinámico. */
+                id_reporte: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportarReporteInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportarReporteInput"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_list": {
+        parameters: {
+            query?: {
+                /** @description reporte */
+                reporte?: string;
+                /** @description frecuencia */
+                frecuencia?: "DIARIA" | "SEMANAL" | "QUINCENAL" | "MENSUAL";
+                /** @description formato */
+                formato?: "XLSX" | "PDF" | "CSV" | "XML";
+                /** @description activo */
+                activo?: string;
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["SuscripcionReporte"][];
+                    };
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SuscripcionReporte"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SuscripcionReporte"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_partial_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SuscripcionReporte"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SuscripcionReporte"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SuscripcionReporte"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
+                };
+            };
+        };
+    };
+    "personalizacion_suscripciones-reportes_enviar_ahora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Suscripción de Reporte Dinámico. */
+                id_suscripcion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SuscripcionReporte"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuscripcionReporte"];
                 };
             };
         };
