@@ -68,6 +68,336 @@ def _slugify(texto: str, max_len: int = 40) -> str:
     return (limpio or "cambio_studio")[:max_len]
 
 
+_DIAS_SEMANA_MAP: dict[str, int] = {
+    "lunes": 0,
+    "martes": 1,
+    "miercoles": 2,
+    "miércoles": 2,
+    "jueves": 3,
+    "viernes": 4,
+    "sabado": 5,
+    "sábado": 5,
+    "domingo": 6,
+}
+
+_EMAIL_PROMPT_RE = re.compile(r"[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9-.]+")
+_HORA_PROMPT_RE = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)\b")
+
+
+def _construir_propuesta_reporte_determinista(empresa: Any, prompt: str) -> dict[str, Any]:
+    """Construye una propuesta L1 declarativa sobre la 7.ª primitiva ``reportes`` (+ suscripción opcional)."""
+    p_low = (prompt or "").lower()
+
+    if any(
+        k in p_low for k in ("cuenta por cobrar", "cuentas por cobrar", "cxc", "cartera", "antigüedad", "antiguedad")
+    ):
+        modelo_base = "cuentas_por_cobrar.CuentaPorCobrar"
+        categoria = "CXC"
+        campo_fecha = "fecha_emision"
+        columnas = [
+            {"campo": "cliente__razon_social", "etiqueta": "Cliente", "tipo_formato": "texto", "agregacion": "conteo"},
+            {"campo": "cliente__rif", "etiqueta": "RIF", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {"campo": "fecha_emision", "etiqueta": "Fecha Emisión", "tipo_formato": "fecha", "agregacion": "ninguna"},
+            {
+                "campo": "fecha_vencimiento",
+                "etiqueta": "Vencimiento",
+                "tipo_formato": "fecha",
+                "agregacion": "ninguna",
+            },
+            {"campo": "estado", "etiqueta": "Estado", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {"campo": "monto", "etiqueta": "Monto / Saldo", "tipo_formato": "moneda", "agregacion": "suma"},
+        ]
+        agrupacion_def = ["cliente__razon_social"] if "cliente" in p_low else (["estado"] if "estado" in p_low else [])
+    elif any(k in p_low for k in ("pago", "cobranza", "igtf", "recaudaci")):
+        modelo_base = "finanzas.Pago"
+        categoria = "FINANZAS"
+        campo_fecha = "fecha_pago"
+        columnas = [
+            {"campo": "fecha_pago", "etiqueta": "Fecha Pago", "tipo_formato": "fecha", "agregacion": "conteo"},
+            {"campo": "id_contacto__nombre", "etiqueta": "Tercero", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {
+                "campo": "id_metodo_pago__nombre_metodo",
+                "etiqueta": "Método de Pago",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {"campo": "id_moneda__codigo_iso", "etiqueta": "Moneda", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {"id": "monto", "campo": "monto", "etiqueta": "Monto", "tipo_formato": "moneda", "agregacion": "suma"},
+            {
+                "id": "monto_igtf",
+                "campo": "monto_igtf",
+                "etiqueta": "IGTF",
+                "tipo_formato": "moneda",
+                "agregacion": "suma",
+            },
+        ]
+        agrupacion_def = ["id_metodo_pago__nombre_metodo"] if ("método" in p_low or "metodo" in p_low) else []
+    elif any(k in p_low for k in ("inventario", "producto", "stock", "rotación", "rotacion")):
+        modelo_base = "inventario.Producto"
+        categoria = "INVENTARIO"
+        campo_fecha = "fecha_creacion"
+        columnas = [
+            {"campo": "sku", "etiqueta": "SKU", "tipo_formato": "texto", "agregacion": "conteo"},
+            {"campo": "nombre_producto", "etiqueta": "Producto", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {
+                "campo": "id_categoria__nombre_categoria",
+                "etiqueta": "Categoría",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {
+                "campo": "costo_promedio",
+                "etiqueta": "Costo Promedio",
+                "tipo_formato": "moneda",
+                "agregacion": "promedio",
+            },
+            {
+                "campo": "precio_venta_sugerido",
+                "etiqueta": "Precio Venta",
+                "tipo_formato": "moneda",
+                "agregacion": "promedio",
+            },
+        ]
+        agrupacion_def = ["id_categoria__nombre_categoria"] if ("categor" in p_low or "agrup" in p_low) else []
+    elif any(k in p_low for k in ("despacho", "ruta", "tms", "chofer")):
+        modelo_base = "despacho.RutaDespacho"
+        categoria = "DESPACHO"
+        campo_fecha = "fecha_ruta"
+        columnas = [
+            {"campo": "codigo", "etiqueta": "Código Ruta", "tipo_formato": "texto", "agregacion": "conteo"},
+            {"campo": "fecha_ruta", "etiqueta": "Fecha Ruta", "tipo_formato": "fecha", "agregacion": "ninguna"},
+            {"campo": "estado", "etiqueta": "Estado", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {"campo": "id_vehiculo__placa", "etiqueta": "Vehículo", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {
+                "campo": "id_conductor__nombre_completo",
+                "etiqueta": "Conductor",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {"campo": "peso_total_kg", "etiqueta": "Peso (kg)", "tipo_formato": "numero", "agregacion": "suma"},
+        ]
+        agrupacion_def = ["estado"] if "agrup" in p_low else []
+    elif any(k in p_low for k in ("retenci", "seniat", "islr", "municipal", "iae")):
+        modelo_base = "fiscal.ComprobanteRetencionIVA"
+        categoria = "FISCAL"
+        campo_fecha = "fecha_emision"
+        columnas = [
+            {
+                "campo": "numero_comprobante",
+                "etiqueta": "Comprobante",
+                "tipo_formato": "texto",
+                "agregacion": "conteo",
+            },
+            {"campo": "fecha_emision", "etiqueta": "Fecha", "tipo_formato": "fecha", "agregacion": "ninguna"},
+            {
+                "campo": "contacto__nombre",
+                "etiqueta": "Sujeto Retenido",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {"campo": "base_imponible", "etiqueta": "Base Imponible", "tipo_formato": "moneda", "agregacion": "suma"},
+            {"campo": "monto_retenido", "etiqueta": "Monto Retenido", "tipo_formato": "moneda", "agregacion": "suma"},
+        ]
+        agrupacion_def = ["contacto__nombre"] if "agrup" in p_low else []
+    elif "pedido" in p_low:
+        modelo_base = "ventas.Pedido"
+        categoria = "VENTAS"
+        campo_fecha = "fecha_pedido"
+        columnas = [
+            {"campo": "numero_pedido", "etiqueta": "N° Pedido", "tipo_formato": "texto", "agregacion": "conteo"},
+            {"campo": "fecha_pedido", "etiqueta": "Fecha Pedido", "tipo_formato": "fecha", "agregacion": "ninguna"},
+            {
+                "campo": "id_cliente__razon_social",
+                "etiqueta": "Cliente",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {
+                "campo": "id_vendedor__username",
+                "etiqueta": "Vendedor",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {"campo": "estado", "etiqueta": "Estado", "tipo_formato": "texto", "agregacion": "ninguna"},
+        ]
+        agrupacion_def = (
+            ["id_vendedor__username"]
+            if "vendedor" in p_low
+            else (["id_cliente__razon_social"] if "cliente" in p_low else [])
+        )
+    else:
+        modelo_base = "ventas.FacturaFiscal"
+        categoria = "VENTAS"
+        campo_fecha = "fecha_emision"
+        columnas = [
+            {"campo": "numero_factura", "etiqueta": "N° Factura", "tipo_formato": "texto", "agregacion": "conteo"},
+            {"campo": "numero_control", "etiqueta": "N° Control", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {"campo": "fecha_emision", "etiqueta": "Fecha Emisión", "tipo_formato": "fecha", "agregacion": "ninguna"},
+            {
+                "campo": "id_cliente__razon_social",
+                "etiqueta": "Cliente",
+                "tipo_formato": "texto",
+                "agregacion": "ninguna",
+            },
+            {"campo": "id_moneda__codigo_iso", "etiqueta": "Moneda", "tipo_formato": "texto", "agregacion": "ninguna"},
+            {"campo": "base_imponible", "etiqueta": "Base Imponible", "tipo_formato": "moneda", "agregacion": "suma"},
+            {"campo": "monto_iva", "etiqueta": "Monto IVA", "tipo_formato": "moneda", "agregacion": "suma"},
+            {"campo": "monto_total", "etiqueta": "Monto Total", "tipo_formato": "moneda", "agregacion": "suma"},
+        ]
+        agrupacion_def = (
+            ["id_cliente__razon_social"]
+            if ("cliente" in p_low or "agrup" in p_low)
+            else (["estado"] if "estado" in p_low else [])
+        )
+
+    preset = "mes_a_la_fecha"
+    for frase, cod_preset in (
+        ("mes a la fecha", "mes_a_la_fecha"),
+        ("month_to_date", "mes_a_la_fecha"),
+        ("mes anterior", "mes_anterior"),
+        ("semana anterior", "semana_anterior"),
+        ("esta semana", "esta_semana"),
+        ("ayer", "ayer"),
+        ("hoy", "hoy"),
+        ("quincena anterior", "quincena_anterior"),
+        ("30 días", "ultimos_30_dias"),
+        ("30 dias", "ultimos_30_dias"),
+        ("este mes", "este_mes"),
+        ("este año", "este_anio"),
+        ("este anio", "este_anio"),
+    ):
+        if frase in p_low:
+            preset = cod_preset
+            break
+
+    formato = "XLSX"
+    if "pdf" in p_low:
+        formato = "PDF"
+    elif "csv" in p_low:
+        formato = "CSV"
+    elif "xml" in p_low:
+        formato = "XML"
+
+    codigo_rep = f"rep_{_slugify(prompt, 28)}"
+    titulo_corto = prompt.strip()[:80]
+    reporte_entry: dict[str, Any] = {
+        "codigo": codigo_rep,
+        "nombre": f"Reporte IA: {titulo_corto}"[:150],
+        "descripcion": prompt.strip(),
+        "categoria": categoria,
+        "modelo_base": modelo_base,
+        "formato_defecto": formato,
+        "orientacion_pdf": "AUTO",
+        "definicion_json": {
+            "columnas": columnas,
+            "parametros": [
+                {
+                    "nombre": "periodo",
+                    "etiqueta": "Período",
+                    "tipo": "preset_fecha",
+                    "campo_destino": campo_fecha,
+                    "operador": "between",
+                    "obligatorio": False,
+                    "valor_defecto": preset,
+                }
+            ],
+            "filtros_fijos": [],
+            "agrupaciones": agrupacion_def,
+            "ordenamiento": [{"campo": campo_fecha, "direccion": "desc"}],
+            "limite_filas": 1000,
+        },
+    }
+
+    quiere_suscripcion = any(
+        k in p_low
+        for k in (
+            "prográmalo",
+            "programalo",
+            "programar",
+            "todos los ",
+            "cada lunes",
+            "cada martes",
+            "cada miércoles",
+            "cada miercoles",
+            "cada jueves",
+            "cada viernes",
+            "diario",
+            "diaria",
+            "semanal",
+            "quincenal",
+            "mensual",
+            "suscripci",
+        )
+    )
+    if quiere_suscripcion:
+        frecuencia = "SEMANAL"
+        dia_semana: int | None = 0
+        dia_mes: int | None = None
+        for nombre_dia, idx_dia in _DIAS_SEMANA_MAP.items():
+            if nombre_dia in p_low:
+                frecuencia = "SEMANAL"
+                dia_semana = idx_dia
+                break
+        if "diari" in p_low or "todos los días" in p_low or "todos los dias" in p_low:
+            frecuencia = "DIARIA"
+            dia_semana = None
+        elif "quincenal" in p_low:
+            frecuencia = "QUINCENAL"
+            dia_semana = None
+        elif "mensual" in p_low or "cada mes" in p_low:
+            frecuencia = "MENSUAL"
+            dia_semana = None
+            dia_mes = 1
+
+        hora_envio = 8
+        minuto_envio = 0
+        m_hora = _HORA_PROMPT_RE.search(p_low)
+        if m_hora:
+            h_raw = int(m_hora.group(1))
+            min_raw = int(m_hora.group(2) or 0)
+            ampm = m_hora.group(3)
+            if "p" in ampm and h_raw < 12:
+                h_raw += 12
+            elif "a" in ampm and h_raw == 12:
+                h_raw = 0
+            hora_envio = max(0, min(23, h_raw))
+            minuto_envio = max(0, min(59, min_raw))
+
+        emails = _EMAIL_PROMPT_RE.findall(prompt or "")
+        if not emails:
+            emp_mail = str(getattr(empresa, "email_contacto", "") or "").strip()
+            emails = [emp_mail] if "@" in emp_mail else ["gerencia@empresa.local"]
+
+        reporte_entry["suscripcion"] = {
+            "nombre": f"Suscripción {formato}: {titulo_corto}"[:140],
+            "frecuencia": frecuencia,
+            "hora_envio": hora_envio,
+            "minuto_envio": minuto_envio,
+            "dia_semana": dia_semana,
+            "dia_mes": dia_mes,
+            "formato": formato,
+            "parametros_valores": {"periodo": preset},
+            "destinatarios_emails": emails[:20],
+            "enviar_si_vacio": False,
+        }
+
+    resumen = f"Define el reporte declarativo '{codigo_rep}' sobre '{modelo_base}' ({formato}, preset '{preset}')" + (
+        " con suscripción programada por correo." if "suscripcion" in reporte_entry else "."
+    )
+    return {
+        "nivel": "L1",
+        "riesgo": "LOW",
+        "titulo": f"Reporte dinámico L1: {titulo_corto}",
+        "resumen_preview": resumen,
+        "propuesta_json": {
+            "tipo": "DSL",
+            "dsl": {
+                "reportes": [reporte_entry],
+            },
+        },
+    }
+
+
 def _generar_determinista(empresa: Any, prompt: str) -> dict[str, Any]:
     """Fallback determinista cuando no hay proveedor LLM disponible."""
     p_low = (prompt or "").lower()
@@ -114,6 +444,9 @@ def _generar_determinista(empresa: Any, prompt: str) -> dict[str, Any]:
             "propuesta_json": {"tipo": "L4_SPEC", "l4_spec": l4_spec},
             "l4_spec": l4_spec,
         }
+
+    if any(k in p_low for k in ("reporte", "informe", "listado en excel", "exportar reporte")):
+        return _construir_propuesta_reporte_determinista(empresa, prompt)
 
     if any(k in p_low for k in ("agente", "automatiz", "bot ", "asistente ", "l2")):
         codigo = f"agente_{_slugify(prompt, 24)}"
@@ -206,7 +539,7 @@ def _construir_diff_estructurado(empresa: Any, nivel: str, propuesta_json: dict[
     if nivel in ("L1", "L3"):
         raw_dsl = propuesta_json.get("dsl")
         dsl_nuevo: dict[str, Any] = raw_dsl if isinstance(raw_dsl, dict) else propuesta_json
-        for primitiva in ("campos", "entidades", "estados", "reglas", "vistas", "conectores"):
+        for primitiva in ("campos", "entidades", "estados", "reglas", "vistas", "conectores", "reportes"):
             items_nuevos = dsl_nuevo.get(primitiva)
             if items_nuevos:
                 diff.append(
@@ -294,7 +627,7 @@ def generar_propuesta_desde_prompt(
             "Eres Omni Studio IA, el arquitecto declarativo de Omni ERP.\n"
             "Clasifica la petición del usuario en un nivel L0..L4:\n"
             "- L0: flags de módulos o parámetros.\n"
-            "- L1: DSL declarativo (campos, entidades, estados, reglas, vistas).\n"
+            "- L1: DSL declarativo (campos, entidades, estados, reglas, vistas, reportes dinámicos + suscripción).\n"
             "- L2: AgenteDefinicion declarativo sobre tools MCP.\n"
             "- L3: Conectores webhook/REST declarativos.\n"
             "- L4: Código nuevo / app satélite (genera l4_spec para fabrica-software; jamás ejecutable en Omni).\n"
@@ -526,13 +859,24 @@ def aplicar_propuesta(propuesta: PropuestaCambioERP, *, usuario: Any = None) -> 
         for primitiva, items in dsl_raw.items():
             if isinstance(items, list):
                 existentes = list(merged.get(primitiva) or [])
+                if primitiva == "reportes":
+                    nuevos_codigos = {
+                        str(it.get("codigo") or "").strip().lower()
+                        for it in items
+                        if isinstance(it, dict) and it.get("codigo")
+                    }
+                    existentes = [
+                        it
+                        for it in existentes
+                        if not (isinstance(it, dict) and str(it.get("codigo") or "").strip().lower() in nuevos_codigos)
+                    ]
                 existentes.extend(items)
                 merged[primitiva] = existentes
         errores = validar_config(merged)
         if errores:
             raise StudioError(f"DSL inválido al aplicar propuesta: {errores[0]}")
 
-        from .models import EstadoPersonalizado, VistaPersonalizada  # noqa: PLC0415
+        from .models import EstadoPersonalizado, ReporteDinamico, SuscripcionReporte, VistaPersonalizada  # noqa: PLC0415
 
         estados_previos: list[dict[str, Any]] = []
         for e_def in dsl_raw.get("estados") or []:
@@ -567,10 +911,53 @@ def aplicar_propuesta(propuesta: PropuestaCambioERP, *, usuario: Any = None) -> 
                 }
             )
 
-        res_ap = aplicar_config(merged, empresa)
+        reportes_previos: list[dict[str, Any]] = []
+        for r_def in dsl_raw.get("reportes") or []:
+            codigo_r = str(r_def.get("codigo") or "").strip().lower()
+            if not codigo_r:
+                continue
+            prev_r = ReporteDinamico.objects.filter(id_empresa=empresa, codigo=codigo_r).first()
+            suscs_r: list[dict[str, Any]] = []
+            if prev_r is not None:
+                for s_prev in SuscripcionReporte.objects.filter(id_empresa=empresa, reporte=prev_r):
+                    suscs_r.append(
+                        {
+                            "id_suscripcion": str(s_prev.pk),
+                            "nombre": s_prev.nombre,
+                            "frecuencia": s_prev.frecuencia,
+                            "hora_envio": s_prev.hora_envio,
+                            "minuto_envio": s_prev.minuto_envio,
+                            "dia_semana": s_prev.dia_semana,
+                            "dia_mes": s_prev.dia_mes,
+                            "formato": s_prev.formato,
+                            "parametros_valores": dict(s_prev.parametros_valores or {}),
+                            "destinatarios_emails": list(s_prev.destinatarios_emails or []),
+                            "enviar_si_vacio": bool(s_prev.enviar_si_vacio),
+                            "activo": bool(s_prev.activo),
+                        }
+                    )
+            reportes_previos.append(
+                {
+                    "codigo": codigo_r,
+                    "existed": prev_r is not None,
+                    "nombre": prev_r.nombre if prev_r is not None else "",
+                    "descripcion": prev_r.descripcion if prev_r is not None else "",
+                    "categoria": prev_r.categoria if prev_r is not None else "GENERAL",
+                    "modelo_base": prev_r.modelo_base if prev_r is not None else "",
+                    "definicion_json": deepcopy(prev_r.definicion_json or {}) if prev_r is not None else {},
+                    "formato_defecto": prev_r.formato_defecto if prev_r is not None else "XLSX",
+                    "orientacion_pdf": prev_r.orientacion_pdf if prev_r is not None else "AUTO",
+                    "activo": bool(prev_r.activo) if prev_r is not None else False,
+                    "suscripciones": suscs_r,
+                }
+            )
+
+        actor = usuario or prop.aprobado_por or prop.solicitado_por
+        res_ap = aplicar_config(merged, empresa, usuario=actor)
         snapshot["nueva_version"] = res_ap.get("version")
         snapshot["estados_previos"] = estados_previos
         snapshot["vistas_previas"] = vistas_previas
+        snapshot["reportes_previos"] = reportes_previos
 
     elif prop.nivel == "L0":
         from apps.configuracion_motor.models import ParametroSistema  # noqa: PLC0415
@@ -669,7 +1056,7 @@ def revertir_propuesta(propuesta: PropuestaCambioERP) -> PropuestaCambioERP:
     snap = prop.snapshot_previo if isinstance(prop.snapshot_previo, dict) else {}
 
     if prop.nivel in ("L1", "L3"):
-        from .models import EstadoPersonalizado, VistaPersonalizada  # noqa: PLC0415
+        from .models import EstadoPersonalizado, ReporteDinamico, SuscripcionReporte, VistaPersonalizada  # noqa: PLC0415
 
         prev_cfg_id = snap.get("config_activa_id")
         PersonalizacionConfig.objects.filter(id_empresa=empresa, activo=True).update(activo=False)
@@ -704,6 +1091,52 @@ def revertir_propuesta(propuesta: PropuestaCambioERP) -> PropuestaCambioERP:
                 )
             else:
                 VistaPersonalizada.objects.filter(id_empresa=empresa, entidad=entidad_v).update(activo=False)
+
+        for r_prev in snap.get("reportes_previos") or []:
+            codigo_r = r_prev.get("codigo")
+            if not codigo_r:
+                continue
+            rep_actual = ReporteDinamico.objects.filter(id_empresa=empresa, codigo=codigo_r).first()
+            if r_prev.get("existed") and rep_actual is not None:
+                ReporteDinamico.objects.filter(pk=rep_actual.pk, id_empresa=empresa).update(
+                    nombre=r_prev.get("nombre") or rep_actual.nombre,
+                    descripcion=r_prev.get("descripcion") or "",
+                    categoria=r_prev.get("categoria") or "GENERAL",
+                    modelo_base=r_prev.get("modelo_base") or rep_actual.modelo_base,
+                    definicion_json=dict(r_prev.get("definicion_json") or {}),
+                    formato_defecto=r_prev.get("formato_defecto") or "XLSX",
+                    orientacion_pdf=r_prev.get("orientacion_pdf") or "AUTO",
+                    activo=bool(r_prev.get("activo", True)),
+                )
+                ids_prev_susc = {
+                    uuid.UUID(str(s["id_suscripcion"]))
+                    for s in (r_prev.get("suscripciones") or [])
+                    if s.get("id_suscripcion")
+                }
+                SuscripcionReporte.objects.filter(id_empresa=empresa, reporte=rep_actual).exclude(
+                    pk__in=ids_prev_susc
+                ).update(activo=False)
+                for s_prev in r_prev.get("suscripciones") or []:
+                    if s_prev.get("id_suscripcion"):
+                        SuscripcionReporte.objects.filter(
+                            id_empresa=empresa,
+                            pk=uuid.UUID(str(s_prev["id_suscripcion"])),
+                        ).update(
+                            nombre=s_prev.get("nombre") or "Suscripción",
+                            frecuencia=s_prev.get("frecuencia") or "SEMANAL",
+                            hora_envio=int(s_prev.get("hora_envio", 8)),
+                            minuto_envio=int(s_prev.get("minuto_envio", 0)),
+                            dia_semana=s_prev.get("dia_semana"),
+                            dia_mes=s_prev.get("dia_mes"),
+                            formato=s_prev.get("formato") or "XLSX",
+                            parametros_valores=dict(s_prev.get("parametros_valores") or {}),
+                            destinatarios_emails=list(s_prev.get("destinatarios_emails") or []),
+                            enviar_si_vacio=bool(s_prev.get("enviar_si_vacio", False)),
+                            activo=bool(s_prev.get("activo", True)),
+                        )
+            elif rep_actual is not None:
+                SuscripcionReporte.objects.filter(id_empresa=empresa, reporte=rep_actual).update(activo=False)
+                ReporteDinamico.objects.filter(pk=rep_actual.pk, id_empresa=empresa).update(activo=False)
 
     elif prop.nivel == "L0":
         from apps.configuracion_motor.models import ParametroSistema  # noqa: PLC0415

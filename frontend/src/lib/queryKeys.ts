@@ -837,6 +837,14 @@ export const personalizacionKeys = {
   instanciasAll: () => ['personalizacion', 'instancias'] as const,
   instancias: (empresaId?: string | null, entidad?: string | null) =>
     ['personalizacion', 'instancias', empresaId ?? null, entidad ?? null] as const,
+  reportesAll: () => ['personalizacion', 'reportes-dinamicos'] as const,
+  reportes: (empresaId?: string | null) =>
+    ['personalizacion', 'reportes-dinamicos', 'list', empresaId ?? null] as const,
+  catalogoReportes: (empresaId?: string | null) =>
+    ['personalizacion', 'reportes-dinamicos', 'catalogo', empresaId ?? null] as const,
+  suscripcionesReportesAll: () => ['personalizacion', 'suscripciones-reportes'] as const,
+  suscripcionesReportes: (empresaId?: string | null, reporteId?: string | null) =>
+    ['personalizacion', 'suscripciones-reportes', empresaId ?? null, reporteId ?? null] as const,
 };
 
 // ── Agentes IA (predicciones, sugerencias, métricas del clasificador) ─────────

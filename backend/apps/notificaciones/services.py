@@ -155,3 +155,71 @@ def _titulo_para_evento(codigo_evento: str, contexto: dict) -> str:
     base = _TITULO_POR_EVENTO.get(codigo_evento, codigo_evento.replace("_", " ").title())
     numero = contexto.get("numero_pedido") or contexto.get("numero_factura", "")
     return f"{base} #{numero}" if numero else base
+
+
+def enviar_correo_con_adjuntos(
+    *,
+    asunto: str,
+    destinatarios: list[str],
+    cuerpo_texto: str = "",
+    cuerpo_html: str | None = None,
+    adjuntos: list[tuple[str, bytes, str]] | None = None,
+    from_email: str | None = None,
+) -> int:
+    """
+    Envía un correo electrónico transaccional o programado usando ``EmailMultiAlternatives``
+    con soporte opcional de adjuntos binarios ``(filename, content_bytes, mimetype)``.
+
+    100 % retrocompatible con los envíos existentes del módulo ``notificaciones``.
+    """
+    import re  # noqa: PLC0415
+
+    from django.core.exceptions import ValidationError as DjangoValidationError  # noqa: PLC0415
+    from django.core.mail import EmailMultiAlternatives  # noqa: PLC0415
+    from django.core.validators import validate_email  # noqa: PLC0415
+
+    ctrl_re = re.compile(r"[\x00\r\n]")
+    asunto_limpio = ctrl_re.sub(" ", str(asunto or "").strip())[:250]
+    if not asunto_limpio:
+        raise ValueError("El asunto del correo no puede estar vacío.")
+
+    if from_email is not None and ctrl_re.search(str(from_email)):
+        raise ValueError("Dirección remitente inválida (caracteres de control detectados).")
+
+    limpios: list[str] = []
+    for raw in destinatarios or []:
+        correo = str(raw or "").strip()
+        if not correo:
+            continue
+        if ctrl_re.search(correo) or len(correo) > 254:
+            raise ValueError("Dirección de correo inválida (caracteres de control o longitud excedida).")
+        try:
+            validate_email(correo)
+        except DjangoValidationError as exc:
+            raise ValueError(f"Dirección de correo inválida: '{correo}'.") from exc
+        if correo not in limpios:
+            limpios.append(correo)
+
+    if not limpios:
+        raise ValueError("Debe especificar al menos un destinatario de correo.")
+    if len(limpios) > 20:
+        raise ValueError("No se permiten más de 20 destinatarios por envío.")
+
+    msg = EmailMultiAlternatives(
+        subject=asunto_limpio,
+        body=cuerpo_texto or "",
+        from_email=from_email,
+        to=limpios,
+    )
+    if cuerpo_html:
+        msg.attach_alternative(cuerpo_html, "text/html")
+
+    for nombre_archivo, contenido_bytes, mimetype in adjuntos or []:
+        nombre_seguro = ctrl_re.sub("_", str(nombre_archivo or "adjunto.bin").strip()) or "adjunto.bin"
+        mime_str = str(mimetype or "application/octet-stream").strip() or "application/octet-stream"
+        if ctrl_re.search(mime_str):
+            raise ValueError("El tipo MIME del adjunto contiene caracteres de control inválidos.")
+        datos = bytes(contenido_bytes) if not isinstance(contenido_bytes, bytes) else contenido_bytes
+        msg.attach(nombre_seguro, datos, mime_str)
+
+    return msg.send(fail_silently=False)

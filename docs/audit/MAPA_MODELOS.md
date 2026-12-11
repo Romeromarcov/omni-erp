@@ -261,6 +261,8 @@
 | personalizacion | EstadoPersonalizado | ✅ | ✅ | id_empresa+modelo+nombre |
 | personalizacion | PersonalizacionConfig | ✅ | ✅ | id_empresa+version |
 | personalizacion | PropuestaCambioERP | ✅ | ✅ | — |
+| personalizacion | ReporteDinamico | ✅ | ✅ | id_empresa+codigo |
+| personalizacion | SuscripcionReporte | ✅ | ✅ | — |
 | personalizacion | VistaPersonalizada | ✅ | ✅ | id_empresa+entidad |
 | proveedores | ContactoProveedor | — | ✅ | — |
 | proveedores | CuentaBancariaProveedor | — | ✅ | nombre_banco+numero_cuenta |
@@ -323,4 +325,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 320_
+_Total modelos: 322_

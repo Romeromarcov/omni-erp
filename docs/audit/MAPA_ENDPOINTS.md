@@ -1647,6 +1647,28 @@
 | `^reglas-recurrencia/(?P<pk>[^/.]+)/desactivar\.(?P<format>[a-z0-9]+)/?$` | ReglaRecurrenciaViewSet | ReglaRecurrencia | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^reglas-recurrencia/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ReglaRecurrenciaViewSet | ReglaRecurrencia | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^reglas-recurrencia\.(?P<format>[a-z0-9]+)/?$` | ReglaRecurrenciaViewSet | ReglaRecurrencia | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/activar/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/activar\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/desactivar/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/desactivar\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/ejecutar/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/ejecutar\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/exportar-definicion/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/exportar-definicion\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/exportar/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})/exportar\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/cargar-plantillas/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/cargar-plantillas\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/catalogo-modelos/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/catalogo-modelos\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/importar-definicion/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/importar-definicion\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/previsualizar-definicion/$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos/previsualizar-definicion\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^reportes-dinamicos\.(?P<format>[a-z0-9]+)/?$` | ReporteDinamicoViewSet | ReporteDinamico | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^reportes/existencias/$` | ReportesInventarioViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `^reportes/existencias\.(?P<format>[a-z0-9]+)/?$` | ReportesInventarioViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `^reportes/movimientos/$` | ReportesInventarioViewSet | — | — | — | IsAuthenticated, HasActiveModulePermission |
@@ -1875,6 +1897,16 @@
 | `^sucursales/(?P<pk>[^/.]+)/$` | SucursalViewSet | Sucursal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^sucursales/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | SucursalViewSet | Sucursal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^sucursales\.(?P<format>[a-z0-9]+)/?$` | SucursalViewSet | Sucursal | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/activar/$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/activar\.(?P<format>[a-z0-9]+)/?$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/desactivar/$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/desactivar\.(?P<format>[a-z0-9]+)/?$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/enviar-ahora/$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})/enviar-ahora\.(?P<format>[a-z0-9]+)/?$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^suscripciones-reportes\.(?P<format>[a-z0-9]+)/?$` | SuscripcionReporteViewSet | SuscripcionReporte | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^suscripciones/$` | SuscripcionViewSet | Suscripcion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^suscripciones/(?P<pk>[^/.]+)/$` | SuscripcionViewSet | Suscripcion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^suscripciones/(?P<pk>[^/.]+)/cancelar/$` | SuscripcionViewSet | Suscripcion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -2140,4 +2172,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 349_
+_Total ViewSets: 351_

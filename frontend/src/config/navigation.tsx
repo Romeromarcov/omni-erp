@@ -403,7 +403,10 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       id: 'personalizacion',
       label: 'Personalización',
       icon: <TuneOutlined />,
-      items: [{ label: 'Personalización', path: '/personalizacion' }],
+      items: [
+        { label: 'Omni Studio IA y DSL', path: '/personalizacion' },
+        { label: 'Reportes Dinámicos IA', path: '/reportes-dinamicos' },
+      ],
     },
     {
       id: 'integraciones',

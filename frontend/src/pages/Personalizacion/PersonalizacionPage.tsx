@@ -19,6 +19,7 @@ import {
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { PageContainer, PageHeader, DataTable, StatusChip } from '../../components/ui';
 import type { Column } from '../../components/ui';
+import ReportesDinamicosPage from './ReportesDinamicosPage';
 import { EntidadesCustomPanel, StudioIaPanel } from './StudioIaPanels';
 import {
   personalizacionConfigService,
@@ -52,7 +53,7 @@ const PersonalizacionPage: React.FC = () => {
   const [form, setForm] = useState<ConfigForm>(CONFIG_VACIA);
   const [errorMsg, setErrorMsg] = useState('');
   const [detalle, setDetalle] = useState<PersonalizacionConfig | null>(null);
-  const [tabActivo, setTabActivo] = useState<'studio' | 'entidades'>('studio');
+  const [tabActivo, setTabActivo] = useState<'studio' | 'entidades' | 'reportes'>('studio');
 
   const { data: activa = null } = useQuery({
     queryKey: personalizacionKeys.activa(empresaId),
@@ -178,11 +179,14 @@ const PersonalizacionPage: React.FC = () => {
       >
         <Tab value="studio" label="Omni Studio IA y DSL" />
         <Tab value="entidades" label="Entidades Custom (L1–L3)" />
+        <Tab value="reportes" label="Reportes Dinámicos IA" />
       </Tabs>
 
       {tabActivo === 'entidades' && (
         <EntidadesCustomPanel empresaId={empresaId} onError={setErrorMsg} />
       )}
+
+      {tabActivo === 'reportes' && <ReportesDinamicosPage embedded />}
 
       {tabActivo === 'studio' && (
         <>

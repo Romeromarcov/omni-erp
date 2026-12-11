@@ -131,6 +131,94 @@ def personalizacion_proponer_cambio(
         }
 
 
+def personalizacion_listar_reportes(
+    capability_token: str,
+    empresa_id: str,
+    categoria: str | None = None,
+) -> dict[str, Any]:
+    """Lista los ``ReporteDinamico`` activos disponibles en la empresa. Scope: ``personalizacion:read``."""
+    from apps.personalizacion.models import ReporteDinamico  # noqa: PLC0415
+
+    with _ctx(capability_token, f"{_SCOPE}:read", empresa_id=empresa_id) as ctx:
+        qs = ReporteDinamico.objects.filter(id_empresa_id=ctx["empresa_id"], activo=True)
+        if categoria and str(categoria).strip():
+            qs = qs.filter(categoria=str(categoria).strip().upper())
+        items = [
+            {
+                "id_reporte": str(rep.id_reporte),
+                "codigo": rep.codigo,
+                "nombre": rep.nombre,
+                "descripcion": rep.descripcion,
+                "categoria": rep.categoria,
+                "modelo_base": rep.modelo_base,
+                "formato_defecto": rep.formato_defecto,
+                "es_plantilla_sistema": rep.es_plantilla_sistema,
+            }
+            for rep in qs.order_by("nombre")[:100]
+        ]
+        return {"reportes": items, "total": len(items)}
+
+
+def personalizacion_ejecutar_reporte(
+    capability_token: str,
+    empresa_id: str,
+    codigo_o_id_reporte: str,
+    parametros_valores: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Ejecuta un ``ReporteDinamico`` de la empresa y retorna vista previa tabular y totales. Scope: ``personalizacion:read``."""
+    from apps.core.models import Empresa  # noqa: PLC0415
+    from apps.personalizacion.models import ReporteDinamico  # noqa: PLC0415
+    from apps.personalizacion.reportes_engine import ReporteError, ejecutar_reporte_declarativo  # noqa: PLC0415
+
+    with _ctx(capability_token, f"{_SCOPE}:read", empresa_id=empresa_id) as ctx:
+        empresa = Empresa.objects.filter(pk=uuid.UUID(str(ctx["empresa_id"])), activo=True).first()
+        if empresa is None:
+            return {"error": "Empresa inactiva o no encontrada."}
+        ident = str(codigo_o_id_reporte or "").strip()
+        if not ident:
+            return {"error": "Debe indicar 'codigo_o_id_reporte'."}
+
+        qs = ReporteDinamico.objects.filter(id_empresa=empresa, activo=True)
+        rep = None
+        try:
+            rep = qs.filter(pk=uuid.UUID(ident)).first()
+        except ValueError:
+            rep = None
+        if rep is None:
+            rep = qs.filter(codigo=ident.lower()).first()
+        if rep is None:
+            return {"error": f"Reporte '{ident}' no encontrado o inactivo."}
+
+        try:
+            resultado = ejecutar_reporte_declarativo(
+                empresa=empresa,
+                modelo_base=rep.modelo_base,
+                definicion=rep.definicion_json or {},
+                parametros_valores=parametros_valores or {},
+                reporte_obj=rep,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "error": sanitize_mcp_error(
+                    exc,
+                    logger=logger,
+                    tool_name="personalizacion_ejecutar_reporte",
+                    controlled_types=(ReporteError, ValueError),
+                )
+            }
+        return {
+            "id_reporte": str(rep.id_reporte),
+            "codigo": rep.codigo,
+            "nombre": rep.nombre,
+            "total_filas": resultado["total_filas"],
+            "truncado": resultado["truncado"],
+            "columnas": resultado["columnas"],
+            "filas": resultado["filas"][:200],
+            "subtotales": resultado["subtotales"],
+            "totales_generales": resultado["totales_generales"],
+        }
+
+
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "fn": personalizacion_obtener_config_activa,
@@ -151,5 +239,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "fn": personalizacion_proponer_cambio,
         "name": "personalizacion_proponer_cambio",
         "scope": f"{_SCOPE}:write",
+    },
+    {
+        "fn": personalizacion_listar_reportes,
+        "name": "personalizacion_listar_reportes",
+        "scope": f"{_SCOPE}:read",
+    },
+    {
+        "fn": personalizacion_ejecutar_reporte,
+        "name": "personalizacion_ejecutar_reporte",
+        "scope": f"{_SCOPE}:read",
     },
 ]

@@ -520,6 +520,9 @@ RLS_TABLES = {
     "agentes_leccion_agente_empresa": "id_empresa_id",
     "agentes_agente_definicion": "id_empresa_id",
     "personalizacion_propuesta_cambio_erp": "id_empresa_id",
+    # Plan 12 Ola D — Reportes Dinámicos Declarativos + Suscripciones
+    "personalizacion_reporte_dinamico": "id_empresa_id",
+    "personalizacion_suscripcion_reporte": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con

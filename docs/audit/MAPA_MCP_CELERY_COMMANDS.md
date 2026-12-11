@@ -94,7 +94,9 @@
 | `omni_ping` | apps.core.mcp_server |
 | `omni_registrar_movimiento_inventario` | apps.core.mcp_server |
 | `personalizacion_crear_entidad_instancia` | apps.personalizacion.mcp |
+| `personalizacion_ejecutar_reporte` | apps.personalizacion.mcp |
 | `personalizacion_listar_entidades_instancias` | apps.personalizacion.mcp |
+| `personalizacion_listar_reportes` | apps.personalizacion.mcp |
 | `personalizacion_obtener_config_activa` | apps.personalizacion.mcp |
 | `personalizacion_proponer_cambio` | apps.personalizacion.mcp |
 | `sync_aplicar_actualizacion_optimista` | apps.sync.mcp |
@@ -114,7 +116,7 @@
 | `ventas_get_notas_venta` | apps.ventas.mcp |
 | `ventas_listar_notas_debito_fiscales` | apps.ventas.mcp |
 
-_Total tools MCP: 109_
+_Total tools MCP: 111_
 
 ## Tareas Celery
 
@@ -145,10 +147,11 @@ _Total tools MCP: 109_
 | `integration_hub.sync_cartera_odoo_todos` | apps.integration_hub.tasks |
 | `integration_hub.sync_tasas_ve` | apps.integration_hub.tasks |
 | `notificaciones.enviar_notificacion_email` | apps.notificaciones.tasks |
+| `personalizacion.despachar_suscripciones_reportes` | apps.personalizacion.tasks |
 | `tareas.ejecutar_ciclo_empresa` | apps.tareas.tasks |
 | `tareas.ejecutar_ciclo_todos` | apps.tareas.tasks |
 
-_Total tareas Celery: 27_
+_Total tareas Celery: 28_
 
 ## Management commands
 
