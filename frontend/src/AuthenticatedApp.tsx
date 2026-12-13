@@ -40,6 +40,7 @@ import { agentesRoutes } from './routes/agentesRoutes';
 import { activacionesRoutes } from './routes/activacionesRoutes';
 import { tareasRoutes } from './routes/tareasRoutes';
 import { personalizacionRoutes } from './routes/personalizacionRoutes';
+import { academiaRoutes } from './routes/academiaRoutes';
 import { isModuleEnabled } from './config/appProfile';
 
 const PosPage = lazy(() => import('./pages/Ventas/POS/PosPage'));
@@ -224,6 +225,11 @@ export default function AuthenticatedApp() {
           <Route element={<ModuleGuard modulo="personalizacion" nombreModulo="Personalización" />}>
             {personalizacionRoutes()}
           </Route>
+          {isModuleEnabled('academia') ? (
+            <Route element={<ModuleGuard modulo="academia" nombreModulo="Academia Omni 360" />}>
+              {academiaRoutes()}
+            </Route>
+          ) : null}
         </Route>
       )}
 

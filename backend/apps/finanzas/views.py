@@ -116,10 +116,10 @@ class SesionCajaFisicaViewSet(BaseModelViewSet):
                 ip_address=self.request.META.get("REMOTE_ADDR"),
                 user_agent=(self.request.META.get("HTTP_USER_AGENT") or "")[:1000] or None,
             )
-        except ValueError as exc:
-            # Carrera de doble apertura (bugs lote 4): el perdedor del INSERT
-            # concurrente recibe un 400 de negocio, no un 500.
-            raise serializers.ValidationError({"detail": str(exc)})
+        except (ValueError, DjangoValidationError) as exc:
+            # Carrera de doble apertura o política exigir_certificacion_pos: 400 de negocio, no 500.
+            msg = "; ".join(exc.messages) if isinstance(exc, DjangoValidationError) else str(exc)
+            raise serializers.ValidationError({"detail": msg})
         observaciones = self.request.data.get("observaciones")
         if observaciones:
             instance.notas = observaciones
@@ -1551,6 +1551,8 @@ class CajaFisicaViewSet(BaseModelViewSet):
         ruta no existía). Si había una sesión abierta, se cierra
         automáticamente (comportamiento de SesionCajaFisica.abrir_sesion).
         """
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
         from .models import SesionCajaFisica
 
         # R-CODE-1: get_object() aplica el filtro de tenant del ViewSet → 404
@@ -1564,6 +1566,8 @@ class CajaFisicaViewSet(BaseModelViewSet):
                 user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:1000] or None,
                 saldo_inicial=request.data.get("saldo_inicial"),
             )
+        except DjangoValidationError as exc:
+            return Response({"error": "; ".join(exc.messages)}, status=400)
         except ValueError as exc:
             # Carrera de doble apertura (bugs lote 4): 400 de negocio, no 500.
             return domain_error_response(exc, status_code=400)

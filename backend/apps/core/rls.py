@@ -523,6 +523,11 @@ RLS_TABLES = {
     # Plan 12 Ola D — Reportes Dinámicos Declarativos + Suscripciones
     "personalizacion_reporte_dinamico": "id_empresa_id",
     "personalizacion_suscripcion_reporte": "id_empresa_id",
+    # Plan 12 Ola E — Academia Omni 360 In-App
+    "academia_configuracion_empresa": "id_empresa_id",
+    "academia_progreso_ruta": "id_empresa_id",
+    "academia_mision_usuario": "id_empresa_id",
+    "academia_sesion_examen": "id_empresa_id",
 }
 
 # Catálogos compartidos: la columna de empresa es *nullable* y una fila con

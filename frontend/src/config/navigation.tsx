@@ -36,6 +36,7 @@ import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOutlined';
 import ContactPageOutlined from '@mui/icons-material/ContactPageOutlined';
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import { isModuleEnabled, isCxcLubrikcaVisible } from './appProfile';
 
 export interface NavItem {
@@ -446,6 +447,12 @@ export function buildNavigation(empresaId: string, options: NavOptions = {}): Na
       label: 'Tareas y Proyectos',
       icon: <AssignmentTurnedInOutlined />,
       path: '/tareas',
+    },
+    {
+      id: 'academia',
+      label: tr('nav.academia', 'Academia Omni 360'),
+      icon: <SchoolOutlined />,
+      path: '/academia',
     },
   ];
 

@@ -1270,6 +1270,10 @@ class SesionCajaFisica(models.Model):
 
         from django.db import IntegrityError, transaction
 
+        from apps.academia.services import verificar_certificacion_pos_requerida
+
+        verificar_certificacion_pos_requerida(caja_fisica.empresa, usuario)
+
         if saldo_inicial is not None:
             try:
                 saldo_inicial_resuelto = Decimal(str(saldo_inicial)).quantize(Decimal("0.01"))

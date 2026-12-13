@@ -2,6 +2,10 @@
 
 | App | Modelo | Tenant-aware | PK UUID | unique_together |
 |---|---|---|---|---|
+| academia | ConfiguracionAcademiaEmpresa | ✅ | ✅ | id_empresa |
+| academia | MisionPracticaUsuario | ✅ | ✅ | id_empresa+usuario+codigo_mision |
+| academia | ProgresoRutaAcademia | ✅ | ✅ | id_empresa+usuario+codigo_ruta |
+| academia | SesionExamenAcademia | ✅ | ✅ | — |
 | activaciones | CalendarioActivacion | ✅ | ✅ | — |
 | activaciones | EventoActivacion | ✅ | ✅ | — |
 | activaciones | RecursoActivacion | ✅ | ✅ | — |
@@ -325,4 +329,4 @@
 | ventas | ReglaPrecioDinamico | ✅ | ✅ | id_empresa+codigo |
 | ventas | TokenPortalCliente | ✅ | ✅ | — |
 
-_Total modelos: 322_
+_Total modelos: 326_

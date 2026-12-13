@@ -720,6 +720,8 @@ def dispositivo_accion_view(request):
             )
 
         try:
+            from django.core.exceptions import ValidationError as DjangoValidationError
+
             from apps.finanzas.models import SesionCajaFisica
 
             sesion = SesionCajaFisica.abrir_sesion(
@@ -746,6 +748,9 @@ def dispositivo_accion_view(request):
                 status=status.HTTP_200_OK,
             )
 
+        except (DjangoValidationError, ValueError) as exc:
+            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
+            return Response({"error": msg}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             logger.error(f"Error abriendo sesión: {e}", exc_info=True)
             return Response(

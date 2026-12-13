@@ -323,9 +323,17 @@
 | `^configuracion-fiscal/(?P<pk>[^/.]+)/$` | ConfiguracionFiscalEmpresaViewSet | ConfiguracionFiscalEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion-fiscal/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionFiscalEmpresaViewSet | ConfiguracionFiscalEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion-fiscal\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionFiscalEmpresaViewSet | ConfiguracionFiscalEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion/$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/(?P<pk>[0-9a-fA-F-]{36})/$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/(?P<pk>[0-9a-fA-F-]{36})/activar/$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/(?P<pk>[0-9a-fA-F-]{36})/activar\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/(?P<pk>[0-9a-fA-F-]{36})/desactivar/$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/(?P<pk>[0-9a-fA-F-]{36})/desactivar\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion/(?P<pk>[^/.]+)/$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^configuracion\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionAcademiaEmpresaViewSet | ConfiguracionAcademiaEmpresa | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuracion\.(?P<format>[a-z0-9]+)/?$` | ConfiguracionManufacturaViewSet | ConfiguracionManufactura | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones-conciliacion/$` | ConfiguracionConciliacionCuentaViewSet | ConfiguracionConciliacionCuenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^configuraciones-conciliacion/(?P<pk>[^/.]+)/$` | ConfiguracionConciliacionCuentaViewSet | ConfiguracionConciliacionCuenta | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -737,6 +745,16 @@
 | `^eventos/(?P<pk>[^/.]+)/cancelar\.(?P<format>[a-z0-9]+)/?$` | EventoActivacionViewSet | EventoActivacion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^eventos/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | EventoActivacionViewSet | EventoActivacion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^eventos\.(?P<format>[a-z0-9]+)/?$` | EventoActivacionViewSet | EventoActivacion | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/(?P<pk>[0-9a-fA-F-]{36})/$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/(?P<pk>[0-9a-fA-F-]{36})/finalizar/$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/(?P<pk>[0-9a-fA-F-]{36})/finalizar\.(?P<format>[a-z0-9]+)/?$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/(?P<pk>[0-9a-fA-F-]{36})/responder/$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/(?P<pk>[0-9a-fA-F-]{36})/responder\.(?P<format>[a-z0-9]+)/?$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/iniciar/$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes/iniciar\.(?P<format>[a-z0-9]+)/?$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^examenes\.(?P<format>[a-z0-9]+)/?$` | SesionExamenAcademiaViewSet | SesionExamenAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^extractos-bancarios/$` | ExtractoBancarioArchivoViewSet | ExtractoBancarioArchivo | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^extractos-bancarios/(?P<pk>[^/.]+)/$` | ExtractoBancarioArchivoViewSet | ExtractoBancarioArchivo | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
 | `^extractos-bancarios/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | ExtractoBancarioArchivoViewSet | ExtractoBancarioArchivo | ✅ | ✅ | IsAuthenticated, HasActiveModulePermission |
@@ -1051,6 +1069,14 @@
 | `^minutas/(?P<pk>[0-9a-fA-F-]{36})/confirmar\.(?P<format>[a-z0-9]+)/?$` | MinutaReunionViewSet | MinutaReunion | ✅ | — | PermisoTareas, HasActiveModulePermission |
 | `^minutas/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | MinutaReunionViewSet | MinutaReunion | ✅ | — | PermisoTareas, HasActiveModulePermission |
 | `^minutas\.(?P<format>[a-z0-9]+)/?$` | MinutaReunionViewSet | MinutaReunion | ✅ | — | PermisoTareas, HasActiveModulePermission |
+| `^misiones/$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones/(?P<pk>[0-9a-fA-F-]{36})/$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones/iniciar/$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones/iniciar\.(?P<format>[a-z0-9]+)/?$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones/verificar/$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones/verificar\.(?P<format>[a-z0-9]+)/?$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^misiones\.(?P<format>[a-z0-9]+)/?$` | MisionAcademiaViewSet | MisionPracticaUsuario | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^monedas-empresa-activas/$` | MonedaEmpresaActivaViewSet | MonedaEmpresaActiva | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^monedas-empresa-activas/(?P<pk>[^/.]+)/$` | MonedaEmpresaActivaViewSet | MonedaEmpresaActiva | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^monedas-empresa-activas/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$` | MonedaEmpresaActivaViewSet | MonedaEmpresaActiva | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -1515,6 +1541,14 @@
 | `^productos/buscar-barcode/$` | ProductoViewSet | Producto | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^productos/buscar-barcode\.(?P<format>[a-z0-9]+)/?$` | ProductoViewSet | Producto | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^productos\.(?P<format>[a-z0-9]+)/?$` | ProductoViewSet | Producto | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/(?P<pk>[0-9a-fA-F-]{36})/$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/(?P<pk>[0-9a-fA-F-]{36})\.(?P<format>[a-z0-9]+)/?$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/completar-leccion/$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/completar-leccion\.(?P<format>[a-z0-9]+)/?$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/completar-simulador/$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso/completar-simulador\.(?P<format>[a-z0-9]+)/?$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `^progreso\.(?P<format>[a-z0-9]+)/?$` | ProgresoAcademiaViewSet | ProgresoRutaAcademia | ✅ | ✅ | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^promociones-primera-compra/$` | PromocionPrimeraCompraViewSet | PromocionPrimeraCompra | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^promociones-primera-compra/(?P<pk>[^/.]+)/$` | PromocionPrimeraCompraViewSet | PromocionPrimeraCompra | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `^promociones-primera-compra/(?P<pk>[^/.]+)/activar/$` | PromocionPrimeraCompraViewSet | PromocionPrimeraCompra | ✅ | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
@@ -2121,6 +2155,8 @@
 | `bitacora/` | BotBitacoraView | — | — | — | PuedePanelBots, HasActiveModulePermission |
 | `calcular-igtf-itf/` | CalcularIGTFITFView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `cartera/dashboard/` | CarteraDashboardView | — | — | — | IsAuthenticated, HasActiveModulePermission |
+| `catalogo/` | AcademiaCatalogoView | — | — | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
+| `certificados/<str:codigo_ruta>/pdf/` | AcademiaCertificadoPdfView | — | — | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `chat/` | AsistenteChatView | — | — | — | IsAuthenticated |
 | `configuracion/` | ConfiguracionSeguimientoView | — | — | — | PermisoTareas, HasActiveModulePermission |
 | `contactos/<uuid:id_contacto>/estado-conciliacion/` | EstadoConciliacionContactoView | — | — | — | IsAuthenticated, HasActiveModulePermission |
@@ -2129,6 +2165,7 @@
 | `dashboard/stats/` | dashboard_stats_view | — | — | — | IsAuthenticated |
 | `destinos/` | BotDestinosView | — | — | — | PuedePanelBots, HasActiveModulePermission |
 | `dispositivos/accion/` | dispositivo_accion_view | — | — | — | IsAuthenticated |
+| `equipo/tablero/` | AcademiaTableroEquipoView | — | — | — | IsAuthenticated, HasGranularAccess, HasActiveModulePermission |
 | `equivalencias-trimonetarias/` | EquivalenciasTrimonetariasView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `estado/` | EstadoLocalizacionView | — | — | — | IsAuthenticated |
 | `heartbeat/` | BotHeartbeatView | — | — | — | PuedeEnviarLatido, HasActiveModulePermission |
@@ -2172,4 +2209,4 @@
 | `validar-referencia/` | ValidarReferenciaView | — | — | — | IsAuthenticated, HasActiveModulePermission |
 | `webhooks/<uuid:id_instancia>/entrante/` | WebhookEntranteView | — | — | — | AllowAny |
 
-_Total ViewSets: 351_
+_Total ViewSets: 358_
