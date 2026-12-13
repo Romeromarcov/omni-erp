@@ -1566,10 +1566,8 @@ class CajaFisicaViewSet(BaseModelViewSet):
                 user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:1000] or None,
                 saldo_inicial=request.data.get("saldo_inicial"),
             )
-        except DjangoValidationError as exc:
-            return Response({"error": "; ".join(exc.messages)}, status=400)
-        except ValueError as exc:
-            # Carrera de doble apertura (bugs lote 4): 400 de negocio, no 500.
+        except (DjangoValidationError, ValueError) as exc:
+            # Carrera de doble apertura o validación de dominio/academia: 400 de negocio, no 500.
             return domain_error_response(exc, status_code=400)
         return Response(
             {

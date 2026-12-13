@@ -1362,11 +1362,20 @@ class TestEntregable5TasasBCVEurContingenciaArt9YFechaValor:
     def test_bcv_eur_contingencia_art9_ssrf_y_regla_viernes_a_lunes_fecha_valor(self):
         empresa, user, client, usd, ves, eur = _crear_entorno_empresa_ve()
 
-        # 1. Sembrar tasa activa del viernes 2026-12-11 (USD=48.00, EUR=51.00)
+        # 1. Sembrar tasa activa del viernes 2026-12-11 (USD=48.00, EUR=51.00),
+        # limpiando cualquier tasa global futura sembrada por _crear_entorno_empresa_ve en timezone.localdate().
         viernes = date(2026, 12, 11)
         sabado = date(2026, 12, 12)
         domingo = date(2026, 12, 13)
         lunes = date(2026, 12, 14)
+        from apps.finanzas.cache import invalidar_cache_tasa_cambio
+
+        TasaCambio.objects.filter(
+            id_empresa__isnull=True,
+            tipo_tasa="OFICIAL_BCV",
+            fecha_tasa__gte=viernes,
+        ).delete()
+        invalidar_cache_tasa_cambio(empresa_id=None)
 
         TasaCambio.objects.update_or_create(
             id_empresa=None,
