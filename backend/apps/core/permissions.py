@@ -41,6 +41,7 @@ APP_LABEL_TO_RBAC_MODULO: dict[str, str] = {
     "costos": "inventario",
     "agentes": "core",
     "personalizacion": "core",
+    "academia": "core",
     "notificaciones": "core",
     "saas": "core",
     "eventos": "core",
@@ -91,6 +92,7 @@ APP_LABEL_TO_MICRO_APP: dict[str, str] = {
     "bots_ingest": "activaciones",
     "tareas": "tareas",
     "personalizacion": "personalizacion",
+    "academia": "academia",
 }
 
 _CORE_MICRO_APPS = frozenset({"", "core", "onboarding", "integraciones", "configuracion"})

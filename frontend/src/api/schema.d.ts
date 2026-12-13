@@ -10,6 +10,376 @@
  */
 
 export interface paths {
+    "/academia/catalogo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET /api/academia/catalogo/ — Catálogo de rutas por rol/modulos_activos + progreso del usuario. */
+        get: operations["academia_catalogo_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/certificados/{codigo_ruta}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo_ruta: string;
+            };
+            cookie?: never;
+        };
+        /** @description GET /api/academia/certificados/{codigo_ruta}/pdf/ — Diploma oficial PDF ReportLab del usuario autenticado. */
+        get: operations["academia_certificados_pdf_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/configuracion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        get: operations["academia_configuracion_list"];
+        put?: never;
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        post: operations["academia_configuracion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/configuracion/{id_configuracion}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        get: operations["academia_configuracion_read"];
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        put: operations["academia_configuracion_update"];
+        post?: never;
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        delete: operations["academia_configuracion_delete"];
+        options?: never;
+        head?: never;
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        patch: operations["academia_configuracion_partial_update"];
+        trace?: never;
+    };
+    "/academia/configuracion/{id_configuracion}/activar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        post: operations["academia_configuracion_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/configuracion/{id_configuracion}/desactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial). */
+        post: operations["academia_configuracion_desactivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/equipo/tablero/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET /api/academia/equipo/tablero/ — KPIs de adopción, leaderboard XP y matriz de certificaciones. */
+        get: operations["academia_equipo_tablero_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/examenes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor. */
+        get: operations["academia_examenes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/examenes/iniciar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor. */
+        post: operations["academia_examenes_iniciar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/examenes/{id_sesion_examen}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Examen Academia. */
+                id_sesion_examen: string;
+            };
+            cookie?: never;
+        };
+        /** @description Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor. */
+        get: operations["academia_examenes_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/examenes/{id_sesion_examen}/finalizar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Examen Academia. */
+                id_sesion_examen: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor. */
+        post: operations["academia_examenes_finalizar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/examenes/{id_sesion_examen}/responder/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Examen Academia. */
+                id_sesion_examen: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor. */
+        post: operations["academia_examenes_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/misiones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM. */
+        get: operations["academia_misiones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/misiones/iniciar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM. */
+        post: operations["academia_misiones_iniciar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/misiones/verificar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM. */
+        post: operations["academia_misiones_verificar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/misiones/{id_mision_usuario}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Misión Práctica de Usuario. */
+                id_mision_usuario: string;
+            };
+            cookie?: never;
+        };
+        /** @description Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM. */
+        get: operations["academia_misiones_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/progreso/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox. */
+        get: operations["academia_progreso_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/progreso/completar-leccion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox. */
+        post: operations["academia_progreso_completar_leccion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/progreso/completar-simulador/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox. */
+        post: operations["academia_progreso_completar_simulador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academia/progreso/{id_progreso}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Progreso de Ruta Academia. */
+                id_progreso: string;
+            };
+            cookie?: never;
+        };
+        /** @description Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox. */
+        get: operations["academia_progreso_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activaciones/calendarios/": {
         parameters: {
             query?: never;
@@ -22157,6 +22527,293 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ConfiguracionAcademiaEmpresa: {
+            /**
+             * Id configuracion
+             * Format: uuid
+             */
+            readonly id_configuracion?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Umbral aprobacion examen
+             * @default 85
+             */
+            umbral_aprobacion_examen: number;
+            /**
+             * Exigir certificacion pos
+             * @description Cuando es True, bloquea la apertura de sesión de caja POS a usuarios sin certificado CAJERO_POS.
+             */
+            exigir_certificacion_pos?: boolean;
+            /**
+             * Habilitar misiones reales
+             * @description Habilita las misiones prácticas Día 1 verificadas en servidor contra el ORM.
+             */
+            habilitar_misiones_reales?: boolean;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        SesionExamenAcademiaPublic: {
+            /**
+             * Id sesion examen
+             * Format: uuid
+             */
+            readonly id_sesion_examen?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Usuario
+             * Format: uuid
+             */
+            readonly usuario?: string;
+            /**
+             * Codigo ruta
+             * @enum {string}
+             */
+            readonly codigo_ruta?: "ESENCIAL_OMNI" | "CAJERO_POS" | "VENDEDOR_CRM" | "ALMACEN_DESPACHO" | "COBRANZA_TESORERIA" | "CONTADOR_FISCAL_VE";
+            /** Preguntas presentadas json */
+            readonly preguntas_presentadas_json?: Record<string, never>;
+            /** Indice actual */
+            readonly indice_actual?: number;
+            /** Total preguntas */
+            readonly total_preguntas?: number;
+            /** Puntaje porcentaje */
+            readonly puntaje_porcentaje?: number;
+            /** Umbral requerido */
+            readonly umbral_requerido?: number;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "EN_CURSO" | "APROBADO" | "REPROBADO" | "EXPIRADO";
+            /**
+             * Iniciada en
+             * Format: date-time
+             */
+            readonly iniciada_en?: string;
+            /**
+             * Finalizada en
+             * Format: date-time
+             */
+            readonly finalizada_en?: string | null;
+            /**
+             * Expira en
+             * Format: date-time
+             */
+            readonly expira_en?: string;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        IniciarExamenInput: {
+            /**
+             * Codigo ruta
+             * @enum {string}
+             */
+            codigo_ruta: "ESENCIAL_OMNI" | "CAJERO_POS" | "VENDEDOR_CRM" | "ALMACEN_DESPACHO" | "COBRANZA_TESORERIA" | "CONTADOR_FISCAL_VE";
+        };
+        ResponderExamenInput: {
+            /** Respuestas */
+            respuestas?: {
+                [key: string]: number;
+            };
+            /** Indice pregunta */
+            indice_pregunta?: number;
+            /** Opcion elegida */
+            opcion_elegida?: number;
+            /**
+             * Finalizar
+             * @default false
+             */
+            finalizar: boolean;
+        };
+        MisionPracticaUsuario: {
+            /**
+             * Id mision usuario
+             * Format: uuid
+             */
+            readonly id_mision_usuario?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Usuario
+             * Format: uuid
+             */
+            readonly usuario?: string;
+            /**
+             * Codigo ruta
+             * @enum {string}
+             */
+            readonly codigo_ruta?: "ESENCIAL_OMNI" | "CAJERO_POS" | "VENDEDOR_CRM" | "ALMACEN_DESPACHO" | "COBRANZA_TESORERIA" | "CONTADOR_FISCAL_VE";
+            /** Codigo mision */
+            readonly codigo_mision?: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            readonly estado?: "EN_PROGRESO" | "COMPLETADA";
+            /**
+             * Iniciada en
+             * Format: date-time
+             */
+            readonly iniciada_en?: string;
+            /**
+             * Completada en
+             * Format: date-time
+             */
+            readonly completada_en?: string | null;
+            /** Evidencia json */
+            readonly evidencia_json?: Record<string, never>;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        MisionAccionInput: {
+            /** Codigo mision */
+            codigo_mision: string;
+        };
+        ProgresoRutaAcademia: {
+            /**
+             * Id progreso
+             * Format: uuid
+             */
+            readonly id_progreso?: string;
+            /**
+             * Id empresa
+             * Format: uuid
+             */
+            readonly id_empresa?: string;
+            /**
+             * Usuario
+             * Format: uuid
+             */
+            readonly usuario?: string;
+            /**
+             * Codigo ruta
+             * @enum {string}
+             */
+            readonly codigo_ruta?: "ESENCIAL_OMNI" | "CAJERO_POS" | "VENDEDOR_CRM" | "ALMACEN_DESPACHO" | "COBRANZA_TESORERIA" | "CONTADOR_FISCAL_VE";
+            /** Lecciones completadas */
+            readonly lecciones_completadas?: Record<string, never>;
+            /** Simuladores completados */
+            readonly simuladores_completados?: Record<string, never>;
+            /** Misiones completadas */
+            readonly misiones_completadas?: Record<string, never>;
+            /** Porcentaje avance */
+            readonly porcentaje_avance?: number;
+            /** Puntos xp */
+            readonly puntos_xp?: number;
+            /** Certificado emitido */
+            readonly certificado_emitido?: boolean;
+            /** Codigo certificado */
+            readonly codigo_certificado?: string;
+            /**
+             * Fecha certificacion
+             * Format: date-time
+             */
+            readonly fecha_certificacion?: string | null;
+            /** Puntaje mejor examen */
+            readonly puntaje_mejor_examen?: number;
+            /**
+             * Activo
+             * @description Indica si el registro está activo (False = borrado lógico).
+             */
+            readonly activo?: boolean;
+            /**
+             * Fecha de Creación
+             * Format: date-time
+             * @description Fecha y hora de creación del registro.
+             */
+            readonly fecha_creacion?: string;
+            /**
+             * Fecha de Actualización
+             * Format: date-time
+             * @description Fecha y hora de la última modificación del registro.
+             */
+            readonly fecha_actualizacion?: string;
+        };
+        CompletarLeccionInput: {
+            /**
+             * Codigo ruta
+             * @enum {string}
+             */
+            codigo_ruta: "ESENCIAL_OMNI" | "CAJERO_POS" | "VENDEDOR_CRM" | "ALMACEN_DESPACHO" | "COBRANZA_TESORERIA" | "CONTADOR_FISCAL_VE";
+            /** Codigo leccion */
+            codigo_leccion: string;
+        };
+        CompletarSimuladorInput: {
+            /**
+             * Codigo ruta
+             * @enum {string}
+             */
+            codigo_ruta: "ESENCIAL_OMNI" | "CAJERO_POS" | "VENDEDOR_CRM" | "ALMACEN_DESPACHO" | "COBRANZA_TESORERIA" | "CONTADOR_FISCAL_VE";
+            /** Codigo simulador */
+            codigo_simulador: string;
+            /**
+             * Puntaje obtenido
+             * @default 100
+             */
+            puntaje_obtenido: number;
+            /**
+             * Datos ejercicio
+             * @default {}
+             */
+            datos_ejercicio: {
+                [key: string]: string | null;
+            };
+        };
         CalendarioActivacion: {
             /**
              * Id calendario
@@ -30464,7 +31121,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-10T20:03:32.243014-04:00
+             * @default 2026-12-13T13:19:54.200564-04:00
              */
             fecha_despacho: string;
             /**
@@ -44864,6 +45521,11 @@ export interface components {
                 "application/json": components["schemas"]["PedidoLubrikca"];
             };
         };
+        ConfiguracionAcademiaEmpresa: {
+            content: {
+                "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+            };
+        };
         ReglaPrecioDinamico: {
             content: {
                 "application/json": components["schemas"]["ReglaPrecioDinamico"];
@@ -44877,6 +45539,11 @@ export interface components {
         EsquemaComision: {
             content: {
                 "application/json": components["schemas"]["EsquemaComision"];
+            };
+        };
+        ResponderExamenInput: {
+            content: {
+                "application/json": components["schemas"]["ResponderExamenInput"];
             };
         };
         Perfil: {
@@ -45012,6 +45679,11 @@ export interface components {
         Moneda: {
             content: {
                 "application/json": components["schemas"]["Moneda"];
+            };
+        };
+        MisionAccionInput: {
+            content: {
+                "application/json": components["schemas"]["MisionAccionInput"];
             };
         };
         PagoContribucionParafiscal: {
@@ -45900,6 +46572,557 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    academia_catalogo_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    academia_certificados_pdf_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo_ruta: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    academia_configuracion_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ConfiguracionAcademiaEmpresa"][];
+                    };
+                };
+            };
+        };
+    };
+    academia_configuracion_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ConfiguracionAcademiaEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+                };
+            };
+        };
+    };
+    academia_configuracion_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+                };
+            };
+        };
+    };
+    academia_configuracion_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ConfiguracionAcademiaEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+                };
+            };
+        };
+    };
+    academia_configuracion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    academia_configuracion_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ConfiguracionAcademiaEmpresa"];
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+                };
+            };
+        };
+    };
+    academia_configuracion_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ConfiguracionAcademiaEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+                };
+            };
+        };
+    };
+    academia_configuracion_desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Configuración de Academia por Empresa. */
+                id_configuracion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ConfiguracionAcademiaEmpresa"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracionAcademiaEmpresa"];
+                };
+            };
+        };
+    };
+    academia_equipo_tablero_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    academia_examenes_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["SesionExamenAcademiaPublic"][];
+                    };
+                };
+            };
+        };
+    };
+    academia_examenes_iniciar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IniciarExamenInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IniciarExamenInput"];
+                };
+            };
+        };
+    };
+    academia_examenes_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Examen Academia. */
+                id_sesion_examen: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SesionExamenAcademiaPublic"];
+                };
+            };
+        };
+    };
+    academia_examenes_finalizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Examen Academia. */
+                id_sesion_examen: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ResponderExamenInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponderExamenInput"];
+                };
+            };
+        };
+    };
+    academia_examenes_responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Sesión de Examen Academia. */
+                id_sesion_examen: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ResponderExamenInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponderExamenInput"];
+                };
+            };
+        };
+    };
+    academia_misiones_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["MisionPracticaUsuario"][];
+                    };
+                };
+            };
+        };
+    };
+    academia_misiones_iniciar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MisionAccionInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MisionAccionInput"];
+                };
+            };
+        };
+    };
+    academia_misiones_verificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["MisionAccionInput"];
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MisionAccionInput"];
+                };
+            };
+        };
+    };
+    academia_misiones_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Misión Práctica de Usuario. */
+                id_mision_usuario: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MisionPracticaUsuario"];
+                };
+            };
+        };
+    };
+    academia_progreso_list: {
+        parameters: {
+            query?: {
+                /** @description Un término de búsqueda. */
+                search?: string;
+                /** @description Qué campo usar para ordenar los resultados. */
+                ordering?: string;
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        /** Format: uri */
+                        next?: string | null;
+                        /** Format: uri */
+                        previous?: string | null;
+                        results: components["schemas"]["ProgresoRutaAcademia"][];
+                    };
+                };
+            };
+        };
+    };
+    academia_progreso_completar_leccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletarLeccionInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletarLeccionInput"];
+                };
+            };
+        };
+    };
+    academia_progreso_completar_simulador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletarSimuladorInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletarSimuladorInput"];
+                };
+            };
+        };
+    };
+    academia_progreso_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un Cadena UUID que identifique este Progreso de Ruta Academia. */
+                id_progreso: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgresoRutaAcademia"];
+                };
+            };
+        };
+    };
     activaciones_calendarios_list: {
         parameters: {
             query?: {

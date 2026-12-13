@@ -23,6 +23,813 @@
         }
     ],
     "paths": {
+        "/academia/catalogo/": {
+            "get": {
+                "operationId": "academia_catalogo_list",
+                "description": "GET /api/academia/catalogo/ — Catálogo de rutas por rol/modulos_activos + progreso del usuario.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/certificados/{codigo_ruta}/pdf/": {
+            "get": {
+                "operationId": "academia_certificados_pdf_list",
+                "description": "GET /api/academia/certificados/{codigo_ruta}/pdf/ — Diploma oficial PDF ReportLab del usuario autenticado.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "codigo_ruta",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
+        "/academia/configuracion/": {
+            "get": {
+                "operationId": "academia_configuracion_list",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "post": {
+                "operationId": "academia_configuracion_create",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/configuracion/{id_configuracion}/": {
+            "get": {
+                "operationId": "academia_configuracion_read",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "put": {
+                "operationId": "academia_configuracion_update",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "patch": {
+                "operationId": "academia_configuracion_partial_update",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "delete": {
+                "operationId": "academia_configuracion_delete",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [],
+                "responses": {
+                    "204": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_configuracion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Configuración de Academia por Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/configuracion/{id_configuracion}/activar/": {
+            "post": {
+                "operationId": "academia_configuracion_activar",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_configuracion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Configuración de Academia por Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/configuracion/{id_configuracion}/desactivar/": {
+            "post": {
+                "operationId": "academia_configuracion_desactivar",
+                "description": "Política corporativa de Academia Omni 360 por empresa (lectura abierta al tenant; escritura gerencial).",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ConfiguracionAcademiaEmpresa"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_configuracion",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Configuración de Academia por Empresa.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/equipo/tablero/": {
+            "get": {
+                "operationId": "academia_equipo_tablero_list",
+                "description": "GET /api/academia/equipo/tablero/ — KPIs de adopción, leaderboard XP y matriz de certificaciones.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/examenes/": {
+            "get": {
+                "operationId": "academia_examenes_list",
+                "description": "Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/SesionExamenAcademiaPublic"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/examenes/iniciar/": {
+            "post": {
+                "operationId": "academia_examenes_iniciar",
+                "description": "Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IniciarExamenInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/IniciarExamenInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/examenes/{id_sesion_examen}/": {
+            "get": {
+                "operationId": "academia_examenes_read",
+                "description": "Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/SesionExamenAcademiaPublic"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_sesion_examen",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Sesión de Examen Academia.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/examenes/{id_sesion_examen}/finalizar/": {
+            "post": {
+                "operationId": "academia_examenes_finalizar",
+                "description": "Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ResponderExamenInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ResponderExamenInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_sesion_examen",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Sesión de Examen Academia.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/examenes/{id_sesion_examen}/responder/": {
+            "post": {
+                "operationId": "academia_examenes_responder",
+                "description": "Examen final anti-trampa: baraja preguntas sin clave y califica 100 % en servidor.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ResponderExamenInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ResponderExamenInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_sesion_examen",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Sesión de Examen Academia.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/misiones/": {
+            "get": {
+                "operationId": "academia_misiones_list",
+                "description": "Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/MisionPracticaUsuario"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/misiones/iniciar/": {
+            "post": {
+                "operationId": "academia_misiones_iniciar",
+                "description": "Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/MisionAccionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/MisionAccionInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/misiones/verificar/": {
+            "post": {
+                "operationId": "academia_misiones_verificar",
+                "description": "Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/MisionAccionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/MisionAccionInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/misiones/{id_mision_usuario}/": {
+            "get": {
+                "operationId": "academia_misiones_read",
+                "description": "Misiones prácticas Día 1 iniciadas y verificadas en servidor contra el ORM.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/MisionPracticaUsuario"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_mision_usuario",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Misión Práctica de Usuario.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
+        "/academia/progreso/": {
+            "get": {
+                "operationId": "academia_progreso_list",
+                "description": "Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox.",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Un término de búsqueda.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "ordering",
+                        "in": "query",
+                        "description": "Qué campo usar para ordenar los resultados.",
+                        "required": false,
+                        "type": "string"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Un número de página dentro del conjunto de resultados paginado.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "required": [
+                                "count",
+                                "results"
+                            ],
+                            "type": "object",
+                            "properties": {
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "next": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "previous": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "x-nullable": true
+                                },
+                                "results": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ProgresoRutaAcademia"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/progreso/completar-leccion/": {
+            "post": {
+                "operationId": "academia_progreso_completar_leccion",
+                "description": "Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CompletarLeccionInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CompletarLeccionInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/progreso/completar-simulador/": {
+            "post": {
+                "operationId": "academia_progreso_completar_simulador",
+                "description": "Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox.",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/CompletarSimuladorInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/CompletarSimuladorInput"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": []
+        },
+        "/academia/progreso/{id_progreso}/": {
+            "get": {
+                "operationId": "academia_progreso_read",
+                "description": "Consulta del progreso propio del usuario y registro de lecciones / simuladores sandbox.",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/ProgresoRutaAcademia"
+                        }
+                    }
+                },
+                "tags": [
+                    "academia"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "id_progreso",
+                    "in": "path",
+                    "description": "Un Cadena UUID que identifique este Progreso de Ruta Academia.",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            ]
+        },
         "/activaciones/calendarios/": {
             "get": {
                 "operationId": "activaciones_calendarios_list",
@@ -68425,6 +69232,512 @@
         }
     },
     "definitions": {
+        "ConfiguracionAcademiaEmpresa": {
+            "type": "object",
+            "properties": {
+                "id_configuracion": {
+                    "title": "Id configuracion",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "umbral_aprobacion_examen": {
+                    "title": "Umbral aprobacion examen",
+                    "type": "integer",
+                    "default": 85,
+                    "maximum": 100,
+                    "minimum": 70
+                },
+                "exigir_certificacion_pos": {
+                    "title": "Exigir certificacion pos",
+                    "description": "Cuando es True, bloquea la apertura de sesión de caja POS a usuarios sin certificado CAJERO_POS.",
+                    "type": "boolean"
+                },
+                "habilitar_misiones_reales": {
+                    "title": "Habilitar misiones reales",
+                    "description": "Habilita las misiones prácticas Día 1 verificadas en servidor contra el ORM.",
+                    "type": "boolean"
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean"
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "SesionExamenAcademiaPublic": {
+            "type": "object",
+            "properties": {
+                "id_sesion_examen": {
+                    "title": "Id sesion examen",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "usuario": {
+                    "title": "Usuario",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "codigo_ruta": {
+                    "title": "Codigo ruta",
+                    "type": "string",
+                    "enum": [
+                        "ESENCIAL_OMNI",
+                        "CAJERO_POS",
+                        "VENDEDOR_CRM",
+                        "ALMACEN_DESPACHO",
+                        "COBRANZA_TESORERIA",
+                        "CONTADOR_FISCAL_VE"
+                    ],
+                    "readOnly": true
+                },
+                "preguntas_presentadas_json": {
+                    "title": "Preguntas presentadas json",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "indice_actual": {
+                    "title": "Indice actual",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "total_preguntas": {
+                    "title": "Total preguntas",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 100,
+                    "minimum": 1
+                },
+                "puntaje_porcentaje": {
+                    "title": "Puntaje porcentaje",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "umbral_requerido": {
+                    "title": "Umbral requerido",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 100,
+                    "minimum": 70
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "EN_CURSO",
+                        "APROBADO",
+                        "REPROBADO",
+                        "EXPIRADO"
+                    ],
+                    "readOnly": true
+                },
+                "iniciada_en": {
+                    "title": "Iniciada en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "finalizada_en": {
+                    "title": "Finalizada en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "expira_en": {
+                    "title": "Expira en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "IniciarExamenInput": {
+            "required": [
+                "codigo_ruta"
+            ],
+            "type": "object",
+            "properties": {
+                "codigo_ruta": {
+                    "title": "Codigo ruta",
+                    "type": "string",
+                    "enum": [
+                        "ESENCIAL_OMNI",
+                        "CAJERO_POS",
+                        "VENDEDOR_CRM",
+                        "ALMACEN_DESPACHO",
+                        "COBRANZA_TESORERIA",
+                        "CONTADOR_FISCAL_VE"
+                    ]
+                }
+            }
+        },
+        "ResponderExamenInput": {
+            "type": "object",
+            "properties": {
+                "respuestas": {
+                    "title": "Respuestas",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer",
+                        "maximum": 10,
+                        "minimum": 0
+                    }
+                },
+                "indice_pregunta": {
+                    "title": "Indice pregunta",
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 0
+                },
+                "opcion_elegida": {
+                    "title": "Opcion elegida",
+                    "type": "integer",
+                    "maximum": 10,
+                    "minimum": 0
+                },
+                "finalizar": {
+                    "title": "Finalizar",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "MisionPracticaUsuario": {
+            "type": "object",
+            "properties": {
+                "id_mision_usuario": {
+                    "title": "Id mision usuario",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "usuario": {
+                    "title": "Usuario",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "codigo_ruta": {
+                    "title": "Codigo ruta",
+                    "type": "string",
+                    "enum": [
+                        "ESENCIAL_OMNI",
+                        "CAJERO_POS",
+                        "VENDEDOR_CRM",
+                        "ALMACEN_DESPACHO",
+                        "COBRANZA_TESORERIA",
+                        "CONTADOR_FISCAL_VE"
+                    ],
+                    "readOnly": true
+                },
+                "codigo_mision": {
+                    "title": "Codigo mision",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "estado": {
+                    "title": "Estado",
+                    "type": "string",
+                    "enum": [
+                        "EN_PROGRESO",
+                        "COMPLETADA"
+                    ],
+                    "readOnly": true
+                },
+                "iniciada_en": {
+                    "title": "Iniciada en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "completada_en": {
+                    "title": "Completada en",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "evidencia_json": {
+                    "title": "Evidencia json",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "MisionAccionInput": {
+            "required": [
+                "codigo_mision"
+            ],
+            "type": "object",
+            "properties": {
+                "codigo_mision": {
+                    "title": "Codigo mision",
+                    "type": "string",
+                    "maxLength": 60,
+                    "minLength": 2
+                }
+            }
+        },
+        "ProgresoRutaAcademia": {
+            "type": "object",
+            "properties": {
+                "id_progreso": {
+                    "title": "Id progreso",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "id_empresa": {
+                    "title": "Id empresa",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "usuario": {
+                    "title": "Usuario",
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                },
+                "codigo_ruta": {
+                    "title": "Codigo ruta",
+                    "type": "string",
+                    "enum": [
+                        "ESENCIAL_OMNI",
+                        "CAJERO_POS",
+                        "VENDEDOR_CRM",
+                        "ALMACEN_DESPACHO",
+                        "COBRANZA_TESORERIA",
+                        "CONTADOR_FISCAL_VE"
+                    ],
+                    "readOnly": true
+                },
+                "lecciones_completadas": {
+                    "title": "Lecciones completadas",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "simuladores_completados": {
+                    "title": "Simuladores completados",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "misiones_completadas": {
+                    "title": "Misiones completadas",
+                    "type": "object",
+                    "readOnly": true
+                },
+                "porcentaje_avance": {
+                    "title": "Porcentaje avance",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "puntos_xp": {
+                    "title": "Puntos xp",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 1000000,
+                    "minimum": 0
+                },
+                "certificado_emitido": {
+                    "title": "Certificado emitido",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "codigo_certificado": {
+                    "title": "Codigo certificado",
+                    "type": "string",
+                    "readOnly": true,
+                    "minLength": 1
+                },
+                "fecha_certificacion": {
+                    "title": "Fecha certificacion",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "x-nullable": true
+                },
+                "puntaje_mejor_examen": {
+                    "title": "Puntaje mejor examen",
+                    "type": "integer",
+                    "readOnly": true,
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "activo": {
+                    "title": "Activo",
+                    "description": "Indica si el registro está activo (False = borrado lógico).",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "fecha_creacion": {
+                    "title": "Fecha de Creación",
+                    "description": "Fecha y hora de creación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                },
+                "fecha_actualizacion": {
+                    "title": "Fecha de Actualización",
+                    "description": "Fecha y hora de la última modificación del registro.",
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                }
+            }
+        },
+        "CompletarLeccionInput": {
+            "required": [
+                "codigo_ruta",
+                "codigo_leccion"
+            ],
+            "type": "object",
+            "properties": {
+                "codigo_ruta": {
+                    "title": "Codigo ruta",
+                    "type": "string",
+                    "enum": [
+                        "ESENCIAL_OMNI",
+                        "CAJERO_POS",
+                        "VENDEDOR_CRM",
+                        "ALMACEN_DESPACHO",
+                        "COBRANZA_TESORERIA",
+                        "CONTADOR_FISCAL_VE"
+                    ]
+                },
+                "codigo_leccion": {
+                    "title": "Codigo leccion",
+                    "type": "string",
+                    "maxLength": 60,
+                    "minLength": 2
+                }
+            }
+        },
+        "CompletarSimuladorInput": {
+            "required": [
+                "codigo_ruta",
+                "codigo_simulador"
+            ],
+            "type": "object",
+            "properties": {
+                "codigo_ruta": {
+                    "title": "Codigo ruta",
+                    "type": "string",
+                    "enum": [
+                        "ESENCIAL_OMNI",
+                        "CAJERO_POS",
+                        "VENDEDOR_CRM",
+                        "ALMACEN_DESPACHO",
+                        "COBRANZA_TESORERIA",
+                        "CONTADOR_FISCAL_VE"
+                    ]
+                },
+                "codigo_simulador": {
+                    "title": "Codigo simulador",
+                    "type": "string",
+                    "maxLength": 60,
+                    "minLength": 2
+                },
+                "puntaje_obtenido": {
+                    "title": "Puntaje obtenido",
+                    "type": "integer",
+                    "default": 100,
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "datos_ejercicio": {
+                    "title": "Datos ejercicio",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "default": {}
+                }
+            }
+        },
         "CalendarioActivacion": {
             "required": [
                 "nombre"
@@ -82347,7 +83660,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-10T20:03:32.243014-04:00"
+                    "default": "2026-12-13T13:19:54.200564-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",

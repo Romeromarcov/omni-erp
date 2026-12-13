@@ -290,6 +290,10 @@ vi.mock('../routes/personalizacionRoutes', async () => {
   const { Route } = await import('react-router-dom');
   return { personalizacionRoutes: () => <Route path="/personalizacion" element={<div data-testid="route-personalizacion" />} /> };
 });
+vi.mock('../routes/academiaRoutes', async () => {
+  const { Route } = await import('react-router-dom');
+  return { academiaRoutes: () => <Route path="/academia" element={<div data-testid="route-academia" />} /> };
+});
 
 describe('Plan 11 Ola 3 — Frontend Module Gating', () => {
   beforeEach(() => {

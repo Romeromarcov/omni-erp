@@ -1,6 +1,6 @@
 # Arquitectura del Backend — Omni ERP
 
-Backend Django 5.2 + Django REST Framework 3.18 que expone toda la lógica de negocio como API REST e invocable por agentes vía MCP (`FastMCP`). Este documento es el mapa de entrada: qué app hace qué, cómo se enrutan los endpoints y qué convenciones siguen las **42 apps Django instaladas** (más el paquete de adapters `localizacion_ve` = **43 paquetes** en `backend/apps/`).
+Backend Django 5.2 + Django REST Framework 3.18 que expone toda la lógica de negocio como API REST e invocable por agentes vía MCP (`FastMCP`). Este documento es el mapa de entrada: qué app hace qué, cómo se enrutan los endpoints y qué convenciones siguen las **43 apps Django instaladas** (más el paquete de adapters `localizacion_ve` = **44 paquetes** en `backend/apps/`).
 
 > Fuente de verdad del producto: [`docs/PLAN_MAESTRO_UNICO.md`](../../docs/PLAN_MAESTRO_UNICO.md).
 > Cada app tiene su propio `README.md` con el detalle de modelos, servicios y endpoints.
@@ -14,10 +14,10 @@ Backend Django 5.2 + Django REST Framework 3.18 que expone toda la lógica de ne
 |---|---|
 | Framework | Django 5.2 + Django REST Framework 3.18 |
 | Auth | SimpleJWT (access + refresh en cookie `httpOnly`) + 2FA/TOTP (`RFC 6238`) + `CapabilityToken` (MCP) |
-| Base de datos y aislamiento | PostgreSQL (SQLite no soportado) + **RLS en 236 tablas tenant** (`RLS_ENABLED=True` por defecto en prod) + rol runtime no-dueño `omni_app` |
+| Base de datos y aislamiento | PostgreSQL (SQLite no soportado) + **RLS en 248 tablas tenant** (`RLS_ENABLED=True` por defecto en prod) + rol runtime no-dueño `omni_app` |
 | Tareas async | Celery 5.6 + Redis 7 (`django-celery-beat`, `django-celery-results`) |
 | Event store y outbox | `integration_hub.EventoOutbox` (PostgreSQL `SKIP LOCKED`) + `apps/core/events.py` / `apps/eventos` (degrada limpiamente a modo log sin `confluent_kafka` en prod; `confluent-kafka` opcional solo en dev) |
-| IA-Native v2 (`ADR-017`) | `LLMGateway` (`apps/core/llm_gateway.py`: `anthropic` + `_OpenAICompatAdapter` sobre `httpx` para Gemini, OpenAI, OpenRouter, Groq, DeepSeek, Z.ai, Kimi, NVIDIA, Mistral, xAI, Together, Ollama) + `FastMCP` (`mcp==1.30.0`, 109 tools) |
+| IA-Native v2 (`ADR-017`) | `LLMGateway` (`apps/core/llm_gateway.py`: `anthropic` + `_OpenAICompatAdapter` sobre `httpx` para Gemini, OpenAI, OpenRouter, Groq, DeepSeek, Z.ai, Kimi, NVIDIA, Mistral, xAI, Together, Ollama) + `FastMCP` (`mcp==1.30.0`, 113 tools) |
 | Docs API | `drf-yasg` — Swagger en `/api/docs/`, ReDoc en `/api/redoc/` (solo `DEBUG`) |
 | Calidad estática y tipos | `mypy --no-incremental` bloqueante en **14 apps críticas**, `ruff`, `bandit`, `semgrep`, `pytest` (`--cov-fail-under=92`, `diff-cover ≥95%`) |
 
@@ -65,7 +65,8 @@ Cada fila enlaza al `README.md` verificado de la app. "—" indica paquete sin r
 |---|---|---|
 | [`core`](../apps/core/README.md) | `/api/core/` | Empresas, sucursales, usuarios, RBAC, `CapabilityToken`, contactos, `LLMGateway`, `rls.py`, `mcp_server.py`. |
 | [`configuracion_motor`](../apps/configuracion_motor/README.md) | `/api/configuracion/` | Tipos de documento, parámetros del sistema, catálogos de valores. |
-| [`personalizacion`](../apps/personalizacion/README.md) | `/api/personalizacion/` | DSL declarativo por empresa (`EntidadInstancia`, `PropuestaCambioERP`, Omni Studio IA L0–L4). |
+| [`personalizacion`](../apps/personalizacion/README.md) | `/api/personalizacion/` | DSL declarativo por empresa (`EntidadInstancia`, `PropuestaCambioERP`, 7.ª primitiva `ReporteDinamico` + `SuscripcionReporte`, Omni Studio IA L0–L4). |
+| [`academia`](../apps/academia/README.md) | `/api/academia/` | Micro-app **Academia Omni 360** (6 rutas por rol/`modulos_activos`, simuladores sandbox, misiones ORM, examen anti-trampa, Certificado PDF, gate POS y tablero gerencial). |
 | [`saas`](../apps/saas/README.md) | `/api/saas/` | Planes, suscripciones, signup Día 1 y enforcement `SAAS_FAIL_CLOSED`. |
 | [`auditoria`](../apps/auditoria/README.md) | `/api/auditoria/` | Bitácora inmutable de auditoría transversal. |
 | [`notificaciones`](../apps/notificaciones/README.md) | `/api/notificaciones/` | Plantillas, eventos, suscripciones, chatter documental y WhatsApp. |
@@ -99,7 +100,7 @@ Cada fila enlaza al `README.md` verificado de la app. "—" indica paquete sin r
 | [`cuentas_por_pagar`](../apps/cuentas_por_pagar/README.md) | `/api/cuentas-por-pagar/` | Ledger CxP (`BaseReadOnlyViewSet`) y abonos atómicos, aging y retenciones. |
 | [`inventario`](../apps/inventario/README.md) | `/api/inventario/` | Productos, variantes, lotes/seriales, valoración FIFO/Promedio, COGS, kardex y reabastecimiento. |
 | [`almacenes`](../apps/almacenes/README.md) | `/api/almacenes/` | Almacenes, ubicaciones físicas y transferencias inter-almacén. |
-| [`despacho`](../apps/despacho/README.md) | `/api/despacho/` | Logística TMS: entregas parciales, rutas, GPS, portal conductor y ePOD. |
+| [`despacho`](../apps/despacho/README.md) | `/api/despacho/` | Logística TMS: `Cajas + Unidades`, Manifiesto/Consolidado `Code128` PDF, cumplimiento vial SADA/RCV, acceso QR+PIN chofer, devoluciones en puerta (180d), ePOD y Mapa Leaflet/OSRM. |
 | [`flota`](../apps/flota/README.md) | `/api/flota/` | Micro-app Flota Patrimonial: unidades, odómetro, combustible, mantenimientos, documentos y TCO. |
 | [`manufactura`](../apps/manufactura/README.md) | `/api/manufactura/` | BOM multinivel, rutas, centros de trabajo, órdenes de producción, consumos y MRP. |
 | [`costos`](../apps/costos/README.md) | `/api/costos/` | Costeo real/estándar de producción, WIP y análisis de variaciones. |
@@ -113,7 +114,7 @@ Cada fila enlaza al `README.md` verificado de la app. "—" indica paquete sin r
 | [`banca_electronica`](../apps/banca_electronica/README.md) | `/api/banca-electronica/` | Lotes de pago bancario VE (proveedores/nómina) y validadores SUDEBAN/referencias. |
 | [`contabilidad`](../apps/contabilidad/README.md) | `/api/contabilidad/` | Plan de cuentas, diarios `FISCAL`/`GERENCIAL`, NIC 21, activos fijos, asientos compuestos y estados financieros. |
 | [`gastos`](../apps/gastos/README.md) | `/api/gastos/` | Categorías de gasto, gastos, aprobaciones y reembolsos. |
-| [`fiscal`](../apps/fiscal/README.md) | `/api/fiscal/` | Impuestos (IVA/IGTF), retenciones, parafiscales, libros SENIAT, declaraciones y períodos fiscales. |
+| [`fiscal`](../apps/fiscal/README.md) | `/api/fiscal/` | Impuestos (IVA/IGTF), retenciones IVA quincenales agrupadas, ISLR Decreto 1.808 (87 códigos, UT, Tarifa 2, XML `ISO-8859-1`, ARC PDF), Retenciones Municipales IAE, parafiscales y libros SENIAT. |
 | [`rrhh`](../apps/rrhh/README.md) | `/api/rrhh/` | Empleados, cargos, beneficios, préstamos y licencias. |
 | [`nomina`](../apps/nomina/README.md) | `/api/nomina/` | Períodos, conceptos con fórmulas AST, nómina dual, vacaciones, liquidación Art. 142/144/196 LOTTT y dispersión bancaria. |
 | [`control_asistencia`](../apps/control_asistencia/README.md) | `/api/control-asistencia/` | Horarios, asignaciones, feriados, tardanzas, ausencias y resúmenes de asistencia. |
@@ -122,8 +123,8 @@ Cada fila enlaza al `README.md` verificado de la app. "—" indica paquete sin r
 
 | App | Prefijo API | Rol |
 |---|---|---|
-| [`integration_hub`](../apps/integration_hub/README.md) | `/api/integration-hub/` | Conectores (`odoo`, `google_sheets`, `generic_rest`), `EventoOutbox` universal, webhooks entrantes (`/webhooks/<uuid>/entrante/`), cutover y jobs. |
-| [`migracion_datos`](../apps/migracion_datos/README.md) | `/api/migracion-datos/` | Plantillas, importadores CSV y Migrador 1-Click Odoo `READ-ONLY` / Saint / Profit / Galac. |
+| [`integration_hub`](../apps/integration_hub/README.md) | `/api/integration-hub/` | Conectores (`odoo` con coexistencia dual retrocompatible Odoo 18 / Odoo 20 GS360 en solo lectura, `google_sheets`, `generic_rest`), `EventoOutbox` universal, webhooks entrantes (`/webhooks/<uuid>/entrante/`), cutover y jobs. |
+| [`migracion_datos`](../apps/migracion_datos/README.md) | `/api/migracion-datos/` | Plantillas, importadores CSV y Migrador 1-Click Odoo `READ-ONLY` (perfil dual Odoo 18 / GS360 v20) / Saint / Profit / Galac. |
 | [`localizacion`](../apps/localizacion/README.md) | `/api/localizacion/` | Framework de puertos de localización, `PLAN_CUENTAS_IFRS_GENERICO` y validadores `GEN`/`CO`/`MX`/`ES`/`US`/`VE`. |
 | [`localizacion_ve`](../apps/localizacion_ve/README.md) | — | Paquete de adapters Venezuela (6/6 puertos `ADR-007`: impuestos, documento legal, nómina LOTTT, libros SENIAT, tasas BCV/P2P, métodos locales). |
 

@@ -78,6 +78,7 @@ CATALOGO_MICRO_APPS: tuple[dict[str, str], ...] = (
     {"id": "activaciones", "nombre": "Activaciones y Bots", "categoria": "IA"},
     {"id": "tareas", "nombre": "Tareas y Proyectos", "categoria": "Plataforma"},
     {"id": "personalizacion", "nombre": "Personalización DSL", "categoria": "Plataforma"},
+    {"id": "academia", "nombre": "Academia Omni 360", "categoria": "Plataforma"},
 )
 
 MICRO_APPS_IDS: frozenset[str] = frozenset(m["id"] for m in CATALOGO_MICRO_APPS)
@@ -601,6 +602,7 @@ _PERFIL_MODULOS: dict[str, list[str]] = {
         "flota",
         "agentes",
         "migracion-datos",
+        "academia",
     ],
     "SOLO_COBRANZA": ["cobranza", "crm", "finanzas"],
     "SOLO_FLOTA": ["flota", "despacho", "gastos"],

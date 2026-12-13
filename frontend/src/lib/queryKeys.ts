@@ -1190,3 +1190,14 @@ export const flotaKeys = {
   odometro: (empresaId?: string | null, unidadId?: string | null) =>
     ['flota', 'odometro', empresaId ?? null, unidadId ?? null] as const,
 };
+
+// ── Micro-app Academia Omni 360 (Plan 12 · Ola E) ─────────────────────────────
+export const academiaKeys = {
+  all: () => ['academia'] as const,
+  catalogo: (empresaId?: string | null, incluirInactivas?: boolean) =>
+    ['academia', 'catalogo', empresaId ?? null, Boolean(incluirInactivas)] as const,
+  tableroEquipo: (empresaId?: string | null) =>
+    ['academia', 'tablero-equipo', empresaId ?? null] as const,
+  configuracion: (empresaId?: string | null) =>
+    ['academia', 'configuracion', empresaId ?? null] as const,
+};

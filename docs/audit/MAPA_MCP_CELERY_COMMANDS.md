@@ -4,6 +4,8 @@
 
 | Tool | Módulo |
 |---|---|
+| `academia_mi_progreso` | apps.academia.mcp |
+| `academia_resumen_equipo` | apps.academia.mcp |
 | `agentes_calificar_lead_connect` | apps.agentes.mcp |
 | `agentes_diagnostico_auto_mejora` | apps.agentes.mcp |
 | `agentes_disparar_analisis` | apps.agentes.mcp |
@@ -116,7 +118,7 @@
 | `ventas_get_notas_venta` | apps.ventas.mcp |
 | `ventas_listar_notas_debito_fiscales` | apps.ventas.mcp |
 
-_Total tools MCP: 111_
+_Total tools MCP: 113_
 
 ## Tareas Celery
 
