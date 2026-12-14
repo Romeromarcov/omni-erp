@@ -76,6 +76,67 @@ def _parse_fecha_opt(raw_val: Any) -> date | None:
     return date.fromisoformat(str(raw_val))
 
 
+def _resolver_cuentas_inventario_y_transito(empresa) -> tuple[PlanCuentas | None, PlanCuentas | None]:
+    """Resuelve cuentas imputables de Inventario (1.1.04) e Inventario en Tránsito (1.1.07)."""
+    cta_transito = PlanCuentas.objects.filter(
+        id_empresa=empresa,
+        codigo_cuenta="1.1.07",
+        activo=True,
+        es_imputable=True,
+    ).first()
+    cta_inv = PlanCuentas.objects.filter(
+        id_empresa=empresa,
+        codigo_cuenta="1.1.04",
+        activo=True,
+        es_imputable=True,
+    ).first()
+    return cta_inv, cta_transito
+
+
+def _contabilizar_traslado_transito(
+    *,
+    empresa,
+    transferencia: TransferenciaTransito,
+    monto_valor: Decimal,
+    es_despacho: bool,
+    fecha_asiento: date,
+    usuario,
+    descripcion: str,
+):
+    """Contabiliza traslado Inventario <-> Inventario en Tránsito cuando contabilidad está activa."""
+    from apps.contabilidad.services import contabilidad_habilitada
+
+    val_q = monto_valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    cta_inv, cta_transito = _resolver_cuentas_inventario_y_transito(empresa)
+    if not contabilidad_habilitada(empresa) or val_q <= _CERO or cta_inv is None or cta_transito is None:
+        return None
+    cta_debe = cta_transito if es_despacho else cta_inv
+    cta_haber = cta_inv if es_despacho else cta_transito
+    return crear_asiento_compuesto(
+        empresa=empresa,
+        fecha_asiento=fecha_asiento,
+        documento=transferencia,
+        tipo="TRANSFERENCIA_TRANSITO",
+        ambito=transferencia.ambito,
+        usuario=usuario,
+        descripcion=descripcion,
+        lineas=[
+            {
+                "cuenta": cta_debe,
+                "debe": val_q,
+                "haber": _CERO,
+                "descripcion_detalle": descripcion,
+            },
+            {
+                "cuenta": cta_haber,
+                "debe": _CERO,
+                "haber": val_q,
+                "descripcion_detalle": descripcion,
+            },
+        ],
+    )
+
+
 @transaction.atomic
 def despachar_transferencia_transito(
     *,
@@ -170,6 +231,21 @@ def despachar_transferencia_transito(
             lotes_despacho_json=lotes_info,
             cantidad_despachada=qty,
             costo_unitario=costo_u,
+        )
+
+    total_despacho_valor = sum(
+        (_q4(d.cantidad_despachada * _dec(d.costo_unitario, _CERO)) for d in trans.detalles.all()),
+        _CERO,
+    )
+    if total_despacho_valor > _CERO:
+        _contabilizar_traslado_transito(
+            empresa=empresa,
+            transferencia=trans,
+            monto_valor=total_despacho_valor,
+            es_despacho=True,
+            fecha_asiento=ahora.date(),
+            usuario=usuario,
+            descripcion=f"Despacho a inventario en tránsito {trans.numero}",
         )
 
     return trans
@@ -314,6 +390,32 @@ def recibir_transferencia_transito(
                 }
             )
 
+    total_recibido_valor = sum(
+        (_q4(_dec(d.cantidad_recibida, _CERO) * _dec(d.costo_unitario, _CERO)) for d in detalles),
+        _CERO,
+    )
+    total_despachado_q2 = sum(
+        (_q4(d.cantidad_despachada * _dec(d.costo_unitario, _CERO)) for d in detalles),
+        _CERO,
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    merma_q2 = total_merma_valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    recibido_q2 = total_recibido_valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    diff_tr = (total_despachado_q2 - (recibido_q2 + merma_q2)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if diff_tr != _CERO and abs(diff_tr) <= Decimal("0.02") and recibido_q2 + diff_tr >= _CERO:
+        recibido_q2 = (recibido_q2 + diff_tr).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    asiento_recepcion = None
+    if recibido_q2 > _CERO:
+        asiento_recepcion = _contabilizar_traslado_transito(
+            empresa=trans_locked.id_empresa,
+            transferencia=trans_locked,
+            monto_valor=recibido_q2,
+            es_despacho=False,
+            fecha_asiento=ahora.date(),
+            usuario=usuario,
+            descripcion=f"Recepción desde inventario en tránsito {trans_locked.numero}",
+        )
+
     asiento_merma = None
     if total_merma_valor > _CERO:
         empresa = trans_locked.id_empresa
@@ -396,6 +498,7 @@ def recibir_transferencia_transito(
         "transferencia": trans_locked,
         "movimientos_entrada": [str(m.pk) for m in movimientos],
         "movimientos_merma": [str(m.pk) for m in movimientos_merma],
+        "asiento_recepcion_id": str(asiento_recepcion.pk) if asiento_recepcion is not None else None,
         "asiento_merma_id": str(asiento_merma.pk) if asiento_merma is not None else None,
         "mermas": mermas,
     }
@@ -469,6 +572,21 @@ def cancelar_transferencia_transito(transferencia: TransferenciaTransito, usuari
                 )
             except (StockInsuficienteError, MovimientoInvalidoError) as exc:
                 raise TransferenciaTransitoError(str(exc)) from exc
+
+    total_cancelado = sum(
+        (_q4(d.cantidad_despachada * _dec(d.costo_unitario, _CERO)) for d in trans_locked.detalles.all()),
+        _CERO,
+    )
+    if total_cancelado > _CERO:
+        _contabilizar_traslado_transito(
+            empresa=trans_locked.id_empresa,
+            transferencia=trans_locked,
+            monto_valor=total_cancelado,
+            es_despacho=False,
+            fecha_asiento=ahora.date(),
+            usuario=usuario,
+            descripcion=f"Reverso cancelación tránsito {trans_locked.numero}",
+        )
 
     trans_locked.estado = "CANCELADA"
     trans_locked.save(update_fields=["estado", "fecha_actualizacion"])

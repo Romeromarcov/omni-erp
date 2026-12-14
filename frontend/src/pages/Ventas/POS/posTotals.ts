@@ -14,6 +14,9 @@ export interface PosCartItem {
   precio: string;
   /** Cantidad como string (editable en UI). */
   cantidad: string;
+  /** Flag o alícuota de IVA del catálogo sincronizado para cobros offline. */
+  aplica_iva?: boolean;
+  alicuota_iva?: string;
 }
 
 export interface PosPago {
@@ -46,6 +49,24 @@ export function lineaTotal(item: Pick<PosCartItem, 'cantidad' | 'precio'>): Deci
 /** Subtotal del carrito (sin IVA — el IVA lo calcula el backend). */
 export function subtotalCarrito(items: PosCartItem[]): Decimal {
   return sumDecimals(items.map((i) => lineaTotal(i)));
+}
+
+/**
+ * Calcula el IVA offline a partir de las alícuotas del catálogo sincronizado
+ * (`alicuota_iva` explícita o `16%` cuando `aplica_iva === true`).
+ */
+export function calcularIvaCarritoOffline(items: PosCartItem[], defaultAlicuota = '16'): Decimal {
+  const lineasIva = items.map((item) => {
+    let alic = new Decimal(0);
+    if (item.alicuota_iva != null && String(item.alicuota_iva).trim() !== '') {
+      alic = D(item.alicuota_iva);
+    } else if (item.aplica_iva === true) {
+      alic = D(defaultAlicuota);
+    }
+    if (alic.lessThanOrEqualTo(0)) return new Decimal(0);
+    return lineaTotal(item).times(alic).dividedBy('100').toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  });
+  return sumDecimals(lineasIva).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 }
 
 /**

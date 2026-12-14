@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from abc import ABC, abstractmethod
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
@@ -109,9 +110,31 @@ class UnidigitalImprentaAdapter(ProveedorImprentaDigital):
         "GUIA_DESPACHO": "04",
     }
 
-    def __init__(self, *, base_url: str = "", transport: Callable[..., dict[str, Any]] | None = None):
+    def __init__(
+        self,
+        *,
+        base_url: str = "",
+        api_key: str = "",
+        transport: Callable[..., dict[str, Any]] | None = None,
+    ):
         self.base_url = str(base_url or "").strip().rstrip("/")
+        self.api_key = str(
+            api_key or os.environ.get("UNIDIGITAL_API_KEY", "") or os.environ.get("IMPRENTA_DIGITAL_API_KEY", "") or ""
+        ).strip()
         self.transport = transport or _default_https_transport
+
+    def _headers(self, empresa=None) -> dict[str, str]:
+        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        key = self.api_key
+        if not key and empresa is not None:
+            from apps.fiscal.models import ConfiguracionFiscalEmpresa
+
+            cfg = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
+            key = str(getattr(cfg, "imprenta_digital_api_key", "") or "").strip()
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
+            headers["X-API-Key"] = key
+        return headers
 
     def _endpoint(self, empresa, suffix: str) -> str:
         from apps.fiscal.models import ConfiguracionFiscalEmpresa
@@ -146,7 +169,7 @@ class UnidigitalImprentaAdapter(ProveedorImprentaDigital):
             "referencia": referencia_documento,
             "datos": dict(payload or {}),
         }
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = self._headers(empresa)
         resp = self.transport(endpoint, req_payload, headers, timeout=15)
         nro_ctrl = str(resp.get("numero_control") or "").strip()
         if not nro_ctrl:
@@ -161,12 +184,28 @@ class UnidigitalImprentaAdapter(ProveedorImprentaDigital):
             "respuesta_proveedor": resp,
         }
 
+    def asignar_control(
+        self,
+        *,
+        empresa,
+        tipo_documento: str = "FACTURA",
+        referencia_documento: str = "",
+        payload: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Alias explícito para asignación de número de control fiscal autenticado."""
+        return self.emitir_documento(
+            empresa=empresa,
+            tipo_documento=tipo_documento,
+            referencia_documento=referencia_documento,
+            payload=dict(payload or {}),
+        )
+
     def anular_documento(self, *, empresa, numero_control: str, motivo: str = "") -> dict[str, Any]:
         endpoint = self._endpoint(empresa, "v1/documentos/anular")
         resp = self.transport(
             endpoint,
             {"numero_control": numero_control, "motivo": motivo},
-            {"Content-Type": "application/json", "Accept": "application/json"},
+            self._headers(empresa),
             timeout=15,
         )
         return {"proveedor": "UNIDIGITAL", "numero_control": numero_control, "estado": "ANULADO", "respuesta": resp}
@@ -176,7 +215,7 @@ class UnidigitalImprentaAdapter(ProveedorImprentaDigital):
         resp = self.transport(
             endpoint,
             {"numero_control": numero_control},
-            {"Content-Type": "application/json", "Accept": "application/json"},
+            self._headers(empresa),
             timeout=15,
         )
         return {
@@ -205,6 +244,7 @@ def obtener_proveedor_imprenta_digital(
     if prov == "UNIDIGITAL":
         return UnidigitalImprentaAdapter(
             base_url=str(getattr(cfg, "imprenta_digital_url", "") or ""),
+            api_key=str(getattr(cfg, "imprenta_digital_api_key", "") or ""),
             transport=transport,
         )
     raise ImprentaDigitalError(f"Proveedor de Imprenta Digital no soportado aún: '{prov}'.")

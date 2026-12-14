@@ -182,16 +182,35 @@ def generar_analisis_variacion_orden(orden, *, fecha_hora=None, usuario=None, fo
         variacion_neta += variacion_total
 
     if creados and abs(variacion_neta) > Decimal("0"):
-        tiene_mapeo = MapeoContable.objects.filter(
-            id_empresa=orden.empresa, tipo_asiento="VARIACION_COSTO_WIP", activo=True
-        ).exists()
-        if tiene_mapeo:
-            generar_asiento_o_fallar(
-                "VARIACION_COSTO_WIP",
-                creados[0],
-                orden.empresa,
-                monto=abs(variacion_neta),
-                usuario=usuario,
-            )
+        from apps.contabilidad.models import DetalleAsiento
+
+        mapeo_var = (
+            MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber")
+            .filter(id_empresa=orden.empresa, tipo_asiento="VARIACION_COSTO_WIP", activo=True)
+            .first()
+        )
+        if mapeo_var is not None:
+            ids_docs_op = [orden.pk]
+            ids_docs_op.extend(orden.produccion_terminada.values_list("pk", flat=True))
+            ids_docs_op.extend(orden.etapas.values_list("pk", flat=True))
+            lineas_wip = DetalleAsiento.objects.filter(
+                id_asiento__id_empresa=orden.empresa,
+                id_asiento__id_documento_origen__in=ids_docs_op,
+                id_cuenta_contable=mapeo_var.cuenta_haber,
+            ).exclude(id_asiento__estado_asiento="ANULADO")
+            debe_wip = sum((Decimal(str(d.debe)) for d in lineas_wip), Decimal("0.00"))
+            haber_wip = sum((Decimal(str(d.haber)) for d in lineas_wip), Decimal("0.00"))
+            saldo_wip_orden = (debe_wip - haber_wip).quantize(Decimal("0.01"))
+            # Si PRODUCCION_TERMINADA_WIP ya capitalizó el 100 % del costo real dejando 1.1.08 WIP == 0.00,
+            # no se reabre saldo fantasma en WIP; solo se liquida si quedó un remanente real de variación en WIP.
+            if saldo_wip_orden != Decimal("0.00"):
+                generar_asiento_o_fallar(
+                    "VARIACION_COSTO_WIP",
+                    creados[0],
+                    orden.empresa,
+                    monto=abs(saldo_wip_orden),
+                    usuario=usuario,
+                    invertir=(saldo_wip_orden < Decimal("0.00")),
+                )
 
     return creados

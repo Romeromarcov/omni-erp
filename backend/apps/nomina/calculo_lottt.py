@@ -99,6 +99,11 @@ class ParametrosLOTTT:
     valor_ut: Decimal = Decimal("9.00")  # Bs por UT (configurable por decreto)
     tramos_islr: tuple[TramoISLR, ...] = TRAMOS_ISLR_DEFAULT
     aplica_islr: bool = False  # solo si el trabajador supera el umbral exento
+    # ── Topes legales IVSS / RPE (5 SM para SSO, 10 SM para RPE cuando salario_minimo_ves > 0 o aplicar_topes_ivss_rpe) ──
+    salario_minimo_ves: Decimal = Decimal("0")
+    aplicar_topes_ivss_rpe: bool = False
+    tope_salarios_minimos_sso: int = 5
+    tope_salarios_minimos_rpe: int = 10
 
     @classmethod
     def desde_perfil(cls, perfil, **overrides) -> ParametrosLOTTT:
@@ -299,10 +304,27 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
         salario_periodo + monto_he_diurna + monto_he_nocturna + monto_bono_nocturno + monto_horas_feriado + otras_asig
     )
 
-    # ── Deducciones (sobre el devengado salarial) ──
-    sso = q(total_dev_salarial * p.sso_empleado)
+    # ── Deducciones (sobre el devengado salarial, respetando topes IVSS 5 SM y RPE 10 SM si están activos) ──
+    sm_tope = _d(p.salario_minimo_ves)
+    if sm_tope <= Decimal("0") and p.aplicar_topes_ivss_rpe:
+        sm_tope = Decimal("130.00")
+    if sm_tope > Decimal("0"):
+        factor_dias = (
+            Decimal(max(0, entrada.dias_trabajados)) / Decimal(p.dias_mes)
+            if p.dias_mes > 0 and entrada.dias_trabajados < p.dias_mes
+            else Decimal("1")
+        )
+        tope_base_sso = q(sm_tope * Decimal(p.tope_salarios_minimos_sso) * factor_dias)
+        tope_base_rpe = q(sm_tope * Decimal(p.tope_salarios_minimos_rpe) * factor_dias)
+        base_sso = min(total_dev_salarial, tope_base_sso)
+        base_rpe = min(total_dev_salarial, tope_base_rpe)
+    else:
+        base_sso = total_dev_salarial
+        base_rpe = total_dev_salarial
+
+    sso = q(base_sso * p.sso_empleado)
     faov = q(total_dev_salarial * p.faov_empleado)
-    rpe = q(total_dev_salarial * p.rpe_empleado)
+    rpe = q(base_rpe * p.rpe_empleado)
     islr = calcular_islr(total_dev_salarial, p)
     desc_tardanzas = (
         q(val_hora * (Decimal(max(0, int(entrada.minutos_tardanza))) / Decimal("60")))
@@ -334,11 +356,11 @@ def calcular_nomina(entrada: EntradaNomina, params: ParametrosLOTTT | None = Non
     prov_prestaciones = q(sal_dia * (dias_prest_mes + dias_adic_mes))
     desglose_sal = calcular_salario_normal_e_integral(sal_mensual, antiguedad_anios=entrada.antiguedad_anios, params=p)
 
-    # ── Aportes patronales (informativos) ──
-    ap_sso = q(total_dev_salarial * p.sso_patronal)
+    # ── Aportes patronales (informativos, respetando los mismos topes legales SSO/RPE) ──
+    ap_sso = q(base_sso * p.sso_patronal)
     ap_faov = q(total_dev_salarial * p.faov_patronal)
     ap_inces = q(total_dev_salarial * p.inces_patronal)
-    ap_rpe = q(total_dev_salarial * p.rpe_patronal)
+    ap_rpe = q(base_rpe * p.rpe_patronal)
     total_aportes = q(ap_sso + ap_faov + ap_inces + ap_rpe)
 
     return ResultadoNomina(

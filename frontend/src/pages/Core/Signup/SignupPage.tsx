@@ -82,7 +82,7 @@ const SignupPage: React.FC = () => {
     if (!form.empresa_nombre_legal.trim()) return 'El nombre legal de la empresa es obligatorio.';
     if (!form.username.trim()) return 'El nombre de usuario es obligatorio.';
     if (!form.email.trim()) return 'El email es obligatorio.';
-    if (form.password.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
+    if (form.password.length < 12) return 'La contraseña debe tener al menos 12 caracteres.';
     if (form.password !== form.confirm) return 'Las contraseñas no coinciden.';
     return null;
   };

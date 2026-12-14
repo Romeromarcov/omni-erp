@@ -94,12 +94,25 @@ def registrar_abono_cxp(
     if not generar_asiento:
         return abono
 
-    from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa, generar_asiento_o_fallar
     from apps.core.base_models import resolver_ambito_documento
 
     ambito_cxp = resolver_ambito_documento(cxp)
+    tasa_doc_cxp = (
+        tasa_pago
+        or tasa_original
+        or getattr(cxp, "tasa_cambio", None)
+        or getattr(getattr(cxp, "id_factura_compra", None), "tasa_cambio", None)
+    )
     try:
-        generar_asiento_o_fallar("PAGO_CXP", abono, cxp.id_empresa, monto, usuario=usuario, ambito=ambito_cxp)
+        monto_asiento = convertir_a_moneda_base_empresa(
+            monto,
+            getattr(cxp, "id_moneda", None),
+            cxp.id_empresa,
+            tasa_documento=tasa_doc_cxp,
+            fecha=getattr(cxp, "fecha_emision", None),
+        )
+        generar_asiento_o_fallar("PAGO_CXP", abono, cxp.id_empresa, monto_asiento, usuario=usuario, ambito=ambito_cxp)
     except AsientoError as exc:
         logger.exception(
             "registrar_abono_cxp: asiento PAGO_CXP obligatorio falló | empresa=%s | cxp=%s",

@@ -24,6 +24,8 @@ export interface VentaOfflineDetalle {
   precio_unitario: string;
   /** Descuento porcentual opcional como string ("0" por defecto). */
   descuento_porcentaje?: string;
+  /** Alícuota de IVA opcional desde catálogo sincronizado. */
+  alicuota_iva?: string;
 }
 
 export interface VentaOfflinePago {

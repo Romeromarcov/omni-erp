@@ -151,22 +151,58 @@ def _contabilizar_gasto(gasto, usuario=None) -> dict:
     asiento = None
     asiento_iva = None
     try:
-        if monto_base > 0:
+        from apps.contabilidad.services import convertir_a_moneda_base_empresa, cuadrar_desglose_moneda_base
+
+        mon_gasto = getattr(gasto, "id_moneda", None)
+        tasa_gasto = getattr(gasto, "tasa_cambio", None)
+        monto_base_mb = (
+            convertir_a_moneda_base_empresa(
+                monto_base,
+                mon_gasto,
+                empresa,
+                tasa_documento=tasa_gasto,
+                fecha=gasto.fecha_gasto,
+            )
+            if monto_base > 0
+            else Decimal("0.00")
+        )
+        monto_iva_mb = (
+            convertir_a_moneda_base_empresa(
+                monto_iva,
+                mon_gasto,
+                empresa,
+                tasa_documento=tasa_gasto,
+                fecha=gasto.fecha_gasto,
+            )
+            if monto_iva > 0
+            else Decimal("0.00")
+        )
+        if monto_base > 0 and monto_iva > 0:
+            total_gasto_mb = convertir_a_moneda_base_empresa(
+                monto_total,
+                mon_gasto,
+                empresa,
+                tasa_documento=tasa_gasto,
+                fecha=gasto.fecha_gasto,
+            )
+            _, monto_base_mb = cuadrar_desglose_moneda_base(total_gasto_mb, monto_base_mb, monto_iva_mb)
+
+        if monto_base_mb > 0:
             asiento, _ = generar_asiento_o_fallar(
                 "GASTO",
                 gasto,
                 empresa,
-                monto_base,
+                monto_base_mb,
                 usuario=usuario,
                 ambito=gasto.ambito,
                 centro_costo=gasto.id_centro_costo,
             )
-        if monto_iva > 0:
+        if monto_iva_mb > 0:
             asiento_iva, _ = generar_asiento_o_fallar(
                 "GASTO_IVA",
                 gasto,
                 empresa,
-                monto_iva,
+                monto_iva_mb,
                 usuario=usuario,
                 ambito=gasto.ambito,
                 centro_costo=gasto.id_centro_costo,

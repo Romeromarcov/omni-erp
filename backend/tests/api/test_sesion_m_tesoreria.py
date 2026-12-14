@@ -226,23 +226,47 @@ class TestConciliarAutomatico:
         assert resultado["conciliados"] == 0
         assert resultado["sin_match"] == 0
 
-    def test_movimiento_debito_no_se_concilia(self, db, empresa_a, cuenta_a):
-        """Los movimientos DEBITO (egresos del banco) no se intentan conciliar."""
+    def test_movimiento_debito_sin_pago_egreso_queda_sin_match_y_con_pago_concilia(self, db, empresa_a, cuenta_a):
+        """Los movimientos DEBITO (egresos del banco) se evalúan contra pagos EGRESO."""
+        from apps.finanzas.models import MetodoPago, Pago
         from apps.tesoreria.models import MovimientoBancario
         from apps.tesoreria.services import conciliar_automatico
 
-        MovimientoBancario.objects.create(
+        mov_deb = MovimientoBancario.objects.create(
             id_empresa=empresa_a,
             id_cuenta_bancaria=cuenta_a,
             fecha_mov=datetime.date(2026, 5, 10),
-            descripcion="Comision bancaria",
+            descripcion="Pago proveedor banco",
+            referencia="EGR-0050",
             tipo="DEBITO",
             monto=Decimal("50.00"),
             estado="PENDIENTE",
         )
-        resultado = conciliar_automatico(empresa_a, cuenta_a)
-        # DEBITO no se procesa (solo CREDITO)
-        assert resultado["total_procesados"] == 0
+        resultado_sin_pago = conciliar_automatico(empresa_a, cuenta_a)
+        assert resultado_sin_pago["conciliados"] == 0
+        assert resultado_sin_pago["sin_match"] == 1
+        assert resultado_sin_pago["total_procesados"] == 1
+
+        metodo_eg = MetodoPago.objects.create(
+            nombre_metodo="Transferencia Egreso", tipo_metodo="TRANSFERENCIA", es_publico=True
+        )
+        pago_eg = Pago.objects.create(
+            id_empresa=empresa_a,
+            tipo_operacion="EGRESO",
+            tipo_documento="CXP",
+            fecha_pago=datetime.datetime(2026, 5, 10, 12, 0, tzinfo=datetime.timezone.utc),
+            monto=Decimal("50.00"),
+            id_moneda=cuenta_a.id_moneda,
+            tasa=Decimal("1"),
+            id_metodo_pago=metodo_eg,
+            id_cuenta_bancaria=cuenta_a,
+            referencia="EGR-0050",
+        )
+        resultado_con_pago = conciliar_automatico(empresa_a, cuenta_a)
+        assert resultado_con_pago["conciliados"] == 1
+        mov_deb.refresh_from_db()
+        assert mov_deb.estado == "CONCILIADO"
+        assert mov_deb.id_pago_conciliado_id == pago_eg.pk
 
 
 class TestIniciarCerrarConciliacion:

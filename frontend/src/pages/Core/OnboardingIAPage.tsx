@@ -146,7 +146,7 @@ export default function OnboardingIAPage() {
       setDraft((prev) => ({
         ...prev,
         pais_codigo_iso: data.pais_codigo_iso || prev.pais_codigo_iso,
-        activar_contabilidad: data.contabilidad_activa,
+        activar_contabilidad: data.onboarding_completado ? (data.contabilidad_activa ?? true) : true,
         modulos_activos: data.modulos_activos ?? [],
       }));
     } catch (err) {

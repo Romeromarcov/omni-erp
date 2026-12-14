@@ -846,7 +846,13 @@ def _normalizar_fila(entidad: str, fila: dict[str, Any]) -> dict[str, Any]:
     raise MigracionError(f"Entidad no soportada: '{entidad}'.")
 
 
-def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) -> str:
+def _aplicar_fila_normalizada(
+    empresa: Any,
+    entidad: str,
+    norm: dict[str, Any],
+    *,
+    usuario: Any = None,
+) -> str:
     if entidad == "plan_cuentas":
         cuenta, creada = PlanCuentas.objects.update_or_create(
             id_empresa=empresa,
@@ -956,6 +962,8 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
         return "creado"
 
     if entidad == "stock":
+        from apps.inventario.models import MovimientoInventario, ValoracionInventario
+
         prod = Producto.objects.filter(id_empresa=empresa, sku=norm["sku"]).first()
         if prod is None:
             raise MigracionError(f"No existe producto con SKU '{norm['sku']}' en la empresa.")
@@ -965,26 +973,68 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
         stock = StockActual.objects.filter(
             id_empresa=empresa, id_producto=prod, id_variante__isnull=True, id_almacen=almacen
         ).first()
+        cant_nueva = Decimal(str(norm["cantidad_disponible"]))
+        cant_prev = Decimal(str(stock.cantidad_disponible)) if stock is not None else Decimal("0")
+        delta_apertura = cant_nueva - cant_prev
         if stock is not None:
             stock.cantidad_disponible = norm["cantidad_disponible"]
             stock.cantidad_minima = norm["cantidad_minima"]
             stock.cantidad_maxima = norm["cantidad_maxima"]
             stock.save()
-            return "actualizado"
-        StockActual.objects.create(
-            id_empresa=empresa,
-            id_producto=prod,
-            id_almacen=almacen,
-            cantidad_disponible=norm["cantidad_disponible"],
-            cantidad_minima=norm["cantidad_minima"],
-            cantidad_maxima=norm["cantidad_maxima"],
-        )
-        return "creado"
+            accion_stock = "actualizado"
+        else:
+            StockActual.objects.create(
+                id_empresa=empresa,
+                id_producto=prod,
+                id_almacen=almacen,
+                cantidad_disponible=norm["cantidad_disponible"],
+                cantidad_minima=norm["cantidad_minima"],
+                cantidad_maxima=norm["cantidad_maxima"],
+            )
+            accion_stock = "creado"
+
+        if delta_apertura > Decimal("0") and getattr(prod, "tipo_producto", None) != "SERVICIO":
+            from apps.core.models import Usuarios
+
+            costo_u = Decimal(str(prod.costo_promedio or prod.costo_reposicion_usd or "0")).quantize(Decimal("0.0001"))
+            usuario_reg = (
+                usuario if isinstance(usuario, Usuarios) else (empresa.usuarios.first() or Usuarios.objects.first())
+            )
+            mov_ap = (
+                MovimientoInventario.objects.create(
+                    id_empresa=empresa,
+                    fecha_hora_movimiento=timezone.now(),
+                    tipo_movimiento="ENTRADA",
+                    id_producto=prod,
+                    cantidad=delta_apertura,
+                    id_almacen_destino=almacen,
+                    costo_unitario_movimiento=costo_u,
+                    id_usuario_registro=usuario_reg,
+                    nombre_modelo_origen="Migracion1Click",
+                    observaciones="Saldo inicial migración 1-Click",
+                )
+                if usuario_reg is not None
+                else None
+            )
+            ValoracionInventario.objects.create(
+                id_empresa=empresa,
+                id_movimiento=mov_ap,
+                id_producto=prod,
+                id_almacen=almacen,
+                sentido="ENTRADA",
+                metodo=getattr(prod, "metodo_valoracion", "PROMEDIO") or "PROMEDIO",
+                cantidad=delta_apertura,
+                cantidad_restante=delta_apertura,
+                costo_unitario=costo_u,
+                valor_total=(delta_apertura * costo_u).quantize(Decimal("0.0001")),
+            )
+        return accion_stock
 
     if entidad == "cxc_cxp":
         fecha_emis = date.fromisoformat(norm["fecha_emision"])
         fecha_venc = date.fromisoformat(norm["fecha_vencimiento"])
         ref = norm["referencia_externa"]
+        moneda_base_emp = getattr(empresa, "id_moneda_base", None)
         if norm["tipo"] == "CXC":
             cliente = Cliente.objects.filter(id_empresa=empresa, rif=norm["rif"]).first()
             if cliente is None:
@@ -1002,6 +1052,8 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
                     existing.fecha_vencimiento = fecha_venc
                     existing.estado = estado_cxc
                     existing.descripcion = norm["descripcion"]
+                    if existing.id_moneda_id is None and moneda_base_emp is not None:
+                        existing.id_moneda = moneda_base_emp
                     existing.save()
                     return "actualizado"
             CuentaPorCobrar.objects.create(
@@ -1009,6 +1061,7 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
                 cliente=cliente,
                 referencia_externa=ref,
                 monto=norm["monto"],
+                id_moneda=moneda_base_emp,
                 fecha_emision=fecha_emis,
                 fecha_vencimiento=fecha_venc,
                 estado=estado_cxc,
@@ -1033,6 +1086,8 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
                 existing_cxp.fecha_vencimiento = fecha_venc
                 existing_cxp.estado = estado_cxp
                 existing_cxp.observaciones = norm["descripcion"]
+                if existing_cxp.id_moneda_id is None and moneda_base_emp is not None:
+                    existing_cxp.id_moneda = moneda_base_emp
                 existing_cxp.save()
                 return "actualizado"
         CuentaPorPagar.objects.create(
@@ -1041,6 +1096,7 @@ def _aplicar_fila_normalizada(empresa: Any, entidad: str, norm: dict[str, Any]) 
             referencia_externa=ref,
             monto_total=norm["monto"],
             monto_pendiente=norm["monto"],
+            id_moneda=moneda_base_emp,
             fecha_emision=fecha_emis,
             fecha_vencimiento=fecha_venc,
             estado=estado_cxp,
@@ -1234,7 +1290,7 @@ def ejecutar_migracion_1click(
     for linea, norm, original in res.validos_norm:
         try:
             with transaction.atomic():
-                resultado = _aplicar_fila_normalizada(empresa, e_norm, norm)
+                resultado = _aplicar_fila_normalizada(empresa, e_norm, norm, usuario=usuario)
             if resultado == "creado":
                 creados += 1
             else:

@@ -328,11 +328,26 @@ def procesar_devolucion_venta(devolucion, *, almacen=None, usuario: Any = None) 
         ambito=ambito,
     )
 
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa
+
+    moneda_dev = dev.id_moneda or getattr(factura_origen, "id_moneda", None)
+    tasa_dev = getattr(factura_origen, "tasa_cambio", None)
+    try:
+        monto_dev_mb = convertir_a_moneda_base_empresa(
+            Decimal(str(dev.monto_total)),
+            moneda_dev,
+            empresa,
+            tasa_documento=tasa_dev,
+            fecha=dev.fecha_devolucion,
+        )
+    except AsientoError as exc:
+        raise VentaError(f"Error convirtiendo devolución de venta a moneda base: {exc}") from exc
+
     asiento, _ = _contabilizar_o_venta_error(
         "DEVOLUCION_VENTA",
         dev,
         empresa,
-        monto=dev.monto_total,
+        monto=monto_dev_mb,
         usuario=usuario,
         ambito=ambito,
     )
@@ -443,11 +458,22 @@ def aplicar_nota_credito_venta(nota_credito, *, usuario: Any = None) -> dict[str
             .first()
         )
     if asiento is None:
+        from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa
+
+        try:
+            monto_nc_base = convertir_a_moneda_base_empresa(
+                Decimal(str(nc.monto_total)),
+                nc.id_moneda,
+                nc.id_empresa,
+                fecha=nc.fecha_emision,
+            )
+        except AsientoError as exc:
+            raise VentaError(f"Error convirtiendo nota de crédito a moneda base: {exc}") from exc
         asiento, _ = _contabilizar_o_venta_error(
             "DEVOLUCION_VENTA",
             nc,
             nc.id_empresa,
-            monto=nc.monto_total,
+            monto=monto_nc_base,
             usuario=usuario,
             ambito="GERENCIAL",
         )
@@ -465,12 +491,90 @@ def aplicar_nota_credito_venta(nota_credito, *, usuario: Any = None) -> dict[str
     }
 
 
+def _resolver_devolucion_no_consumida_para_nc(nc, monto_base_nc: Decimal):
+    """Vincula 1-a-1 una DevolucionVenta PROCESADA aún no reclamada por otra NotaCreditoFiscal."""
+    from decimal import ROUND_HALF_UP
+
+    from apps.ventas.models import DevolucionVenta, NotaCreditoFiscal
+
+    if not nc.id_factura_origen_id or getattr(nc, "motivo", "") != "DEVOLUCION":
+        return None
+
+    devs = list(
+        DevolucionVenta.objects.filter(
+            id_empresa=nc.id_empresa,
+            id_factura_origen_id=nc.id_factura_origen_id,
+            estado="PROCESADA",
+        ).order_by("fecha_creacion", "pk")
+    )
+    if not devs:
+        return None
+
+    ncs_previas = list(
+        NotaCreditoFiscal.objects.filter(
+            id_empresa=nc.id_empresa,
+            id_factura_origen_id=nc.id_factura_origen_id,
+            motivo="DEVOLUCION",
+            estado="APLICADA",
+        )
+        .exclude(pk=nc.pk)
+        .order_by("fecha_creacion", "pk")
+    )
+
+    reclamadas: set = set()
+    for prev in ncs_previas:
+        obs_prev = str(prev.observaciones or "")
+        match_prev = next(
+            (d for d in devs if d.pk not in reclamadas and d.numero_devolucion and d.numero_devolucion in obs_prev),
+            None,
+        )
+        if match_prev is None:
+            base_prev = Decimal(str(prev.base_imponible or prev.monto_total or 0)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            match_prev = next(
+                (
+                    d
+                    for d in devs
+                    if d.pk not in reclamadas
+                    and Decimal(str(d.monto_total or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == base_prev
+                ),
+                None,
+            )
+        if match_prev is None:
+            match_prev = next((d for d in devs if d.pk not in reclamadas), None)
+        if match_prev is not None:
+            reclamadas.add(match_prev.pk)
+
+    disponibles = [d for d in devs if d.pk not in reclamadas]
+    if not disponibles:
+        return None
+
+    obs_actual = str(nc.observaciones or "")
+    por_obs = next((d for d in disponibles if d.numero_devolucion and d.numero_devolucion in obs_actual), None)
+    if por_obs is not None:
+        return por_obs
+
+    base_q = monto_base_nc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tot_q = Decimal(str(nc.monto_total or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return next(
+        (
+            d
+            for d in disponibles
+            if Decimal(str(d.monto_total or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) in (base_q, tot_q)
+        ),
+        None,
+    )
+
+
 @transaction.atomic
 def aplicar_nota_credito_fiscal(nota_credito_fiscal, *, usuario: Any = None) -> dict[str, Any]:
     """Aplica una NotaCreditoFiscal SENIAT: valida período, abona CxC o crea anticipo a favor, contabiliza sin duplicar y marca APLICADA."""
-    from apps.contabilidad.models import AsientoContable
+
+    from apps.contabilidad.models import AsientoContable, DetalleAsiento, MapeoContable
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa, cuadrar_desglose_moneda_base
     from apps.fiscal.services import PeriodoCerradoError, validar_periodo_abierto
-    from apps.ventas.models import DevolucionVenta, NotaCreditoFiscal
+    from apps.ventas.models import NotaCreditoFiscal
     from apps.ventas.services import _revertir_comision_proporcional
 
     nc = NotaCreditoFiscal.objects.select_for_update().get(pk=nota_credito_fiscal.pk)
@@ -492,47 +596,117 @@ def aplicar_nota_credito_fiscal(nota_credito_fiscal, *, usuario: Any = None) -> 
     monto_base = Decimal(str(nc.base_imponible or 0))
     if monto_base <= Decimal("0"):
         monto_base = Decimal(str(nc.monto_total))
+    monto_iva = Decimal(str(nc.monto_iva or 0))
 
-    dev_relacionada = (
-        DevolucionVenta.objects.filter(
-            id_empresa=nc.id_empresa,
-            id_factura_origen=nc.id_factura_origen,
-            estado="PROCESADA",
-        ).first()
-        if nc.id_factura_origen_id
-        else None
-    )
-    asiento = None
-    if dev_relacionada is not None:
-        asiento = (
-            AsientoContable.objects.filter(
-                id_empresa=nc.id_empresa,
-                nombre_modelo_origen="DevolucionVenta",
-                id_documento_origen=dev_relacionada.id_devolucion,
+    total_mb = Decimal("0.00")
+    try:
+        monto_base_mb = convertir_a_moneda_base_empresa(
+            monto_base,
+            nc.id_moneda,
+            nc.id_empresa,
+            tasa_documento=nc.tasa_cambio,
+            fecha=nc.fecha_emision,
+        )
+        monto_iva_mb = (
+            convertir_a_moneda_base_empresa(
+                monto_iva,
+                nc.id_moneda,
+                nc.id_empresa,
+                tasa_documento=nc.tasa_cambio,
+                fecha=nc.fecha_emision,
             )
-            .exclude(estado_asiento="ANULADO")
+            if monto_iva > Decimal("0")
+            else Decimal("0.00")
+        )
+        if monto_iva > Decimal("0"):
+            total_mb = convertir_a_moneda_base_empresa(
+                monto_base + monto_iva,
+                nc.id_moneda,
+                nc.id_empresa,
+                tasa_documento=nc.tasa_cambio,
+                fecha=nc.fecha_emision,
+            )
+            _, monto_base_mb = cuadrar_desglose_moneda_base(total_mb, monto_base_mb, monto_iva_mb)
+    except AsientoError as exc:
+        raise VentaError(f"Error convirtiendo nota de crédito fiscal a moneda base: {exc}") from exc
+
+    asiento_propio_nc = (
+        AsientoContable.objects.filter(
+            id_empresa=nc.id_empresa,
+            nombre_modelo_origen="NotaCreditoFiscal",
+            id_documento_origen=nc.pk,
+        )
+        .exclude(estado_asiento="ANULADO")
+        .first()
+    )
+
+    dev_relacionada = _resolver_devolucion_no_consumida_para_nc(nc, monto_base)
+    asiento = asiento_propio_nc
+    iva_ya_contabilizado_en_dev = False
+    if asiento is None and dev_relacionada is not None:
+        mapeo_dev = (
+            MapeoContable.objects.filter(
+                id_empresa=nc.id_empresa,
+                tipo_asiento="DEVOLUCION_VENTA",
+                activo=True,
+            )
+            .values_list("cuenta_debe_id", flat=True)
             .first()
         )
+        qs_asientos_dev = AsientoContable.objects.filter(
+            id_empresa=nc.id_empresa,
+            nombre_modelo_origen="DevolucionVenta",
+            id_documento_origen=dev_relacionada.id_devolucion,
+        ).exclude(estado_asiento="ANULADO")
+        if mapeo_dev is not None:
+            asiento = qs_asientos_dev.filter(detalleasiento__id_cuenta_contable_id=mapeo_dev).distinct().first()
+        else:
+            asiento = qs_asientos_dev.first()
+        if asiento is not None and monto_iva_mb > Decimal("0"):
+            if monto_iva > Decimal("0"):
+                debe_base_dev = sum(
+                    (Decimal(str(d.debe)) for d in DetalleAsiento.objects.filter(id_asiento=asiento)),
+                    Decimal("0.00"),
+                )
+                if debe_base_dev > Decimal("0.00") and total_mb > debe_base_dev:
+                    monto_iva_mb = (total_mb - debe_base_dev).quantize(Decimal("0.01"))
+            mapeo_dev_iva_cta = (
+                MapeoContable.objects.filter(
+                    id_empresa=nc.id_empresa,
+                    tipo_asiento="DEVOLUCION_VENTA_IVA",
+                    activo=True,
+                )
+                .values_list("cuenta_debe_id", flat=True)
+                .first()
+            )
+            if mapeo_dev_iva_cta is not None:
+                iva_ya_contabilizado_en_dev = DetalleAsiento.objects.filter(
+                    id_asiento=asiento,
+                    id_cuenta_contable_id=mapeo_dev_iva_cta,
+                    debe__gt=Decimal("0"),
+                ).exists()
+
     if asiento is None:
         asiento, _ = _contabilizar_o_venta_error(
             "DEVOLUCION_VENTA",
             nc,
             nc.id_empresa,
-            monto=monto_base,
+            monto=monto_base_mb,
             usuario=usuario,
             ambito="FISCAL",
         )
     asiento_iva = None
-    monto_iva = Decimal(str(nc.monto_iva or 0))
-    if monto_iva > Decimal("0"):
+    if monto_iva_mb > Decimal("0") and asiento_propio_nc is None and not iva_ya_contabilizado_en_dev:
         asiento_iva, _ = _contabilizar_o_venta_error(
             "DEVOLUCION_VENTA_IVA",
             nc,
             nc.id_empresa,
-            monto=monto_iva,
+            monto=monto_iva_mb,
             usuario=usuario,
             ambito="FISCAL",
         )
+    elif iva_ya_contabilizado_en_dev:
+        asiento_iva = asiento
 
     if nc.id_factura_origen is not None and dev_relacionada is None:
         nota_orig = getattr(nc.id_factura_origen, "id_nota_venta_origen", None)

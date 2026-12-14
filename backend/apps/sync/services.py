@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import datetime
 import uuid
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from django.apps import apps as django_apps
@@ -160,11 +160,32 @@ def crear_venta_pos_offline(empresa, usuario, datos: dict) -> dict:
     if not numero_nota or numero_nota == "POS-":
         raise VentaPosError("No se pudo determinar 'numero_nota' (falta 'client_uuid').")
 
-    documento_json = None
+    documento_json: dict[str, Any] = {}
     if client_uuid:
-        documento_json = {"client_uuid": str(client_uuid)}
+        documento_json["client_uuid"] = str(client_uuid)
         if datos.get("fecha_local"):
             documento_json["fecha_local"] = str(datos["fecha_local"])
+
+    moneda_venta_inicial = None
+    id_moneda_cand = datos.get("id_moneda")
+    if not id_moneda_cand and pagos_in:
+        for p_cand in pagos_in:
+            if isinstance(p_cand, dict) and p_cand.get("id_moneda"):
+                raw_t_cand = p_cand.get("tasa")
+                if str("1" if raw_t_cand is None else raw_t_cand).strip() in ("1", "1.0", "1.00", "1.0000"):
+                    id_moneda_cand = p_cand["id_moneda"]
+                    break
+    if id_moneda_cand:
+        try:
+            moneda_venta_inicial = Moneda.objects.filter(
+                Q(empresa=empresa) | Q(empresa__isnull=True) | Q(es_publica=True) | Q(es_generica=True),
+                activo=True,
+                pk=id_moneda_cand,
+            ).first()
+        except (DjangoValidationError, ValueError):
+            moneda_venta_inicial = None
+    if moneda_venta_inicial is not None:
+        documento_json["id_moneda"] = str(moneda_venta_inicial.pk)
 
     try:
         with transaction.atomic():
@@ -174,7 +195,7 @@ def crear_venta_pos_offline(empresa, usuario, datos: dict) -> dict:
                 numero_nota=numero_nota,
                 fecha_nota=timezone.localdate(),
                 estado="BORRADOR",
-                documento_json=documento_json,
+                documento_json=documento_json or None,
             )
     except IntegrityError as exc:
         raise VentaPosError(
@@ -183,7 +204,8 @@ def crear_venta_pos_offline(empresa, usuario, datos: dict) -> dict:
         ) from exc
 
     # --- Detalles: el servidor recalcula el subtotal de cada línea (R-CODE-4) ---
-    total_servidor = CERO
+    subtotal_servidor = CERO
+    lineas_servidor: list[tuple[Any, Decimal, dict[str, Any]]] = []
     for i, det in enumerate(detalles_in):
         if not isinstance(det, dict):
             raise VentaPosError(f"'detalles[{i}]' debe ser un objeto.", codigo="REQUIERE_REVISION")
@@ -215,12 +237,81 @@ def crear_venta_pos_offline(empresa, usuario, datos: dict) -> dict:
             precio_unitario=precio,
             subtotal=subtotal,
         )
-        total_servidor += subtotal
+        subtotal_servidor += subtotal
+        lineas_servidor.append((producto, subtotal, det))
+
+    # --- IVA offline consistente con el catálogo/empresa y con el pago recibido ---
+    from apps.inventario.services import resolver_iva_venta_producto
+
+    totales_cliente = datos.get("totales_cliente") or {}
+    iva_cliente = CERO
+    tiene_iva_explicito = False
+    if isinstance(totales_cliente, dict) and totales_cliente.get("iva") is not None:
+        iva_cliente = _decimal(totales_cliente.get("iva"), "totales_cliente.iva")
+        if iva_cliente < CERO:
+            raise VentaPosError("El IVA de 'totales_cliente.iva' no puede ser negativo.", codigo="REQUIERE_REVISION")
+        tiene_iva_explicito = iva_cliente > CERO
+    if not tiene_iva_explicito:
+        tiene_iva_explicito = any(
+            d_raw.get("alicuota_iva") is not None or d_raw.get("monto_impuesto") is not None
+            for _, _, d_raw in lineas_servidor
+        )
+
+    iva_catalogo = CERO
+    for prod_l, sub_l, d_raw in lineas_servidor:
+        if d_raw.get("alicuota_iva") is not None:
+            alic_l = _decimal(d_raw.get("alicuota_iva"), "alicuota_iva")
+            if alic_l < CERO or alic_l > Decimal("100"):
+                raise VentaPosError("Alícuota de IVA inválida en detalle.", codigo="REQUIERE_REVISION")
+            iva_catalogo += (sub_l * alic_l / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        else:
+            ap_l, alic_cat = resolver_iva_venta_producto(prod_l, empresa)
+            if ap_l and alic_cat > CERO:
+                iva_catalogo += (sub_l * alic_cat / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    iva_catalogo = iva_catalogo.quantize(CUANTOS)
+
+    iva_servidor = CERO
+    if tiene_iva_explicito:
+        iva_servidor = iva_catalogo
+    elif iva_catalogo > CERO:
+        total_con_iva_cat = (subtotal_servidor + iva_catalogo).quantize(CUANTOS)
+        total_cli_raw = totales_cliente.get("total") if isinstance(totales_cliente, dict) else None
+        if total_cli_raw is not None:
+            total_cli_dec = _decimal(total_cli_raw, "totales_cliente.total")
+            if abs(total_cli_dec - total_con_iva_cat) <= EPSILON_TOTAL:
+                iva_servidor = iva_catalogo
+        elif pagos_in:
+            mon_ref_pk = getattr(moneda_venta_inicial or getattr(empresa, "id_moneda_base", None), "pk", None)
+            pagado_est = CERO
+            for p_est in pagos_in:
+                if not isinstance(p_est, dict) or p_est.get("monto") is None:
+                    continue
+                try:
+                    m_est = Decimal(str(p_est["monto"]))
+                    t_est = Decimal(str(p_est.get("tasa") or "1"))
+                except (InvalidOperation, ValueError, TypeError):
+                    continue
+                if mon_ref_pk is not None and str(p_est.get("id_moneda")) == str(mon_ref_pk):
+                    pagado_est += m_est
+                elif t_est > Decimal("1"):
+                    pagado_est += (m_est / t_est).quantize(CUANTOS, rounding=ROUND_HALF_UP)
+                else:
+                    pagado_est += m_est
+            if abs(pagado_est - total_con_iva_cat) <= EPSILON_TOTAL:
+                iva_servidor = iva_catalogo
+
+    total_servidor = (subtotal_servidor + iva_servidor).quantize(CUANTOS)
 
     # --- Verificación defensiva: el servidor manda en el dinero (ADR-012 §2) ---
-    totales_cliente = datos.get("totales_cliente") or {}
     if isinstance(totales_cliente, dict) and totales_cliente.get("total") is not None:
         total_cliente = _decimal(totales_cliente.get("total"), "totales_cliente.total")
+        if (
+            iva_servidor == CERO
+            and iva_catalogo > CERO
+            and abs(total_cliente - (subtotal_servidor + iva_catalogo)) <= EPSILON_TOTAL
+        ):
+            iva_servidor = iva_catalogo
+            total_servidor = (subtotal_servidor + iva_servidor).quantize(CUANTOS)
         if abs(total_cliente - total_servidor) > EPSILON_TOTAL:
             raise VentaPosError(
                 f"El total del cliente ({total_cliente}) difiere del total calculado "
@@ -360,6 +451,110 @@ def crear_venta_pos_offline(empresa, usuario, datos: dict) -> dict:
         pagos_creados.append(pago)
 
     cxc = resultado.get("cxc")
+    if cxc is not None:
+        moneda_cxc = cxc.id_moneda or moneda_venta_inicial or getattr(empresa, "id_moneda_base", None)
+        campos_cxc: list[str] = []
+        if cxc.id_moneda_id is None and moneda_cxc is not None:
+            cxc.id_moneda = moneda_cxc
+            campos_cxc.append("id_moneda")
+        if iva_servidor > CERO:
+            cxc.monto = total_servidor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            campos_cxc.append("monto")
+        if campos_cxc:
+            cxc.save(update_fields=campos_cxc)
+
+        if iva_servidor > CERO:
+            from apps.contabilidad.services import (
+                convertir_a_moneda_base_empresa,
+                generar_asiento_o_fallar,
+            )
+
+            iva_mb = convertir_a_moneda_base_empresa(
+                iva_servidor,
+                cxc.id_moneda,
+                empresa,
+                fecha=nota.fecha_nota,
+            )
+            if iva_mb > CERO:
+                generar_asiento_o_fallar(
+                    "FACTURA_VENTA_IVA",
+                    nota,
+                    empresa,
+                    monto=iva_mb,
+                    usuario=usuario,
+                    ambito=nota.ambito,
+                )
+
+        if pagos_creados:
+            from apps.core.models import Contacto
+            from apps.finanzas.services_conciliacion_pagos import (
+                ConciliacionPagoError,
+                aplicar_pago_a_documentos,
+                saldo_pendiente_documento,
+            )
+
+            contacto_cli = getattr(cliente, "contacto", None)
+            if contacto_cli is None:
+                rif_cto = (getattr(cliente, "rif", "") or "").strip() or f"POS-{str(cliente.pk)[:12]}"
+                contacto_cli = Contacto.objects.filter(id_empresa=empresa, rif=rif_cto, activo=True).first()
+                if contacto_cli is None:
+                    contacto_cli = Contacto.objects.create(
+                        id_empresa=empresa,
+                        nombre=cliente.razon_social or "Cliente POS",
+                        rif=rif_cto,
+                        es_cliente=True,
+                        activo=True,
+                    )
+                cliente.contacto = contacto_cli
+                cliente.save(update_fields=["contacto"])
+
+            cxc_moneda = cxc.id_moneda or getattr(empresa, "id_moneda_base", None) or pagos_creados[0].id_moneda
+            cxc_iso = (getattr(cxc_moneda, "codigo_iso", "") or "").strip().upper()
+
+            for pago_item in pagos_creados:
+                cxc.refresh_from_db()
+                saldo_rest = saldo_pendiente_documento(cxc, empresa_id=empresa.pk)
+                if saldo_rest <= CERO:
+                    break
+                monto_disp_pago = Decimal(str(pago_item.monto))
+                pago_iso = (getattr(pago_item.id_moneda, "codigo_iso", "") or "").strip().upper()
+                tasa_p = Decimal(str(pago_item.tasa or "1"))
+                asig_item: dict[str, Any] = {
+                    "tipo_documento": "CUENTA_POR_COBRAR",
+                    "id_documento": str(cxc.pk),
+                }
+                if cxc_moneda is not None and pago_item.id_moneda_id == cxc_moneda.pk:
+                    monto_aplicar_p = min(monto_disp_pago, saldo_rest)
+                elif pago_iso == "VES" and cxc_iso != "VES" and tasa_p > CERO:
+                    req_p = (saldo_rest * tasa_p).quantize(CUANTOS, rounding=ROUND_HALF_UP)
+                    monto_aplicar_p = min(monto_disp_pago, req_p)
+                    asig_item["tasa_aplicada"] = (Decimal("1") / tasa_p).quantize(
+                        Decimal("0.00000001"), rounding=ROUND_HALF_UP
+                    )
+                else:
+                    req_p = (
+                        (saldo_rest / tasa_p).quantize(CUANTOS, rounding=ROUND_HALF_UP)
+                        if tasa_p > CERO
+                        else saldo_rest
+                    )
+                    monto_aplicar_p = min(monto_disp_pago, req_p)
+                    if tasa_p > CERO:
+                        asig_item["tasa_aplicada"] = tasa_p
+
+                if monto_aplicar_p > CERO:
+                    asig_item["monto_asignado_pago"] = monto_aplicar_p
+                    try:
+                        aplicar_pago_a_documentos(
+                            pago_item,
+                            [asig_item],
+                            usuario=usuario,
+                            descripcion=f"Liquidación automática POS offline {nota.numero_nota}",
+                        )
+                    except ConciliacionPagoError as exc:
+                        raise VentaPosError(str(exc), codigo="REQUIERE_REVISION") from exc
+
+            cxc.refresh_from_db()
+
     return {
         "id_nota_venta": str(nota.id_nota_venta),
         "client_uuid": str(client_uuid) if client_uuid else None,
@@ -368,6 +563,7 @@ def crear_venta_pos_offline(empresa, usuario, datos: dict) -> dict:
         "total": str(total_servidor),
         "movimientos": len(resultado.get("movimientos", [])),
         "cxc_id": str(cxc.pk) if cxc else None,
+        "cxc_estado": cxc.estado if cxc else None,
         "asiento_generado": resultado.get("asiento") is not None,
         "alerta_stock_negativo": alerta_stock_negativo,
         "productos_stock_negativo": productos_stock_negativo,

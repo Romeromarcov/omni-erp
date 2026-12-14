@@ -31121,7 +31121,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-13T13:19:54.200564-04:00
+             * @default 2026-12-14T08:50:15.001466-04:00
              */
             fecha_despacho: string;
             /**
@@ -37847,6 +37847,13 @@ export interface components {
             id_configuracion_impuesto_venta_default?: number | null;
             /** Id configuracion impuesto compra default */
             id_configuracion_impuesto_compra_default?: number | null;
+            /** Aplica iva */
+            readonly aplica_iva?: boolean;
+            /**
+             * Alicuota iva
+             * Format: decimal
+             */
+            readonly alicuota_iva?: string;
         };
         ReglaReabastecimiento: {
             /**

@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { clearOutbox, listOutboxItems, listPending } from '../lib/salesOutbox';
 
 const navigateMock = vi.fn();
@@ -124,6 +124,7 @@ beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('id_empresa', 'emp-1');
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+  onlineManager.setOnline(true);
   await clearOutbox();
   fetchMetodosMock.mockResolvedValue([
     { id: 'met-efe', nombre_metodo: 'Efectivo', monedas: [] },
@@ -163,6 +164,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+  onlineManager.setOnline(true);
 });
 
 async function agregarHarinaPorScan(veces = 1) {
@@ -646,5 +648,54 @@ describe('PosPage', () => {
         tasa: '1',
       }),
     ]);
+  });
+
+  it('en modo offline calcula IVA desde alicuota_iva / aplica_iva del catálogo sincronizado', async () => {
+    const { fetchProductos } = await import('../services/productosService');
+    vi.mocked(fetchProductos).mockResolvedValueOnce([
+      {
+        id_producto: 'p-iva',
+        nombre_producto: 'Lubricante Gravado',
+        sku: 'LUB16',
+        precio_venta_sugerido: 100,
+        aplica_iva: true,
+        alicuota_iva: 16,
+      },
+    ]);
+    localStorage.setItem('pos_cliente_mostrador_emp-1', 'cli-cf');
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    window.dispatchEvent(new Event('online'));
+
+    renderPos();
+    await screen.findByText('Lubricante Gravado');
+
+    await act(async () => {
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    const input = screen.getByTestId('pos-busqueda');
+    fireEvent.change(input, { target: { value: 'LUB16' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    fireEvent.click(screen.getByTestId('pos-cobrar'));
+    expect(await screen.findByTestId('pos-pago-modo-offline')).toBeInTheDocument();
+    expect(screen.getByTestId('pos-total-cobrar').textContent).toContain('116.00 VES');
+    expect(screen.getByTestId('pos-iva-cobrar').textContent).toContain('16.00');
+
+    fireEvent.change(screen.getByTestId('pos-pago-metodo'), { target: { value: 'met-efe' } });
+    fireEvent.change(screen.getByTestId('pos-pago-moneda'), { target: { value: 'mon-ves' } });
+    fireEvent.change(screen.getByTestId('pos-pago-monto'), { target: { value: '116.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar pago' }));
+    fireEvent.click(screen.getByTestId('pos-confirmar-cobro'));
+
+    await screen.findByTestId('pos-recibo-provisional');
+    const pendientes = await listPending();
+    expect(pendientes).toHaveLength(1);
+    expect(pendientes[0].payload.totales_cliente).toEqual({
+      subtotal: '100.00',
+      iva: '16.00',
+      total: '116.00',
+    });
   });
 });

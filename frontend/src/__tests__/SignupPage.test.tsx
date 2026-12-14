@@ -41,6 +41,22 @@ describe('SignupPage', () => {
     expect(screen.getByRole('button', { name: /crear cuenta y empezar/i })).toBeInTheDocument();
   });
 
+  it('rechaza contraseñas menores de 12 caracteres alineado con PASSWORD_MIN_LENGTH del backend', async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/nombre legal/i), { target: { value: 'Prospecto SA' } });
+    fireEvent.change(screen.getByLabelText(/^usuario/i), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'Clave10chr' } });
+    fireEvent.change(screen.getByLabelText(/confirmar contraseña/i), { target: { value: 'Clave10chr' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /crear cuenta y empezar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/al menos 12 caracteres/i)).toBeInTheDocument();
+    });
+    expect(signup).not.toHaveBeenCalled();
+  });
+
   it('valida que las contraseñas coincidan antes de llamar al backend', async () => {
     renderPage();
     fireEvent.change(screen.getByLabelText(/nombre legal/i), { target: { value: 'Prospecto SA' } });

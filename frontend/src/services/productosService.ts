@@ -6,6 +6,8 @@ export interface Producto {
   precio_venta_sugerido?: number;
   sku?: string;
   codigo_barras?: string | null;
+  aplica_iva?: boolean;
+  alicuota_iva?: number | string | null;
 }
 
 interface ProductosPaginados {

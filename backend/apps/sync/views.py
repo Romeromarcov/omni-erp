@@ -115,6 +115,42 @@ class SyncPullView(APIView):
         filas = filas[:limite]
         resultados = [{k: _jsonificar(v) for k, v in fila.items()} for fila in filas]
 
+        if nombre == "productos" and resultados:
+            from apps.fiscal.models import ConfiguracionFiscalEmpresa, TasaIVAEmpresa
+            from apps.inventario.models import Producto
+            from apps.inventario.services import resolver_iva_venta_producto
+
+            prod_ids = [r["id_producto"] for r in resultados]
+            prods_map = {
+                str(p.pk): p
+                for p in Producto.objects.filter(pk__in=prod_ids).select_related(
+                    "id_empresa",
+                    "id_configuracion_impuesto_venta_default__impuesto",
+                )
+            }
+            emp_ids = {p.id_empresa_id for p in prods_map.values()}
+            cfg_map = {
+                c.id_empresa_id: c for c in ConfiguracionFiscalEmpresa.objects.filter(id_empresa_id__in=emp_ids)
+            }
+            tasa_map: dict = {}
+            for ft in TasaIVAEmpresa.objects.filter(id_empresa_id__in=emp_ids, tipo="GENERAL", activo=True):
+                rt = Decimal(str(ft.tasa or "0"))
+                tasa_map[ft.id_empresa_id] = (rt * Decimal("100") if rt <= Decimal("1") else rt).quantize(
+                    Decimal("0.01")
+                )
+            for item_r in resultados:
+                p_obj = prods_map.get(str(item_r["id_producto"]))
+                if p_obj is not None:
+                    ap_iva, alic_iva = resolver_iva_venta_producto(
+                        p_obj,
+                        p_obj.id_empresa,
+                        cfg_fiscal=cfg_map.get(p_obj.id_empresa_id),
+                        cfg_fiscal_loaded=True,
+                        tasa_general_iva=tasa_map.get(p_obj.id_empresa_id),
+                    )
+                    item_r["aplica_iva"] = ap_iva
+                    item_r["alicuota_iva"] = str(alic_iva)
+
         return Response(
             {
                 "entity": nombre,

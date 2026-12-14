@@ -180,7 +180,7 @@ def conciliar_automatico(
     1. Monto exacto + misma referencia (texto).
     2. Monto exacto + fecha dentro de tolerancia_dias.
 
-    Solo concilia movimientos CREDITO con pagos INGRESO de la misma cuenta.
+    Concilia movimientos CREDITO con pagos INGRESO y movimientos DEBITO con pagos EGRESO de la misma cuenta.
 
     Returns:
         dict con claves: conciliados, sin_match, total_procesados.
@@ -214,7 +214,7 @@ def conciliar_automatico(
                 id_empresa=empresa,
                 id_cuenta_bancaria=cuenta_bancaria,
                 estado="PENDIENTE",
-                tipo="CREDITO",
+                tipo__in=["CREDITO", "DEBITO"],
                 activo=True,
             )
             .order_by("fecha_mov")
@@ -273,10 +273,12 @@ def _buscar_pago_matching(mov, cuenta_bancaria, tolerancia_dias: int):
     ventana_inicio = mov.fecha_mov - timedelta(days=tolerancia_dias)
     ventana_fin = mov.fecha_mov + timedelta(days=tolerancia_dias)
 
+    tipo_op_esperado = "EGRESO" if mov.tipo == "DEBITO" else "INGRESO"
+    monto_abs = abs(mov.monto)
     pagos_candidatos = Pago.objects.filter(
         id_cuenta_bancaria=cuenta_bancaria,
-        monto=mov.monto,
-        tipo_operacion="INGRESO",
+        monto=monto_abs,
+        tipo_operacion=tipo_op_esperado,
         fecha_pago__date__gte=ventana_inicio,
         fecha_pago__date__lte=ventana_fin,
         movimientos_bancarios_conciliados__isnull=True,  # no conciliado antes

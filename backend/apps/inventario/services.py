@@ -10,6 +10,7 @@ Expone:
 
 import logging
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from django.db import transaction
 from django.db.models import F, Q, Sum
@@ -968,12 +969,18 @@ def registrar_movimiento(
     # explícito, monto_total (cantidad × costo). Sin costo → monto 0 → sin asiento.
     monto_asiento = valoracion_salida.valor_total if valoracion_salida is not None else movimiento.monto_total
     if tipo in TIPOS_AJUSTE and monto_asiento > 0:
-        # BUG-NEW-1: R-CODE-11 centralizado. Si la empresa tiene contabilidad
-        # activa y falta el mapeo, generar_asiento_o_fallar lanza AsientoError y la
-        # transacción revierte; si no, loguea un warning y continúa sin asiento.
+        # BUG-NEW-1 + A1-P0-05: R-CODE-11 centralizado. Cuando cantidad < 0 (merma/faltante),
+        # invertir cuenta_debe y cuenta_haber para acreditar Inventario (1.1.04) y debitar Gasto/Costo (5.1.02).
         from apps.contabilidad.services import generar_asiento_o_fallar
 
-        generar_asiento_o_fallar("AJUSTE_INVENTARIO", movimiento, empresa, monto=monto_asiento, usuario=usuario)
+        generar_asiento_o_fallar(
+            "AJUSTE_INVENTARIO",
+            movimiento,
+            empresa,
+            monto=monto_asiento,
+            usuario=usuario,
+            invertir=(cantidad < Decimal("0")),
+        )
 
     # ── Costo de ventas (COGS) al despachar una venta (R-CODE-11) ────────────
     # Inventario perpetuo: la salida física de un DESPACHO_VENTA descarga el
@@ -1085,3 +1092,69 @@ def despachar_requisicion_interna(requisicion, usuario) -> list:
     requisicion.save(update_fields=["estado"])
 
     return movimientos
+
+
+def resolver_iva_venta_producto(
+    producto: Any,
+    empresa: Any = None,
+    *,
+    cfg_fiscal: Any = None,
+    cfg_fiscal_loaded: bool = False,
+    tasa_general_iva: Decimal | None = None,
+) -> tuple[bool, Decimal]:
+    """Resuelve ``(aplica_iva, alicuota_iva)`` de venta de un producto para catálogo y POS offline."""
+    from apps.fiscal.models import ConfiguracionFiscalEmpresa, TasaIVAEmpresa
+
+    cero = Decimal("0.00")
+    dos_dec = Decimal("0.01")
+
+    if getattr(producto, "id_configuracion_impuesto_venta_default_id", None):
+        cfg_imp = getattr(producto, "id_configuracion_impuesto_venta_default", None)
+        if cfg_imp is not None and cfg_imp.activo and cfg_imp.aplica_en_venta and cfg_imp.impuesto.activo:
+            alic = Decimal(str(cfg_imp.impuesto.alicuota or "0")).quantize(dos_dec, rounding=ROUND_HALF_UP)
+            return (alic > cero, alic)
+        return (False, cero)
+
+    doc_json = getattr(producto, "documento_json", None) or {}
+    if not isinstance(doc_json, dict):
+        doc_json = {}
+    tipo_iva_raw = str(getattr(producto, "tipo_iva", "") or doc_json.get("tipo_iva") or "").strip().upper()
+    es_exento = bool(
+        getattr(producto, "exento_iva", False)
+        or doc_json.get("exento_iva") is True
+        or doc_json.get("aplica_iva") is False
+        or tipo_iva_raw == "EXENTO"
+    )
+    if es_exento:
+        return (False, cero)
+
+    if doc_json.get("alicuota_iva") is not None:
+        alic_doc = Decimal(str(doc_json["alicuota_iva"])).quantize(dos_dec, rounding=ROUND_HALF_UP)
+        return (alic_doc > cero, max(cero, alic_doc))
+
+    emp = empresa or getattr(producto, "id_empresa", None)
+    if not cfg_fiscal_loaded and cfg_fiscal is None and emp is not None:
+        cfg_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=emp).first()
+
+    if cfg_fiscal is not None:
+        contribuyente = bool(cfg_fiscal.contribuyente_iva)
+    else:
+        pais_iso = str(getattr(emp, "pais_codigo_iso", "VE") or "VE").strip().upper()
+        contribuyente = pais_iso == "VE"
+
+    if not contribuyente:
+        return (False, cero)
+
+    if tasa_general_iva is None and emp is not None:
+        tipo_tasa = tipo_iva_raw if tipo_iva_raw in ("GENERAL", "REDUCIDO", "ADICIONAL") else "GENERAL"
+        fila_tasa = TasaIVAEmpresa.objects.filter(id_empresa=emp, tipo=tipo_tasa, activo=True).first()
+        if fila_tasa is not None:
+            raw_t = Decimal(str(fila_tasa.tasa or "0"))
+            tasa_general_iva = (raw_t * Decimal("100") if raw_t <= Decimal("1") else raw_t).quantize(
+                dos_dec, rounding=ROUND_HALF_UP
+            )
+
+    alic_final = (tasa_general_iva if tasa_general_iva is not None else Decimal("16.00")).quantize(
+        dos_dec, rounding=ROUND_HALF_UP
+    )
+    return (alic_final > cero, alic_final)

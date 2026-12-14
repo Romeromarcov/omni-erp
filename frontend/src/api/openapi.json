@@ -83660,7 +83660,7 @@
                     "title": "Fecha despacho",
                     "type": "string",
                     "format": "date-time",
-                    "default": "2026-12-13T13:19:54.200564-04:00"
+                    "default": "2026-12-14T08:50:15.001466-04:00"
                 },
                 "id_almacen_origen": {
                     "title": "Id almacen origen",
@@ -94425,6 +94425,17 @@
                     "title": "Id configuracion impuesto compra default",
                     "type": "integer",
                     "x-nullable": true
+                },
+                "aplica_iva": {
+                    "title": "Aplica iva",
+                    "type": "boolean",
+                    "readOnly": true
+                },
+                "alicuota_iva": {
+                    "title": "Alicuota iva",
+                    "type": "string",
+                    "format": "decimal",
+                    "readOnly": true
                 }
             }
         },

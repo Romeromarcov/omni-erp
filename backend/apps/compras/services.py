@@ -21,7 +21,9 @@ from apps.contabilidad.services import (
     AsientoError,
     _emitir_outbox_asiento_externo,
     contabilidad_habilitada,
+    convertir_a_moneda_base_empresa,
     crear_asiento_compuesto,
+    cuadrar_desglose_moneda_base,
     generar_asiento_o_fallar,
 )
 from apps.core.base_models import resolver_ambito_documento
@@ -145,8 +147,26 @@ def _contabilizar_factura_compra(factura, empresa, usuario, ambito_eff: str):
     if base <= Decimal("0") and total > Decimal("0"):
         base = max(Decimal("0"), total - monto_iva)
 
+    moneda_fac = getattr(factura, "id_moneda", None)
+    tasa_fac = getattr(factura, "tasa_cambio", None)
+    fecha_fac = getattr(factura, "fecha_emision", None)
+
     if monto_iva <= Decimal("0"):
-        asiento, _ = generar_asiento_o_fallar("FACTURA_COMPRA", factura, empresa, usuario=usuario, ambito=ambito_eff)
+        total_mb = convertir_a_moneda_base_empresa(
+            total,
+            moneda_fac,
+            empresa,
+            tasa_documento=tasa_fac,
+            fecha=fecha_fac,
+        )
+        asiento, _ = generar_asiento_o_fallar(
+            "FACTURA_COMPRA",
+            factura,
+            empresa,
+            monto=total_mb,
+            usuario=usuario,
+            ambito=ambito_eff,
+        )
         return asiento
 
     if not contabilidad_habilitada(empresa):
@@ -173,9 +193,28 @@ def _contabilizar_factura_compra(factura, empresa, usuario, ambito_eff: str):
             )
         return None
 
-    base_q = _q2(base)
-    iva_q = _q2(monto_iva)
-    total_q = _q2(base_q + iva_q)
+    base_q = convertir_a_moneda_base_empresa(
+        base,
+        moneda_fac,
+        empresa,
+        tasa_documento=tasa_fac,
+        fecha=fecha_fac,
+    )
+    iva_q = convertir_a_moneda_base_empresa(
+        monto_iva,
+        moneda_fac,
+        empresa,
+        tasa_documento=tasa_fac,
+        fecha=fecha_fac,
+    )
+    total_q = convertir_a_moneda_base_empresa(
+        base + monto_iva,
+        moneda_fac,
+        empresa,
+        tasa_documento=tasa_fac,
+        fecha=fecha_fac,
+    )
+    total_q, base_q = cuadrar_desglose_moneda_base(total_q, base_q, iva_q)
     if total_q <= Decimal("0"):
         return None
 
@@ -435,6 +474,14 @@ def registrar_recepcion(
             continue
 
         obs_extra = f" | Seriales: {', '.join(seriales)}" if seriales else ""
+        costo_u_inv = convertir_a_moneda_base_empresa(
+            costo_u_base,
+            moneda_eff,
+            empresa,
+            tasa_documento=tasa_eff,
+            fecha=fecha_recepcion,
+            precision=Decimal("0.0001"),
+        )
 
         try:
             mov = registrar_movimiento(
@@ -444,7 +491,7 @@ def registrar_recepcion(
                 producto=producto,
                 cantidad=cantidad_base,
                 almacen_destino=almacen,
-                costo_unitario=costo_u_base,
+                costo_unitario=costo_u_inv,
                 documento_origen_id=recepcion.id_recepcion,
                 nombre_modelo_origen="RecepcionMercancia",
                 usuario=usuario,
@@ -494,9 +541,22 @@ def registrar_recepcion(
 
     asiento = None
     try:
-        asiento, _ = generar_asiento_o_fallar(
-            "RECEPCION_MERCANCIA", recepcion, empresa, usuario=usuario, ambito=ambito
+        subtotal_recepcion_base = convertir_a_moneda_base_empresa(
+            base_total,
+            moneda_eff,
+            empresa,
+            tasa_documento=tasa_eff,
+            fecha=fecha_recepcion,
         )
+        if subtotal_recepcion_base > Decimal("0"):
+            asiento, _ = generar_asiento_o_fallar(
+                "RECEPCION_MERCANCIA",
+                recepcion,
+                empresa,
+                monto=subtotal_recepcion_base,
+                usuario=usuario,
+                ambito=ambito,
+            )
     except AsientoError as exc:
         raise CompraError(f"Error generando asiento de recepción: {exc}") from exc
 
@@ -1022,6 +1082,15 @@ def registrar_devolucion_compra(
         id_usuario_registro=usuario,
     )
 
+    moneda_dev_compra = getattr(factura_compra, "id_moneda", None) or getattr(
+        recepcion.id_orden_compra, "id_moneda", None
+    )
+    tasa_dev_compra = (
+        getattr(factura_compra, "tasa_cambio", None)
+        or getattr(recepcion, "tasa_cambio", None)
+        or getattr(recepcion.id_orden_compra, "tasa_cambio", None)
+    )
+
     movimientos = []
     for prod, d_rec, cant, costo_orig, alic_iva, iva_l, sub, tot_l in parsed:
         DetalleDevolucionCompra.objects.create(
@@ -1037,6 +1106,14 @@ def registrar_devolucion_compra(
             total_linea=tot_l,
         )
         if getattr(prod, "tipo_producto", None) != "SERVICIO":
+            costo_orig_inv = convertir_a_moneda_base_empresa(
+                costo_orig,
+                moneda_dev_compra,
+                empresa,
+                tasa_documento=tasa_dev_compra,
+                fecha=fecha,
+                precision=Decimal("0.0001"),
+            )
             try:
                 mov = registrar_movimiento(
                     empresa=empresa,
@@ -1045,11 +1122,11 @@ def registrar_devolucion_compra(
                     producto=prod,
                     cantidad=cant,
                     almacen_origen=almacen,
-                    costo_unitario=costo_orig,
+                    costo_unitario=costo_orig_inv,
                     documento_origen_id=devolucion.pk,
                     nombre_modelo_origen="DevolucionCompra",
                     usuario=usuario,
-                    observaciones=f"Devolución compra {num_dev} (costo original {costo_orig})",
+                    observaciones=f"Devolución compra {num_dev} (costo original {costo_orig_inv})",
                     ambito=ambito,
                 )
             except (StockInsuficienteError, MovimientoInvalidoError) as exc:
@@ -1142,9 +1219,32 @@ def registrar_devolucion_compra(
     cta_iva = _resolver_cuenta_iva_credito(empresa)
 
     if cta_cxp is not None and cta_inv is not None and (iva_total <= 0 or cta_iva is not None):
-        base_q = _q2(base_total)
-        iva_q = _q2(iva_total)
-        tot_q = _q2(base_q + iva_q)
+        base_q = convertir_a_moneda_base_empresa(
+            base_total,
+            moneda_dev_compra,
+            empresa,
+            tasa_documento=tasa_dev_compra,
+            fecha=fecha,
+        )
+        iva_q = (
+            convertir_a_moneda_base_empresa(
+                iva_total,
+                moneda_dev_compra,
+                empresa,
+                tasa_documento=tasa_dev_compra,
+                fecha=fecha,
+            )
+            if iva_total > Decimal("0")
+            else Decimal("0.00")
+        )
+        tot_q = convertir_a_moneda_base_empresa(
+            monto_total,
+            moneda_dev_compra,
+            empresa,
+            tasa_documento=tasa_dev_compra,
+            fecha=fecha,
+        )
+        tot_q, base_q = cuadrar_desglose_moneda_base(tot_q, base_q, iva_q)
         if tot_q > Decimal("0"):
             lineas_rev = [
                 {

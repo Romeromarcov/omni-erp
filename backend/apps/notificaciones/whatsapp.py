@@ -90,6 +90,16 @@ def enviar_whatsapp_documento(
     phone_id = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
     api_base = os.environ.get("WHATSAPP_CLOUD_API_URL", "https://graph.facebook.com/v20.0").rstrip("/")
 
+    if not (token and phone_id):
+        from django.conf import settings
+
+        es_prod = str(getattr(settings, "DJANGO_ENV", "dev") or "dev").strip().lower() in ("prod", "production")
+        if es_prod:
+            raise WhatsAppBusinessError(
+                "WhatsApp Business Cloud API no está configurado en producción "
+                "(faltan WHATSAPP_CLOUD_TOKEN y/o WHATSAPP_PHONE_NUMBER_ID)."
+            )
+
     estado_envio = "SIMULADO"
     provider_id = f"wamid.sim.{uuid.uuid4().hex[:12]}"
     metadata: dict[str, Any] = {

@@ -230,7 +230,7 @@ def validar_modulos_activos(modulos: Any) -> list[str]:
 def validar_modulos_contra_plan(empresa: Any, modulos: list[str] | None) -> list[str]:
     """Valida que los módulos solicitados estén cubiertos por el plan SaaS activo de la empresa."""
     normalizados = validar_modulos_activos(modulos)
-    if not normalizados or empresa is None:
+    if empresa is None:
         return normalizados
     from apps.saas.models import suscripcion_activa
 
@@ -240,7 +240,21 @@ def validar_modulos_contra_plan(empresa: Any, modulos: list[str] | None) -> list
     permitidos_raw = getattr(sus.id_plan, "modulos_permitidos", None) or []
     if not permitidos_raw:
         return normalizados
-    permitidos = {normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()}
+    permitidos_ordenados: list[str] = []
+    for raw_m in permitidos_raw:
+        slug_m = normalizar_slug_modulo(raw_m)
+        if slug_m and slug_m in MICRO_APPS_IDS and slug_m not in permitidos_ordenados:
+            permitidos_ordenados.append(slug_m)
+    if not permitidos_ordenados:
+        return normalizados
+    permitidos = set(permitidos_ordenados)
+    if not normalizados:
+        if isinstance(modulos, list):
+            raise OnboardingError(
+                f"El plan '{sus.id_plan.nombre}' no incluye la suite completa; "
+                f"seleccione módulos dentro de: {', '.join(permitidos_ordenados)}."
+            )
+        return permitidos_ordenados
     no_cubiertos = [m for m in normalizados if m not in permitidos]
     if no_cubiertos:
         raise OnboardingError(

@@ -138,45 +138,99 @@ def _calcular_metricas_empresa(empresa) -> dict:
             "total_productos": 0,
         }
 
-    ventas_mes = (
-        FacturaFiscal.objects.filter(
-            id_empresa=empresa,
-            fecha_emision__gte=inicio_mes,
-        )
-        .exclude(estado__in=["BORRADOR", "ANULADA"])
-        .aggregate(total=Coalesce(Sum("monto_total"), Decimal("0.00")))["total"]
-    )
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa
 
-    ventas_mes_anterior = (
+    def _a_base_kpi(monto_val: Decimal, moneda_val, tasa_doc=None, fecha_doc=None) -> Decimal:
+        for f_ref in (fecha_doc, hoy):
+            try:
+                return convertir_a_moneda_base_empresa(
+                    monto_val,
+                    moneda_val,
+                    empresa,
+                    tasa_documento=tasa_doc,
+                    fecha=f_ref,
+                )
+            except AsientoError:
+                continue
+        return monto_val
+
+    ventas_mes = Decimal("0.00")
+    for fac_act in (
+        FacturaFiscal.objects.filter(id_empresa=empresa, fecha_emision__gte=inicio_mes)
+        .exclude(estado__in=["BORRADOR", "ANULADA"])
+        .select_related("id_moneda")
+    ):
+        ventas_mes += _a_base_kpi(
+            Decimal(str(fac_act.monto_total or "0")),
+            fac_act.id_moneda,
+            fac_act.tasa_cambio,
+            fac_act.fecha_emision,
+        )
+
+    ventas_mes_anterior = Decimal("0.00")
+    for fac_ant in (
         FacturaFiscal.objects.filter(
             id_empresa=empresa,
             fecha_emision__gte=inicio_mes_ant,
             fecha_emision__lt=inicio_mes,
         )
         .exclude(estado__in=["BORRADOR", "ANULADA"])
-        .aggregate(total=Coalesce(Sum("monto_total"), Decimal("0.00")))["total"]
+        .select_related("id_moneda")
+    ):
+        ventas_mes_anterior += _a_base_kpi(
+            Decimal(str(fac_ant.monto_total or "0")),
+            fac_ant.id_moneda,
+            fac_ant.tasa_cambio,
+            fac_ant.fecha_emision,
+        )
+
+    cxc_abiertas = (
+        CuentaPorCobrar.objects.filter(
+            empresa=empresa,
+            estado__in=["pendiente", "vencida", "parcial"],
+        )
+        .select_related("id_moneda")
+        .annotate(total_abonado_agg=Coalesce(Sum("abonos__monto"), Decimal("0.00")))
     )
+    cxc_pendientes = Decimal("0.00")
+    for cxc_item in cxc_abiertas:
+        saldo_cxc = cxc_item.saldo_pendiente_actual
+        if saldo_cxc > Decimal("0.00"):
+            cxc_pendientes += _a_base_kpi(
+                saldo_cxc,
+                cxc_item.id_moneda,
+                cxc_item.tasa_cambio,
+                cxc_item.fecha_emision,
+            )
 
-    cxc_pendientes = CuentaPorCobrar.objects.filter(
-        empresa=empresa,
-        estado__in=["pendiente", "vencida", "parcial"],
-    ).aggregate(total=Coalesce(Sum("monto"), Decimal("0.00")))["total"]
-
-    cxp_pendientes = CuentaPorPagar.objects.filter(
+    cxp_pendientes = Decimal("0.00")
+    for cxp_item in CuentaPorPagar.objects.filter(
         id_empresa=empresa,
         activo=True,
         estado__in=["PENDIENTE", "VENCIDA", "PARCIAL"],
-    ).aggregate(total=Coalesce(Sum("monto_pendiente"), Decimal("0.00")))["total"]
+    ).select_related("id_moneda"):
+        pend_cxp = Decimal(str(cxp_item.monto_pendiente or "0"))
+        if pend_cxp > Decimal("0.00"):
+            cxp_pendientes += _a_base_kpi(
+                pend_cxp,
+                cxp_item.id_moneda,
+                cxp_item.tasa_cambio,
+                cxp_item.fecha_emision,
+            )
 
-    saldo_cajas = Caja.objects.filter(
-        empresa=empresa,
-        activa=True,
-    ).aggregate(total=Coalesce(Sum("saldo_actual"), Decimal("0.00")))["total"]
+    saldo_cajas = Decimal("0.00")
+    for caja_item in Caja.objects.filter(empresa=empresa, activa=True).select_related("moneda"):
+        saldo_c = Decimal(str(caja_item.saldo_actual or "0"))
+        if saldo_c != Decimal("0.00"):
+            saldo_cajas += _a_base_kpi(saldo_c, caja_item.moneda, None, hoy)
 
-    saldo_bancos = CuentaBancariaEmpresa.objects.filter(
-        id_empresa=empresa,
-        activo=True,
-    ).aggregate(total=Coalesce(Sum("saldo_actual"), Decimal("0.00")))["total"]
+    saldo_bancos = Decimal("0.00")
+    for banco_item in CuentaBancariaEmpresa.objects.filter(id_empresa=empresa, activo=True).select_related(
+        "id_moneda"
+    ):
+        saldo_b = Decimal(str(banco_item.saldo_actual or "0"))
+        if saldo_b != Decimal("0.00"):
+            saldo_bancos += _a_base_kpi(saldo_b, banco_item.id_moneda, None, hoy)
 
     valor_inventario = StockActual.objects.filter(
         id_empresa=empresa,
