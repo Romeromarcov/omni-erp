@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+from urllib.parse import quote
 
 import requests
 
@@ -50,10 +51,12 @@ def _cuerpo(evento) -> dict:
 
 
 def upsert(evento) -> str:
-    cal, h = evento.calendario.google_calendar_id, _headers()
+    cal = quote(str(evento.calendario.google_calendar_id or ""), safe="")
+    h = _headers()
     if evento.google_event_id:
+        ev_id = quote(str(evento.google_event_id), safe="")
         r = requests.put(
-            f"{_BASE}/{cal}/events/{evento.google_event_id}",
+            f"{_BASE}/{cal}/events/{ev_id}",
             json=_cuerpo(evento),
             headers=h,
             timeout=_TIMEOUT,
@@ -65,8 +68,10 @@ def upsert(evento) -> str:
 
 
 def borrar(evento) -> None:
+    cal = quote(str(evento.calendario.google_calendar_id or ""), safe="")
+    ev_id = quote(str(evento.google_event_id or ""), safe="")
     r = requests.delete(
-        f"{_BASE}/{evento.calendario.google_calendar_id}/events/{evento.google_event_id}",
+        f"{_BASE}/{cal}/events/{ev_id}",
         headers=_headers(),
         timeout=_TIMEOUT,
     )

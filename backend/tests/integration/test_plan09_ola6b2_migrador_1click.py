@@ -414,7 +414,7 @@ def test_http_endpoints_idempotencia_aislamiento_y_mcp(empresa_a, empresa_b):
             {"fuente": "SAINT", "entidad": "plan_cuentas", "contenido_csv": "codigo;nombre\n1;A\n"},
             format="json",
         ).status_code
-        == 400
+        == 403
     )
 
     resp_hdr = client.post(

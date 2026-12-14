@@ -122,9 +122,12 @@ class Command(BaseCommand):
 
         with rls.rls_bypass():
             with transaction.atomic():
-                # 0. Catálogo base de monedas (USD, VES, EUR, USDT): la sincronización de tasas y otras piezas
-                #    asumen que existen. Idempotente; debe ir antes de la moneda base para que esta ya salga completa.
+                # 0. Catálogo base de monedas (USD, VES, EUR, USDT) y métodos de pago base (Efectivo, Transferencia,
+                #    Pago Móvil, Punto de Venta, Zelle…): idempotente para arranque operativo completo.
+                from apps.saas.seed_data import sembrar_planes_y_metodos_base
+
                 sembrar_catalogo_monedas()
+                sembrar_planes_y_metodos_base()
 
                 # 1. Moneda base (catálogo global compartido).
                 moneda, _ = Moneda.objects.get_or_create(

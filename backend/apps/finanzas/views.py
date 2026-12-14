@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 from apps.core.viewsets import BaseModelViewSet, NulSafeFilterMixin, get_empresas_visible, validar_uuid_param
 from apps.tesoreria.serializers import CajaSerializer
 
@@ -377,15 +377,22 @@ class _CatalogoTenantGuardMixin:
                     f"Solo un superusuario Omni puede crear o marcar {self._guard_recurso_nombre} globales o públicos."
                 )
             if prevalidate_post:
-                if emp_field in data and data.get(emp_field) is None:
-                    raise PermissionDenied(
-                        f"Solo un superusuario Omni puede crear {self._guard_recurso_nombre} globales."
-                    )
+                for cand_f in {emp_field, "empresa", "id_empresa"}:
+                    if cand_f in data and data.get(cand_f) in (None, ""):
+                        raise PermissionDenied(
+                            f"Solo un superusuario Omni puede crear o asignar {self._guard_recurso_nombre} globales."
+                        )
                 if is_create and self._guard_auto_empresa_en_create and not visible_ids:
                     raise PermissionDenied(
                         f"El usuario no tiene una empresa visible para crear {self._guard_recurso_nombre}."
                     )
                 return
+
+            for cand_f in {emp_field, "empresa", "id_empresa"}:
+                if cand_f in data and data.get(cand_f) is None:
+                    raise PermissionDenied(
+                        f"Solo un superusuario Omni puede crear o asignar {self._guard_recurso_nombre} globales."
+                    )
 
             if is_create and self._guard_auto_empresa_en_create:
                 if not visible_ids:
@@ -875,6 +882,39 @@ class CajaViewSet(BaseModelViewSet):
         if not getattr(user, "es_superusuario_omni", False):
             queryset = queryset.filter(empresa__in=get_empresas_visible(user))
         return queryset
+
+    def _validar_empresa_caja(self, serializer, *, is_update: bool = False):
+        from rest_framework.exceptions import PermissionDenied
+
+        user = self.request.user
+        if getattr(user, "es_superusuario_omni", False):
+            return None
+        visibles = get_empresas_visible(user)
+        visible_ids = set(visibles.values_list("id_empresa", flat=True))
+        if is_update and serializer.instance.empresa_id is None:
+            raise PermissionDenied("Solo un superusuario Omni puede modificar una caja global.")
+        if "empresa" in serializer.validated_data:
+            emp = serializer.validated_data.get("empresa")
+            if emp is None or emp.pk not in visible_ids:
+                raise PermissionDenied("No tiene permiso para asignar la caja fuera de su empresa o como global.")
+            return emp
+        if not is_update:
+            emp = visibles.first()
+            if emp is None:
+                raise PermissionDenied("El usuario no tiene una empresa asignada.")
+            return emp
+        return None
+
+    def perform_create(self, serializer):
+        emp = self._validar_empresa_caja(serializer, is_update=False)
+        if emp is not None and "empresa" not in serializer.validated_data:
+            serializer.save(empresa=emp)
+        else:
+            serializer.save()
+
+    def perform_update(self, serializer):
+        self._validar_empresa_caja(serializer, is_update=True)
+        serializer.save()
 
     @action(detail=True, methods=["post"], url_path="cierre")
     def cierre_caja(self, request, pk=None):
@@ -1497,6 +1537,41 @@ class CajaFisicaViewSet(BaseModelViewSet):
         if not getattr(user, "es_superusuario_omni", False):
             queryset = queryset.filter(empresa__in=get_empresas_visible(user))
         return queryset
+
+    def _validar_empresa_caja_fisica(self, serializer, *, is_update: bool = False):
+        from rest_framework.exceptions import PermissionDenied
+
+        user = self.request.user
+        if getattr(user, "es_superusuario_omni", False):
+            return None
+        visibles = get_empresas_visible(user)
+        visible_ids = set(visibles.values_list("id_empresa", flat=True))
+        if is_update and serializer.instance.empresa_id is None:
+            raise PermissionDenied("Solo un superusuario Omni puede modificar una caja física global.")
+        if "empresa" in serializer.validated_data:
+            emp = serializer.validated_data.get("empresa")
+            if emp is None or emp.pk not in visible_ids:
+                raise PermissionDenied(
+                    "No tiene permiso para asignar la caja física fuera de su empresa o como global."
+                )
+            return emp
+        if not is_update:
+            emp = visibles.first()
+            if emp is None:
+                raise PermissionDenied("El usuario no tiene una empresa asignada.")
+            return emp
+        return None
+
+    def perform_create(self, serializer):
+        emp = self._validar_empresa_caja_fisica(serializer, is_update=False)
+        if emp is not None and "empresa" not in serializer.validated_data:
+            serializer.save(empresa=emp)
+        else:
+            serializer.save()
+
+    def perform_update(self, serializer):
+        self._validar_empresa_caja_fisica(serializer, is_update=True)
+        serializer.save()
 
     # BUG-C2: aquí vivía un perform_create que trataba la CajaFisica creada
     # como si fuera un Pago (creaba TransaccionFinanciera/MovimientoCajaBanco)
@@ -2447,7 +2522,9 @@ def _serializar_tasa_meta_json(meta: dict | None) -> dict | None:
 class EquivalenciasTrimonetariasView(APIView):
     """Calcula equivalencias simultáneas Base + País/Fiscal (BCV) + Referencia."""
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "finanzas"
+    rbac_accion = "VER"
     modulo_activo = "finanzas"
 
     @swagger_auto_schema(request_body=EquivalenciasTrimonetariasInputSerializer)

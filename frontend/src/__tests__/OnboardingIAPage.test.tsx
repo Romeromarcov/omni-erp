@@ -110,6 +110,30 @@ describe('OnboardingIAPage', () => {
     expect(await screen.findByText(/Listo para operar: 100%/i)).toBeInTheDocument();
   });
 
+  it('mantiene activar_contabilidad en true por defecto en onboarding Día 1 no completado', async () => {
+    vi.spyOn(onboardingService, 'getEstadoOnboarding').mockResolvedValue(BASE_ESTADO);
+    const initSpy = vi.spyOn(onboardingService, 'inicializarOperacion').mockResolvedValue({
+      ...BASE_ESTADO,
+      onboarding_completado: true,
+      contabilidad_activa: true,
+      porcentaje_completado: 100,
+    });
+
+    render(
+      <MemoryRouter>
+        <OnboardingIAPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Listo para operar: 13%/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar configuración e inicializar/i }));
+
+    await waitFor(() => expect(initSpy).toHaveBeenCalledTimes(1));
+    expect(initSpy.mock.calls[0]?.[1]).toMatchObject({
+      activar_contabilidad: true,
+    });
+  });
+
   it('filtra la navegación modular respetando el núcleo shell y expone /onboarding', () => {
     const modulosSoloDespacho = buildNavigation('emp-1', {
       modulosActivos: ['despacho', 'cobranza'],

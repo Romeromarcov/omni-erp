@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core import llm_gateway
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 
 logger = logging.getLogger(__name__)
 
@@ -62,16 +63,23 @@ class _ChatCtx:
 
 
 def _tool_tasa_bcv_hoy(ctx, **_):
+    from django.db.models import F, Q
+
     from apps.finanzas.models import TasaCambio
+
+    emp_q = Q(id_empresa__isnull=True)
+    if getattr(ctx, "empresa", None) is not None:
+        emp_q |= Q(id_empresa=ctx.empresa)
 
     t = (
         TasaCambio.objects.filter(
+            emp_q,
             fecha_tasa=date.today(),
             tipo_tasa="OFICIAL_BCV",
             id_moneda_origen__codigo_iso="USD",
             id_moneda_destino__codigo_iso="VES",
         )
-        .order_by("-fecha_creacion")
+        .order_by(F("id_empresa_id").desc(nulls_last=True), "-fecha_creacion")
         .first()
     )
     if not t:
@@ -412,9 +420,15 @@ def _sanitize_messages(raw) -> list:
 class AsistenteChatView(APIView):
     """Asistente conversacional general con streaming SSE + tool-calling dinámico."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
+    modulo_requerido = "agentes"
+    modulo_activo = "agentes"
 
     def post(self, request):
+        from contextlib import nullcontext
+
+        from apps.core import rls
         from apps.core.viewsets import get_empresas_visible
 
         if not isinstance(request.data, dict):
@@ -427,9 +441,14 @@ class AsistenteChatView(APIView):
         user = request.user
 
         visibles = list(get_empresas_visible(user))
-        empresa_id = request.data.get("empresa_id")
+        empresa_id = (
+            request.data.get("empresa_id")
+            or request.data.get("id_empresa")
+            or request.data.get("empresa")
+            or request.headers.get("X-Empresa-ID")
+        )
         if empresa_id:
-            empresa = next((e for e in visibles if str(e.id_empresa) == str(empresa_id)), None)
+            empresa = next((e for e in visibles if str(e.id_empresa) == str(empresa_id).strip()), None)
             if empresa is None:
                 return Response(
                     {"error": "No tienes permiso para trabajar sobre esa empresa."},
@@ -447,55 +466,61 @@ class AsistenteChatView(APIView):
             return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
         def event_stream():
-            if not gateway.disponible(empresa=ctx.empresa, uso=llm_gateway.USO_CHAT):
-                yield sse(
-                    {
-                        "text": "⚠️ El asistente IA no está configurado en este entorno "
-                        "(configura un proveedor LLM o su API key). Aun así puedo orientarte: "
-                        "usa el menú lateral para navegar entre los módulos del ERP.",
-                    }
-                )
-                yield "data: [DONE]\n\n"
-                return
+            rls_cm = (
+                rls.rls_tenant_context([ctx.empresa.pk])
+                if ctx.empresa is not None
+                else (rls.rls_bypass() if getattr(ctx.user, "es_superusuario_omni", False) else nullcontext())
+            )
+            with rls_cm:
+                if not gateway.disponible(empresa=ctx.empresa, uso=llm_gateway.USO_CHAT):
+                    yield sse(
+                        {
+                            "text": "⚠️ El asistente IA no está configurado en este entorno "
+                            "(configura un proveedor LLM o su API key). Aun así puedo orientarte: "
+                            "usa el menú lateral para navegar entre los módulos del ERP.",
+                        }
+                    )
+                    yield "data: [DONE]\n\n"
+                    return
 
-            try:
-                conversation = list(mensajes)
+                try:
+                    conversation = list(mensajes)
 
-                for _ in range(MAX_TOOL_ROUNDS):
-                    tools_ronda = _tools_para_empresa(ctx.empresa, user=ctx.user)
-                    with gateway.stream(
-                        messages=conversation,
-                        system=system_prompt,
-                        tools=tools_ronda,
-                        max_tokens=MAX_TOKENS,
-                        uso=llm_gateway.USO_CHAT,
-                        empresa=ctx.empresa,
-                    ) as stream:
-                        for text in stream.text_stream:
-                            yield sse({"text": text})
-                        final = stream.get_final_message()
+                    for _ in range(MAX_TOOL_ROUNDS):
+                        tools_ronda = _tools_para_empresa(ctx.empresa, user=ctx.user)
+                        with gateway.stream(
+                            messages=conversation,
+                            system=system_prompt,
+                            tools=tools_ronda,
+                            max_tokens=MAX_TOKENS,
+                            uso=llm_gateway.USO_CHAT,
+                            empresa=ctx.empresa,
+                        ) as stream:
+                            for text in stream.text_stream:
+                                yield sse({"text": text})
+                            final = stream.get_final_message()
 
-                    if final.stop_reason != "tool_use":
-                        break
+                        if final.stop_reason != "tool_use":
+                            break
 
-                    conversation.append({"role": "assistant", "content": final.content})
-                    tool_results = []
-                    for block in final.content:
-                        if getattr(block, "type", None) == "tool_use":
-                            result = _dispatch_tool(block.name, block.input, ctx)
-                            tool_results.append(
-                                {
-                                    "type": "tool_result",
-                                    "tool_use_id": block.id,
-                                    "content": json.dumps(_jsonable(result), ensure_ascii=False),
-                                }
-                            )
-                    conversation.append({"role": "user", "content": tool_results})
+                        conversation.append({"role": "assistant", "content": final.content})
+                        tool_results = []
+                        for block in final.content:
+                            if getattr(block, "type", None) == "tool_use":
+                                result = _dispatch_tool(block.name, block.input, ctx)
+                                tool_results.append(
+                                    {
+                                        "type": "tool_result",
+                                        "tool_use_id": block.id,
+                                        "content": json.dumps(_jsonable(result), ensure_ascii=False),
+                                    }
+                                )
+                        conversation.append({"role": "user", "content": tool_results})
 
-                yield "data: [DONE]\n\n"
-            except Exception:  # pragma: no cover
-                logger.exception("Error en asistente de chat")
-                yield sse({"error": "Ocurrió un error procesando tu solicitud."})
+                    yield "data: [DONE]\n\n"
+                except Exception:  # pragma: no cover
+                    logger.exception("Error en asistente de chat")
+                    yield sse({"error": "Ocurrió un error procesando tu solicitud."})
 
         response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
         response["Cache-Control"] = "no-cache"

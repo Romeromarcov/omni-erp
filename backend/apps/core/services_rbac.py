@@ -24,8 +24,11 @@ _ALCANCE_RANK: dict[str, int] = {
 
 CAMPOS_SENSIBLES_CATALOGO: list[dict[str, str]] = [
     {"codigo": "costo_unitario", "etiqueta": "Costo unitario", "modulo": "inventario"},
+    {"codigo": "costo_promedio", "etiqueta": "Costo promedio", "modulo": "inventario"},
     {"codigo": "costo_reposicion_usd", "etiqueta": "Costo de reposición USD", "modulo": "inventario"},
     {"codigo": "margen", "etiqueta": "Margen de ganancia", "modulo": "ventas"},
+    {"codigo": "margen_minimo_pct", "etiqueta": "Margen mínimo (%)", "modulo": "ventas"},
+    {"codigo": "margen_alerta_pct", "etiqueta": "Margen de alerta (%)", "modulo": "ventas"},
     {"codigo": "precio_compra", "etiqueta": "Precio de compra", "modulo": "compras"},
     {"codigo": "bono_gerencial", "etiqueta": "Bono gerencial", "modulo": "nomina"},
     {"codigo": "salario_gerencial", "etiqueta": "Salario gerencial", "modulo": "nomina"},
@@ -63,7 +66,15 @@ def _politicas_contador_fiscal() -> list[dict[str, Any]]:
 
 
 def _politicas_vendedor() -> list[dict[str, Any]]:
-    ocultos_comercial = ["costo_unitario", "costo_reposicion_usd", "margen", "precio_compra"]
+    ocultos_comercial = [
+        "costo_unitario",
+        "costo_promedio",
+        "costo_reposicion_usd",
+        "margen",
+        "margen_minimo_pct",
+        "margen_alerta_pct",
+        "precio_compra",
+    ]
     rows: list[dict[str, Any]] = []
     for acc in ("VER", "CREAR", "EDITAR", "EXPORTAR"):
         rows.append(
@@ -112,7 +123,15 @@ def _politicas_vendedor() -> list[dict[str, Any]]:
 
 
 def _politicas_almacenista() -> list[dict[str, Any]]:
-    ocultos_inv = ["costo_unitario", "costo_reposicion_usd", "margen", "precio_compra"]
+    ocultos_inv = [
+        "costo_unitario",
+        "costo_promedio",
+        "costo_reposicion_usd",
+        "margen",
+        "margen_minimo_pct",
+        "margen_alerta_pct",
+        "precio_compra",
+    ]
     rows: list[dict[str, Any]] = []
     for acc in ("VER", "CREAR", "EDITAR", "EXPORTAR"):
         rows.append(
@@ -133,7 +152,13 @@ def _politicas_almacenista() -> list[dict[str, Any]]:
                 "ambito": "AMBOS",
                 "alcance": "ALMACEN",
                 "permitido": True,
-                "campos_ocultos": ["costo_unitario", "margen"],
+                "campos_ocultos": [
+                    "costo_unitario",
+                    "costo_promedio",
+                    "margen",
+                    "margen_minimo_pct",
+                    "margen_alerta_pct",
+                ],
             }
         )
     rows.append(
@@ -226,6 +251,13 @@ def _es_admin_total(usuario: Any) -> bool:
     )
 
 
+def empresa_tiene_rbac_configurado(empresa: Empresa | None) -> bool:
+    """True si la empresa tiene políticas RBAC configuradas (opera en modo fail-closed)."""
+    if empresa is None:
+        return False
+    return PoliticaAccesoRol.objects.filter(id_empresa=empresa).exists()
+
+
 def _combinar_ambito(actual: str, nuevo: str) -> str:
     if actual == "AMBOS" or nuevo == "AMBOS":
         return "AMBOS"
@@ -241,6 +273,7 @@ def obtener_matriz_acceso_usuario(usuario: Any, empresa: Empresa) -> dict[str, A
             "empresa_id": str(empresa.pk),
             "es_admin_total": False,
             "tiene_politicas_explicitas": True,
+            "codigo_estado": "USUARIO_NO_AUTENTICADO",
             "modulos": {},
             "campos_ocultos": {},
         }
@@ -250,20 +283,36 @@ def obtener_matriz_acceso_usuario(usuario: Any, empresa: Empresa) -> dict[str, A
             "empresa_id": str(empresa.pk),
             "es_admin_total": True,
             "tiene_politicas_explicitas": False,
+            "codigo_estado": "OK",
             "modulos": {},
             "campos_ocultos": {},
         }
+
+    from .permissions import tiene_permiso_admin_empresa
 
     rol_ids = list(
         UsuarioRoles.objects.filter(id_usuario=usuario, id_rol__activo=True)
         .filter(Q(id_rol__id_empresa=empresa) | Q(id_rol__id_empresa__isnull=True))
         .values_list("id_rol_id", flat=True)
     )
+    es_admin_empresa = tiene_permiso_admin_empresa(usuario, empresa)
+
     if not rol_ids:
+        if es_admin_empresa:
+            return {
+                "empresa_id": str(empresa.pk),
+                "es_admin_total": True,
+                "tiene_politicas_explicitas": False,
+                "codigo_estado": "OK",
+                "modulos": {},
+                "campos_ocultos": {},
+            }
+        rbac_activo = empresa_tiene_rbac_configurado(empresa)
         return {
             "empresa_id": str(empresa.pk),
             "es_admin_total": False,
-            "tiene_politicas_explicitas": False,
+            "tiene_politicas_explicitas": rbac_activo,
+            "codigo_estado": "SIN_ROL_ACTIVO_EN_EMPRESA" if rbac_activo else "SIN_POLITICAS_EXPLICITAS",
             "modulos": {},
             "campos_ocultos": {},
         }
@@ -276,10 +325,21 @@ def obtener_matriz_acceso_usuario(usuario: Any, empresa: Empresa) -> dict[str, A
         ).order_by("modulo", "accion")
     )
     if not politicas:
+        if es_admin_empresa:
+            return {
+                "empresa_id": str(empresa.pk),
+                "es_admin_total": True,
+                "tiene_politicas_explicitas": False,
+                "codigo_estado": "OK",
+                "modulos": {},
+                "campos_ocultos": {},
+            }
+        rbac_activo = empresa_tiene_rbac_configurado(empresa)
         return {
             "empresa_id": str(empresa.pk),
             "es_admin_total": False,
-            "tiene_politicas_explicitas": False,
+            "tiene_politicas_explicitas": rbac_activo,
+            "codigo_estado": "SIN_POLITICA_MODULO" if rbac_activo else "SIN_POLITICAS_EXPLICITAS",
             "modulos": {},
             "campos_ocultos": {},
         }
@@ -367,12 +427,30 @@ def verificar_acceso(
         }
 
     matriz = obtener_matriz_acceso_usuario(usuario, empresa)
+    if matriz.get("es_admin_total"):
+        return {
+            "permitido": True,
+            "codigo": "OK",
+            "ambito_efectivo": "AMBOS",
+            "alcance_efectivo": "EMPRESA",
+            "campos_ocultos": [],
+        }
     if not matriz["tiene_politicas_explicitas"]:
         return {
             "permitido": True,
             "codigo": "SIN_POLITICAS_EXPLICITAS",
             "ambito_efectivo": "AMBOS",
             "alcance_efectivo": "EMPRESA",
+            "campos_ocultos": [],
+        }
+
+    codigo_estado = matriz.get("codigo_estado")
+    if codigo_estado in ("SIN_ROL_ACTIVO_EN_EMPRESA", "SIN_POLITICA_MODULO", "USUARIO_NO_AUTENTICADO"):
+        return {
+            "permitido": False,
+            "codigo": codigo_estado if codigo_estado != "USUARIO_NO_AUTENTICADO" else "ACCESO_DENEGADO",
+            "ambito_efectivo": "AMBOS",
+            "alcance_efectivo": "PROPIO",
             "campos_ocultos": [],
         }
 

@@ -106,12 +106,12 @@ class EmpresaSerializer(BaseModelSerializer):
         return empresa
 
     def validate_modulos_activos(self, value):
-        from .services_onboarding import OnboardingError, validar_modulos_activos, validar_modulos_contra_plan
+        from .services_onboarding import OnboardingError, validar_modulos_contra_plan
 
+        request = self.context.get("request") if isinstance(self.context, dict) else None
+        actor = getattr(request, "user", None)
         try:
-            if getattr(self, "instance", None) is not None:
-                return validar_modulos_contra_plan(self.instance, value)
-            return validar_modulos_activos(value)
+            return validar_modulos_contra_plan(getattr(self, "instance", None), value, actor=actor)
         except OnboardingError as exc:
             raise serializers.ValidationError(str(exc)) from exc
 
@@ -223,8 +223,8 @@ class DepartamentoSerializer(BaseModelSerializer):
 
 
 class UsuariosSerializer(BaseModelSerializer):
-    empresas = EmpresaSerializer(many=True, read_only=True)
-    sucursales = SucursalSerializer(many=True, read_only=True)
+    empresas = serializers.SerializerMethodField()
+    sucursales = serializers.SerializerMethodField()
     departamentos = serializers.PrimaryKeyRelatedField(
         queryset=Departamento.objects.all(), many=True, required=False, write_only=True
     )
@@ -250,10 +250,29 @@ class UsuariosSerializer(BaseModelSerializer):
             if "id_sucursal_predeterminada" in self.fields:
                 self.fields["id_sucursal_predeterminada"].queryset = Sucursal.objects.filter(id_empresa__in=empresas)
 
+    def get_empresas(self, obj):
+        visibles = self._empresas_visibles_request()
+        qs = obj.empresas.all()
+        if visibles is not None:
+            qs = qs.filter(id_empresa__in=visibles)
+        return EmpresaSerializer(qs, many=True, context=self.context).data
+
+    def get_sucursales(self, obj):
+        visibles = self._empresas_visibles_request()
+        qs = obj.sucursales.all()
+        if visibles is not None:
+            qs = qs.filter(id_empresa__in=visibles)
+        return SucursalSerializer(qs, many=True, context=self.context).data
+
     def get_roles(self, obj):
+        from django.db.models import Q
+
         from .models import UsuarioRoles
 
+        visibles = self._empresas_visibles_request()
         roles_qs = UsuarioRoles.objects.filter(id_usuario=obj)
+        if visibles is not None:
+            roles_qs = roles_qs.filter(Q(id_rol__id_empresa_id__in=visibles) | Q(id_rol__id_empresa__isnull=True))
         return [
             {"id": str(ur.id_rol.id_rol), "name": ur.id_rol.nombre_rol} for ur in roles_qs.select_related("id_rol")
         ]
@@ -265,6 +284,7 @@ class UsuariosSerializer(BaseModelSerializer):
             user is not None
             and getattr(user, "is_authenticated", False)
             and not getattr(user, "es_superusuario_omni", False)
+            and not getattr(user, "is_superuser", False)
         ):
             from .viewsets import get_empresas_visible
 
@@ -323,8 +343,15 @@ class UsuariosSerializer(BaseModelSerializer):
             self._validar_password_segura(password, instance)
         instance = super().update(instance, validated_data)
         if password is not None:
+            from .auth_views import revocar_tokens_usuario
+
             instance.set_password(password)
             instance.save(update_fields=["password"])
+            revocar_tokens_usuario(instance)
+        elif validated_data.get("is_active") is False:
+            from .auth_views import revocar_tokens_usuario
+
+            revocar_tokens_usuario(instance)
         if departamentos is not None and hasattr(instance, "departamentos"):
             instance.departamentos.set(departamentos)
         return instance

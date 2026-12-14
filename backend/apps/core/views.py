@@ -23,39 +23,85 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from .models import UsuarioRoles, Usuarios
+from .permissions import HasGranularAccess, IsMfaEnrolledIfRequired
 from .serializers import I18nEstadoResponseSerializer, UsuarioRolesSerializer, UsuariosSerializer
-from .viewsets import get_empresas_visible, validar_uuid_param
+from .viewsets import get_empresas_visible, resolver_empresa_activa, validar_uuid_param
 
 logger = logging.getLogger(__name__)
 
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
+@throttle_classes([])
 def health_view(request):
     """
     Healthcheck liviano para orquestadores (Docker HEALTHCHECK, Railway, k8s).
 
-    No toca la base de datos para que un fallo de BD no tumbe el liveness;
-    para readiness con BD existe ``?db=1``. NEW-INFRA-5.
+    No toca la base de datos ni Redis por defecto para que un fallo transitorio
+    no tumbe el liveness; para readiness profundo soporta ``?db=1`` y ``?redis=1``
+    (o ``?cache=1``). NEW-INFRA-5 / A3-P0-05 / A4-P2-REDIS-1.
     """
-    payload = {"status": "ok"}
+    healthy = True
+    payload: dict[str, str] = {"status": "ok"}
+
     if request.query_params.get("db") == "1":
         from django.db import connection
+
+        from . import rls
 
         try:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
                 cursor.fetchone()
-            payload["db"] = "ok"
-        except Exception:  # noqa: BLE001 — readiness: reportar, no propagar
+            if rls.should_enforce_production_rls_role() and rls.current_role_bypasses_rls():
+                logger.critical(
+                    "Healthcheck ?db=1 falló cerrado: el rol PostgreSQL actual posee SUPERUSER o BYPASSRLS en prod."
+                )
+                payload["db"] = "rls_role_unsafe"
+                healthy = False
+            else:
+                payload["db"] = "ok"
+        except Exception:  # noqa: BLE001 — readiness: reportar estado sanitizado, jamás str(exc)
+            logger.warning("Healthcheck ?db=1 detectó error de conexión PostgreSQL.", exc_info=True)
             payload["db"] = "error"
-            return Response(payload, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            healthy = False
+
+    check_redis = request.query_params.get("redis") == "1"
+    check_cache = request.query_params.get("cache") == "1"
+    if check_redis or check_cache:
+        from django.core.cache import cache
+
+        probe_key = "_omni_health_probe"
+        try:
+            cache.set(probe_key, "ok", timeout=10)
+            probe_val = cache.get(probe_key)
+            if probe_val == "ok":
+                if check_redis:
+                    payload["redis"] = "ok"
+                if check_cache:
+                    payload["cache"] = "ok"
+            else:
+                if check_redis:
+                    payload["redis"] = "error"
+                if check_cache:
+                    payload["cache"] = "error"
+                healthy = False
+        except Exception:  # noqa: BLE001 — readiness: reportar estado sanitizado, jamás str(exc)
+            logger.warning("Healthcheck ?redis=1/?cache=1 detectó error en backend de caché.", exc_info=True)
+            if check_redis:
+                payload["redis"] = "error"
+            if check_cache:
+                payload["cache"] = "error"
+            healthy = False
+
+    if not healthy:
+        payload["status"] = "error"
+        return Response(payload, status=status.HTTP_503_SERVICE_UNAVAILABLE)
     return Response(payload, status=status.HTTP_200_OK)
 
 
@@ -68,38 +114,34 @@ def me_view(request):
         usuario = Usuarios.objects.get(id=user.id)
     except Usuarios.DoesNotExist:
         return Response({"detail": "Usuario no encontrado."}, status=status.HTTP_404_NOT_FOUND)
-    serializer = UsuariosSerializer(usuario)
+    serializer = UsuariosSerializer(usuario, context={"request": request})
     return Response(serializer.data)
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsMfaEnrolledIfRequired])
 def usuario_roles_view(request):
     """
     Lista los roles asignados a usuarios visibles para el solicitante.
 
-    H-SEC-7: restringe a usuarios de empresas visibles (``get_empresas_visible``)
-    para no filtrar asignaciones de otros tenants.
+    H-SEC-7: restringe a usuarios y roles de empresas visibles (``get_empresas_visible``)
+    para no filtrar asignaciones de otros tenants en usuarios compartidos.
     """
     empresas = get_empresas_visible(request.user)
-    queryset = UsuarioRoles.objects.filter(id_usuario__empresas__in=empresas).distinct()
+    queryset = (
+        UsuarioRoles.objects.filter(id_usuario__empresas__in=empresas)
+        .filter(Q(id_rol__id_empresa__in=empresas) | Q(id_rol__id_empresa__isnull=True))
+        .distinct()
+    )
     id_usuario = request.GET.get("id_usuario")
     if id_usuario:
-        queryset = queryset.filter(id_usuario__id=id_usuario)
+        queryset = queryset.filter(id_usuario__id=validar_uuid_param(id_usuario, "id_usuario"))
     serializer = UsuarioRolesSerializer(queryset, many=True)
     return Response(serializer.data)
 
 
 def _resolver_empresa_dashboard(request):
-    empresas = get_empresas_visible(request.user)
-    raw_id = request.query_params.get("id_empresa") or request.headers.get("X-Empresa-ID")
-    if raw_id:
-        uid = validar_uuid_param(str(raw_id), "id_empresa")
-        empresa = empresas.filter(pk=uid).first()
-        if empresa is None:
-            raise PermissionDenied("No tiene acceso a la empresa solicitada.")
-        return empresa
-    return empresas.first()
+    return resolver_empresa_activa(request)
 
 
 def _q2(valor: Decimal | None) -> str:
@@ -138,45 +180,99 @@ def _calcular_metricas_empresa(empresa) -> dict:
             "total_productos": 0,
         }
 
-    ventas_mes = (
-        FacturaFiscal.objects.filter(
-            id_empresa=empresa,
-            fecha_emision__gte=inicio_mes,
-        )
-        .exclude(estado__in=["BORRADOR", "ANULADA"])
-        .aggregate(total=Coalesce(Sum("monto_total"), Decimal("0.00")))["total"]
-    )
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa
 
-    ventas_mes_anterior = (
+    def _a_base_kpi(monto_val: Decimal, moneda_val, tasa_doc=None, fecha_doc=None) -> Decimal:
+        for f_ref in (fecha_doc, hoy):
+            try:
+                return convertir_a_moneda_base_empresa(
+                    monto_val,
+                    moneda_val,
+                    empresa,
+                    tasa_documento=tasa_doc,
+                    fecha=f_ref,
+                )
+            except AsientoError:
+                continue
+        return monto_val
+
+    ventas_mes = Decimal("0.00")
+    for fac_act in (
+        FacturaFiscal.objects.filter(id_empresa=empresa, fecha_emision__gte=inicio_mes)
+        .exclude(estado__in=["BORRADOR", "ANULADA"])
+        .select_related("id_moneda")
+    ):
+        ventas_mes += _a_base_kpi(
+            Decimal(str(fac_act.monto_total or "0")),
+            fac_act.id_moneda,
+            fac_act.tasa_cambio,
+            fac_act.fecha_emision,
+        )
+
+    ventas_mes_anterior = Decimal("0.00")
+    for fac_ant in (
         FacturaFiscal.objects.filter(
             id_empresa=empresa,
             fecha_emision__gte=inicio_mes_ant,
             fecha_emision__lt=inicio_mes,
         )
         .exclude(estado__in=["BORRADOR", "ANULADA"])
-        .aggregate(total=Coalesce(Sum("monto_total"), Decimal("0.00")))["total"]
+        .select_related("id_moneda")
+    ):
+        ventas_mes_anterior += _a_base_kpi(
+            Decimal(str(fac_ant.monto_total or "0")),
+            fac_ant.id_moneda,
+            fac_ant.tasa_cambio,
+            fac_ant.fecha_emision,
+        )
+
+    cxc_abiertas = (
+        CuentaPorCobrar.objects.filter(
+            empresa=empresa,
+            estado__in=["pendiente", "vencida", "parcial"],
+        )
+        .select_related("id_moneda")
+        .annotate(total_abonado_agg=Coalesce(Sum("abonos__monto"), Decimal("0.00")))
     )
+    cxc_pendientes = Decimal("0.00")
+    for cxc_item in cxc_abiertas:
+        saldo_cxc = cxc_item.saldo_pendiente_actual
+        if saldo_cxc > Decimal("0.00"):
+            cxc_pendientes += _a_base_kpi(
+                saldo_cxc,
+                cxc_item.id_moneda,
+                cxc_item.tasa_cambio,
+                cxc_item.fecha_emision,
+            )
 
-    cxc_pendientes = CuentaPorCobrar.objects.filter(
-        empresa=empresa,
-        estado__in=["pendiente", "vencida", "parcial"],
-    ).aggregate(total=Coalesce(Sum("monto"), Decimal("0.00")))["total"]
-
-    cxp_pendientes = CuentaPorPagar.objects.filter(
+    cxp_pendientes = Decimal("0.00")
+    for cxp_item in CuentaPorPagar.objects.filter(
         id_empresa=empresa,
         activo=True,
         estado__in=["PENDIENTE", "VENCIDA", "PARCIAL"],
-    ).aggregate(total=Coalesce(Sum("monto_pendiente"), Decimal("0.00")))["total"]
+    ).select_related("id_moneda"):
+        pend_cxp = Decimal(str(cxp_item.monto_pendiente or "0"))
+        if pend_cxp > Decimal("0.00"):
+            cxp_pendientes += _a_base_kpi(
+                pend_cxp,
+                cxp_item.id_moneda,
+                cxp_item.tasa_cambio,
+                cxp_item.fecha_emision,
+            )
 
-    saldo_cajas = Caja.objects.filter(
-        empresa=empresa,
-        activa=True,
-    ).aggregate(total=Coalesce(Sum("saldo_actual"), Decimal("0.00")))["total"]
+    saldo_cajas = Decimal("0.00")
+    for caja_item in Caja.objects.filter(empresa=empresa, activa=True).select_related("moneda"):
+        saldo_c = Decimal(str(caja_item.saldo_actual or "0"))
+        if saldo_c != Decimal("0.00"):
+            saldo_cajas += _a_base_kpi(saldo_c, caja_item.moneda, None, hoy)
 
-    saldo_bancos = CuentaBancariaEmpresa.objects.filter(
-        id_empresa=empresa,
-        activo=True,
-    ).aggregate(total=Coalesce(Sum("saldo_actual"), Decimal("0.00")))["total"]
+    saldo_bancos = Decimal("0.00")
+    for banco_item in CuentaBancariaEmpresa.objects.filter(id_empresa=empresa, activo=True).select_related(
+        "id_moneda"
+    ):
+        saldo_b = Decimal(str(banco_item.saldo_actual or "0"))
+        if saldo_b != Decimal("0.00"):
+            saldo_bancos += _a_base_kpi(saldo_b, banco_item.id_moneda, None, hoy)
 
     valor_inventario = StockActual.objects.filter(
         id_empresa=empresa,
@@ -260,8 +356,13 @@ def _variacion_pct(actual: Decimal, anterior: Decimal) -> tuple[str, str]:
     return "0.0%", "neutral"
 
 
+class _CoreDashboardGranularAccess(HasGranularAccess):
+    def _resolver_modulo(self, view):
+        return "core"
+
+
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsMfaEnrolledIfRequired, _CoreDashboardGranularAccess])
 def dashboard_kpis_view(request):
     """Dashboard KPIs endpoint (agregados reales acotados al tenant activo)."""
     empresa = _resolver_empresa_dashboard(request)
@@ -290,7 +391,7 @@ def dashboard_kpis_view(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, IsMfaEnrolledIfRequired, _CoreDashboardGranularAccess])
 def dashboard_stats_view(request):
     """Dashboard statistics endpoint (métricas reales acotadas al tenant activo)."""
     empresa = _resolver_empresa_dashboard(request)

@@ -36,24 +36,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: ¿Restore test configurado?
-        id: gate
+      - name: Verificar secrets BACKUP_* obligatorios (fail-closed)
         run: |
           if [ -z "$BACKUP_S3_BUCKET" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Sin secret BACKUP_S3_BUCKET — restore test omitido (no es un error)."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Faltan secrets BACKUP_* requeridos para ejecutar respaldo offsite S3 (BACKUP_S3_BUCKET)."
+            exit 1
           fi
 
       - name: Instalar cliente PostgreSQL + awscli
-        if: steps.gate.outputs.run == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends postgresql-client awscli
 
       - name: Descargar el backup más reciente del bucket
-        if: steps.gate.outputs.run == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
@@ -80,7 +75,6 @@ jobs:
           fi
 
       - name: Restore en Postgres efímero + validación de integridad
-        if: steps.gate.outputs.run == 'true'
         env:
           DB_HOST: localhost
           DB_PORT: "5432"
@@ -98,5 +92,4 @@ jobs:
           fi
 
       - name: Resumen
-        if: steps.gate.outputs.run == 'true'
         run: echo "✅ Restore probado y validado — P1-7 verificado en esta corrida."

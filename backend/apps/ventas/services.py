@@ -30,6 +30,8 @@ from apps.contabilidad.services import (
     AsientoError,
     _emitir_outbox_asiento_externo,
     contabilidad_habilitada,
+    convertir_a_moneda_base_empresa,
+    cuadrar_desglose_moneda_base,
     generar_asiento_o_fallar,
 )
 from apps.core.services import FlujoError as FlujoError, verificar_paso_flujo  # re-export explícito para callers
@@ -723,7 +725,16 @@ def entregar_nota_venta(
     cot_origen = getattr(nota_venta, "id_cotizacion_origen", None) or (
         getattr(pedido, "id_cotizacion_origen", None) if pedido is not None else None
     )
-    moneda_cxc = getattr(cot_origen, "id_moneda", None) or getattr(nota_venta.id_empresa, "id_moneda_base", None)
+    moneda_doc_nv = None
+    if isinstance(getattr(nota_venta, "documento_json", None), dict) and nota_venta.documento_json.get("id_moneda"):
+        from apps.finanzas.models import Moneda
+
+        moneda_doc_nv = Moneda.objects.filter(pk=nota_venta.documento_json["id_moneda"]).first()
+    moneda_cxc = (
+        getattr(cot_origen, "id_moneda", None)
+        or moneda_doc_nv
+        or getattr(nota_venta.id_empresa, "id_moneda_base", None)
+    )
     if cxc is None:
         from apps.cuentas_por_cobrar.models import CuentaPorCobrar
 
@@ -795,12 +806,22 @@ def confirmar_nota_venta(
     asiento = None
     asiento_error = None
     try:
+        from apps.contabilidad.services import convertir_a_moneda_base_empresa
+
         subtotal = _neto_nota_venta(nota_venta, solo_entregado=(nota_venta.estado == "PARCIALMENTE_ENTREGADA"))
+        cxc_res = resultado.get("cxc")
+        moneda_nv = getattr(cxc_res, "id_moneda", None) if cxc_res is not None else None
+        subtotal_mb = convertir_a_moneda_base_empresa(
+            subtotal,
+            moneda_nv,
+            nota_venta.id_empresa,
+            fecha=nota_venta.fecha_nota,
+        )
         asiento, asiento_error = generar_asiento_o_fallar(
             "NOTA_VENTA",
             nota_venta,
             nota_venta.id_empresa,
-            monto=subtotal,
+            monto=subtotal_mb,
             usuario=usuario,
             ambito=nota_venta.ambito,
         )
@@ -932,6 +953,10 @@ def _contabilizar_factura_compuesta(
         )
         return None, None, adv
 
+    moneda_fac = getattr(factura, "id_moneda", None)
+    tasa_fac = getattr(factura, "tasa_cambio", None)
+    fecha_fac = getattr(factura, "fecha_emision", None) or getattr(factura, "fecha_nota", None)
+
     mapeo_venta = (
         MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
         .filter(id_empresa=empresa, tipo_asiento="FACTURA_VENTA", activo=True)
@@ -939,11 +964,18 @@ def _contabilizar_factura_compuesta(
     )
     if mapeo_venta is None:
         try:
+            total_simple_mb = convertir_a_moneda_base_empresa(
+                total_contable,
+                moneda_fac,
+                empresa,
+                tasa_documento=tasa_fac,
+                fecha=fecha_fac,
+            )
             asiento_simple, _ = generar_asiento_o_fallar(
                 "FACTURA_VENTA",
                 factura,
                 empresa,
-                monto=total_contable,
+                monto=total_simple_mb,
                 usuario=usuario,
                 ambito="FISCAL",
             )
@@ -956,11 +988,18 @@ def _contabilizar_factura_compuesta(
             config_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
             iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva)
             try:
+                iva_simple_mb = convertir_a_moneda_base_empresa(
+                    monto_iva,
+                    moneda_fac,
+                    empresa,
+                    tasa_documento=tasa_fac,
+                    fecha=fecha_fac,
+                )
                 asiento_iva_simple, asiento_iva_err = generar_asiento_o_fallar(
                     "FACTURA_VENTA_IVA",
                     factura,
                     empresa,
-                    monto=monto_iva,
+                    monto=iva_simple_mb,
                     usuario=usuario,
                     ambito="FISCAL",
                 )
@@ -1009,12 +1048,48 @@ def _contabilizar_factura_compuesta(
                 es_imputable=True,
             ).first()
 
-    base_q = base_imponible.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    iva_q = monto_iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if incluir_iva else Decimal("0.00")
-    igtf_q = (
-        monto_igtf.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if cuenta_igtf is not None else Decimal("0.00")
+    base_q = convertir_a_moneda_base_empresa(
+        base_imponible,
+        moneda_fac,
+        empresa,
+        tasa_documento=tasa_fac,
+        fecha=fecha_fac,
     )
-    debe_cxc = (base_q + iva_q + igtf_q).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    iva_q = (
+        convertir_a_moneda_base_empresa(
+            monto_iva,
+            moneda_fac,
+            empresa,
+            tasa_documento=tasa_fac,
+            fecha=fecha_fac,
+        )
+        if incluir_iva
+        else Decimal("0.00")
+    )
+    igtf_q = (
+        convertir_a_moneda_base_empresa(
+            monto_igtf,
+            moneda_fac,
+            empresa,
+            tasa_documento=tasa_fac,
+            fecha=fecha_fac,
+        )
+        if cuenta_igtf is not None
+        else Decimal("0.00")
+    )
+    total_ef_doc = (
+        base_imponible
+        + (monto_iva if incluir_iva else Decimal("0"))
+        + (monto_igtf if cuenta_igtf is not None else Decimal("0"))
+    )
+    debe_cxc = convertir_a_moneda_base_empresa(
+        total_ef_doc,
+        moneda_fac,
+        empresa,
+        tasa_documento=tasa_fac,
+        fecha=fecha_fac,
+    )
+    debe_cxc, base_q = cuadrar_desglose_moneda_base(debe_cxc, base_q, iva_q, igtf_q)
     if debe_cxc <= Decimal("0"):
         return None, None, asiento_iva_error
 
@@ -1246,7 +1321,11 @@ def emitir_factura_fiscal(
     if not numero_factura:
         numero_factura = siguiente_numero(empresa, "FACTURA")
     if not numero_control:
-        numero_control = siguiente_numero(empresa, "NOTA_ENTREGA")
+        numero_control = obtener_siguiente_numero_control_fiscal(
+            empresa,
+            tipo_documento="FACTURA",
+            referencia_documento=numero_factura,
+        )
 
     tasa_resuelta = _resolver_tasa_bcv_factura(
         empresa,
@@ -2397,31 +2476,153 @@ def registrar_devolucion_pos(
     except TasaCambioError as exc:
         raise VentaError(str(exc)) from exc
 
-    # ── 4. Asiento contable de reverso (R-CODE-11, misma transacción) ────────
-    from apps.contabilidad.services import generar_asiento_o_fallar
-
-    asiento, asiento_error = generar_asiento_o_fallar(
-        "DEVOLUCION_VENTA", devolucion, empresa, monto=total_devuelto, usuario=usuario, ambito=ambito_nota
+    # ── 4. Asiento contable compuesto de reverso POS (sin doble IVA, acreditando Caja/Banco) ──
+    from apps.contabilidad.models import MapeoContable, PlanCuentas
+    from apps.contabilidad.services import (
+        crear_asiento_compuesto,
+        generar_asiento_o_fallar,
     )
+    from apps.fiscal.models import ConfiguracionFiscalEmpresa
 
+    tasa_dev = getattr(factura, "tasa_cambio", None) if factura is not None else None
+    base_mb = convertir_a_moneda_base_empresa(
+        base_devuelta,
+        moneda,
+        empresa,
+        tasa_documento=tasa_dev,
+        fecha=hoy,
+    )
+    iva_mb = (
+        convertir_a_moneda_base_empresa(
+            iva_devuelto,
+            moneda,
+            empresa,
+            tasa_documento=tasa_dev,
+            fecha=hoy,
+        )
+        if iva_devuelto > Decimal("0")
+        else Decimal("0.00")
+    )
+    total_mb = convertir_a_moneda_base_empresa(
+        total_devuelto,
+        moneda,
+        empresa,
+        tasa_documento=tasa_dev,
+        fecha=hoy,
+    )
+    total_mb, base_mb = cuadrar_desglose_moneda_base(total_mb, base_mb, iva_mb)
+
+    asiento = None
+    asiento_error = None
     asiento_iva = None
     asiento_iva_error = None
-    if iva_devuelto > Decimal("0"):
-        from apps.fiscal.models import ConfiguracionFiscalEmpresa
 
-        config_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
-        iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva and contabilidad_habilitada(empresa))
-        try:
-            asiento_iva, asiento_iva_error = generar_asiento_o_fallar(
-                "DEVOLUCION_VENTA_IVA", devolucion, empresa, monto=iva_devuelto, usuario=usuario, ambito=ambito_nota
+    if not contabilidad_habilitada(empresa):
+        asiento, asiento_error = generar_asiento_o_fallar(
+            "DEVOLUCION_VENTA",
+            devolucion,
+            empresa,
+            monto=total_mb,
+            usuario=usuario,
+            ambito=ambito_nota,
+        )
+    else:
+        mapeo_dev = (
+            MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber", "id_diario")
+            .filter(id_empresa=empresa, tipo_asiento="DEVOLUCION_VENTA", activo=True)
+            .first()
+        )
+        if mapeo_dev is None:
+            asiento, asiento_error = generar_asiento_o_fallar(
+                "DEVOLUCION_VENTA",
+                devolucion,
+                empresa,
+                monto=base_mb,
+                usuario=usuario,
+                ambito=ambito_nota,
             )
-        except AsientoError as exc:
-            if iva_obligatorio:
-                raise VentaError(
-                    "Configure el Mapeo Contable de IVA de devoluciones antes de "
-                    f"devolver ventas fiscales como contribuyente: {exc}"
-                ) from exc
-            asiento_iva_error = str(exc)
+        else:
+            mapeo_dev_iva = None
+            incluir_iva_dev = False
+            if iva_devuelto > Decimal("0") and iva_mb > Decimal("0"):
+                mapeo_dev_iva = (
+                    MapeoContable.objects.select_related("cuenta_debe", "cuenta_haber")
+                    .filter(id_empresa=empresa, tipo_asiento="DEVOLUCION_VENTA_IVA", activo=True)
+                    .first()
+                )
+                if mapeo_dev_iva is not None:
+                    incluir_iva_dev = True
+                else:
+                    config_fiscal = ConfiguracionFiscalEmpresa.objects.filter(id_empresa=empresa).first()
+                    iva_obligatorio = bool(config_fiscal and config_fiscal.contribuyente_iva)
+                    msg_iva = f"No hay MapeoContable activo para DEVOLUCION_VENTA_IVA en empresa={empresa.pk!s:.8}."
+                    if iva_obligatorio:
+                        raise VentaError(
+                            "Configure el Mapeo Contable de IVA de devoluciones antes de "
+                            f"devolver ventas fiscales como contribuyente: {msg_iva}"
+                        )
+                    asiento_iva_error = msg_iva
+
+            mapeo_pago_pos = (
+                MapeoContable.objects.select_related("cuenta_debe")
+                .filter(id_empresa=empresa, tipo_asiento="PAGO_CXC", activo=True)
+                .first()
+            )
+            cuenta_reembolso = (
+                mapeo_pago_pos.cuenta_debe
+                if mapeo_pago_pos is not None
+                else PlanCuentas.objects.filter(
+                    id_empresa=empresa,
+                    codigo_cuenta="1.1.01",
+                    activo=True,
+                    es_imputable=True,
+                ).first()
+            ) or mapeo_dev.cuenta_haber
+
+            iva_efectivo = iva_mb if incluir_iva_dev else Decimal("0.00")
+            haber_reembolso = (base_mb + iva_efectivo).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if haber_reembolso > Decimal("0"):
+                lineas_dev: list[dict[str, Any]] = [
+                    {
+                        "cuenta": mapeo_dev.cuenta_debe,
+                        "debe": base_mb,
+                        "haber": Decimal("0.00"),
+                        "descripcion_detalle": f"Devolución POS {devolucion.numero_devolucion}",
+                    },
+                ]
+                if incluir_iva_dev and mapeo_dev_iva is not None and iva_efectivo > Decimal("0"):
+                    lineas_dev.append(
+                        {
+                            "cuenta": mapeo_dev_iva.cuenta_debe,
+                            "debe": iva_efectivo,
+                            "haber": Decimal("0.00"),
+                            "descripcion_detalle": f"IVA Débito Reverso POS {devolucion.numero_devolucion}",
+                        }
+                    )
+                lineas_dev.append(
+                    {
+                        "cuenta": cuenta_reembolso,
+                        "debe": Decimal("0.00"),
+                        "haber": haber_reembolso,
+                        "descripcion_detalle": f"Reembolso Caja/Banco POS {devolucion.numero_devolucion}",
+                    }
+                )
+                try:
+                    asiento = crear_asiento_compuesto(
+                        empresa=empresa,
+                        fecha_asiento=hoy,
+                        documento=devolucion,
+                        tipo="DEVOLUCION_VENTA",
+                        diario=mapeo_dev.id_diario,
+                        ambito=ambito_nota,
+                        usuario=usuario,
+                        descripcion=f"Devolución POS {devolucion.numero_devolucion}",
+                        lineas=lineas_dev,
+                    )
+                except AsientoError as exc:
+                    raise VentaError(f"Error generando asiento de devolución POS: {exc}") from exc
+                if incluir_iva_dev and iva_efectivo > Decimal("0"):
+                    asiento_iva = asiento
 
     return {
         "devolucion": devolucion,
@@ -2851,6 +3052,8 @@ def emitir_nota_debito_fiscal(nota_debito, usuario=None) -> dict:
         cliente=nd.id_cliente,
         empresa=empresa,
         monto=nd.monto_total,
+        id_moneda=nd.id_moneda,
+        tasa_cambio=nd.tasa_cambio,
         fecha_emision=fecha_emision,
         fecha_vencimiento=fecha_venc,
         estado="pendiente",
@@ -2867,21 +3070,52 @@ def emitir_nota_debito_fiscal(nota_debito, usuario=None) -> dict:
     asiento_base = None
     asiento_iva = None
     try:
-        if base > Decimal("0"):
+        base_mb = (
+            convertir_a_moneda_base_empresa(
+                base,
+                nd.id_moneda,
+                empresa,
+                tasa_documento=nd.tasa_cambio,
+                fecha=fecha_emision,
+            )
+            if base > Decimal("0")
+            else Decimal("0.00")
+        )
+        iva_mb = (
+            convertir_a_moneda_base_empresa(
+                iva,
+                nd.id_moneda,
+                empresa,
+                tasa_documento=nd.tasa_cambio,
+                fecha=fecha_emision,
+            )
+            if iva > Decimal("0")
+            else Decimal("0.00")
+        )
+        if base > Decimal("0") and iva > Decimal("0"):
+            total_nd_mb = convertir_a_moneda_base_empresa(
+                total,
+                nd.id_moneda,
+                empresa,
+                tasa_documento=nd.tasa_cambio,
+                fecha=fecha_emision,
+            )
+            _, base_mb = cuadrar_desglose_moneda_base(total_nd_mb, base_mb, iva_mb)
+        if base_mb > Decimal("0"):
             asiento_base, _ = generar_asiento_o_fallar(
                 "NOTA_DEBITO_FISCAL",
                 nd,
                 empresa,
-                monto=base,
+                monto=base_mb,
                 usuario=usuario,
                 ambito="FISCAL",
             )
-        if iva > Decimal("0"):
+        if iva_mb > Decimal("0"):
             asiento_iva, _ = generar_asiento_o_fallar(
                 "NOTA_DEBITO_FISCAL_IVA",
                 nd,
                 empresa,
-                monto=iva,
+                monto=iva_mb,
                 usuario=usuario,
                 ambito="FISCAL",
             )
@@ -3497,15 +3731,21 @@ def cobrar_venta_pos(
     nota.save(update_fields=["estado"])
 
     # 5. FacturaFiscal si emitir_factura=True
+    tasa_res = _resolver_tasa_bcv_factura(empresa, moneda_doc, hoy, tasa_explicit=tasa_cambio)
     factura = None
     if emitir_factura:
-        tasa_res = _resolver_tasa_bcv_factura(empresa, moneda_doc, hoy, tasa_explicit=tasa_cambio)
+        numero_factura_pos = siguiente_numero(empresa, "FACTURA")
+        numero_control_pos = obtener_siguiente_numero_control_fiscal(
+            empresa,
+            tipo_documento="FACTURA",
+            referencia_documento=numero_factura_pos,
+        )
         factura = FacturaFiscal.objects.create(
             id_empresa=empresa,
             id_cliente=cliente,
             id_nota_venta_origen=nota,
-            numero_control=siguiente_numero(empresa, "NOTA_ENTREGA"),
-            numero_factura=siguiente_numero(empresa, "FACTURA"),
+            numero_control=numero_control_pos,
+            numero_factura=numero_factura_pos,
             fecha_emision=hoy,
             base_imponible=base_imponible,
             descuento_global_porcentaje=desc_glob_pct,
@@ -3674,18 +3914,54 @@ def cobrar_venta_pos(
                     id_empresa=empresa, codigo_cuenta="2.1.09", activo=True, es_imputable=True
                 ).first()
             )
-            iva_q = (
-                monto_iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                if mapeo_iva is not None
-                else Decimal("0.00")
-            )
-            igtf_q = (
-                monto_igtf.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                if cuenta_igtf is not None
-                else Decimal("0.00")
-            )
-            base_q = base_imponible.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            debe_caja = (base_q + iva_q + igtf_q).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            from apps.contabilidad.services import convertir_a_moneda_base_empresa
+
+            try:
+                iva_q = (
+                    convertir_a_moneda_base_empresa(
+                        monto_iva,
+                        moneda_doc,
+                        empresa,
+                        tasa_documento=tasa_res,
+                        fecha=hoy,
+                    )
+                    if mapeo_iva is not None
+                    else Decimal("0.00")
+                )
+                igtf_q = (
+                    convertir_a_moneda_base_empresa(
+                        monto_igtf,
+                        moneda_doc,
+                        empresa,
+                        tasa_documento=tasa_res,
+                        fecha=hoy,
+                    )
+                    if cuenta_igtf is not None
+                    else Decimal("0.00")
+                )
+                base_q = convertir_a_moneda_base_empresa(
+                    base_imponible,
+                    moneda_doc,
+                    empresa,
+                    tasa_documento=tasa_res,
+                    fecha=hoy,
+                )
+                total_pos_doc = (
+                    base_imponible
+                    + (monto_iva if mapeo_iva is not None else Decimal("0"))
+                    + (monto_igtf if cuenta_igtf is not None else Decimal("0"))
+                )
+                debe_caja = convertir_a_moneda_base_empresa(
+                    total_pos_doc,
+                    moneda_doc,
+                    empresa,
+                    tasa_documento=tasa_res,
+                    fecha=hoy,
+                )
+            except AsientoError as exc:
+                raise VentaError(f"Error convirtiendo asiento POS a moneda base: {exc}") from exc
+
+            debe_caja, base_q = cuadrar_desglose_moneda_base(debe_caja, base_q, iva_q, igtf_q)
 
             if debe_caja > Decimal("0"):
                 lineas_asiento.append(

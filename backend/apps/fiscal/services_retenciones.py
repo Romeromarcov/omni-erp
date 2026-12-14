@@ -260,6 +260,35 @@ def _restaurar_cxc_por_anulacion(
     cxc.save(update_fields=["estado"])
 
 
+def _monto_retencion_moneda_base(
+    monto_ret: Decimal,
+    empresa,
+    *,
+    factura_compra=None,
+    factura_venta=None,
+    fecha_emision=None,
+) -> Decimal:
+    from django.utils import timezone as dj_tz
+
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa
+
+    doc = factura_compra if factura_compra is not None else factura_venta
+    mon_doc = getattr(doc, "id_moneda", None) if doc is not None else None
+    tasa_doc = getattr(doc, "tasa_cambio", None) if doc is not None else None
+    for f_cand in (fecha_emision, dj_tz.localdate()):
+        try:
+            return convertir_a_moneda_base_empresa(
+                monto_ret,
+                mon_doc,
+                empresa,
+                tasa_documento=tasa_doc,
+                fecha=f_cand,
+            )
+        except AsientoError:
+            continue
+    return Decimal(str(monto_ret)).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+
+
 def _contabilizar_retencion_islr_venta(comp, empresa, monto: Decimal, usuario=None):
     from apps.contabilidad.models import MapeoContable, PlanCuentas
     from apps.contabilidad.services import crear_asiento_compuesto, generar_asiento_o_fallar
@@ -507,11 +536,18 @@ def emitir_retencion_iva(
 
     if ret_d > 0:
         tipo_asiento = "RETENCION_IVA_COMPRA" if tipo_op == "COMPRA" else "RETENCION_IVA_VENTA"
+        ret_mb = _monto_retencion_moneda_base(
+            ret_d,
+            empresa,
+            factura_compra=factura_compra,
+            factura_venta=factura_venta,
+            fecha_emision=fecha_emision,
+        )
         asiento, _err = generar_asiento_o_fallar(
             tipo_asiento,
             comp,
             empresa=empresa,
-            monto=ret_d,
+            monto=ret_mb,
             usuario=usuario,
             ambito="FISCAL",
         )
@@ -873,11 +909,24 @@ def registrar_comprobante_iva_agrupado(
 
     if sum_ret > 0:
         tipo_asiento = "RETENCION_IVA_COMPRA" if tipo_op == "COMPRA" else "RETENCION_IVA_VENTA"
+        sum_ret_mb = sum(
+            (
+                _monto_retencion_moneda_base(
+                    lp["monto_retenido"],
+                    empresa,
+                    factura_compra=lp["factura_compra"],
+                    factura_venta=lp["factura_venta"],
+                    fecha_emision=fecha_emision,
+                )
+                for lp in lineas_preparadas
+            ),
+            Decimal("0.00"),
+        )
         asiento, _err = generar_asiento_o_fallar(
             tipo_asiento,
             comp,
             empresa=empresa,
-            monto=sum_ret,
+            monto=sum_ret_mb,
             usuario=usuario,
             ambito="FISCAL",
         )
@@ -1260,14 +1309,21 @@ def emitir_retencion_islr(
         )
 
     if retenido > 0:
+        retenido_mb = _monto_retencion_moneda_base(
+            retenido,
+            empresa,
+            factura_compra=factura_compra,
+            factura_venta=factura_venta,
+            fecha_emision=fecha_emision,
+        )
         if tipo_op == "VENTA":
-            asiento = _contabilizar_retencion_islr_venta(comp, empresa, retenido, usuario=usuario)
+            asiento = _contabilizar_retencion_islr_venta(comp, empresa, retenido_mb, usuario=usuario)
         else:
             asiento, _err = generar_asiento_o_fallar(
                 "RETENCION_ISLR",
                 comp,
                 empresa=empresa,
-                monto=retenido,
+                monto=retenido_mb,
                 usuario=usuario,
                 ambito="FISCAL",
             )

@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.core.models import Roles, UsuarioRoles
 from apps.integration_hub.connectors.base import TestConnectionResult
 from apps.integration_hub.connectors.registry import registry
 from apps.integration_hub.models import (
@@ -48,7 +49,9 @@ def instancia(db, empresa_a, proveedor):
 
 
 @pytest.fixture
-def client_a(user_a):
+def client_a(empresa_a, user_a):
+    rol, _ = Roles.objects.get_or_create(id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True})
+    UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol)
     client = APIClient()
     client.force_authenticate(user=user_a)
     return client

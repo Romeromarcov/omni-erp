@@ -13,7 +13,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.serializer_mixins import TenantFKScopeMixin
 from apps.core.viewsets import ActiveFilterMixin, BaseModelViewSet, get_empresas_visible
 
@@ -75,6 +75,35 @@ class CajaViewSet(BaseModelViewSet):
     def get_queryset(self):
         # R-CODE-1 — Caja (finanzas) usa "empresa" como FK (no "id_empresa")
         return Caja.objects.filter(empresa__in=_empresas(self.request))
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if not getattr(user, "es_superusuario_omni", False):
+            visibles = _empresas(self.request)
+            visible_ids = set(visibles.values_list("id_empresa", flat=True))
+            if "empresa" in serializer.validated_data:
+                emp = serializer.validated_data.get("empresa")
+                if emp is None or emp.pk not in visible_ids:
+                    raise PermissionDenied("No tiene permiso para crear cajas globales o fuera de su empresa.")
+            else:
+                emp = visibles.first()
+                if emp is None:
+                    raise PermissionDenied("El usuario no tiene empresa asignada.")
+                serializer.save(empresa=emp)
+                return
+        serializer.save()
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if not getattr(user, "es_superusuario_omni", False):
+            visible_ids = set(_empresas(self.request).values_list("id_empresa", flat=True))
+            if serializer.instance.empresa_id is None:
+                raise PermissionDenied("Solo un superusuario Omni puede modificar una caja global.")
+            if "empresa" in serializer.validated_data:
+                emp = serializer.validated_data.get("empresa")
+                if emp is None or emp.pk not in visible_ids:
+                    raise PermissionDenied("No tiene permiso para desasociar o mover la empresa de la caja.")
+        serializer.save()
 
 
 class MovimientoInternoFondoViewSet(BaseModelViewSet):
@@ -140,7 +169,13 @@ class ExtractoBancarioArchivoViewSet(
 
     queryset = ExtractoBancarioArchivo.objects.all()
     serializer_class = ExtractoBancarioArchivoSerializer
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsMfaEnrolledIfRequired,
+        HasGranularAccess,
+        HasActiveModulePermission,
+    ]
+    rbac_modulo = "tesoreria"
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["nombre_archivo", "formato_banco", "observaciones"]
@@ -715,7 +750,13 @@ class PropuestaConciliacionBancariaViewSet(
 
     queryset = PropuestaConciliacionBancaria.objects.all()
     serializer_class = PropuestaConciliacionBancariaSerializer
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsMfaEnrolledIfRequired,
+        HasGranularAccess,
+        HasActiveModulePermission,
+    ]
+    rbac_modulo = "tesoreria"
     pagination_class = PageNumberPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = [

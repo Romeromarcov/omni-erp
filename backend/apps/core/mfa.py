@@ -222,13 +222,53 @@ def usuario_tiene_mfa_activo(user: Usuarios) -> bool:
     return bool(config and config.habilitado and config.secret)
 
 
-def usuario_requiere_configurar_mfa(user: Usuarios) -> bool:
-    """True si alguna empresa del usuario exige 2FA para administradores."""
-    es_admin = bool(
+_MFA_ENROLLMENT_EXEMPT_PREFIXES = (
+    "/api/auth/",
+    "/api/core/usuarios/me/",
+    "/api/core/me/",
+    "/api/core/i18n/",
+    "/api/health/",
+)
+
+
+def ruta_exenta_enrolamiento_mfa(path: str | None) -> bool:
+    """True si la ruta debe permanecer accesible para que el usuario pueda enrolar su TOTP."""
+    ruta = str(path or "").strip()
+    if not ruta:
+        return False
+    return any(ruta.startswith(pref) for pref in _MFA_ENROLLMENT_EXEMPT_PREFIXES)
+
+
+def usuario_requiere_configurar_mfa(user: Usuarios, empresa=None) -> bool:
+    """True si alguna empresa (o ``empresa`` específica) exige 2FA para administradores sobre ``user``."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if getattr(user, "capability_token", None) is not None:
+        return False
+
+    from .permissions import tiene_permiso_admin_empresa
+
+    if empresa is not None:
+        if not getattr(empresa, "activo", True) or not getattr(empresa, "requerir_mfa_admins", False):
+            return False
+        return tiene_permiso_admin_empresa(user, empresa)
+
+    if not hasattr(user, "empresas"):
+        return False
+    empresas_mfa = list(user.empresas.filter(requerir_mfa_admins=True, activo=True))
+    if not empresas_mfa:
+        return False
+    if (
         getattr(user, "es_superusuario_omni", False)
         or getattr(user, "is_superuser", False)
         or getattr(user, "is_staff", False)
-    )
-    if not es_admin or not hasattr(user, "empresas"):
+    ):
+        return True
+    return any(tiene_permiso_admin_empresa(user, emp) for emp in empresas_mfa)
+
+
+def usuario_pendiente_enrolar_mfa(user: Usuarios, empresa=None) -> bool:
+    """True si el administrador está obligado por política MFA y aún no tiene TOTP confirmado."""
+    if not usuario_requiere_configurar_mfa(user, empresa=empresa):
         return False
-    return user.empresas.filter(requerir_mfa_admins=True, activo=True).exists()
+    return not usuario_tiene_mfa_activo(user)

@@ -15,7 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.viewsets import (
     BaseModelViewSet,
     SoftDeleteModelMixin,
@@ -138,7 +138,8 @@ class VinculacionViewSet(
     model = Vinculacion
     queryset = Vinculacion.objects.all()
     serializer_class = VinculacionSerializer
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
     modulo_activo = "cxc-lubrikca"
     search_fields = []
     ordering_fields = ["created_at", "monto_aplicado", "estado"]
@@ -203,7 +204,8 @@ class BandejaFacturacionViewSet(
     model = BandejaFacturacion
     queryset = BandejaFacturacion.objects.all()
     serializer_class = BandejaFacturacionSerializer
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
     modulo_activo = "cxc-lubrikca"
     search_fields = []
     ordering_fields = ["calculado_en", "total_motor", "estado"]

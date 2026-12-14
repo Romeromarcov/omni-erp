@@ -341,6 +341,25 @@ class ProveedorLLMEmpresaSerializer(NulSafeSerializerMixin, serializers.ModelSer
             except SSRFValidationError as exc:
                 raise serializers.ValidationError({"base_url": str(exc)}) from exc
 
+        if self.instance is not None:
+            prev_base = (self.instance.base_url or "").strip()
+            new_base = (attrs.get("base_url") if "base_url" in attrs else prev_base) or ""
+            new_base = new_base.strip()
+            prev_creds = self.instance.credenciales if isinstance(self.instance.credenciales, dict) else {}
+            tenia_secret = bool(str(prev_creds.get("api_key") or "").strip()) or bool(prev_creds.get("headers"))
+            cambio_destino = ("base_url" in attrs and new_base != prev_base) or (
+                "proveedor" in attrs and attrs["proveedor"] != self.instance.proveedor
+            )
+            if cambio_destino and tenia_secret and "api_key" not in attrs:
+                raise serializers.ValidationError(
+                    {
+                        "api_key": (
+                            "Por seguridad, al cambiar 'base_url' o 'proveedor' debe ingresar nuevamente 'api_key' "
+                            "(o enviarla vacía para eliminar la credencial previa)."
+                        )
+                    }
+                )
+
         return attrs
 
     def create(self, validated_data):

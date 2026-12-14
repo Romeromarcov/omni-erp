@@ -48,12 +48,18 @@ class OnboardingError(Exception):
 
 # ── Catálogo oficial de Micro-Apps activables por empresa ─────────────────────
 
-CATALOGO_MICRO_APPS: tuple[dict[str, str], ...] = (
+CATALOGO_MICRO_APPS: tuple[dict[str, Any], ...] = (
     {"id": "ventas", "nombre": "Ventas y POS", "categoria": "Comercial"},
     {"id": "crm", "nombre": "Clientes (CRM)", "categoria": "Comercial"},
     {"id": "connect", "nombre": "Omni Connect (NFC/QR)", "categoria": "Comercial"},
     {"id": "cobranza", "nombre": "Cobranza (CxC)", "categoria": "Finanzas"},
-    {"id": "cxc-lubrikca", "nombre": "Motor CxC Lubrikca (Vertical L4)", "categoria": "Vertical L4"},
+    {
+        "id": "cxc-lubrikca",
+        "nombre": "Motor CxC Lubrikca (Vertical L4)",
+        "categoria": "Vertical L4",
+        "privado_vertical": True,
+        "vertical_opt_in": True,
+    },
     {"id": "compras", "nombre": "Compras y CxP", "categoria": "Operaciones"},
     {"id": "proveedores", "nombre": "Proveedores", "categoria": "Operaciones"},
     {"id": "inventario", "nombre": "Inventario y Almacenes", "categoria": "Operaciones"},
@@ -227,20 +233,45 @@ def validar_modulos_activos(modulos: Any) -> list[str]:
     return limpios
 
 
-def validar_modulos_contra_plan(empresa: Any, modulos: list[str] | None) -> list[str]:
-    """Valida que los módulos solicitados estén cubiertos por el plan SaaS activo de la empresa."""
+def validar_modulos_contra_plan(empresa: Any, modulos: list[str] | None, *, actor: Any = None) -> list[str]:
+    """Valida que los módulos solicitados estén cubiertos por el plan SaaS activo y restricciones verticales."""
     normalizados = validar_modulos_activos(modulos)
-    if not normalizados or empresa is None:
-        return normalizados
+    es_omni = bool(actor is not None and getattr(actor, "es_superusuario_omni", False))
+    actuales = (
+        {normalizar_slug_modulo(m) for m in (getattr(empresa, "modulos_activos", None) or []) if str(m).strip()}
+        if empresa is not None
+        else set()
+    )
     from apps.saas.models import suscripcion_activa
 
-    sus = suscripcion_activa(empresa)
-    if sus is None:
+    sus = suscripcion_activa(empresa) if empresa is not None else None
+    permitidos_raw = getattr(sus.id_plan, "modulos_permitidos", None) or [] if sus is not None else []
+    permitidos_plan = {normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()}
+
+    for mod_v in OPT_IN_MICRO_APPS:
+        if mod_v in normalizados and mod_v not in actuales and not es_omni and mod_v not in permitidos_plan:
+            raise OnboardingError(
+                f"El módulo vertical '{mod_v}' es privado y requiere un plan vertical autorizado "
+                "o habilitación por un superusuario Omni."
+            )
+
+    if empresa is None or sus is None or not permitidos_raw:
         return normalizados
-    permitidos_raw = getattr(sus.id_plan, "modulos_permitidos", None) or []
-    if not permitidos_raw:
+    permitidos_ordenados: list[str] = []
+    for raw_m in permitidos_raw:
+        slug_m = normalizar_slug_modulo(raw_m)
+        if slug_m and slug_m in MICRO_APPS_IDS and slug_m not in permitidos_ordenados:
+            permitidos_ordenados.append(slug_m)
+    if not permitidos_ordenados:
         return normalizados
-    permitidos = {normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()}
+    permitidos = set(permitidos_ordenados)
+    if not normalizados:
+        if isinstance(modulos, list):
+            raise OnboardingError(
+                f"El plan '{sus.id_plan.nombre}' no incluye la suite completa; "
+                f"seleccione módulos dentro de: {', '.join(permitidos_ordenados)}."
+            )
+        return permitidos_ordenados
     no_cubiertos = [m for m in normalizados if m not in permitidos]
     if no_cubiertos:
         raise OnboardingError(
@@ -325,6 +356,12 @@ def obtener_estado_onboarding(empresa: Any) -> dict[str, Any]:
             "tasas_iva": tasas_iva_count,
         },
         "catalogo_micro_apps": list(CATALOGO_MICRO_APPS),
+        "catalogo_micro_apps_publicas": [
+            m
+            for m in CATALOGO_MICRO_APPS
+            if not m.get("privado_vertical")
+            or m["id"] in {normalizar_slug_modulo(x) for x in (empresa.modulos_activos or [])}
+        ],
     }
 
 
@@ -348,6 +385,7 @@ def inicializar_empresa_operativa(
     crear_plan_cuentas: bool = True,
     modulos_activos: list[str] | None = None,
     marcar_completado: bool = True,
+    actor: Any = None,
 ) -> dict[str, Any]:
     """
     Inicializa idempotente y atómicamente una empresa para operar desde el Día 1.
@@ -372,7 +410,7 @@ def inicializar_empresa_operativa(
 
     modulos_validados: list[str] | None = None
     if modulos_activos is not None:
-        modulos_validados = validar_modulos_contra_plan(empresa, modulos_activos)
+        modulos_validados = validar_modulos_contra_plan(empresa, modulos_activos, actor=actor)
 
     sembrar_catalogo_monedas()
 
@@ -576,6 +614,43 @@ def inicializar_empresa_operativa(
         mes=hoy.month,
         defaults={"cerrado": False},
     )
+
+    # Garantizar rol Administrador con matriz GERENTE_GENERAL fail-closed y asignarlo a usuarios fundadores sin rol
+    from apps.core.models import PoliticaAccesoRol, Roles, UsuarioRoles
+    from apps.core.services_rbac import PLANTILLAS_ROL_PREDEFINIDAS
+
+    rol_admin, _ = Roles.objects.get_or_create(
+        id_empresa=empresa,
+        nombre_rol="Administrador",
+        defaults={"descripcion": "Administrador principal de la empresa", "activo": True},
+    )
+    if not PoliticaAccesoRol.objects.filter(id_empresa=empresa, id_rol=rol_admin).exists():
+        tpl = PLANTILLAS_ROL_PREDEFINIDAS["GERENTE_GENERAL"]["politicas"]
+        PoliticaAccesoRol.objects.bulk_create(
+            [
+                PoliticaAccesoRol(
+                    id_empresa=empresa,
+                    id_rol=rol_admin,
+                    modulo=p["modulo"],
+                    accion=p["accion"],
+                    ambito=p["ambito"],
+                    alcance=p["alcance"],
+                    permitido=p["permitido"],
+                    campos_ocultos=list(p.get("campos_ocultos") or []),
+                )
+                for p in tpl
+            ],
+            ignore_conflicts=True,
+        )
+    if hasattr(empresa, "usuarios"):
+        for usr in empresa.usuarios.all():
+            tiene_rol = UsuarioRoles.objects.filter(
+                id_usuario=usr,
+                id_rol__id_empresa=empresa,
+                id_rol__activo=True,
+            ).exists()
+            if not tiene_rol:
+                UsuarioRoles.objects.get_or_create(id_usuario=usr, id_rol=rol_admin)
 
     return obtener_estado_onboarding(empresa)
 

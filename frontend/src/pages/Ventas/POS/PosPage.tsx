@@ -65,6 +65,7 @@ import PosColaOfflinePanel from './PosColaOfflinePanel';
 import { codigoIsoMonedaReal, idMonedaReal } from './posCatalog';
 import {
   calcularIgtfPos,
+  calcularIvaCarritoOffline,
   subtotalCarrito,
   type PosCartItem,
   type PosPago,
@@ -227,6 +228,8 @@ export default function PosPage() {
           sku: producto.sku,
           precio: String(producto.precio_venta_sugerido ?? 0),
           cantidad: '1',
+          ...(producto.aplica_iva !== undefined ? { aplica_iva: producto.aplica_iva } : {}),
+          ...(producto.alicuota_iva != null ? { alicuota_iva: String(producto.alicuota_iva) } : {}),
         },
       ];
     });
@@ -438,16 +441,17 @@ export default function PosPage() {
     }
   };
 
+  const ivaOffline = useMemo(() => calcularIvaCarritoOffline(carrito), [carrito]);
   const ivaDocumento: Decimal = !modoOffline
     ? notaCreada?.monto_impuesto != null
       ? D(notaCreada.monto_impuesto)
       : subtotal.times('0.16').toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-    : D(0);
+    : ivaOffline;
   const totalDocumento: Decimal = !modoOffline
     ? notaCreada?.monto_total != null
       ? D(notaCreada.monto_total)
       : subtotal.plus(ivaDocumento)
-    : subtotal;
+    : subtotal.plus(ivaOffline);
 
   /** Paso 2 del cobro: ejecutar POS atómico online o confirmar/encolar offline. */
   const confirmarPagos = async (pagos: PosPago[], vueltoCalculado: string, vueltos?: PosVuelto[]) => {
@@ -477,6 +481,11 @@ export default function PosPage() {
             id_producto: item.id_producto,
             cantidad: String(item.cantidad),
             precio_unitario: String(item.precio),
+            ...(item.alicuota_iva != null
+              ? { alicuota_iva: String(item.alicuota_iva) }
+              : item.aplica_iva === true
+                ? { alicuota_iva: '16' }
+                : {}),
           })),
           pagos: pagos.map((p) => ({
             id_metodo_pago: p.id_metodo_pago,
@@ -488,8 +497,8 @@ export default function PosPage() {
           })),
           totales_cliente: {
             subtotal: toFixedStr(subtotal),
-            iva: '0.00',
-            total: toFixedStr(subtotal),
+            iva: toFixedStr(ivaOffline),
+            total: toFixedStr(subtotal.plus(ivaOffline)),
           },
         },
         { clientUuid },
@@ -516,8 +525,8 @@ export default function PosPage() {
             cajaNombre: sesion.caja_fisica_principal.nombre ?? '',
             items: carrito,
             subtotal: toFixedStr(subtotal),
-            montoImpuesto: '0.00',
-            total: resp.total != null ? toFixedStr(resp.total) : toFixedStr(subtotal),
+            montoImpuesto: toFixedStr(ivaOffline),
+            total: resp.total != null ? toFixedStr(resp.total) : toFixedStr(subtotal.plus(ivaOffline)),
             pagos,
             vuelto: vueltoCalculado,
             codigoIso: codigoIsoDocumento,
@@ -542,7 +551,7 @@ export default function PosPage() {
         estado: 'PENDIENTE',
         empresaId,
         folioProvisional,
-        totalProvisional: toFixedStr(subtotal),
+        totalProvisional: toFixedStr(subtotal.plus(ivaOffline)),
         codigoIso: codigoIsoDocumento,
       });
       await refrescarColaOffline();
@@ -554,8 +563,8 @@ export default function PosPage() {
         cajaNombre: sesion.caja_fisica_principal.nombre ?? '',
         items: carrito,
         subtotal: toFixedStr(subtotal),
-        montoImpuesto: '0.00',
-        total: toFixedStr(subtotal),
+        montoImpuesto: toFixedStr(ivaOffline),
+        total: toFixedStr(subtotal.plus(ivaOffline)),
         pagos,
         vuelto: vueltoCalculado,
         codigoIso: codigoIsoDocumento,

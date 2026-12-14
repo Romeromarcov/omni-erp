@@ -1,5 +1,13 @@
 # Authentication views for Omni ERP
+from http.cookies import Morsel
 import logging
+import time
+from typing import Literal
+
+_morsel_reserved: dict[str, str] = getattr(Morsel, "_reserved", {})
+_morsel_reserved.setdefault("partitioned", "Partitioned")
+_morsel_flags: set[str] = getattr(Morsel, "_flags", set())
+_morsel_flags.add("partitioned")
 
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -83,6 +91,9 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token["last_name"] = user.last_name
         token["is_staff"] = user.is_staff
         token["is_superuser"] = user.is_superuser
+        now_ms = int(time.time() * 1000)
+        token["session_origin_iat"] = now_ms // 1000
+        token["session_origin_iat_ms"] = now_ms
 
         return token
 
@@ -273,24 +284,41 @@ def _procesar_dispositivo_login(request, user) -> dict | None:
         return {"error": "Error interno al procesar el dispositivo."}
 
 
-def emitir_sesion_login_response(request, user) -> Response:
-    """Emite JWT access + httpOnly refresh cookie + info de dispositivo para ``user``."""
-    refresh = RefreshToken.for_user(user)
-    user.last_login = timezone.now()
-    user.save(update_fields=["last_login"])
+MAX_ABSOLUTE_SESSION_SECONDS = 14 * 86400
 
-    from .serializers import UsuariosSerializer
 
-    with _login_rls_context(user):
-        user_data = UsuariosSerializer(user).data
-        dispositivo_info = _procesar_dispositivo_login(request, user)
+def _revoked_cache_key(user_id) -> str:
+    return f"omni_auth_revoked_ms:{user_id}"
 
-    response_data = {"access": str(refresh.access_token), "user": user_data}
-    if dispositivo_info:
-        response_data["dispositivo"] = dispositivo_info
 
-    response = Response(response_data, status=status.HTTP_200_OK)
+def revocar_tokens_usuario(user) -> int:
+    """Revoca todos los refresh tokens emitidos para ``user`` (blacklist + marca temporal de corte)."""
+    from django.core.cache import cache
 
+    from . import rls
+
+    user_id = getattr(user, "pk", user)
+    if not user_id:
+        return 0
+
+    now_ms = int(time.time() * 1000)
+    cache.set(_revoked_cache_key(user_id), now_ms, timeout=MAX_ABSOLUTE_SESSION_SECONDS)
+
+    revocados = 0
+    try:
+        from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+        with rls.rls_bypass():
+            for out_token in OutstandingToken.objects.filter(user_id=user_id):
+                _, created = BlacklistedToken.objects.get_or_create(token=out_token)
+                if created:
+                    revocados += 1
+    except Exception as exc:  # noqa: BLE001 — fallback defensivo si token_blacklist no está disponible
+        logger.warning("revocar_tokens_usuario: no se pudieron blacklistear OutstandingTokens: %s", exc)
+    return revocados
+
+
+def _set_refresh_cookie(response: Response, token_str: str) -> Response:
     from datetime import timedelta
     from typing import Literal
 
@@ -307,22 +335,54 @@ def emitir_sesion_login_response(request, user) -> Response:
     cookie_max_age = int(lifetime.total_seconds()) if isinstance(lifetime, timedelta) else 7 * 86400
     response.set_cookie(
         key="refresh_token",
-        value=str(refresh),
+        value=token_str,
         max_age=cookie_max_age,
         httponly=True,
         secure=cookie_secure,
         samesite=cookie_samesite,
         path="/api/auth/",
     )
+    if cookie_samesite == "None" and cookie_secure and "refresh_token" in response.cookies:
+        response.cookies["refresh_token"]["partitioned"] = True
     return response
+
+
+def emitir_sesion_login_response(request, user) -> Response:
+    """Emite JWT access + httpOnly refresh cookie + info de dispositivo para ``user``."""
+    refresh = RefreshToken.for_user(user)
+    now_ms = int(time.time() * 1000)
+    refresh["session_origin_iat"] = now_ms // 1000
+    refresh["session_origin_iat_ms"] = now_ms
+    user.last_login = timezone.now()
+    user.save(update_fields=["last_login"])
+
+    from .serializers import UsuariosSerializer
+
+    with _login_rls_context(user):
+        user_data = UsuariosSerializer(user, context={"request": request}).data
+        dispositivo_info = _procesar_dispositivo_login(request, user)
+
+    response_data = {"access": str(refresh.access_token), "user": user_data}
+    if dispositivo_info:
+        response_data["dispositivo"] = dispositivo_info
+
+    response = Response(response_data, status=status.HTTP_200_OK)
+    return _set_refresh_cookie(response, str(refresh))
 
 
 def _delete_refresh_cookie(response: Response) -> Response:
     from django.conf import settings as django_settings
 
-    raw_samesite = getattr(django_settings, "REFRESH_TOKEN_COOKIE_SAMESITE", "Lax")
-    cookie_samesite = raw_samesite if raw_samesite in ("Strict", "Lax", "None") else "Lax"
+    raw_samesite = str(getattr(django_settings, "REFRESH_TOKEN_COOKIE_SAMESITE", "Lax"))
+    cookie_samesite: Literal["Strict", "Lax", "None"] = "Lax"
+    if raw_samesite == "Strict":
+        cookie_samesite = "Strict"
+    elif raw_samesite == "None":
+        cookie_samesite = "None"
     response.delete_cookie("refresh_token", path="/api/auth/", samesite=cookie_samesite)
+    if cookie_samesite == "None" and not django_settings.DEBUG and "refresh_token" in response.cookies:
+        response.cookies["refresh_token"]["secure"] = True
+        response.cookies["refresh_token"]["partitioned"] = True
     return response
 
 
@@ -416,7 +476,7 @@ def user_profile_view(request):
 
     from .serializers import UsuariosSerializer
 
-    user_data = UsuariosSerializer(user).data
+    user_data = UsuariosSerializer(user, context={"request": request}).data
     return Response(user_data, status=status.HTTP_200_OK)
 
 
@@ -486,13 +546,7 @@ def change_password_view(request):
     user.save(update_fields=["password"])
 
     # Invalidar TODOS los OutstandingToken activos del usuario (cookie, body y otras sesiones)
-    try:
-        from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
-
-        for out_token in OutstandingToken.objects.filter(user=user):
-            BlacklistedToken.objects.get_or_create(token=out_token)
-    except Exception as exc:  # noqa: BLE001 — fallback si token_blacklist no estuviera migrado
-        logger.warning("change_password: no se pudieron blacklistear OutstandingTokens: %s", exc)
+    revocar_tokens_usuario(user)
 
     for candidate_token in {request.COOKIES.get("refresh_token"), request.data.get("refresh")}:
         if candidate_token:
@@ -540,7 +594,60 @@ def refresh_token_view(request):
         return Response({"error": "Refresh token is required"}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
+        from django.core.cache import cache
+
+        from . import rls
+        from .models import Usuarios
+
         refresh = RefreshToken(refresh_token_str)
+        user_id_claim = django_settings.SIMPLE_JWT.get("USER_ID_CLAIM", "user_id")
+        user_id = refresh.payload.get(user_id_claim)
+
+        with rls.rls_bypass():
+            user_active = bool(user_id and Usuarios.objects.filter(pk=user_id, is_active=True).exists())
+        if not user_active:
+            try:
+                refresh.blacklist()
+            except Exception:  # noqa: BLE001
+                pass
+            resp_inactivo = Response(
+                {"error": "User account is disabled or invalid"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return _delete_refresh_cookie(resp_inactivo)
+
+        now_ms = int(time.time() * 1000)
+        now_sec = now_ms // 1000
+        raw_origin = refresh.payload.get("session_origin_iat")
+        raw_iat = refresh.payload.get("iat")
+        origin_iat = int(raw_origin) if raw_origin is not None else (int(raw_iat) if raw_iat is not None else now_sec)
+        max_session = int(getattr(django_settings, "ABSOLUTE_SESSION_LIFETIME_SECONDS", MAX_ABSOLUTE_SESSION_SECONDS))
+        if (now_sec - origin_iat) > max_session:
+            try:
+                refresh.blacklist()
+            except Exception:  # noqa: BLE001
+                pass
+            resp_expired = Response(
+                {"error": "Session maximum lifetime exceeded"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return _delete_refresh_cookie(resp_expired)
+
+        revoked_ms = cache.get(_revoked_cache_key(user_id))
+        token_origin_ms = refresh.payload.get("session_origin_iat_ms")
+        if token_origin_ms is None and raw_iat is not None:
+            token_origin_ms = int(raw_iat) * 1000
+        if revoked_ms is not None and token_origin_ms is not None and int(token_origin_ms) <= int(revoked_ms):
+            try:
+                refresh.blacklist()
+            except Exception:  # noqa: BLE001
+                pass
+            resp_revoked = Response(
+                {"error": "Refresh token has been revoked"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return _delete_refresh_cookie(resp_revoked)
+
         data = {"access": str(refresh.access_token)}
 
         rotate = django_settings.SIMPLE_JWT.get("ROTATE_REFRESH_TOKENS", False)
@@ -553,29 +660,18 @@ def refresh_token_view(request):
                 refresh.blacklist()
             refresh.set_jti()
             refresh.set_exp()
+            refresh["session_origin_iat"] = origin_iat
+            if token_origin_ms is not None:
+                refresh["session_origin_iat_ms"] = int(token_origin_ms)
             new_refresh_str = str(refresh)
-            # SEC-03: new refresh token goes to httpOnly cookie, NOT in body
-            cookie_secure = not django_settings.DEBUG
-            cookie_samesite = getattr(django_settings, "REFRESH_TOKEN_COOKIE_SAMESITE", "Lax")
-            cookie_max_age = int(
-                django_settings.SIMPLE_JWT.get(
-                    "REFRESH_TOKEN_LIFETIME", __import__("datetime").timedelta(days=7)
-                ).total_seconds()
-            )
-            response.set_cookie(
-                key="refresh_token",
-                value=new_refresh_str,
-                max_age=cookie_max_age,
-                httponly=True,
-                secure=cookie_secure,
-                samesite=cookie_samesite,
-                path="/api/auth/",
-            )
+            _set_refresh_cookie(response, new_refresh_str)
 
         return response
     except (TokenError, InvalidToken) as e:
         logger.warning(f"Token refresh failed: {e}")
-        return Response({"error": "Invalid or expired refresh token"}, status=status.HTTP_401_UNAUTHORIZED)
+        return _delete_refresh_cookie(
+            Response({"error": "Invalid or expired refresh token"}, status=status.HTTP_401_UNAUTHORIZED)
+        )
 
 
 @api_view(["GET"])

@@ -208,10 +208,11 @@ class DetalleAsientoSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if isinstance(self.instance, DetalleAsiento) and self.instance.id_asiento.estado_asiento in (
-            "APROBADO",
-            "ANULADO",
-        ):
+        from decimal import Decimal
+
+        from .services import PeriodoContableCerradoError, validar_periodo_contable_abierto
+
+        if isinstance(self.instance, DetalleAsiento) and self.instance.id_asiento.estado_asiento != "BORRADOR":
             raise serializers.ValidationError(
                 {"id_asiento": "No se pueden modificar líneas de un asiento APROBADO o ANULADO."}
             )
@@ -227,11 +228,25 @@ class DetalleAsientoSerializer(serializers.ModelSerializer):
             if "id_cuenta_contable" in attrs
             else getattr(self.instance, "id_cuenta_contable", None)
         )
+        debe_val = Decimal(str(attrs["debe"] if "debe" in attrs else getattr(self.instance, "debe", "0") or "0"))
+        haber_val = Decimal(str(attrs["haber"] if "haber" in attrs else getattr(self.instance, "haber", "0") or "0"))
+        if debe_val < Decimal("0") or haber_val < Decimal("0"):
+            raise serializers.ValidationError({"debe": "Los montos de Debe y Haber no pueden ser negativos."})
+        if debe_val > Decimal("0") and haber_val > Decimal("0"):
+            raise serializers.ValidationError(
+                {"debe": "Una línea contable no puede tener montos positivos simultáneamente en Debe y Haber."}
+            )
+        if debe_val == Decimal("0") and haber_val == Decimal("0"):
+            raise serializers.ValidationError({"debe": "La línea contable debe tener un monto mayor a cero."})
         if asiento is not None:
-            if asiento.estado_asiento in ("APROBADO", "ANULADO"):
+            if asiento.estado_asiento != "BORRADOR":
                 raise serializers.ValidationError(
                     {"id_asiento": "No se pueden agregar o editar líneas en un asiento APROBADO o ANULADO."}
                 )
+            try:
+                validar_periodo_contable_abierto(asiento.id_empresa, asiento.fecha_asiento)
+            except PeriodoContableCerradoError as exc:
+                raise serializers.ValidationError({"id_asiento": str(exc)}) from exc
             if cuenta is not None and cuenta.id_empresa_id != asiento.id_empresa_id:
                 raise serializers.ValidationError(
                     {"id_cuenta_contable": "La cuenta contable no pertenece a la empresa del asiento."}
@@ -298,8 +313,10 @@ class AsientoContableSerializer(serializers.ModelSerializer):
         return str(contra.pk) if contra is not None else None
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        """Valida inmutabilidad de asientos cerrados/anulados y pertenencia del diario."""
-        if isinstance(self.instance, AsientoContable) and self.instance.estado_asiento in ("APROBADO", "ANULADO"):
+        """Valida inmutabilidad de asientos no borradores, período abierto y pertenencia del diario."""
+        from .services import PeriodoContableCerradoError, validar_periodo_contable_abierto
+
+        if isinstance(self.instance, AsientoContable) and self.instance.estado_asiento != "BORRADOR":
             raise serializers.ValidationError(
                 {
                     "estado_asiento": (
@@ -308,10 +325,26 @@ class AsientoContableSerializer(serializers.ModelSerializer):
                     )
                 }
             )
+        nuevo_estado = attrs.get("estado_asiento")
+        if nuevo_estado is not None and nuevo_estado != "BORRADOR":
+            raise serializers.ValidationError(
+                {
+                    "estado_asiento": (
+                        "No se puede fijar estado APROBADO o ANULADO directamente por API; "
+                        "registre el asiento en BORRADOR y utilice las acciones /aprobar/ o /anular/."
+                    )
+                }
+            )
         empresa = attrs.get("id_empresa") or getattr(self.instance, "id_empresa", None)
         diario = attrs.get("id_diario") if "id_diario" in attrs else getattr(self.instance, "id_diario", None)
         if empresa is not None and diario is not None and diario.id_empresa_id != empresa.pk:
             raise serializers.ValidationError({"id_diario": "El diario no pertenece a la empresa del asiento."})
+        fecha_asiento = attrs.get("fecha_asiento") or getattr(self.instance, "fecha_asiento", None)
+        if empresa is not None and fecha_asiento is not None:
+            try:
+                validar_periodo_contable_abierto(empresa, fecha_asiento)
+            except PeriodoContableCerradoError as exc:
+                raise serializers.ValidationError({"fecha_asiento": str(exc)}) from exc
         return attrs
 
 

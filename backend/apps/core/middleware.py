@@ -31,17 +31,75 @@ class LocaleMiddleware:
         self.get_response = get_response
 
     @staticmethod
+    def _resolver_usuario_jwt_si_aplica(request):
+        user = getattr(request, "user", None)
+        if user is not None and getattr(user, "is_authenticated", False):
+            return user
+        auth_hdr = request.META.get("HTTP_AUTHORIZATION", "")
+        if not isinstance(auth_hdr, str) or not auth_hdr.startswith("Bearer "):
+            return None
+        try:
+            from rest_framework_simplejwt.authentication import JWTAuthentication
+
+            with rls.rls_bypass():
+                res = JWTAuthentication().authenticate(request)
+                if res is not None:
+                    return res[0]
+        except Exception:  # noqa: BLE001
+            return None
+        return None
+
+    @staticmethod
+    def _resolver_idioma_empresa(request, user) -> str | None:
+        if user is None or not getattr(user, "is_authenticated", False) or not hasattr(user, "empresas"):
+            return None
+        try:
+            with rls.rls_bypass():
+                raw_emp_id = (
+                    request.META.get("HTTP_X_EMPRESA_ID")
+                    or request.GET.get("id_empresa")
+                    or request.GET.get("empresa")
+                    or request.GET.get("empresa_id")
+                )
+                emp = None
+                if raw_emp_id:
+                    emp = user.empresas.filter(pk=str(raw_emp_id).strip()).first()
+                if emp is None:
+                    emp = user.empresas.first()
+                if emp is None:
+                    return None
+                pref_emp = normalizar_idioma(
+                    getattr(emp, "idioma", None) or getattr(emp, "idioma_predeterminado", None)
+                )
+                if pref_emp:
+                    return pref_emp
+                pais = str(getattr(emp, "pais_codigo_iso", "") or "").strip().upper()
+                if pais in ("US", "GB", "CA", "AU"):
+                    return "en"
+        except Exception:  # noqa: BLE001
+            return None
+        return None
+
+    @staticmethod
     def _resolver_idioma(request) -> str:
+        explicit_hdr = request.META.get("HTTP_X_IDIOMA") or request.GET.get("idioma")
+        lang_explicit = normalizar_idioma(explicit_hdr)
+        if lang_explicit:
+            return lang_explicit
+
         header = request.META.get("HTTP_ACCEPT_LANGUAGE", "")
         lang = parse_accept_language(header)
         if lang:
             return lang
 
-        user = getattr(request, "user", None)
+        user = LocaleMiddleware._resolver_usuario_jwt_si_aplica(request)
         if user is not None and getattr(user, "is_authenticated", False):
-            pref_user = normalizar_idioma(getattr(user, "idioma", None))
+            pref_user = normalizar_idioma(getattr(user, "idioma", None) or getattr(user, "idioma_preferido", None))
             if pref_user:
                 return pref_user
+            pref_emp = LocaleMiddleware._resolver_idioma_empresa(request, user)
+            if pref_emp:
+                return pref_emp
 
         return normalizar_idioma(getattr(settings, "LANGUAGE_CODE", DEFAULT_LANGUAGE)) or DEFAULT_LANGUAGE
 
@@ -55,7 +113,7 @@ class LocaleMiddleware:
             translation.deactivate()
         if response is not None:
             response.setdefault("Content-Language", lang)
-            patch_vary_headers(response, ("Accept-Language",))
+            patch_vary_headers(response, ("Accept-Language", "X-Idioma"))
         return response
 
 
@@ -89,7 +147,12 @@ class RLSContextMiddleware:
             if response is None or not getattr(response, "streaming", False):
                 rls.apply_system_default()
 
+    _prod_role_verified: bool = False
+
     def _apply_context(self, request) -> None:
+        if not RLSContextMiddleware._prod_role_verified:
+            rls.assert_production_rls_role_safe()
+            RLSContextMiddleware._prod_role_verified = True
         # Garantiza punto de partida limpio antes de consultar tablas de autenticación.
         rls.apply_system_default()
         bypass = False

@@ -1404,10 +1404,12 @@ class TestCoberturaBordesOla2A:
         assert c_u.delete(f"/api/compras/ordenes-compra/{oc_apr.pk}/").status_code == 400
         assert c_u.delete(f"/api/compras/ordenes-compra/{oc_borr.pk}/").status_code == 204
 
-        # 4) DocumentoViewSet fuerza id_usuario_subida = request.user y PermisoDocumentoViewSet valida creador/admin
+        # 4) DocumentoViewSet rechaza POST directo sin archivo (400), y subir fuerza id_usuario_subida = request.user
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
         lector = _crear_usuario_en_empresa("doc_lector_acl", empresa_a)
         admin_a = _crear_usuario_en_empresa("doc_admin_acl", empresa_a, rol_nombre="Administrador")
-        r_doc = c_u.post(
+        r_direct = c_u.post(
             "/api/gestion-documental/documentos/",
             {
                 "id_empresa": str(empresa_a.pk),
@@ -1418,6 +1420,17 @@ class TestCoberturaBordesOla2A:
                 "ruta_almacenamiento": "a/suplantacion.pdf",
             },
             format="json",
+        )
+        assert r_direct.status_code == 400
+        pdf_up = SimpleUploadedFile("suplantacion.pdf", b"%PDF-1.4 contenido valido", content_type="application/pdf")
+        r_doc = c_u.post(
+            "/api/gestion-documental/documentos/subir/",
+            {
+                "empresa_id": str(empresa_a.pk),
+                "id_usuario_subida": str(lector.pk),
+                "archivo": pdf_up,
+            },
+            format="multipart",
         )
         assert r_doc.status_code == 201
         doc_obj = Documento.objects.get(pk=r_doc.data["id_documento"])

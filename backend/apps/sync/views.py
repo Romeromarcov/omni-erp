@@ -28,8 +28,8 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import idempotent
-from apps.core.permissions import HasActiveModulePermission
-from apps.core.viewsets import get_empresa_primaria, get_empresas_visible
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
+from apps.core.viewsets import get_empresas_visible, resolver_empresa_activa
 
 from .registry import SYNC_ENTITIES
 from .serializers import SyncPushInputSerializer
@@ -61,7 +61,8 @@ def _jsonificar(valor):
 class SyncPullView(APIView):
     """Pull incremental de una entidad de catálogo para la réplica local."""
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
     modulo_activo = "ventas"
 
     def get(self, request):
@@ -99,6 +100,16 @@ class SyncPullView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        tiene_selector_empresa = bool(
+            request.headers.get("X-Empresa-ID")
+            or request.query_params.get("id_empresa")
+            or request.query_params.get("empresa")
+            or request.query_params.get("empresa_id")
+        )
+        if tiene_selector_empresa:
+            empresa_activa = resolver_empresa_activa(request)
+            empresas = empresas.filter(pk=empresa_activa.pk)
+
         modelo = django_apps.get_model(entidad.model_label)
         qs = modelo.objects.filter(**{f"{entidad.empresa_field}__in": empresas})
         if desde is not None:
@@ -114,6 +125,42 @@ class SyncPullView(APIView):
         hay_mas = len(filas) > limite
         filas = filas[:limite]
         resultados = [{k: _jsonificar(v) for k, v in fila.items()} for fila in filas]
+
+        if nombre == "productos" and resultados:
+            from apps.fiscal.models import ConfiguracionFiscalEmpresa, TasaIVAEmpresa
+            from apps.inventario.models import Producto
+            from apps.inventario.services import resolver_iva_venta_producto
+
+            prod_ids = [r["id_producto"] for r in resultados]
+            prods_map = {
+                str(p.pk): p
+                for p in Producto.objects.filter(pk__in=prod_ids).select_related(
+                    "id_empresa",
+                    "id_configuracion_impuesto_venta_default__impuesto",
+                )
+            }
+            emp_ids = {p.id_empresa_id for p in prods_map.values()}
+            cfg_map = {
+                c.id_empresa_id: c for c in ConfiguracionFiscalEmpresa.objects.filter(id_empresa_id__in=emp_ids)
+            }
+            tasa_map: dict = {}
+            for ft in TasaIVAEmpresa.objects.filter(id_empresa_id__in=emp_ids, tipo="GENERAL", activo=True):
+                rt = Decimal(str(ft.tasa or "0"))
+                tasa_map[ft.id_empresa_id] = (rt * Decimal("100") if rt <= Decimal("1") else rt).quantize(
+                    Decimal("0.01")
+                )
+            for item_r in resultados:
+                p_obj = prods_map.get(str(item_r["id_producto"]))
+                if p_obj is not None:
+                    ap_iva, alic_iva = resolver_iva_venta_producto(
+                        p_obj,
+                        p_obj.id_empresa,
+                        cfg_fiscal=cfg_map.get(p_obj.id_empresa_id),
+                        cfg_fiscal_loaded=True,
+                        tasa_general_iva=tasa_map.get(p_obj.id_empresa_id),
+                    )
+                    item_r["aplica_iva"] = ap_iva
+                    item_r["alicuota_iva"] = str(alic_iva)
 
         return Response(
             {
@@ -138,7 +185,8 @@ class SyncPushVentasView(APIView):
     (misma clave) devuelve la misma respuesta sin duplicar la venta.
     """
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
     modulo_activo = "ventas"
 
     @idempotent("sync:push-venta")
@@ -153,7 +201,7 @@ class SyncPushVentasView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        empresa = get_empresa_primaria(request.user)
+        empresa = resolver_empresa_activa(request)
         if empresa is None:
             return Response(
                 {"error": "El usuario no tiene empresa asignada."},
@@ -186,7 +234,9 @@ class SyncPushView(APIView):
     divergencia retorna HTTP 409 ``CONFLICTO_VERSION`` con ``registro_servidor``.
     """
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
+    rbac_accion = "EDITAR"
     modulo_activo = "ventas"
 
     @swagger_auto_schema(request_body=SyncPushInputSerializer)
@@ -210,6 +260,19 @@ class SyncPushView(APIView):
                 {"error": "El cuerpo debe ser un objeto JSON."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        tiene_selector_empresa = bool(
+            request.headers.get("X-Empresa-ID")
+            or request.query_params.get("id_empresa")
+            or request.query_params.get("empresa")
+            or request.query_params.get("empresa_id")
+            or request.data.get("id_empresa")
+            or request.data.get("empresa")
+            or request.data.get("empresa_id")
+        )
+        if tiene_selector_empresa:
+            empresa_activa = resolver_empresa_activa(request)
+            empresas = empresas.filter(pk=empresa_activa.pk)
 
         try:
             if "mutaciones" in request.data:

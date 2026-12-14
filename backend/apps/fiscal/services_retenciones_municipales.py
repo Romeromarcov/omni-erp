@@ -40,22 +40,20 @@ def _resolver_tasa_usd_ves_referencia(
         return tasa_doc
     if tasa_doc > Decimal("1"):
         return tasa_doc
-    from apps.finanzas.services import TasaCambioError
+    from apps.finanzas.services import TasaCambioError, obtener_tasa_cambio
     from apps.finanzas.services_trimonetario import obtener_tasa_por_tipo
 
-    try:
-        tc = obtener_tasa_por_tipo(
-            "USD",
-            "VES",
-            empresa=empresa,
-            fecha=fecha_emision,
-            solo_oficial_fiscal=True,
-        )
-        val = Decimal(str(tc.valor_tasa))
-        if val > Decimal("0"):
-            return val.quantize(_SEIS_DEC, rounding=ROUND_HALF_UP)
-    except TasaCambioError:
-        pass
+    for fn in (
+        lambda: obtener_tasa_por_tipo("USD", "VES", empresa=empresa, fecha=fecha_emision, solo_oficial_fiscal=True),
+        lambda: obtener_tasa_cambio("USD", "VES", empresa=empresa, fecha=fecha_emision),
+    ):
+        try:
+            tc = fn()
+            val = Decimal(str(tc.valor_tasa))
+            if val > Decimal("0"):
+                return val.quantize(_SEIS_DEC, rounding=ROUND_HALF_UP)
+        except TasaCambioError:
+            continue
     return Decimal("1.000000")
 
 
@@ -64,15 +62,34 @@ def _monto_en_moneda_base_empresa(
     monto_ves: Decimal,
     monto_usd: Decimal,
     tasa_usd_ves: Decimal,
+    fecha_emision: date | None = None,
 ) -> Decimal:
+    from django.utils import timezone as dj_tz
+
+    from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa
+    from apps.finanzas.models import Moneda
+
     moneda_base = getattr(empresa, "id_moneda_base", None)
     base_iso = (getattr(moneda_base, "codigo_iso", "") or "VES").strip().upper()
     if base_iso == "VES":
         return monto_ves.quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
+    moneda_ves = getattr(empresa, "id_moneda_pais", None)
+    if getattr(moneda_ves, "codigo_iso", None) != "VES":
+        moneda_ves = Moneda.objects.filter(codigo_iso="VES", activo=True).first()
+    if moneda_ves is not None and moneda_base is not None:
+        for f_cand in (fecha_emision, dj_tz.localdate()):
+            try:
+                return convertir_a_moneda_base_empresa(
+                    monto_ves,
+                    moneda_ves,
+                    empresa,
+                    tasa_documento=tasa_usd_ves if tasa_usd_ves > Decimal("1") else None,
+                    fecha=f_cand,
+                )
+            except AsientoError:
+                continue
     if monto_usd > Decimal("0"):
         return monto_usd.quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
-    if tasa_usd_ves > Decimal("0"):
-        return (monto_ves / tasa_usd_ves).quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
     return monto_ves.quantize(_DOS_DEC, rounding=ROUND_HALF_UP)
 
 
@@ -496,7 +513,13 @@ def registrar_retencion_municipal(
             )
 
     if retenido_ves > Decimal("0"):
-        monto_asiento = _monto_en_moneda_base_empresa(empresa, retenido_ves, retenido_usd, tasa_usd_ref)
+        monto_asiento = _monto_en_moneda_base_empresa(
+            empresa,
+            retenido_ves,
+            retenido_usd,
+            tasa_usd_ref,
+            fecha_emision=fecha_emision,
+        )
         asiento = _contabilizar_retencion_municipal(
             comp,
             empresa,

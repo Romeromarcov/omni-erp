@@ -14,15 +14,17 @@ Centraliza:
 
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import os
 import re
 import socket
+import ssl
 import urllib.request as _urllib_request
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlparse
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPHandler, HTTPSHandler, Request, build_opener
 
 _STDLIB_URLOPEN = _urllib_request.urlopen
 
@@ -216,8 +218,122 @@ class _NoRedirectHandler(HTTPRedirectHandler):
         raise HTTPError(req.full_url, code, f"Redirección bloqueada por política anti-SSRF ({code}).", headers, fp)
 
 
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """Conexión HTTP fijada a una IP pública ya validada (cierra TOCTOU DNS Rebinding)."""
+
+    def __init__(self, host: str, *args, pinned_ip: str, **kwargs):
+        super().__init__(host, *args, **kwargs)
+        self._pinned_ip = pinned_ip
+
+    def connect(self) -> None:
+        _validar_ip_publica(ipaddress.ip_address(self._pinned_ip))
+        source_addr = getattr(self, "source_address", None)
+        self.sock = socket.create_connection(
+            (self._pinned_ip, self.port),
+            self.timeout,
+            source_addr,
+        )
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Conexión HTTPS fijada a IP pública ya validada preservando SNI y verificación TLS del host original."""
+
+    def __init__(self, host: str, *args, pinned_ip: str, sni_hostname: str, **kwargs):
+        super().__init__(host, *args, **kwargs)
+        self._pinned_ip = pinned_ip
+        self._sni_hostname = sni_hostname
+
+    def connect(self) -> None:
+        _validar_ip_publica(ipaddress.ip_address(self._pinned_ip))
+        source_addr = getattr(self, "source_address", None)
+        raw_sock = socket.create_connection(
+            (self._pinned_ip, self.port),
+            self.timeout,
+            source_addr,
+        )
+        server_hostname = self._sni_hostname if ssl.HAS_SNI else None
+        tls_ctx: ssl.SSLContext = getattr(self, "_context", None) or ssl.create_default_context()
+        self.sock = tls_ctx.wrap_socket(raw_sock, server_hostname=server_hostname)
+
+
+def _make_pinned_http_handler(pinned_ip: str) -> HTTPHandler:
+    class _Handler(HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(lambda host, **kw: _PinnedHTTPConnection(host, pinned_ip=pinned_ip, **kw), req)
+
+    return _Handler()
+
+
+def _make_pinned_https_handler(pinned_ip: str, sni_hostname: str) -> HTTPSHandler:
+    class _Handler(HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(
+                lambda host, **kw: _PinnedHTTPSConnection(
+                    host,
+                    pinned_ip=pinned_ip,
+                    sni_hostname=sni_hostname,
+                    **kw,
+                ),
+                req,
+                context=self._context,
+            )
+
+    return _Handler()
+
+
+def resolver_ip_publica_segura(
+    url: str,
+    *,
+    allow_private_in_dev: bool | None = None,
+    require_https: bool = False,
+) -> tuple[str, str, str | None]:
+    """Valida ``url`` contra SSRF y retorna ``(url_limpia, host, ip_fijada_o_None)``."""
+    limpia = validar_url_externa_segura(
+        url,
+        allow_private_in_dev=allow_private_in_dev,
+        require_https=require_https,
+    )
+    parsed = urlparse(limpia)
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if allow_private_in_dev is None:
+        allow_private = bool(
+            getattr(settings, "DEBUG", False) and getattr(settings, "ALLOW_PRIVATE_URLS_IN_DEV", False)
+        )
+    else:
+        allow_private = bool(allow_private_in_dev and getattr(settings, "DEBUG", False))
+    if allow_private:
+        return limpia, host, None
+
+    try:
+        ip_lit = ipaddress.ip_address(host)
+        _validar_ip_publica(ip_lit)
+        return limpia, host, str(ip_lit)
+    except ValueError:
+        pass
+
+    puerto = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    infos = socket.getaddrinfo(host, puerto, type=socket.SOCK_STREAM)
+    if not infos:
+        raise SSRFValidationError(f"El host externo no devolvió direcciones IP: {host}")
+    pinned_ip: str | None = None
+    for info in infos:
+        raw_ip = str(info[4][0]).split("%", 1)[0]
+        ip_obj = ipaddress.ip_address(raw_ip)
+        _validar_ip_publica(ip_obj)
+        if pinned_ip is None:
+            pinned_ip = str(ip_obj)
+    return limpia, host, pinned_ip
+
+
 def abrir_url_sin_redirects(req: Request, *, timeout: int = 15):
-    """Ejecuta un ``urllib.request.Request`` validado previamente sin seguir redirects."""
-    validar_url_externa_segura(req.full_url, require_https=(urlparse(req.full_url).scheme.lower() == "https"))
-    opener = build_opener(_NoRedirectHandler)
+    """Ejecuta un ``urllib.request.Request`` fijando la IP pública validada (anti-DNS Rebinding) sin redirects."""
+    es_https = urlparse(req.full_url).scheme.lower() == "https"
+    _, host, pinned_ip = resolver_ip_publica_segura(req.full_url, require_https=es_https)
+    handlers: list[Any] = [_NoRedirectHandler]
+    if pinned_ip:
+        if es_https:
+            handlers.append(_make_pinned_https_handler(pinned_ip, host))
+        else:
+            handlers.append(_make_pinned_http_handler(pinned_ip))
+    opener = build_opener(*handlers)
     return opener.open(req, timeout=timeout)

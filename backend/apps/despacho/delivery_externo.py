@@ -302,22 +302,36 @@ def obtener_proveedor_delivery(
     transport: Callable[..., dict[str, Any]] | None = None,
 ) -> ProveedorDeliveryExterno:
     """Fábrica de adaptadores ``ProveedorDeliveryExterno``."""
+    from django.conf import settings
+
     cod = (codigo or "").strip().upper()
     cfg = config or {}
     if cod == "SIMULADO":
         return SimuladoDeliveryAdapter(codigo="SIMULADO")
+
+    es_prod = str(getattr(settings, "DJANGO_ENV", "dev") or "dev").strip().lower() in ("prod", "production")
+    base_url = (cfg.get("base_url") or "").strip()
+    api_token = (cfg.get("api_token") or "").strip()
+
+    if cod in ("UBER_DIRECT", "RIDERY", "YUMMY") and transport is None and not base_url:
+        if es_prod:
+            raise DeliveryExternoError(
+                f"El proveedor de delivery '{cod}' no tiene 'base_url' / credenciales configuradas en producción."
+            )
+        tarifas_sim = {
+            "UBER_DIRECT": Decimal("1.1000"),
+            "RIDERY": Decimal("0.7500"),
+            "YUMMY": Decimal("0.8000"),
+        }
+        return SimuladoDeliveryAdapter(codigo=cod, tarifa_km_usd=tarifas_sim[cod])
+
+    if cod in ("UBER_DIRECT", "RIDERY", "YUMMY") and es_prod and transport is None and not api_token:
+        raise DeliveryExternoError(f"El proveedor de delivery '{cod}' requiere 'api_token' configurado en producción.")
+
     if cod == "UBER_DIRECT":
-        if transport is None and not cfg.get("base_url"):
-            return SimuladoDeliveryAdapter(codigo="UBER_DIRECT", tarifa_km_usd=Decimal("1.1000"))
-        return UberDirectAdapter(
-            base_url=cfg.get("base_url", ""), api_token=cfg.get("api_token", ""), transport=transport
-        )
+        return UberDirectAdapter(base_url=base_url, api_token=api_token, transport=transport)
     if cod == "RIDERY":
-        if transport is None and not cfg.get("base_url"):
-            return SimuladoDeliveryAdapter(codigo="RIDERY", tarifa_km_usd=Decimal("0.7500"))
-        return RideryAdapter(base_url=cfg.get("base_url", ""), api_token=cfg.get("api_token", ""), transport=transport)
+        return RideryAdapter(base_url=base_url, api_token=api_token, transport=transport)
     if cod == "YUMMY":
-        if transport is None and not cfg.get("base_url"):
-            return SimuladoDeliveryAdapter(codigo="YUMMY", tarifa_km_usd=Decimal("0.8000"))
-        return YummyAdapter(base_url=cfg.get("base_url", ""), api_token=cfg.get("api_token", ""), transport=transport)
+        return YummyAdapter(base_url=base_url, api_token=api_token, transport=transport)
     raise DeliveryExternoError(f"Proveedor de delivery externo no soportado: '{codigo}'.")

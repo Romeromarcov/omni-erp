@@ -1221,6 +1221,12 @@ class TestDispatcherOutboxCelery:
 
 class TestOutboxRestYMcp:
     def test_serializer_conector_valida_empujar_connect_leads_y_mapa_etapas(self, empresa_a, user_a, proveedor_odoo):
+        from apps.core.models import Roles, UsuarioRoles
+
+        rol_adm, _ = Roles.objects.get_or_create(
+            id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol_adm)
         client = _api_client(user_a)
 
         # Rechaza empujar_connect_leads no booleano y mapa_etapas_odoo no dict

@@ -19,6 +19,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.permissions import tiene_permiso_admin_empresa
 from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
 
 from .models import Plan, Suscripcion, suscripcion_activa
@@ -170,6 +171,11 @@ class SuscripcionViewSet(BaseModelViewSet):
         empresas visibles); el proveedor puede cancelar cualquiera.
         """
         sus = self.get_object()
+        if not (
+            getattr(request.user, "es_superusuario_omni", False)
+            or tiene_permiso_admin_empresa(request.user, sus.id_empresa)
+        ):
+            raise PermissionDenied("Solo administradores de la empresa pueden cancelar la suscripción.")
         if sus.estado in ("CANCELADA",):
             return Response({"detail": "La suscripción ya está cancelada."}, status=status.HTTP_400_BAD_REQUEST)
         notas = request.data.get("notas", "")
@@ -188,6 +194,11 @@ class SuscripcionViewSet(BaseModelViewSet):
         restringida al proveedor en perform_update.
         """
         sus = self.get_object()
+        if not (
+            getattr(request.user, "es_superusuario_omni", False)
+            or tiene_permiso_admin_empresa(request.user, sus.id_empresa)
+        ):
+            raise PermissionDenied("Solo administradores de la empresa pueden suspender la suscripción.")
         if sus.estado in ("SUSPENDIDA", "CANCELADA"):
             return Response(
                 {"detail": f"La suscripción ya está en estado {sus.estado}."},
@@ -262,7 +273,24 @@ class SignupView(APIView):
         permitidos = {normalizar_slug_modulo(m) for m in permitidos_raw if str(m).strip()}
         raw_req_data = request.data if isinstance(request.data, dict) else {}
         if data.get("modulos_activos"):
+            from apps.core.services_onboarding import OPT_IN_MICRO_APPS
+
             modulos_signup = list(data["modulos_activos"])
+            verticales_no_autorizados = [
+                m
+                for m in modulos_signup
+                if normalizar_slug_modulo(m) in OPT_IN_MICRO_APPS and normalizar_slug_modulo(m) not in permitidos
+            ]
+            if verticales_no_autorizados:
+                return Response(
+                    {
+                        "modulos_activos": (
+                            f"El módulo vertical '{', '.join(verticales_no_autorizados)}' es privado y no está "
+                            "disponible en el auto-registro general."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if permitidos:
                 no_cubiertos = [m for m in modulos_signup if normalizar_slug_modulo(m) not in permitidos]
                 if no_cubiertos:

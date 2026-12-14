@@ -67,6 +67,7 @@ from .services import (
     crear_asiento_manual,
     reabrir_periodo_contable,
     revertir_asiento,
+    validar_periodo_contable_abierto,
 )
 from .services_activos import dar_de_baja_activo_fijo, ejecutar_depreciacion_mensual
 from .services_reportes import generar_balance_comprobacion
@@ -428,21 +429,11 @@ class AsientoContableViewSet(_NulSafeFilterMixin, BaseModelViewSet):
         serializer = self.get_serializer(asiento)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-    def perform_update(self, serializer: Any) -> None:
-        instancia = serializer.instance
-        if instancia is not None and instancia.estado_asiento in ("APROBADO", "ANULADO"):
-            raise ValidationError(
-                {
-                    "estado_asiento": (
-                        "Un asiento APROBADO o ANULADO es inmutable y no puede modificarse; "
-                        "los asientos aprobados se revierten con contra-asiento."
-                    )
-                }
-            )
-        super().perform_update(serializer)
+    def perform_create(self, serializer: Any) -> None:
+        serializer.save(estado_asiento="BORRADOR")
 
     def perform_destroy(self, instance: AsientoContable) -> None:
-        if instance.estado_asiento in ("APROBADO", "ANULADO"):
+        if instance.estado_asiento != "BORRADOR":
             raise ValidationError(
                 {
                     "estado_asiento": (
@@ -550,19 +541,23 @@ class DetalleAsientoViewSet(_NulSafeFilterMixin, BaseModelViewSet):
 
     def perform_create(self, serializer: Any) -> None:
         asiento = serializer.validated_data.get("id_asiento")
-        if asiento is not None and asiento.estado_asiento in ("APROBADO", "ANULADO"):
+        if asiento is not None and asiento.estado_asiento != "BORRADOR":
             raise ValidationError({"id_asiento": "No se pueden agregar líneas a un asiento APROBADO o ANULADO."})
         super().perform_create(serializer)
 
     def perform_update(self, serializer: Any) -> None:
         instancia = serializer.instance
-        if instancia is not None and instancia.id_asiento.estado_asiento in ("APROBADO", "ANULADO"):
+        if instancia is not None and instancia.id_asiento.estado_asiento != "BORRADOR":
             raise ValidationError({"id_asiento": "No se pueden modificar líneas de un asiento APROBADO o ANULADO."})
         super().perform_update(serializer)
 
     def perform_destroy(self, instance: DetalleAsiento) -> None:
-        if instance.id_asiento.estado_asiento in ("APROBADO", "ANULADO"):
+        if instance.id_asiento.estado_asiento != "BORRADOR":
             raise ValidationError({"id_asiento": "No se pueden eliminar líneas de un asiento APROBADO o ANULADO."})
+        try:
+            validar_periodo_contable_abierto(instance.id_asiento.id_empresa, instance.id_asiento.fecha_asiento)
+        except AsientoError as exc:
+            raise ValidationError({"id_asiento": str(exc)}) from exc
         super().perform_destroy(instance)
 
 

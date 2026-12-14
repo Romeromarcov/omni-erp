@@ -359,6 +359,8 @@ CORS_ALLOW_HEADERS = (
     "x-bot-key",
     "x-driver-portal-token",
     "x-portal-cliente-token",
+    "x-empresa-id",
+    "x-idioma",
 )
 
 # Django REST Framework settings
@@ -369,8 +371,9 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
+        "apps.core.permissions.IsMfaEnrolledIfRequired",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.OmniPageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
@@ -420,6 +423,8 @@ REST_FRAMEWORK = {
         "escritura": os.environ.get("THROTTLE_RATE_ESCRITURA", "60/min"),
         "connect_publico": os.environ.get("THROTTLE_RATE_CONNECT_PUBLICO", "60/min"),
         "connect_lead": os.environ.get("THROTTLE_RATE_CONNECT_LEAD", "20/min"),
+        "portal_otp": os.environ.get("THROTTLE_RATE_PORTAL_OTP", "10/min"),
+        "portal_ocr": os.environ.get("THROTTLE_RATE_PORTAL_OCR", "15/min"),
     },
     "NUM_PROXIES": int(os.environ["NUM_PROXIES"]) if os.environ.get("NUM_PROXIES") else None,
 }
@@ -490,8 +495,11 @@ LOGGING = {
     "handlers": {
         "file": {
             "level": "INFO",
-            "class": "logging.FileHandler",
+            "class": "logging.handlers.RotatingFileHandler",
             "filename": BASE_DIR / "logs" / "django.log",
+            "maxBytes": 10 * 1024 * 1024,
+            "backupCount": 3,
+            "encoding": "utf-8",
             "formatter": "verbose",
             "filters": ["otel_trace"],
         },

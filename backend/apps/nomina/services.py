@@ -284,7 +284,6 @@ def _datos_de_empleado(datos_empleados: dict | None, empleado) -> dict:
 @transaction.atomic
 def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuario=None):
     """Procesa un ProcesoNomina completo (CTF-013, TEST-5 nómina). Atómico."""
-    from apps.contabilidad.services import generar_asiento_o_fallar  # noqa: PLC0415
     from apps.localizacion.services import get_localizacion  # noqa: PLC0415
     from apps.rrhh.models import Empleado  # noqa: PLC0415
 
@@ -430,8 +429,28 @@ def procesar_proceso_nomina(proceso, datos_empleados: dict | None = None, usuari
     proceso.fecha_proceso = ahora
     proceso.save()
 
-    asiento, advertencia = generar_asiento_o_fallar("NOMINA", proceso, empresa, monto=total_neto, usuario=usuario)
+    from apps.contabilidad.services import convertir_a_moneda_base_empresa, generar_asiento_o_fallar  # noqa: PLC0415
+
+    tasa_proc = Decimal(str(proceso.tasa_cambio_aplicada or "0"))
+    mon_origen_nom = (
+        getattr(empresa, "id_moneda_pais", None)
+        if tasa_proc > Decimal("1")
+        else getattr(empresa, "id_moneda_base", None)
+    )
+    monto_preliminar_base = convertir_a_moneda_base_empresa(
+        total_neto,
+        mon_origen_nom,
+        empresa,
+        tasa_documento=tasa_proc if tasa_proc > Decimal("1") else None,
+        fecha=periodo.fecha_fin,
+    )
+    asiento, advertencia = generar_asiento_o_fallar(
+        "NOMINA", proceso, empresa, monto=monto_preliminar_base, usuario=usuario
+    )
     if asiento is not None:
+        if asiento.estado_asiento == "APROBADO":
+            asiento.estado_asiento = "BORRADOR"
+            asiento.save(update_fields=["estado_asiento"])
         proceso.id_asiento_contable = asiento
         proceso.save(update_fields=["id_asiento_contable"])
 
@@ -771,24 +790,32 @@ def aprobar_proceso_nomina(proceso, *, usuario=None) -> tuple[Any, Any | None, s
     asiento = None
     advertencia = None
 
-    # Verificar si ya existe un asiento APROBADO
-    asiento_ya_aprobado = None
-    if proceso.id_asiento_contable_id:
-        asiento_ya_aprobado = AsientoContable.objects.filter(
-            pk=proceso.id_asiento_contable_id, estado_asiento="APROBADO"
-        ).first()
-    if asiento_ya_aprobado is None:
-        asiento_ya_aprobado = AsientoContable.objects.filter(
+    # Verificar si ya existe un asiento preliminar APROBADO antes de aprobar el proceso
+    # (p. ej. si se generó un asiento simple preliminar con contabilidad_auto_aprobar=True):
+    # revertirlo para que aprobar_proceso_nomina contabilice siempre el asiento compuesto LOTTT completo en moneda base.
+    from apps.contabilidad.services import revertir_asiento  # noqa: PLC0415
+
+    preliminares_aprobados = list(
+        AsientoContable.objects.select_for_update().filter(
             id_empresa=proceso.id_empresa,
             id_documento_origen=proceso.pk,
             nombre_modelo_origen="ProcesoNomina",
             estado_asiento="APROBADO",
-        ).first()
+            asiento_revertido__isnull=True,
+        )
+    )
+    for ast_prev in preliminares_aprobados:
+        if not AsientoContable.objects.filter(asiento_revertido=ast_prev).exists():
+            revertir_asiento(
+                ast_prev,
+                usuario=usuario,
+                motivo=f"Reemplazo de asiento preliminar por aprobación compuesta LOTTT {proceso.numero_proceso}",
+            )
+        if proceso.id_asiento_contable_id == ast_prev.pk:
+            proceso.id_asiento_contable = None
+            proceso.save(update_fields=["id_asiento_contable"])
 
-    if asiento_ya_aprobado is not None:
-        asiento = asiento_ya_aprobado
-    else:
-        asiento, advertencia = contabilizar_proceso_nomina_compuesto(proceso, usuario=usuario, aprobar=True)
+    asiento, advertencia = contabilizar_proceso_nomina_compuesto(proceso, usuario=usuario, aprobar=True)
 
     proceso.estado = "APROBADO"
     proceso.save(update_fields=["estado"])

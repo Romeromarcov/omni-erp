@@ -2,6 +2,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from drf_yasg.utils import swagger_serializer_method
 from rest_framework import serializers
 
 from apps.almacenes.models import Almacen
@@ -73,6 +74,8 @@ class CategoriaProductoSerializer(serializers.ModelSerializer):
 class ProductoSerializer(serializers.ModelSerializer):
     nombre_categoria = serializers.CharField(source="id_categoria.nombre_categoria", read_only=True)
     nombre_unidad_medida = serializers.CharField(source="id_unidad_medida_base.nombre", read_only=True)
+    aplica_iva = serializers.SerializerMethodField()
+    alicuota_iva = serializers.SerializerMethodField()
     unidades_por_caja = serializers.IntegerField(
         required=False,
         default=1,
@@ -121,8 +124,43 @@ class ProductoSerializer(serializers.ModelSerializer):
             "id_moneda_precio",
             "id_configuracion_impuesto_venta_default",
             "id_configuracion_impuesto_compra_default",
+            "aplica_iva",
+            "alicuota_iva",
         ]
-        read_only_fields = ["fecha_creacion", "fecha_actualizacion"]
+        read_only_fields = ["fecha_creacion", "fecha_actualizacion", "aplica_iva", "alicuota_iva"]
+
+    def _iva_resuelto(self, obj: Producto) -> tuple[bool, Decimal]:
+        from apps.fiscal.models import ConfiguracionFiscalEmpresa, TasaIVAEmpresa
+
+        from .services import resolver_iva_venta_producto
+
+        cache: dict[Any, tuple[Any, Decimal | None]] = getattr(self, "_iva_emp_cache", None) or {}
+        emp_id = obj.id_empresa_id
+        if emp_id not in cache:
+            cfg = ConfiguracionFiscalEmpresa.objects.filter(id_empresa_id=emp_id).first()
+            fila_t = TasaIVAEmpresa.objects.filter(id_empresa_id=emp_id, tipo="GENERAL", activo=True).first()
+            tasa_gen = None
+            if fila_t is not None:
+                rt = Decimal(str(fila_t.tasa or "0"))
+                tasa_gen = (rt * Decimal("100") if rt <= Decimal("1") else rt).quantize(Decimal("0.01"))
+            cache[emp_id] = (cfg, tasa_gen)
+            self._iva_emp_cache = cache
+        cfg_f, tasa_g = cache[emp_id]
+        return resolver_iva_venta_producto(
+            obj,
+            obj.id_empresa,
+            cfg_fiscal=cfg_f,
+            cfg_fiscal_loaded=True,
+            tasa_general_iva=tasa_g,
+        )
+
+    @swagger_serializer_method(serializer_or_field=serializers.BooleanField())
+    def get_aplica_iva(self, obj: Producto) -> bool:
+        return self._iva_resuelto(obj)[0]
+
+    @swagger_serializer_method(serializer_or_field=serializers.DecimalField(max_digits=6, decimal_places=2))
+    def get_alicuota_iva(self, obj: Producto) -> str:
+        return str(self._iva_resuelto(obj)[1])
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

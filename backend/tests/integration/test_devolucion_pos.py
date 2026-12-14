@@ -497,16 +497,18 @@ class TestDevolucionFiscal:
         # Stock total de vuelta.
         assert _disponible(producto, almacen) == Decimal("10")
 
-        # Asientos de reverso cuadrados: total 58.00 y IVA 8.00.
+        # Asiento compuesto de reverso cuadrado sin doble IVA: base 50.00 + IVA 8.00 = Caja 58.00.
         asiento = resultado["asiento"]
-        det_total = DetalleAsiento.objects.filter(id_asiento=asiento)
-        assert sum(d.debe for d in det_total) == Decimal("58.0000")
-        assert sum(d.haber for d in det_total) == Decimal("58.0000")
+        assert asiento is not None
+        det_total = list(DetalleAsiento.objects.filter(id_asiento=asiento).select_related("id_cuenta_contable"))
+        assert sum(d.debe for d in det_total) == Decimal("58.00")
+        assert sum(d.haber for d in det_total) == Decimal("58.00")
+        por_codigo = {d.id_cuenta_contable.codigo_cuenta: (d.debe, d.haber) for d in det_total}
+        assert por_codigo["4.2.01"] == (Decimal("50.00"), Decimal("0.00"))
+        assert por_codigo["2.1.05"] == (Decimal("8.00"), Decimal("0.00"))
+        assert por_codigo["1.1.01"] == (Decimal("0.00"), Decimal("58.00"))
         asiento_iva = resultado["asiento_iva"]
-        assert asiento_iva is not None
-        det_iva = DetalleAsiento.objects.filter(id_asiento=asiento_iva)
-        assert sum(d.debe for d in det_iva) == Decimal("8.00")
-        assert sum(d.haber for d in det_iva) == Decimal("8.00")
+        assert asiento_iva == asiento
 
     def test_devolucion_parcial_fiscal_iva_proporcional(
         self,

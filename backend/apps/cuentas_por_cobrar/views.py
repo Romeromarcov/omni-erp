@@ -155,8 +155,11 @@ class CuentaPorCobrarViewSet(BaseReadOnlyViewSet):
             logger.exception("Generación de PDF de estado de cuenta no disponible")
             return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
 
+        import re as _re
+
+        safe_rif = _re.sub(r"[^A-Za-z0-9._-]", "_", str(cliente.rif or "sin_rif"))
         response = HttpResponse(pdf_bytes, content_type="application/pdf")
-        response["Content-Disposition"] = f'inline; filename="estado_cuenta_{cliente.rif}.pdf"'
+        response["Content-Disposition"] = f'inline; filename="estado_cuenta_{safe_rif}.pdf"'
         return response
 
     @idempotent("cxc:abonar")

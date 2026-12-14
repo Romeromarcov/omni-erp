@@ -34,7 +34,6 @@ Aplicación (PoC):
 from __future__ import annotations
 
 import logging
-import threading
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -53,6 +52,8 @@ ENTIDADES_VALIDAS = {
     "CuentaPorCobrar",
     "Empleado",
     "Almacen",
+    "OrdenCompra",
+    "FacturaFiscal",
 }
 
 
@@ -118,7 +119,7 @@ def _validar_entidades(entidades: list[dict]) -> list[str]:
 
 # ── Primitiva 3: estados ──────────────────────────────────────────────────────
 
-MODELOS_CON_ESTADO = {"Gasto", "Pedido", "CuentaPorCobrar", "Compra"}
+MODELOS_CON_ESTADO = {"Gasto", "Pedido", "CuentaPorCobrar", "Compra", "OrdenCompra", "FacturaFiscal"}
 
 
 def _validar_estados(estados: list[dict]) -> list[str]:
@@ -626,9 +627,28 @@ def aplicar_config(config: dict[str, Any], empresa, *, usuario: Any = None) -> d
 # ── Runtime de reglas ─────────────────────────────────────────────────────────
 
 
+_CACHE_CFG_PREFIX = "omni:personalizacion:cfg_v1:"
+
+
+def _empresa_cache_key(empresa) -> str | None:
+    if empresa is None:
+        return None
+    emp_pk = getattr(empresa, "pk", empresa)
+    return f"{_CACHE_CFG_PREFIX}{emp_pk}" if emp_pk else None
+
+
+def invalidar_cache_config_activa(empresa) -> None:
+    """Invalida la configuración DSL activa cacheada para ``empresa``."""
+    from django.core.cache import cache  # noqa: PLC0415
+
+    ck = _empresa_cache_key(empresa)
+    if ck:
+        cache.delete(ck)
+
+
 def get_config_activa(empresa) -> dict[str, Any]:
     """
-    Retorna el config DSL activo para una empresa, o {} si no tiene.
+    Retorna el config DSL activo para una empresa, o {} si no tiene (cacheado con 0 queries en steady-state).
 
     Args:
         empresa: instancia de Empresa o ID de empresa.
@@ -636,7 +656,18 @@ def get_config_activa(empresa) -> dict[str, Any]:
     Returns:
         dict con las primitivas del DSL, o {} si no hay config activa.
     """
+    from django.core.cache import cache  # noqa: PLC0415
+
     from .models import PersonalizacionConfig  # noqa: PLC0415
+
+    if empresa is None:
+        return {}
+
+    ck = _empresa_cache_key(empresa)
+    if ck:
+        cached = cache.get(ck)
+        if isinstance(cached, dict):
+            return cached
 
     try:
         config_obj = (
@@ -648,10 +679,10 @@ def get_config_activa(empresa) -> dict[str, Any]:
             .first()
         )
 
-        if config_obj is None:
-            return {}
-
-        return config_obj.config_dict or {}
+        result = (config_obj.config_dict or {}) if config_obj is not None else {}
+        if ck:
+            cache.set(ck, result, timeout=300)
+        return result
     except Exception as exc:
         logger.warning("get_config_activa | empresa=%s | error: %s", empresa, exc)
         return {}
@@ -849,13 +880,14 @@ def get_estados_personalizados(empresa, modelo: str) -> list[dict]:
     """
     from .models import EstadoPersonalizado  # noqa: PLC0415
 
-    return list(
-        EstadoPersonalizado.objects.filter(
+    return [
+        dict(row)
+        for row in EstadoPersonalizado.objects.filter(
             id_empresa=empresa,
             modelo=modelo,
             activo=True,
         ).values("nombre", "etiqueta")
-    )
+    ]
 
 
 def es_estado_valido(empresa, modelo: str, estado: str, estados_base: list[str] | None = None) -> bool:
@@ -933,8 +965,8 @@ def get_filtros_vista(empresa, entidad: str) -> dict:
 
 def disparar_conectores(evento_origen: str, payload: dict, empresa) -> None:
     """
-    Dispara webhooks de conectores configurados para este evento.
-    Ejecuta los envíos en hilos separados para no bloquear el request.
+    Dispara webhooks de conectores configurados para este evento vía Outbox + tarea Celery
+    (sin hilos ``daemon=True`` efímeros que se pierden al reciclar workers, A2-P1-4).
 
     Args:
         evento_origen: Identificador del evento (ej: "ventas.pedido.confirmado").
@@ -950,6 +982,31 @@ def disparar_conectores(evento_origen: str, payload: dict, empresa) -> None:
     if not conectores_match:
         return
 
+    if empresa is not None and getattr(empresa, "pk", None) is not None:
+        try:
+            import uuid as _uuid  # noqa: PLC0415
+
+            from apps.core.uuid import uuid7 as _uuid7  # noqa: PLC0415
+            from apps.integration_hub.outbox import encolar_evento_outbox  # noqa: PLC0415
+
+            raw_id = payload.get("id")
+            try:
+                entidad_uuid = _uuid.UUID(str(raw_id)) if raw_id else _uuid7()
+            except (ValueError, TypeError):
+                entidad_uuid = _uuid7()
+
+            encolar_evento_outbox(
+                empresa=empresa,
+                tipo_evento=evento_origen,
+                entidad_tipo=evento_origen.split(".")[0] if "." in evento_origen else "personalizacion",
+                entidad_id=entidad_uuid,
+                payload=dict(payload),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("disparar_conectores outbox | evento=%s | err=%s", evento_origen, exc)
+
+    from .tasks import enviar_webhook_conector_dsl  # noqa: PLC0415
+
     for conector in conectores_match:
         url = conector.get("url", "")
         metodo = conector.get("metodo", "POST")
@@ -962,14 +1019,12 @@ def disparar_conectores(evento_origen: str, payload: dict, empresa) -> None:
         else:
             payload_final = dict(payload)
 
-        # Disparar en background con threading (no requiere Celery)
-        hilo = threading.Thread(
-            target=_enviar_webhook,
-            args=(url, metodo, payload_final, headers),
-            daemon=True,
-            name=f"webhook-{conector.get('nombre', 'anon')}-{evento_origen}",
+        enviar_webhook_conector_dsl.delay(
+            url=url,
+            metodo=metodo,
+            payload=payload_final,
+            headers=headers,
         )
-        hilo.start()
 
         logger.info(
             "disparar_conectores | evento=%s | conector=%s | url=%s",

@@ -40,8 +40,14 @@ class DocumentoSerializer(serializers.ModelSerializer):
             "id_usuario_subida",
             "id_carpeta",
         ]
-        # El servidor siempre inyecta id_usuario_subida desde request.user.
-        read_only_fields = ["id_usuario_subida"]
+        # El servidor siempre inyecta id_usuario_subida y metadatos binarios de S3.
+        read_only_fields = [
+            "id_usuario_subida",
+            "ruta_almacenamiento",
+            "tamano_bytes",
+            "tipo_contenido",
+            "fecha_subida",
+        ]
 
 
 class VinculoDocumentoSerializer(serializers.ModelSerializer):

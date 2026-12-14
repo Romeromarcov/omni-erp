@@ -115,7 +115,7 @@ def empresa_tiene_modulo_activo(empresa, modulo: str) -> bool:
     return mod in activos
 
 
-_ADMIN_ROLE_NAMES = ("admin", "administrador", "administrador general")
+_ADMIN_ROLE_NAMES = ("admin", "administrador", "administrador general", "gerente general")
 
 
 def tiene_permiso_admin_empresa(user, empresa=None) -> bool:
@@ -158,7 +158,14 @@ def tiene_permiso_admin_empresa(user, empresa=None) -> bool:
         id_rol__activo=True,
     )
     if empresa_id is not None:
-        qs = qs.filter(Q(id_rol__id_empresa_id=empresa_id) | Q(id_rol__id_empresa__isnull=True))
+        visible_ids = set(empresas_visibles.values_list("id_empresa", flat=True))
+        admin_scope_ids = {empresa_id}
+        matriz_id = getattr(empresa, "empresa_matriz_id", None)
+        if matriz_id is None:
+            matriz_id = empresas_visibles.filter(pk=empresa_id).values_list("empresa_matriz_id", flat=True).first()
+        if matriz_id is not None and matriz_id in visible_ids:
+            admin_scope_ids.add(matriz_id)
+        qs = qs.filter(Q(id_rol__id_empresa_id__in=admin_scope_ids) | Q(id_rol__id_empresa__isnull=True))
     else:
         qs = qs.filter(Q(id_rol__id_empresa__in=empresas_visibles) | Q(id_rol__id_empresa__isnull=True))
     return qs.exists()
@@ -176,6 +183,42 @@ def _resolver_empresa_objeto(obj):
     if hasattr(obj, "empresa"):
         return obj.empresa
     return None
+
+
+def _exigir_mfa_enrolado_si_aplica(request) -> None:
+    """Lanza PermissionDenied (403 MFA_ENROLLMENT_REQUIRED) si el admin aún no confirmó TOTP."""
+    from rest_framework.exceptions import PermissionDenied
+
+    from apps.core.mfa import ruta_exenta_enrolamiento_mfa, usuario_pendiente_enrolar_mfa
+
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return
+    if getattr(user, "capability_token", None) is not None:
+        return
+    path = getattr(request, "path", "") or getattr(getattr(request, "_request", None), "path", "")
+    if ruta_exenta_enrolamiento_mfa(path):
+        return
+    if usuario_pendiente_enrolar_mfa(user):
+        raise PermissionDenied(
+            detail={
+                "detail": "La política de seguridad de la empresa exige enrolar 2FA/TOTP antes de operar.",
+                "codigo": "MFA_ENROLLMENT_REQUIRED",
+                "code": "MFA_ENROLLMENT_REQUIRED",
+            },
+            code="MFA_ENROLLMENT_REQUIRED",
+        )
+
+
+class IsMfaEnrolledIfRequired(permissions.BasePermission):
+    """Bloquea endpoints de negocio con 403 MFA_ENROLLMENT_REQUIRED cuando requerir_mfa_admins aplica."""
+
+    code = "MFA_ENROLLMENT_REQUIRED"
+    message = "Debe configurar 2FA/TOTP antes de acceder a los endpoints operativos."
+
+    def has_permission(self, request, view):
+        _exigir_mfa_enrolado_si_aplica(request)
+        return True
 
 
 class IsEmpresaAdmin(permissions.BasePermission):
@@ -250,6 +293,9 @@ class HasGranularAccess(permissions.BasePermission):
         "partial_update": "EDITAR",
         "destroy": "ELIMINAR",
         "aprobar": "APROBAR",
+        "aplicar": "APROBAR",
+        "revertir": "APROBAR",
+        "rechazar": "APROBAR",
         "anular": "ANULAR",
         "exportar": "EXPORTAR",
     }
@@ -329,6 +375,7 @@ class HasGranularAccess(permissions.BasePermission):
             "id_acuerdo",
             "id_lote",
             "id_venta_fraccionada",
+            "id_instancia",
         ):
             parent = getattr(obj, parent_attr, None)
             if parent is not None:
@@ -341,6 +388,8 @@ class HasGranularAccess(permissions.BasePermission):
         user = getattr(request, "user", None)
         if not user or not getattr(user, "is_authenticated", False):
             return False
+
+        _exigir_mfa_enrolado_si_aplica(request)
 
         # Tokens máquina-a-máquina validan sus propios scopes granulares.
         if getattr(user, "capability_token", None) is not None:
@@ -365,8 +414,15 @@ class HasGranularAccess(permissions.BasePermission):
         req_data = getattr(request, "data", None)
         empresas = get_empresas_visible(request.user)
         header_empresa = request.headers.get("X-Empresa-ID")
-        qp_empresa = query_params.get("id_empresa")
-        body_empresa = req_data.get("id_empresa") if isinstance(req_data, Mapping) else None
+        qp_field = (
+            "id_empresa"
+            if query_params.get("id_empresa") not in (None, "")
+            else ("empresa" if query_params.get("empresa") not in (None, "") else "empresa_id")
+        )
+        qp_empresa = query_params.get(qp_field)
+        body_empresa = None
+        if isinstance(req_data, Mapping):
+            body_empresa = req_data.get("id_empresa") or req_data.get("empresa") or req_data.get("empresa_id")
         is_safe_method = request.method in permissions.SAFE_METHODS
 
         empresas_a_validar = []
@@ -384,7 +440,7 @@ class HasGranularAccess(permissions.BasePermission):
                 try:
                     qp_uuid = str(uuid.UUID(str(qp_empresa).strip()))
                 except (ValueError, TypeError) as exc:
-                    raise ValidationError({"id_empresa": "Identificador de empresa inválido."}) from exc
+                    raise ValidationError({qp_field: "Identificador de empresa inválido."}) from exc
                 empresa_qp = empresas.filter(pk=qp_uuid).first()
                 if empresa_qp is None:
                     if not is_safe_method:
@@ -405,18 +461,22 @@ class HasGranularAccess(permissions.BasePermission):
                 if all(e.pk != empresa_body.pk for e in empresas_a_validar):
                     empresas_a_validar.append(empresa_body)
         elif qp_empresa:
+            if "\x00" in str(qp_empresa):
+                raise ValidationError({qp_field: "Identificador de empresa inválido."})
+            qp_uuid = None
             try:
                 qp_uuid = str(uuid.UUID(str(qp_empresa).strip()))
             except (ValueError, TypeError) as exc:
-                raise ValidationError({"id_empresa": "Identificador de empresa inválido."}) from exc
-            empresa_qp = empresas.filter(pk=qp_uuid).first()
+                if is_safe_method and not getattr(view, "not_found_on_invalid_empresa_id", False):
+                    raise ValidationError({qp_field: "Identificador de empresa inválido."}) from exc
+            empresa_qp = empresas.filter(pk=qp_uuid).first() if qp_uuid else None
             if empresa_qp is not None:
                 empresas_a_validar.append(empresa_qp)
-            elif not is_safe_method:
+            elif qp_uuid is not None and not is_safe_method:
                 return False
             else:
-                # En GET ?id_empresa=<ajeno>, validar RBAC contra empresa activa del usuario;
-                # get_queryset() filtra por empresas visibles y devuelve 200 [] sin filtrar datos.
+                # En GET ?id_empresa=<ajeno> (o POST con query param no-UUID irrelevante), validar RBAC
+                # contra la empresa activa del usuario; el cuerpo / get_queryset() aplica su propia validación.
                 empresa_fallback = empresas.first()
                 if empresa_fallback is not None:
                     empresas_a_validar.append(empresa_fallback)
@@ -508,6 +568,78 @@ class HasGranularAccess(permissions.BasePermission):
         return bool(res["permitido"])
 
 
+_CATALOGOS_MAESTROS_DEPENDIENTES: tuple[tuple[str, tuple[str, ...], frozenset[str]], ...] = (
+    (
+        "inventario",
+        (
+            "/api/inventario/productos/",
+            "/api/inventario/categorias-producto/",
+            "/api/inventario/unidades-medida/",
+            "/api/inventario/variantes-producto/",
+            "/api/almacenes/almacenes/",
+        ),
+        frozenset({"ventas", "flota", "despacho", "cobranza", "compras", "gastos", "manufactura", "costos"}),
+    ),
+    (
+        "crm",
+        ("/api/crm/clientes/",),
+        frozenset({"ventas", "flota", "despacho", "cobranza", "connect", "servicio-cliente"}),
+    ),
+    (
+        "finanzas",
+        (
+            "/api/finanzas/monedas",
+            "/api/finanzas/metodos-pago",
+            "/api/finanzas/tasas-cambio",
+            "/api/finanzas/tipos-tasa-cambio",
+        ),
+        frozenset(
+            {
+                "ventas",
+                "flota",
+                "despacho",
+                "cobranza",
+                "compras",
+                "gastos",
+                "tesoreria",
+                "banca-electronica",
+                "contabilidad",
+                "fiscal",
+                "rrhh",
+            }
+        ),
+    ),
+    (
+        "proveedores",
+        ("/api/proveedores/",),
+        frozenset({"compras", "gastos", "inventario", "flota"}),
+    ),
+    (
+        "rrhh",
+        ("/api/rrhh/empleados/",),
+        frozenset({"ventas", "flota", "despacho", "control-asistencia", "tareas", "gastos"}),
+    ),
+    (
+        "contabilidad",
+        ("/api/contabilidad/centros-costo/",),
+        frozenset({"ventas", "compras", "gastos", "flota", "rrhh", "manufactura"}),
+    ),
+)
+
+
+def _permite_lectura_catalogo_maestro_por_dependencia(request, empresa, modulo: str) -> bool:
+    """Permite GET/HEAD/OPTIONS a catálogos maestros referenciales si una micro-app dependiente está activa."""
+    if request.method not in permissions.SAFE_METHODS:
+        return False
+    path = str(getattr(request, "path", "") or getattr(getattr(request, "_request", None), "path", ""))
+    if not path:
+        return False
+    for mod_cat, prefijos, dependientes in _CATALOGOS_MAESTROS_DEPENDIENTES:
+        if modulo == mod_cat and any(path.startswith(pref) for pref in prefijos):
+            return any(empresa_tiene_modulo_activo(empresa, dep) for dep in dependientes)
+    return False
+
+
 class HasActiveModulePermission(permissions.BasePermission):
     """Bloquea con HTTP 403 (MODULO_NO_ACTIVO) si la micro-app no está activa para la empresa."""
 
@@ -520,7 +652,11 @@ class HasActiveModulePermission(permissions.BasePermission):
 
         if getattr(view, "module_exempt", False):
             return None
-        explicit = getattr(view, "modulo_activo", None) or getattr(view, "micro_app_modulo", None)
+        explicit = (
+            getattr(view, "modulo_activo", None)
+            or getattr(view, "modulo_requerido", None)
+            or getattr(view, "micro_app_modulo", None)
+        )
         if explicit:
             return normalizar_slug_modulo(explicit)
         qs = getattr(view, "queryset", None)
@@ -560,8 +696,12 @@ class HasActiveModulePermission(permissions.BasePermission):
         query_params = getattr(request, "query_params", getattr(request, "GET", {})) or {}
         req_data = getattr(request, "data", None)
         header_empresa = headers.get("X-Empresa-ID")
-        qp_empresa = query_params.get("id_empresa")
-        body_empresa = req_data.get("id_empresa") if isinstance(req_data, Mapping) else None
+        qp_empresa = query_params.get("id_empresa") or query_params.get("empresa") or query_params.get("empresa_id")
+        body_empresa = (
+            (req_data.get("id_empresa") or req_data.get("empresa") or req_data.get("empresa_id"))
+            if isinstance(req_data, Mapping)
+            else None
+        )
 
         encontradas: list[Any] = []
         for raw_id in (header_empresa, qp_empresa, body_empresa):
@@ -585,6 +725,8 @@ class HasActiveModulePermission(permissions.BasePermission):
         if not user or not getattr(user, "is_authenticated", False):
             return False
 
+        _exigir_mfa_enrolado_si_aplica(request)
+
         modulo = self._resolver_modulo(view)
         if not modulo or modulo in _CORE_MICRO_APPS:
             return True
@@ -600,6 +742,8 @@ class HasActiveModulePermission(permissions.BasePermission):
 
         for emp in empresas_a_validar:
             if not empresa_tiene_modulo_activo(emp, modulo):
+                if _permite_lectura_catalogo_maestro_por_dependencia(request, emp, modulo):
+                    continue
                 self.message = f"El módulo '{modulo}' no está activado para la empresa '{emp}'."
                 return False
         return True
@@ -617,6 +761,8 @@ class HasActiveModulePermission(permissions.BasePermission):
         if empresa_obj is None:
             return True
         if not empresa_tiene_modulo_activo(empresa_obj, modulo):
+            if _permite_lectura_catalogo_maestro_por_dependencia(request, empresa_obj, modulo):
+                return True
             self.message = f"El módulo '{modulo}' no está activado para la empresa '{empresa_obj}'."
             return False
         return True

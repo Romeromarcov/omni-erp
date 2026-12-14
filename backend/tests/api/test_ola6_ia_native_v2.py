@@ -48,6 +48,14 @@ from apps.personalizacion.studio_ia import aplicar_propuesta, aprobar_propuesta,
 pytestmark = [pytest.mark.django_db, pytest.mark.tenant]
 
 
+@pytest.fixture(autouse=True)
+def _otorgar_admin_ola6(request, empresa_a, user_a):
+    if request.node.name == "test_agente_l2_intersecta_allowlist_con_modulos_y_rbac":
+        return
+    rol, _ = Roles.objects.get_or_create(id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True})
+    UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol)
+
+
 # ── 1. ProveedorLLMEmpresa (BYO-Key, SSRF, Presupuesto, Test Conexión, RLS) ──
 
 

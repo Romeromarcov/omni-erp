@@ -35,11 +35,15 @@ app.autodiscover_tasks()
 @worker_process_init.connect(weak=False)
 def _init_celery_telemetry(**_kwargs):
     """
-    Inicializa OpenTelemetry en cada worker tras fork() cuando OTEL_ENABLED=true.
+    Verifica invariante fail-closed del rol RLS en producción e inicializa
+    OpenTelemetry en cada worker tras fork() cuando OTEL_ENABLED=true.
 
     Se conecta a ``worker_process_init`` (y no a nivel de módulo) para evitar
     compartir hilos del ``BatchSpanProcessor`` entre el proceso padre y los hijos.
     """
+    from apps.core.rls import assert_production_rls_role_safe
+
+    assert_production_rls_role_safe()
     try:
         from apps.core.telemetry import init_telemetry, is_telemetry_enabled
 

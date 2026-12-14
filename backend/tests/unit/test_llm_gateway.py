@@ -1216,7 +1216,9 @@ class TestMultiproveedorV2:
         assert llm_gateway._gasto_mensual_empresa_usd(None, "openai") == Decimal("0.000000")
         assert llm_gateway._cargar_proveedores_empresa(None) == []
         with patch("apps.agentes.models.ConsumoLLM.objects.filter", side_effect=RuntimeError("db")):
-            assert llm_gateway._gasto_mensual_empresa_usd("e1", "openai") == Decimal("0.000000")
+            with pytest.raises(LLMUnavailable):
+                llm_gateway._gasto_mensual_empresa_usd("e1", "openai")
+            assert llm_gateway._gasto_mensual_empresa_usd("e1", "openai", fail_closed=False) == Decimal("0.000000")
         with patch("apps.agentes.models.ProveedorLLMEmpresa.objects.filter", side_effect=RuntimeError("db")):
             assert llm_gateway._cargar_proveedores_empresa("e1") == []
 

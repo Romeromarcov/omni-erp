@@ -1263,8 +1263,13 @@ class _RutaProveedor:
     es_byo_key: bool = False
 
 
-def _gasto_mensual_empresa_usd(empresa_pk: Any, proveedor: str) -> Decimal:
-    """Suma el consumo USD del mes calendario actual para ``(empresa, proveedor)``."""
+def _gasto_mensual_empresa_usd(empresa_pk: Any, proveedor: str, *, fail_closed: bool = True) -> Decimal:
+    """Suma el consumo USD del mes calendario actual para ``(empresa, proveedor)``.
+
+    A2-P0-4: Cuando ``fail_closed=True`` (comportamiento por defecto al evaluar topes
+    de presupuesto), un fallo de BD NO se silencia devolviendo 0: lanza ``LLMUnavailable``
+    para impedir consumir presupuesto sin control.
+    """
     if empresa_pk is None:
         return Decimal("0.000000")
     try:
@@ -1281,7 +1286,18 @@ def _gasto_mensual_empresa_usd(empresa_pk: Any, proveedor: str) -> Decimal:
             creado_en__month=ahora.month,
         ).aggregate(total=Sum("costo_estimado_usd"))
         return Decimal(str(agg.get("total") or "0"))
-    except Exception:  # noqa: BLE001 — fail-safe si BD no disponible en tests unitarios
+    except Exception as exc:  # noqa: BLE001
+        if fail_closed:
+            logger.error(
+                "llm_presupuesto_verificacion_fallida | empresa=%s | proveedor=%s | err=%s",
+                empresa_pk,
+                proveedor,
+                type(exc).__name__,
+            )
+            raise LLMUnavailable(
+                "No se pudo verificar el consumo mensual de presupuesto LLM de la empresa.",
+                proveedor=proveedor,
+            ) from exc
         return Decimal("0.000000")
 
 
@@ -1488,6 +1504,7 @@ class LLMGateway:
 
         rutas: list[_RutaProveedor] = []
         presupuesto_bloqueado = False
+        ultimo_prov_presupuesto: str | None = None
         ultimo_motivo_no_disp: str = ""
 
         # 1) Proveedores configurados por la empresa (BYO-Key / prioridad)
@@ -1506,9 +1523,10 @@ class LLMGateway:
 
                 prov_meta = PROVEEDORES_CONFIG[prov]
                 if prov_meta.get("pago", True) and cfg_emp.presupuesto_mensual_usd is not None:
-                    gasto_mes = _gasto_mensual_empresa_usd(emp_pk, prov)
+                    gasto_mes = _gasto_mensual_empresa_usd(emp_pk, prov, fail_closed=True)
                     if gasto_mes >= cfg_emp.presupuesto_mensual_usd:
                         presupuesto_bloqueado = True
+                        ultimo_prov_presupuesto = prov
                         logger.warning(
                             "llm_presupuesto_agotado | empresa=%s | proveedor=%s | gasto=%s | limite=%s",
                             emp_pk,
@@ -1549,6 +1567,15 @@ class LLMGateway:
                         es_byo_key=(cfg_emp.modo_facturacion == "BYO_KEY"),
                     )
                 )
+
+        # A2-P0-4: Si la empresa configuró presupuesto mensual y lo agotó, JAMÁS caer al pool global de Omni.
+        if presupuesto_bloqueado:
+            if not rutas:
+                raise LLMBudgetExceeded(
+                    "Presupuesto mensual LLM agotado para la empresa.",
+                    proveedor=ultimo_prov_presupuesto or self.proveedor,
+                )
+            return rutas
 
         # 2) Fallback al pool global de Omni (OMNI_METERED)
         if self.proveedor not in PROVEEDORES_CONFIG:

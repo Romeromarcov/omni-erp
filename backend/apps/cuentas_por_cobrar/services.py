@@ -88,12 +88,19 @@ def registrar_abono(cxc, monto: Decimal, usuario, descripcion: str = "") -> "Abo
     # sin mapeo) procede sin asiento (R-PROD-3). Si la CxC no tiene empresa
     # asociada no hay contexto de tenant para el asiento y se omite.
     if cxc.empresa_id:
-        from apps.contabilidad.services import AsientoError, generar_asiento_o_fallar
+        from apps.contabilidad.services import AsientoError, convertir_a_moneda_base_empresa, generar_asiento_o_fallar
         from apps.core.base_models import resolver_ambito_documento
 
         ambito_cxc = resolver_ambito_documento(cxc)
         try:
-            generar_asiento_o_fallar("PAGO_CXC", abono, cxc.empresa, monto, usuario=usuario, ambito=ambito_cxc)
+            monto_asiento = convertir_a_moneda_base_empresa(
+                monto,
+                getattr(cxc, "id_moneda", None),
+                cxc.empresa,
+                tasa_documento=getattr(cxc, "tasa_cambio", None),
+                fecha=getattr(cxc, "fecha_emision", None),
+            )
+            generar_asiento_o_fallar("PAGO_CXC", abono, cxc.empresa, monto_asiento, usuario=usuario, ambito=ambito_cxc)
         except AsientoError as exc:
             logger.exception(
                 "registrar_abono: asiento PAGO_CXC obligatorio falló | empresa=%s | cxc=%s",

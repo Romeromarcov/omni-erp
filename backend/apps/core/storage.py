@@ -202,6 +202,21 @@ class StorageService:
 
         return s3_key, size_bytes
 
+    @staticmethod
+    def validate_tenant_key(s3_key: str, empresa_id: str) -> str:
+        """Valida que ``s3_key`` sea segura y pertenezca estrictamente al prefijo ``empresas/{empresa_id}/``."""
+        raw = str(s3_key or "").strip()
+        if not raw or "\x00" in raw or "\\" in raw or raw.startswith("/") or "://" in raw:
+            raise ValueError("Ruta de almacenamiento inválida o insegura.")
+        segments = raw.split("/")
+        if any(seg in ("", ".", "..") for seg in segments):
+            raise ValueError("Ruta de almacenamiento inválida (path traversal detectado).")
+        emp_clean = str(empresa_id or "").strip()
+        expected_prefix = f"empresas/{emp_clean}/"
+        if not emp_clean or not raw.startswith(expected_prefix):
+            raise ValueError("Acceso denegado: la ruta de almacenamiento no pertenece a la empresa activa.")
+        return raw
+
     def generate_presigned_url(
         self,
         s3_key: str,

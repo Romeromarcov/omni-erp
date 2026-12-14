@@ -119,7 +119,9 @@ def test_un_evento_nuevo_se_crea_con_post_y_devuelve_el_id_de_google(evento):
     ):
         assert google_calendar.upsert(evento) == "gid-1"
     put.assert_not_called()
-    assert post.call_args.args[0].endswith(f"/{CAL_ID}/events")
+    from urllib.parse import quote
+
+    assert post.call_args.args[0].endswith(f"/{quote(CAL_ID, safe='')}/events")
     assert post.call_args.kwargs["json"]["summary"] == "Activación Bodega X"
 
 
@@ -132,7 +134,9 @@ def test_un_evento_ya_sincronizado_se_actualiza_con_put(evento):
     ):
         assert google_calendar.upsert(evento) == "gid-7"
     post.assert_not_called()
-    assert put.call_args.args[0].endswith(f"/{CAL_ID}/events/gid-7")
+    from urllib.parse import quote
+
+    assert put.call_args.args[0].endswith(f"/{quote(CAL_ID, safe='')}/events/gid-7")
 
 
 def test_un_error_http_al_guardar_se_propaga(evento):
@@ -156,7 +160,9 @@ def test_borrar_acepta_los_estados_que_significan_ya_borrado(evento, estado):
         patch.object(google_calendar.requests, "delete", return_value=r) as delete,
     ):
         google_calendar.borrar(evento)
-    assert delete.call_args.args[0].endswith(f"/{CAL_ID}/events/gid-9")
+    from urllib.parse import quote
+
+    assert delete.call_args.args[0].endswith(f"/{quote(CAL_ID, safe='')}/events/gid-9")
     r.raise_for_status.assert_not_called()
 
 

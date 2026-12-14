@@ -596,18 +596,25 @@ def consumir_materiales_orden(
     usuario: Any,
     fecha_hora: Any = None,
     incluir_opcionales: bool = False,
+    consumo_adicional: bool = False,
 ) -> dict[str, Any]:
     """Explota la BOM de la orden y descuenta los materiales del inventario al costo real
     FIFO/Promedio (`CONSUMO_PRODUCCION`), creando `ConsumoMaterial` y contabilizando `MP -> WIP`."""
     from apps.inventario.models import Producto
     from apps.inventario.services import registrar_movimiento
 
-    from .models import ConsumoMaterial
+    from .models import ConsumoMaterial, OrdenProduccion
 
+    orden_locked = OrdenProduccion.objects.select_for_update(of=("self",)).get(pk=orden.pk)
     if orden.lista_materiales is None:
         raise ManufacturaError("La orden no tiene lista de materiales asociada.")
-    if orden.estado in ("finalizada", "cancelada"):
-        raise ManufacturaError(f"La orden está {orden.estado}; no admite consumo de materiales.")
+    if orden_locked.estado in ("finalizada", "cancelada"):
+        raise ManufacturaError(f"La orden está {orden_locked.estado}; no admite consumo de materiales.")
+    if not consumo_adicional and ConsumoMaterial.objects.filter(orden_produccion=orden_locked).exists():
+        raise ManufacturaError(
+            "Los materiales BOM de esta orden de producción ya fueron consumidos; "
+            "indique consumo_adicional=True para registrar un consumo extraordinario."
+        )
 
     fecha = fecha_hora or timezone.now()
     requerimientos = explotar_lista_materiales(
@@ -680,7 +687,48 @@ def registrar_produccion_terminada(
         raise ManufacturaError(f"La orden tiene {pendientes} etapa(s) pendiente(s); complétalas antes de cerrar.")
     fecha = fecha_hora or timezone.now()
 
-    costo = costeo_real_orden(orden, mano_obra=mano_obra, costos_indirectos=costos_indirectos, cantidad_producida=cant)
+    cant_orden = _d(orden.cantidad)
+    producido_prev = sum(
+        (_d(p.cantidad) for p in ProduccionTerminada.objects.filter(orden_produccion=orden)),
+        Decimal("0"),
+    )
+    es_parcial = cant_orden > Decimal("0") and (cant < cant_orden or producido_prev > Decimal("0"))
+    if not es_parcial:
+        costo = costeo_real_orden(
+            orden,
+            mano_obra=mano_obra,
+            costos_indirectos=costos_indirectos,
+            cantidad_producida=cant,
+        )
+    else:
+        factor_entrega = min(Decimal("1"), cant / cant_orden)
+        base_orden = costeo_real_orden(
+            orden,
+            mano_obra=Decimal("0"),
+            costos_indirectos=Decimal("0"),
+            cantidad_producida=cant_orden,
+        )
+        mat_entrega = (_d(base_orden["costo_materiales"]) * factor_entrega).quantize(Decimal("0.0001"))
+        mo_entrega = (
+            _d(mano_obra).quantize(Decimal("0.0001"))
+            if mano_obra is not None
+            else (costo_mano_obra_orden(orden) * factor_entrega).quantize(Decimal("0.0001"))
+        )
+        oh_entrega = (
+            _d(costos_indirectos).quantize(Decimal("0.0001"))
+            if costos_indirectos is not None
+            else _overhead_empresa(orden.empresa, mat_entrega + mo_entrega).quantize(Decimal("0.0001"))
+        )
+        total_entrega = (mat_entrega + mo_entrega + oh_entrega).quantize(Decimal("0.0001"))
+        cu_entrega = (total_entrega / cant).quantize(Decimal("0.0001"))
+        costo = {
+            "costo_materiales": mat_entrega,
+            "mano_obra": mo_entrega,
+            "costos_indirectos": oh_entrega,
+            "costo_total": total_entrega,
+            "cantidad_producida": cant,
+            "costo_unitario": cu_entrega,
+        }
 
     registrar_movimiento(
         empresa=orden.empresa,

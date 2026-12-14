@@ -15,31 +15,25 @@ jobs:
     name: "pg_dump + subida a S3"
     runs-on: ubuntu-latest
     env:
-      # Guardado: si no hay host de BD configurado en secrets, el job se omite
-      # limpiamente (no falla), igual que el workflow de deploy.
       BACKUP_DB_HOST: ${{ secrets.BACKUP_DB_HOST }}
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: ¿Backup configurado?
-        id: gate
+      - name: Verificar secrets BACKUP_* obligatorios (fail-closed)
         run: |
-          if [ -z "$BACKUP_DB_HOST" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Sin secret BACKUP_DB_HOST — backup omitido (no es un error)."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$BACKUP_DB_HOST" ] || [ -z "$BACKUP_S3_BUCKET" ]; then
+            echo "::error::Faltan secrets BACKUP_* requeridos para ejecutar respaldo offsite S3 (BACKUP_DB_HOST / BACKUP_S3_BUCKET)."
+            exit 1
           fi
 
       - name: Instalar cliente PostgreSQL + awscli
-        if: steps.gate.outputs.run == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends postgresql-client awscli
 
       - name: Ejecutar backup
-        if: steps.gate.outputs.run == 'true'
         env:
           DB_HOST: ${{ secrets.BACKUP_DB_HOST }}
           DB_PORT: ${{ secrets.BACKUP_DB_PORT }}

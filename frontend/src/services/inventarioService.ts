@@ -176,6 +176,7 @@ export const stockActualService = {
     const acumulado: StockActual[] = [];
     for (let page = 1; page <= 50; page++) {
       qs.set('page', String(page));
+      qs.set('page_size', '500');
       const response = await get<PaginatedResponse<StockActual> | StockActual[]>(
         `/inventario/stock-actual/?${qs.toString()}`
       );
@@ -205,7 +206,7 @@ export const productoInventarioService = {
     const base = `/inventario/productos/${params?.empresa ? `?empresa=${params.empresa}&` : '?'}`;
     const acumulado: Producto[] = [];
     for (let page = 1; page <= 50; page++) {
-      const response = await get<PaginatedResponse<Producto> | Producto[]>(`${base}page=${page}`);
+      const response = await get<PaginatedResponse<Producto> | Producto[]>(`${base}page=${page}&page_size=500`);
       acumulado.push(...toList<Producto>(response));
       const next = Array.isArray(response) ? null : (response.next ?? null);
       if (!next) break;

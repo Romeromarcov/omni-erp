@@ -1,5 +1,6 @@
 import { readOfflineSessionMeta } from '../lib/offlineSessionMeta';
 import { getActiveLanguage } from '../i18n/language';
+import { getEmpresaId } from '../utils/empresa';
 
 // FE-LOW-S2: el default a localhost solo es válido en desarrollo. En un build de
 // producción sin VITE_API_URL configurada apuntaríamos a localhost (bug silente);
@@ -101,14 +102,21 @@ function authHeaders(endpoint: string, extra?: HeadersInit): Record<string, stri
     Accept: 'application/json',
     'Accept-Language': getActiveLanguage(),
   };
-  if (!isAuthEndpoint(endpoint) && accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+  const extraEntries = extra ? Object.fromEntries(new Headers(extra)) : null;
+  if (!isAuthEndpoint(endpoint)) {
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+    const activeEmpresaId = getEmpresaId();
+    if (activeEmpresaId && !(extraEntries && 'x-empresa-id' in extraEntries)) {
+      headers['X-Empresa-ID'] = activeEmpresaId;
+    }
   }
   // Merge caller-provided headers last so they win. Headers normaliza los
   // nombres y el spread crea propiedades de datos propias (CreateDataProperty),
   // inmune a claves especiales como "__proto__" (CTF-006).
-  if (extra) {
-    return { ...headers, ...Object.fromEntries(new Headers(extra)) };
+  if (extraEntries) {
+    return { ...headers, ...extraEntries };
   }
   return headers;
 }

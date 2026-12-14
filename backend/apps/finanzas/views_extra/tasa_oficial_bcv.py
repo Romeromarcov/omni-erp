@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.finanzas.cache import obtener_tasa_oficial_bcv_payload
 from apps.finanzas.models import Moneda
 
@@ -19,8 +19,10 @@ class TasaCambioOficialBCVView(APIView):
       - moneda_destino (ej: VES)
     """
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "finanzas"
     modulo_activo = "finanzas"
+    not_found_on_invalid_empresa_id = True
 
     def get(self, request):
         # localdate() = hoy en TIME_ZONE (America/Caracas), no en UTC: con

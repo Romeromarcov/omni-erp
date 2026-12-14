@@ -252,6 +252,7 @@ def generar_asiento_o_fallar(
     *,
     ambito: str | None = None,
     centro_costo: CentroCosto | None = None,
+    invertir: bool = False,
 ) -> tuple[AsientoContable | None, str | None]:
     """Aplica la política R-CODE-11 / ADR-016 de forma uniforme en todos los callsites.
 
@@ -277,6 +278,9 @@ def generar_asiento_o_fallar(
         return None, advertencia
 
     try:
+        extra_kwargs: dict[str, Any] = {}
+        if invertir:
+            extra_kwargs["invertir"] = True
         asiento = generar_asiento(
             tipo,
             documento,
@@ -285,6 +289,7 @@ def generar_asiento_o_fallar(
             usuario=usuario,
             ambito=ambito,
             centro_costo=centro_costo,
+            **extra_kwargs,
         )
         return asiento, None
     except MapeoContableNoEncontrado as exc:
@@ -496,6 +501,91 @@ def _convertir_moneda_opcional(
     return monto, valor_tasa
 
 
+def convertir_a_moneda_base_empresa(
+    monto: Decimal,
+    moneda_origen: Any,
+    empresa: Empresa,
+    *,
+    tasa_documento: Decimal | None = None,
+    fecha: date | None = None,
+    precision: Decimal = _CENT,
+) -> Decimal:
+    """Convierte ``monto`` desde ``moneda_origen`` hacia ``empresa.id_moneda_base``.
+
+    Si ``moneda_origen`` es ``None``, ``empresa.id_moneda_base`` es ``None`` o ambas
+    coinciden, retorna ``monto`` cuantizado a ``precision`` sin alterar flujos monomoneda.
+    Para documentos en ``VES`` con empresa en ``USD`` (y ``tasa_documento > 1`` en ``Bs/USD``),
+    divide ``monto / tasa_documento`` manteniendo simetría exacta con ``aplicar_pago_a_documentos``.
+    """
+    monto_d = Decimal(str(monto or "0"))
+    if monto_d == Decimal("0"):
+        return Decimal("0").quantize(precision, rounding=ROUND_HALF_UP)
+
+    moneda_base = getattr(empresa, "id_moneda_base", None)
+    if moneda_origen is None or moneda_base is None:
+        return monto_d.quantize(precision, rounding=ROUND_HALF_UP)
+
+    orig_pk = getattr(moneda_origen, "pk", moneda_origen)
+    if orig_pk == moneda_base.pk:
+        return monto_d.quantize(precision, rounding=ROUND_HALF_UP)
+
+    orig_iso = (getattr(moneda_origen, "codigo_iso", "") or "").strip().upper()
+    base_iso = (getattr(moneda_base, "codigo_iso", "") or "").strip().upper()
+    moneda_pais_id = getattr(empresa, "id_moneda_pais_id", None)
+    es_orig_pais = orig_iso == "VES" or (moneda_pais_id is not None and orig_pk == moneda_pais_id)
+    es_base_pais = base_iso == "VES" or (moneda_pais_id is not None and moneda_base.pk == moneda_pais_id)
+
+    tasa_doc = Decimal(str(tasa_documento)) if tasa_documento is not None else Decimal("0")
+    if tasa_doc > Decimal("0") and tasa_doc != Decimal("1"):
+        if es_orig_pais and not es_base_pais:
+            res = (monto_d / tasa_doc) if tasa_doc > Decimal("1") else (monto_d * tasa_doc)
+            return res.quantize(precision, rounding=ROUND_HALF_UP)
+        if es_base_pais and not es_orig_pais:
+            res = (monto_d * tasa_doc) if tasa_doc > Decimal("1") else (monto_d / tasa_doc)
+            return res.quantize(precision, rounding=ROUND_HALF_UP)
+
+    from apps.finanzas.services import TasaCambioError, obtener_tasa_cambio
+
+    fecha_ref = fecha or timezone.localdate()
+    try:
+        tasa_dir = obtener_tasa_cambio(moneda_origen, moneda_base, empresa=empresa, fecha=fecha_ref)
+        if Decimal(str(tasa_dir.valor_tasa)) > Decimal("0"):
+            return (monto_d * Decimal(str(tasa_dir.valor_tasa))).quantize(precision, rounding=ROUND_HALF_UP)
+    except TasaCambioError:
+        pass
+
+    try:
+        tasa_inv = obtener_tasa_cambio(moneda_base, moneda_origen, empresa=empresa, fecha=fecha_ref)
+        val_inv = Decimal(str(tasa_inv.valor_tasa))
+        if val_inv > Decimal("0"):
+            return (monto_d / val_inv).quantize(precision, rounding=ROUND_HALF_UP)
+    except TasaCambioError as exc:
+        if tasa_doc > Decimal("0") and tasa_doc != Decimal("1"):
+            return (monto_d * tasa_doc).quantize(precision, rounding=ROUND_HALF_UP)
+        if contabilidad_habilitada(empresa):
+            raise AsientoError(
+                f"No hay tasa de cambio disponible para convertir {orig_iso or orig_pk} "
+                f"a moneda base {base_iso or moneda_base.pk}: {exc}"
+            ) from exc
+
+    return monto_d.quantize(precision, rounding=ROUND_HALF_UP)
+
+
+def cuadrar_desglose_moneda_base(
+    total_mb: Decimal,
+    base_mb: Decimal,
+    *extras_mb: Decimal,
+) -> tuple[Decimal, Decimal]:
+    """Reconcilia diferencias de redondeo FX (<= 0.02) entre total convertido y suma de componentes."""
+    suma_partes = (base_mb + sum(extras_mb, Decimal("0.00"))).quantize(_CENT, rounding=ROUND_HALF_UP)
+    diff_fx = (total_mb - suma_partes).quantize(_CENT, rounding=ROUND_HALF_UP)
+    if diff_fx != Decimal("0.00") and abs(diff_fx) <= Decimal("0.02") and base_mb + diff_fx > Decimal("0.00"):
+        return total_mb.quantize(_CENT, rounding=ROUND_HALF_UP), (base_mb + diff_fx).quantize(
+            _CENT, rounding=ROUND_HALF_UP
+        )
+    return suma_partes, base_mb.quantize(_CENT, rounding=ROUND_HALF_UP)
+
+
 def _calcular_importes_trimonetarios_linea(
     empresa: Empresa,
     monto_base: Decimal,
@@ -670,6 +760,7 @@ def generar_asiento(
     *,
     ambito: str | None = None,
     centro_costo: CentroCosto | None = None,
+    invertir: bool = False,
 ) -> AsientoContable:
     """
     Crea un AsientoContable con dos líneas (debe/haber) para el documento dado.
@@ -705,8 +796,10 @@ def generar_asiento(
             "Configure el mapeo en Contabilidad → Configuración de Mapeos."
         )
 
-    _validar_cuenta_imputable(mapeo.cuenta_debe, contexto=f"mapeo {tipo} (debe)")
-    _validar_cuenta_imputable(mapeo.cuenta_haber, contexto=f"mapeo {tipo} (haber)")
+    cta_debe = mapeo.cuenta_haber if invertir else mapeo.cuenta_debe
+    cta_haber = mapeo.cuenta_debe if invertir else mapeo.cuenta_haber
+    _validar_cuenta_imputable(cta_debe, contexto=f"mapeo {tipo} (debe)")
+    _validar_cuenta_imputable(cta_haber, contexto=f"mapeo {tipo} (haber)")
 
     diario = _resolver_diario_para_asiento(empresa, tipo, mapeo)
     ambito_resuelto = _resolver_ambito_asiento(ambito, documento, diario)
@@ -731,7 +824,7 @@ def generar_asiento(
 
     DetalleAsiento.objects.create(
         id_asiento=asiento,
-        id_cuenta_contable=mapeo.cuenta_debe,
+        id_cuenta_contable=cta_debe,
         id_contacto=contacto,
         id_centro_costo=centro_costo,
         debe=monto,
@@ -748,7 +841,7 @@ def generar_asiento(
     )
     DetalleAsiento.objects.create(
         id_asiento=asiento,
-        id_cuenta_contable=mapeo.cuenta_haber,
+        id_cuenta_contable=cta_haber,
         id_contacto=contacto,
         id_centro_costo=centro_costo,
         debe=Decimal("0"),

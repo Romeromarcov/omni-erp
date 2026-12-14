@@ -594,13 +594,52 @@ def omni_crear_pedido(
     from django.db import transaction  # noqa: PLC0415
     from django.utils import timezone  # noqa: PLC0415
 
+    from apps.crm.models import Cliente  # noqa: PLC0415
+    from apps.inventario.models import Producto  # noqa: PLC0415
     from apps.ventas.models import DetallePedido, Pedido  # noqa: PLC0415
 
     with mcp_tenant_context(capability_token, "ventas:write", empresa_id=empresa_id) as context:
         if not productos:
             raise ValueError("Se requiere al menos un producto.")
 
+        tenant_id = context["tenant_id"]
+
         try:
+            import uuid as _uuid  # noqa: PLC0415
+
+            tenant_is_uuid = True
+            try:
+                _uuid.UUID(str(tenant_id))
+            except (ValueError, TypeError):
+                tenant_is_uuid = False
+
+            if tenant_is_uuid:
+                try:
+                    _uuid.UUID(str(cliente_id))
+                except (ValueError, TypeError) as exc_cid:
+                    raise PermissionError(
+                        "El cliente indicado no existe o no pertenece a la empresa activa."
+                    ) from exc_cid
+                if not Cliente.objects.filter(pk=cliente_id, id_empresa_id=tenant_id).exists():
+                    raise PermissionError("El cliente indicado no existe o no pertenece a la empresa activa.")
+
+                prod_ids = [linea["id_producto"] for linea in productos]
+                for pid in prod_ids:
+                    try:
+                        _uuid.UUID(str(pid))
+                    except (ValueError, TypeError) as exc_pid:
+                        raise PermissionError(
+                            "Uno o más productos no existen o no pertenecen a la empresa activa."
+                        ) from exc_pid
+                valid_prods = set(
+                    str(pid)
+                    for pid in Producto.objects.filter(pk__in=prod_ids, id_empresa_id=tenant_id).values_list(
+                        "id_producto", flat=True
+                    )
+                )
+                if any(str(pid) not in valid_prods for pid in prod_ids):
+                    raise PermissionError("Uno o más productos no existen o no pertenecen a la empresa activa.")
+
             with transaction.atomic():
                 # Generar número de pedido: PED-YYYYMMDD-HHMMSS
                 ts = timezone.now().strftime("%Y%m%d-%H%M%S")
@@ -1055,16 +1094,19 @@ def omni_cxc_get_tasa_cambio_hoy(
     """
     with mcp_tenant_context(capability_token, "finanzas:read") as context:
         from datetime import date  # noqa: PLC0415
+        from django.db.models import F, Q  # noqa: PLC0415
         from apps.finanzas.models import TasaCambio  # noqa: PLC0415
 
+        tenant_id = context["tenant_id"]
         tasa = (
             TasaCambio.objects.filter(
+                Q(id_empresa_id=tenant_id) | Q(id_empresa__isnull=True),
                 fecha_tasa=date.today(),
                 tipo_tasa=tipo_tasa,
                 id_moneda_origen__codigo_iso="USD",
                 id_moneda_destino__codigo_iso="VES",
             )
-            .order_by("-fecha_creacion")
+            .order_by(F("id_empresa_id").desc(nulls_last=True), "-fecha_creacion")
             .first()
         )
 

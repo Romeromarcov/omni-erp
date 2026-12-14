@@ -60,6 +60,8 @@ def test_pull_productos_devuelve_catalogo_con_whitelist(client_a, catalogo):
         "precio_venta_sugerido",
         "activo",
         "fecha_actualizacion",
+        "aplica_iva",
+        "alicuota_iva",
     }
     # Decimal serializado como string sin pérdida de precisión (R-CODE-4)
     assert fila["costo_promedio"] == "12.3456"

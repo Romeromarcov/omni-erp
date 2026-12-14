@@ -19,6 +19,7 @@ export interface EstadoOnboarding {
   porcentaje_completado: number;
   conteos: Record<string, number>;
   catalogo_micro_apps: MicroAppCatalogo[];
+  catalogo_micro_apps_publicas?: MicroAppCatalogo[];
 }
 
 export interface InicializarOperacionPayload {

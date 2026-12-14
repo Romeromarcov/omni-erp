@@ -12,7 +12,7 @@ from rest_framework.response import Response
 logger = logging.getLogger(__name__)
 
 from apps.core.idempotency import idempotent
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible, resolver_empresa_activa
 from apps.cxc.models import AcuerdoPago, CuotaAcuerdo
 from apps.cxc.api.serializers import (
     AcuerdoPagoSerializer,
@@ -31,10 +31,19 @@ class AcuerdoPagoViewSet(BaseModelViewSet):
         return AcuerdoPagoSerializer
 
     def get_queryset(self):
-        # H-SEC-12: aislar por empresas visibles (soporta usuarios multi-empresa).
+        # H-SEC-12: aislar por empresas visibles y acotar a empresa activa si se indicó selector.
+        empresas = get_empresas_visible(self.request.user)
+        if (
+            self.request.headers.get("X-Empresa-ID")
+            or self.request.query_params.get("empresa")
+            or self.request.query_params.get("id_empresa")
+            or self.request.query_params.get("empresa_id")
+        ):
+            emp_activa = resolver_empresa_activa(self.request)
+            empresas = empresas.filter(pk=emp_activa.pk)
         return (
             AcuerdoPago.objects.filter(
-                empresa__in=get_empresas_visible(self.request.user),
+                empresa__in=empresas,
                 deleted_at__isnull=True,
             )
             .prefetch_related("cuotas")
@@ -45,8 +54,8 @@ class AcuerdoPagoViewSet(BaseModelViewSet):
     def perform_create(self, serializer):
         from apps.cxc.services.cuotas import generar_cuotas
 
-        # H-SEC-12: empresa derivada del usuario, no del payload.
-        empresa = get_empresas_visible(self.request.user).first()
+        # H-SEC-12: empresa resuelta vía X-Empresa-ID / empresa activa visible del usuario.
+        empresa = resolver_empresa_activa(self.request)
         if empresa is None:
             from rest_framework.exceptions import PermissionDenied
 

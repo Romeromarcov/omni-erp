@@ -25,7 +25,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.viewsets import get_empresas_visible
 from apps.localizacion.services import get_localizacion
 
@@ -99,7 +99,9 @@ def _resolver_rango(request):
 
 
 class LibroVentasView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "fiscal"
+    modulo_activo = "fiscal"
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -119,7 +121,9 @@ class LibroVentasView(APIView):
 
 
 class LibroComprasView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "fiscal"
+    modulo_activo = "fiscal"
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -142,7 +146,9 @@ class LibroComprasView(APIView):
 
 
 class LibroVentasPDFView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "fiscal"
+    modulo_activo = "fiscal"
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -162,7 +168,9 @@ class LibroVentasPDFView(APIView):
 
 
 class LibroComprasPDFView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "fiscal"
+    modulo_activo = "fiscal"
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -190,7 +198,9 @@ class PeriodoFiscalView(APIView):
          Lista los períodos registrados de la empresa.
     """
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "fiscal"
+    modulo_activo = "fiscal"
 
     def get(self, request):
         empresa, err = _resolver_empresa(request)
@@ -219,7 +229,9 @@ class CerrarPeriodoFiscalView(APIView):
     Marca el período como cerrado; idempotente si ya estaba cerrado.
     """
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "fiscal"
+    modulo_activo = "fiscal"
 
     def post(self, request, año: int, mes: int):
         empresa, err = _resolver_empresa(request)
