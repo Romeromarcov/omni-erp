@@ -1888,3 +1888,35 @@ class TestCoberturaRamasOlaF2:
         req_alm.rbac_resultado = {"alcance_efectivo": "ALMACEN"}
         qs_alm = _aplicar_filtros_rbac_queryset(req_alm, StockActual.objects.filter(id_empresa=empresa_a))
         assert qs_alm.count() == 0
+
+        # 10. Hotfix P0-LIVE-1: assert_production_rls_role_safe dentro de event loop activo (uvicorn --workers > 1)
+        import asyncio
+        from django.core.exceptions import ImproperlyConfigured
+        from apps.core import rls as core_rls
+
+        monkeypatch.setenv("DJANGO_ENV", "prod")
+        monkeypatch.setattr(monkeypatch, "_dummy", None, raising=False)
+        monkeypatch.setattr("sys.argv", ["uvicorn", "config.asgi:application"])
+
+        async def _invoke_in_running_event_loop() -> None:
+            core_rls.assert_production_rls_role_safe()
+
+        with override_settings(RLS_ENABLED=True):
+            # Conexión PostgreSQL real dentro de asyncio.run: NO debe lanzar SynchronousOnlyOperation;
+            # si el usuario de test en BD es superusuario, lanza ImproperlyConfigured limpio.
+            if core_rls.current_role_bypasses_rls():
+                with pytest.raises(ImproperlyConfigured):
+                    asyncio.run(_invoke_in_running_event_loop())
+            else:
+                asyncio.run(_invoke_in_running_event_loop())
+
+            # Rol seguro (omni_app -> bypasses=False) dentro de event loop activo: pasa sin error
+            with patch.object(core_rls, "current_role_bypasses_rls", return_value=False):
+                asyncio.run(_invoke_in_running_event_loop())
+
+            # Propagación limpia de excepciones de BD desde el hilo efímero al hilo principal
+            with patch.object(core_rls, "current_role_bypasses_rls", side_effect=RuntimeError("db_down")):
+                with pytest.raises(RuntimeError, match="db_down"):
+                    asyncio.run(_invoke_in_running_event_loop())
+
+        monkeypatch.setenv("DJANGO_ENV", "dev")

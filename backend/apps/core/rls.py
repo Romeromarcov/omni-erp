@@ -164,11 +164,45 @@ def should_enforce_production_rls_role() -> bool:
     return True
 
 
+def _probe_current_role_bypasses_rls(using: str = DEFAULT_DB_ALIAS) -> bool:
+    """Consulta ``current_role_bypasses_rls`` de forma segura incluso si hay un event loop activo (Uvicorn --workers)."""
+    import asyncio
+    import threading
+
+    try:
+        asyncio.get_running_loop()
+        in_async_loop = True
+    except RuntimeError:
+        in_async_loop = False
+
+    if not in_async_loop:
+        return current_role_bypasses_rls(using=using)
+
+    state: dict[str, object] = {}
+
+    def _worker() -> None:
+        try:
+            state["bypasses"] = current_role_bypasses_rls(using=using)
+        except BaseException as exc:  # noqa: BLE001
+            state["exc"] = exc
+        finally:
+            connections[using].close()
+
+    thread = threading.Thread(target=_worker, name="omni-rls-role-check", daemon=True)
+    thread.start()
+    thread.join(timeout=15)
+    if "exc" in state:
+        exc = state["exc"]
+        if isinstance(exc, BaseException):
+            raise exc
+    return bool(state.get("bypasses", True))
+
+
 def assert_production_rls_role_safe(using: str = DEFAULT_DB_ALIAS) -> None:
     """Falla cerrado en producción si el rol PostgreSQL conectado salta RLS (SUPERUSER/BYPASSRLS)."""
     if not should_enforce_production_rls_role():
         return
-    if current_role_bypasses_rls(using=using):
+    if _probe_current_role_bypasses_rls(using=using):
         raise ImproperlyConfigured(
             "CRITICAL SECURITY [A3-P0-05]: En DJANGO_ENV=prod con RLS_ENABLED=True la conexión PostgreSQL "
             "utiliza un rol con SUPERUSER o BYPASSRLS (el aislamiento RLS no aplica). "
