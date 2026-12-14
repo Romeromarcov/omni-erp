@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from apps.cxc.models import LoteFraccionado, VentaFraccionada
 from apps.cxc.api.serializers import LoteFraccionadoSerializer, VentaFraccionadaSerializer
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible, resolver_empresa_activa
 
 
 def _fraccionamiento_enabled(empresa) -> bool:
@@ -30,12 +30,12 @@ class LoteFraccionadoViewSet(BaseModelViewSet):
         ).order_by("-created_at")
 
     def list(self, request, *args, **kwargs):
-        if not _fraccionamiento_enabled(get_empresas_visible(request.user).first()):
+        if not _fraccionamiento_enabled(resolver_empresa_activa(request)):
             return Response({"detail": "Módulo de fraccionamiento no habilitado."}, status=403)
         return super().list(request, *args, **kwargs)
 
     def perform_create(self, serializer):
-        empresa = get_empresas_visible(self.request.user).first()
+        empresa = resolver_empresa_activa(self.request)
         if not _fraccionamiento_enabled(empresa):
             from rest_framework.exceptions import PermissionDenied
 
@@ -65,7 +65,7 @@ class VentaFraccionadaViewSet(BaseModelViewSet):
         )
 
     def perform_create(self, serializer):
-        empresa = get_empresas_visible(self.request.user).first()
+        empresa = resolver_empresa_activa(self.request)
         if not _fraccionamiento_enabled(empresa):
             from rest_framework.exceptions import PermissionDenied
 
@@ -128,7 +128,7 @@ class VentaFraccionadaViewSet(BaseModelViewSet):
         from django.db.models import Count, Sum
         from django.utils import timezone
 
-        empresa = get_empresas_visible(request.user).first()
+        empresa = resolver_empresa_activa(request)
         inicio_mes = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
         lotes_activos = LoteFraccionado.objects.filter(

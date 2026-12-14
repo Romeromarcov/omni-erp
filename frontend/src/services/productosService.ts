@@ -26,7 +26,7 @@ export async function fetchProductos(empresaId: string): Promise<Producto[]> {
   const acumulado: Producto[] = [];
   for (let page = 1; page <= 50; page++) {
     const data = await get<Producto[] | ProductosPaginados>(
-      `/inventario/productos/?empresa=${empresaId}&page=${page}`,
+      `/inventario/productos/?empresa=${empresaId}&page=${page}&page_size=500`,
     );
     if (Array.isArray(data)) {
       acumulado.push(...data);

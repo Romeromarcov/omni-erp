@@ -882,7 +882,8 @@ def importar_definicion_portable(
     if not isinstance(payload, dict):
         raise ReporteDefinicionInvalidaError("El documento de importación debe ser un objeto JSON.")
 
-    definicion_doc = payload.get("definicion") if isinstance(payload.get("definicion"), dict) else payload
+    raw_definicion = payload.get("definicion")
+    definicion_doc: dict[str, Any] = raw_definicion if isinstance(raw_definicion, dict) else payload
     modelo_base = str(definicion_doc.get("modelo_base") or "").strip()
     verificar_permisos_ejecucion_reporte(empresa, modelo_base, usuario=usuario)
 

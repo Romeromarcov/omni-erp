@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
-from apps.core.viewsets import BaseModelViewSet, get_empresas_visible
+from apps.core.viewsets import BaseModelViewSet, get_empresas_visible, resolver_empresa_activa
 from apps.cxc.models import GestionCobranza, PlantillaCobranza
 from apps.cxc.api.serializers import (
     GestionCobranzaSerializer,
@@ -17,11 +17,18 @@ from apps.cxc.api.serializers import (
 )
 
 
-def _empresa_actual(user):
-    """SEC-NEW-2: empresa de trabajo del usuario vía el helper vetado
-    get_empresas_visible (en vez de la property user.empresa, que ignora el
-    aislamiento multi-empresa)."""
-    return get_empresas_visible(user).first()
+def _empresas_cxc(request):
+    empresas = get_empresas_visible(request.user)
+    if (
+        request.headers.get("X-Empresa-ID")
+        or request.query_params.get("empresa")
+        or request.query_params.get("id_empresa")
+        or request.query_params.get("empresa_id")
+    ):
+        emp = resolver_empresa_activa(request)
+        if emp is not None:
+            return empresas.filter(pk=emp.pk)
+    return empresas
 
 
 class PlantillaCobranzaViewSet(BaseModelViewSet):
@@ -30,12 +37,12 @@ class PlantillaCobranzaViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         return PlantillaCobranza.objects.filter(
-            empresa__in=get_empresas_visible(self.request.user),
+            empresa__in=_empresas_cxc(self.request),
             deleted_at__isnull=True,
         ).order_by("canal", "nombre")
 
     def perform_create(self, serializer):
-        serializer.save(empresa=_empresa_actual(self.request.user))
+        serializer.save(empresa=resolver_empresa_activa(self.request))
 
     def perform_destroy(self, instance):
         instance.soft_delete()
@@ -47,12 +54,12 @@ class GestionCobranzaViewSet(BaseModelViewSet):
 
     def get_queryset(self):
         return GestionCobranza.objects.filter(
-            empresa__in=get_empresas_visible(self.request.user),
+            empresa__in=_empresas_cxc(self.request),
             deleted_at__isnull=True,
         ).order_by("-fecha_gestion")
 
     def perform_create(self, serializer):
-        empresa = _empresa_actual(self.request.user)
+        empresa = resolver_empresa_activa(self.request)
         # Calcular score automáticamente
         from apps.cuentas_por_cobrar.services_scoring import ScoreInput, calcular_score
         from apps.cuentas_por_cobrar.services_cartera_provider import get_cartera_provider
@@ -122,7 +129,7 @@ class GestionCobranzaViewSet(BaseModelViewSet):
         from apps.cuentas_por_cobrar.services_scoring import priorizar
         from django.db.models import Count
 
-        empresa = _empresa_actual(request.user)
+        empresa = resolver_empresa_activa(request)
         intentos_raw = (
             GestionCobranza.objects.filter(
                 empresa=empresa,

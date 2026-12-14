@@ -166,8 +166,8 @@ export default function OnboardingIAPage() {
   );
 
   const categorias = useMemo(
-    () => groupCatalogByCategory(estado?.catalogo_micro_apps ?? []),
-    [estado?.catalogo_micro_apps],
+    () => groupCatalogByCategory(estado?.catalogo_micro_apps_publicas ?? estado?.catalogo_micro_apps ?? []),
+    [estado?.catalogo_micro_apps_publicas, estado?.catalogo_micro_apps],
   );
 
   const enviarMensaje = async (texto?: string) => {

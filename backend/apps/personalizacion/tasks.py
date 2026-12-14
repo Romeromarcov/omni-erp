@@ -392,3 +392,17 @@ def despachar_suscripciones_reportes() -> dict[str, Any]:
         "omitidas": omitidas,
         "errores": errores,
     }
+
+
+@shared_task(name="personalizacion.enviar_webhook_conector_dsl", ignore_result=True)
+def enviar_webhook_conector_dsl(
+    *,
+    url: str,
+    metodo: str = "POST",
+    payload: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> None:
+    """Despacha un webhook declarativo DSL en worker Celery validando anti-SSRF/DNS-pinning."""
+    from . import dsl  # noqa: PLC0415
+
+    dsl._enviar_webhook(url, metodo, dict(payload or {}), dict(headers or {}))

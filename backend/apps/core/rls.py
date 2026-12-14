@@ -35,11 +35,14 @@ Estado por defecto de las conexiones
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import uuid
 from contextlib import contextmanager
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import DEFAULT_DB_ALIAS, connections
 
 # Nombres de los parámetros de sesión (GUC) de PostgreSQL.
@@ -125,6 +128,53 @@ def apply_context(empresa_ids, *, bypass: bool = False, using: str = DEFAULT_DB_
     with connections[using].cursor() as cursor:
         _set_config(cursor, GUC_BYPASS, "on" if bypass else "off")
         _set_config(cursor, GUC_EMPRESAS, csv)
+
+
+_RLS_ROLE_CHECK_EXEMPT_COMMANDS = frozenset(
+    {
+        "migrate",
+        "makemigrations",
+        "showmigrations",
+        "sqlmigrate",
+        "configurar_rol_rls",
+        "collectstatic",
+        "createcachetable",
+        "generate_swagger",
+        "mapa_superficie",
+        "check",
+        "shell",
+        "dbshell",
+        "createsuperuser",
+    }
+)
+
+
+def should_enforce_production_rls_role() -> bool:
+    """True si el proceso actual sirve tráfico en producción con RLS activo y sin exención explícita."""
+    if os.environ.get("DJANGO_ENV") != "prod":
+        return False
+    if not getattr(settings, "RLS_ENABLED", False):
+        return False
+    if os.environ.get("SKIP_RLS_ROLE_CHECK", "").lower() in ("1", "true", "yes", "on"):
+        return False
+    if len(sys.argv) >= 2 and sys.argv[0].endswith("manage.py"):
+        cmd = sys.argv[1].strip()
+        if cmd in _RLS_ROLE_CHECK_EXEMPT_COMMANDS or cmd.startswith("seed_"):
+            return False
+    return True
+
+
+def assert_production_rls_role_safe(using: str = DEFAULT_DB_ALIAS) -> None:
+    """Falla cerrado en producción si el rol PostgreSQL conectado salta RLS (SUPERUSER/BYPASSRLS)."""
+    if not should_enforce_production_rls_role():
+        return
+    if current_role_bypasses_rls(using=using):
+        raise ImproperlyConfigured(
+            "CRITICAL SECURITY [A3-P0-05]: En DJANGO_ENV=prod con RLS_ENABLED=True la conexión PostgreSQL "
+            "utiliza un rol con SUPERUSER o BYPASSRLS (el aislamiento RLS no aplica). "
+            "Configure DATABASE_URL con el rol dedicado 'omni_app' (NOSUPERUSER NOBYPASSRLS) y "
+            "reserve el rol propietario exclusivamente para MIGRATIONS_DATABASE_URL."
+        )
 
 
 def current_role_bypasses_rls(using: str = DEFAULT_DB_ALIAS) -> bool:

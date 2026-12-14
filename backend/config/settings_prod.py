@@ -96,8 +96,45 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_BROWSER_XSS_FILTER = True
 X_FRAME_OPTIONS = "DENY"
 
-# Logs solo INFO en producción (no DEBUG)
-LOGGING["handlers"]["console"]["level"] = "INFO"  # type: ignore[index]
+import copy as _copy
+import logging as _prod_logging
+from typing import Any as _Any
+
+# A4-P1-PERF-4: statement_timeout defensivo en PostgreSQL (configurable vía DB_STATEMENT_TIMEOUT_MS,
+# desactivable con 0 o cuando PGBOUNCER_TRANSACTION_POOLING=True no soporta startup options).
+_prod_dbs: dict[str, dict[str, _Any]] = _copy.deepcopy(globals()["DATABASES"])
+_db_stmt_timeout_ms = int(os.environ.get("DB_STATEMENT_TIMEOUT_MS", "60000"))
+_pgbouncer_tx_pooling = os.environ.get("PGBOUNCER_TRANSACTION_POOLING", "False").lower() in ("1", "true", "yes", "on")
+if _db_stmt_timeout_ms > 0 and not _pgbouncer_tx_pooling:
+    _default_opts: dict[str, _Any] = dict(_prod_dbs["default"].get("OPTIONS") or {})
+    _existing_pg_opts = str(_default_opts.get("options", "")).strip()
+    _stmt_opt = f"-c statement_timeout={_db_stmt_timeout_ms}"
+    _default_opts["options"] = f"{_existing_pg_opts} {_stmt_opt}".strip() if _existing_pg_opts else _stmt_opt
+    _prod_dbs["default"]["OPTIONS"] = _default_opts
+DATABASES = _prod_dbs
+
+# Logs solo INFO en producción contenedorizada: StreamHandler a stdout por defecto
+# (evita agotar disco efímero salvo ENABLE_FILE_LOGGING=True explícito).
+_prod_logging_cfg: dict[str, _Any] = _copy.deepcopy(globals()["LOGGING"])
+_prod_logging_cfg["handlers"]["console"]["level"] = "INFO"
+if os.environ.get("ENABLE_FILE_LOGGING", "False").lower() not in ("1", "true", "yes", "on"):
+    _prod_logging_cfg["handlers"].pop("file", None)
+    _prod_logging_cfg["root"]["handlers"] = ["console"]
+    for _logger_cfg in _prod_logging_cfg.get("loggers", {}).values():
+        if isinstance(_logger_cfg, dict) and "handlers" in _logger_cfg:
+            _logger_cfg["handlers"] = [h for h in _logger_cfg["handlers"] if h != "file"] or ["console"]
+LOGGING = _prod_logging_cfg
+
+# Seguridad SMTP en producción: si EMAIL_HOST no está configurado y EMAIL_BACKEND no fue
+# definido explícitamente, emitir advertencia y evitar console.EmailBackend en stdout
+# (impide volcar OTPs, enlaces de portal o adjuntos sensibles en logs del contenedor).
+_is_pytest_runtime = "PYTEST_VERSION" in os.environ or "pytest" in sys.modules  # noqa: F405
+if not EMAIL_HOST and "EMAIL_BACKEND" not in os.environ and not _is_pytest_runtime:  # noqa: F405
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
+    _prod_logging.getLogger("omni.config").warning(
+        "EMAIL_HOST no está configurado en producción y EMAIL_BACKEND no fue definido; "
+        "se activó dummy.EmailBackend para no volcar cuerpos ni adjuntos sensibles en stdout."
+    )
 
 # ── Sentry (GAP-10) ─────────────────────────────────────────────────────────
 # Configurar SENTRY_DSN en el entorno de producción para habilitar el monitoreo.

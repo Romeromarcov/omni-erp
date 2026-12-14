@@ -80,9 +80,15 @@ class TestHasActiveModulePermissionYPlan:
         assert client_a.get("/api/integration-hub/instancias/").status_code == 200
         assert client_a.get("/api/integration-hub/status/").status_code == 200
 
-        resp_inv = client_a.get("/api/inventario/productos/")
-        assert resp_inv.status_code == 403
-        assert resp_inv.data["detail"].code == "MODULO_NO_ACTIVO"
+        # A2-P1-1: Lectura GET del catálogo maestro referencial de productos se permite para 'ventas',
+        # pero escrituras POST y rutas operativas propias de inventario siguen bloqueadas con 403 MODULO_NO_ACTIVO.
+        assert client_a.get("/api/inventario/productos/").status_code == 200
+        resp_inv_write = client_a.post("/api/inventario/productos/", {"nombre_producto": "X"}, format="json")
+        assert resp_inv_write.status_code == 403
+        assert resp_inv_write.data["detail"].code == "MODULO_NO_ACTIVO"
+        resp_inv_propia = client_a.get("/api/inventario/movimientos-inventario/")
+        assert resp_inv_propia.status_code == 403
+        assert resp_inv_propia.data["detail"].code == "MODULO_NO_ACTIVO"
 
         resp_contab = client_a.get("/api/contabilidad/plan-cuentas/")
         assert resp_contab.status_code == 403
@@ -312,7 +318,13 @@ class TestADR016DesacopleContableYDespachoStandalone:
 
 
 class TestGenericRestConnectorYOutboxUniversal:
-    def test_crud_generic_rest_ssrf_y_secretos_protegidos(self, client_a, empresa_a, monkeypatch):
+    def test_crud_generic_rest_ssrf_y_secretos_protegidos(self, client_a, empresa_a, user_a, monkeypatch):
+        from apps.core.models import Roles, UsuarioRoles
+
+        rol, _ = Roles.objects.get_or_create(
+            id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol)
         _mock_dns_publico(monkeypatch)
         prov = _crear_proveedor_rest()
 
@@ -1553,6 +1565,12 @@ class TestRegresionesAuditoriaQA:
                 raise json.JSONDecodeError("Expecting value", "<html>ok</html>", 0)
 
         monkeypatch.setattr(httpx, "get", lambda url, **kw: _HtmlResp())
+        from apps.core.models import Roles, UsuarioRoles
+
+        rol_adm, _ = Roles.objects.get_or_create(
+            id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=client_a.handler._force_user, id_rol=rol_adm)
         r_test = client_a.post(f"/api/integration-hub/instancias/{inst.pk}/test/", {}, format="json")
         assert r_test.status_code == 200
         assert r_test.data["success"] is False

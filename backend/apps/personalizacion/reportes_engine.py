@@ -346,7 +346,8 @@ def resolver_campo_orm_seguro(
                 f"El campo interno '{seg}' no está disponible para exposición en reportes."
             )
 
-        concrete_map = {f.name: f for f in actual_model._meta.concrete_fields}
+        concrete_fields_seq: Any = getattr(actual_model._meta, "concrete_fields", ())
+        concrete_map = {f.name: f for f in concrete_fields_seq}
         field = concrete_map.get(seg)
         if field is None:
             raise ReporteDefinicionInvalidaError(
@@ -1123,6 +1124,8 @@ def _construir_q_predicado(
         return Q(**{f"{campo}__isnull": es_nulo})
 
     if operador == "between":
+        d_ini: Any
+        d_fin: Any
         if isinstance(valor, str):
             d_ini, d_fin = resolver_preset_fecha(valor, empresa=empresa)
         elif isinstance(valor, dict):
@@ -1444,7 +1447,8 @@ def ejecutar_reporte_declarativo(
 
     # Doble cinturón: PostgreSQL RLS + filtro ORM explícito por empresa
     with rls.rls_tenant_context([empresa.pk]):
-        qs = model_cls.objects.filter(**{campo_tenant: empresa})
+        manager: Any = getattr(model_cls, "_default_manager")
+        qs = manager.filter(**{campo_tenant: empresa})
         if relaciones_select:
             qs = qs.select_related(*sorted(relaciones_select))
         for pred in predicados:

@@ -444,21 +444,9 @@ class TestEnviarWebhook:
         dsl._enviar_webhook("file:///x", "POST", {}, {})  # no lanza
 
 
-class _FakeThread:
-    """Reemplazo síncrono de threading.Thread para tests deterministas."""
-
-    def __init__(self, target=None, args=(), daemon=None, name=None):
-        self._target = target
-        self._args = args
-
-    def start(self):
-        self._target(*self._args)
-
-
 class TestDispararConectores:
     def _setup(self, monkeypatch, conectores):
         monkeypatch.setattr(dsl, "get_config_activa", lambda e: {"conectores": conectores})
-        monkeypatch.setattr(dsl.threading, "Thread", _FakeThread)
         enviados = []
         monkeypatch.setattr(
             dsl,

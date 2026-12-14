@@ -31,7 +31,7 @@ from rest_framework.response import Response
 from apps.core import llm_gateway
 from apps.core.exceptions import domain_error_response, unexpected_error_response
 from apps.core.idempotency import idempotent
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     BaseModelViewSet,
@@ -666,7 +666,8 @@ class EjecucionAgenteViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelViewSet):
 
     queryset = EjecucionAgente.objects.all()
     serializer_class = EjecucionAgenteSerializer
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
     modulo_activo = "agentes"
     pagination_class = PageNumberPagination
     lookup_value_regex = r"[0-9a-fA-F-]{36}"
@@ -762,7 +763,8 @@ class ConsumoLLMViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelViewSet):
 
     queryset = ConsumoLLM.objects.all()
     serializer_class = ConsumoLLMSerializer
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
     modulo_activo = "agentes"
     pagination_class = PageNumberPagination
     lookup_value_regex = r"[0-9a-fA-F-]{36}"
@@ -850,7 +852,8 @@ class ConsumoLLMViewSet(NulSafeFilterMixin, viewsets.ReadOnlyModelViewSet):
 class AgentesOperativosViewSet(viewsets.ViewSet):
     """Catálogo y ejecución síncrona/determinista + LLM de los 5 Agentes IA Operativos (Plan 09 Fase 8.2)."""
 
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
     modulo_activo = "agentes"
     throttle_classes = [*viewsets.ViewSet.throttle_classes, EscrituraRateThrottle]
 
@@ -917,10 +920,17 @@ class ProveedorLLMEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
         return super().get_object()
 
+    def _assert_admin_empresa(self, empresa):
+        from apps.core.permissions import tiene_permiso_admin_empresa
+
+        if not tiene_permiso_admin_empresa(self.request.user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden gestionar proveedores LLM.")
+
     def perform_create(self, serializer):
         empresa = resolver_empresa_activa(self.request)
         if empresa is None:
             raise PermissionDenied("Sin empresa asignada.")
+        self._assert_admin_empresa(empresa)
         try:
             with transaction.atomic():
                 serializer.save(id_empresa=empresa)
@@ -930,6 +940,7 @@ class ProveedorLLMEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             ) from exc
 
     def perform_update(self, serializer):
+        self._assert_admin_empresa(serializer.instance.id_empresa)
         try:
             with transaction.atomic():
                 serializer.save()
@@ -937,6 +948,10 @@ class ProveedorLLMEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             raise ValidationError(
                 {"detail": "No se pudo actualizar el proveedor por restricción de integridad."}
             ) from exc
+
+    def perform_destroy(self, instance):
+        self._assert_admin_empresa(instance.id_empresa)
+        super().perform_destroy(instance)
 
     @action(detail=False, methods=["get"], url_path="catalogo")
     def catalogo(self, request):
@@ -964,6 +979,7 @@ class ProveedorLLMEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
     def test_conexion(self, request, pk=None):
         """Prueba la conectividad del proveedor configurado sin exponer secretos ni trazas."""
         instancia = self.get_object()
+        self._assert_admin_empresa(instancia.id_empresa)
         creds = instancia.credenciales if isinstance(instancia.credenciales, dict) else {}
         api_key = str(creds.get("api_key") or "").strip()
         if instancia.modo_facturacion == "OMNI_METERED":
@@ -1028,10 +1044,17 @@ class LeccionAgenteEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             validar_uuid_param(self.kwargs[lookup_url_kwarg], self.lookup_field)
         return super().get_object()
 
+    def _assert_admin_empresa(self, empresa):
+        from apps.core.permissions import tiene_permiso_admin_empresa
+
+        if not tiene_permiso_admin_empresa(self.request.user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden gestionar proveedores LLM.")
+
     def perform_create(self, serializer):
         empresa = resolver_empresa_activa(self.request)
         if empresa is None:
             raise PermissionDenied("Sin empresa asignada.")
+        self._assert_admin_empresa(empresa)
         try:
             with transaction.atomic():
                 serializer.save(id_empresa=empresa)
@@ -1041,6 +1064,7 @@ class LeccionAgenteEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             ) from exc
 
     def perform_update(self, serializer):
+        self._assert_admin_empresa(serializer.instance.id_empresa)
         try:
             with transaction.atomic():
                 serializer.save()
@@ -1048,6 +1072,10 @@ class LeccionAgenteEmpresaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             raise ValidationError(
                 {"detail": "No se pudo actualizar el proveedor por restricción de integridad."}
             ) from exc
+
+    def perform_destroy(self, instance):
+        self._assert_admin_empresa(instance.id_empresa)
+        super().perform_destroy(instance)
 
 
 class AgenteDefinicionViewSet(NulSafeFilterMixin, BaseModelViewSet):
@@ -1153,7 +1181,8 @@ class AgenteDefinicionViewSet(NulSafeFilterMixin, BaseModelViewSet):
 class AutoMejoraViewSet(viewsets.ViewSet):
     """Diagnóstico de precisión vs costo, degradación preventiva y promociones."""
 
-    permission_classes = [permissions.IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
     modulo_activo = "agentes"
     throttle_classes = [*viewsets.ViewSet.throttle_classes, EscrituraRateThrottle]
 
@@ -1203,6 +1232,10 @@ class AutoMejoraViewSet(viewsets.ViewSet):
         empresa, err = _resolver_empresa(request, emp_id)
         if err is not None:
             return err
+        from apps.core.permissions import tiene_permiso_admin_empresa
+
+        if not tiene_permiso_admin_empresa(request.user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden cambiar el nivel de autonomía.")
         try:
             cfg = DiagnosticadorAutoMejora().aplicar_cambio_autonomia(
                 empresa,

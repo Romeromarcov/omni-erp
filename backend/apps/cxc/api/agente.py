@@ -19,8 +19,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.agentes.cobranza import CobranzaEstrategaAgent, SugerenciaCobranza
-from apps.core.permissions import HasActiveModulePermission
-from apps.core.viewsets import get_empresas_visible
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
+from apps.core.viewsets import resolver_empresa_activa
 
 logger = logging.getLogger(__name__)
 
@@ -86,11 +86,13 @@ def _sugerencias_cliente(
 
 
 class CobranzaAgenteView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
+    rbac_accion = "VER"
     modulo_activo = "cobranza"
 
     def post(self, request):
-        empresa = get_empresas_visible(request.user).first()
+        empresa = resolver_empresa_activa(request)
         if empresa is None:
             return Response({"error": "Sin empresa asignada."}, status=status.HTTP_403_FORBIDDEN)
         empresa_id = str(empresa.pk)

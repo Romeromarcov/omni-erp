@@ -7,11 +7,11 @@ builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
 [deploy]
-# startCommand sustituye al CMD del Dockerfile (que sirve el web con uvicorn).
-# OJO: el ENTRYPOINT (entrypoint.sh) SÍ se sigue ejecutando; por eso este
-# servicio define SKIP_MIGRATIONS=1 en sus variables para no re-migrar.
-# El worker escucha las colas "celery" y "auditoria".
-startCommand = "python -m celery -A config worker --loglevel=info --concurrency=2 --queues=celery,auditoria --hostname=worker@%h"
+# Sincronizado 1:1 con el runtime productivo (A4-P1-DRIFT-5):
+# - recicla workers cada 200 tareas (--max-tasks-per-child=200) para acotar memoria,
+# - impone límites de ejecución (--time-limit=300 --soft-time-limit=240),
+# - escucha las tres colas activas: celery, auditoria y notifications.
+startCommand = "/app/entrypoint.sh python -m celery -A config worker --loglevel=info --concurrency=2 --max-tasks-per-child=200 --time-limit=300 --soft-time-limit=240 --queues=celery,auditoria,notifications --hostname=worker@%h"
 # Sin healthcheck HTTP: celery no sirve HTTP. Railway reinicia ante fallo.
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10

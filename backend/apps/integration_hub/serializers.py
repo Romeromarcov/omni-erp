@@ -406,21 +406,54 @@ class ConectorInstanciaCreateSerializer(serializers.ModelSerializer):
                         {"configuracion": "diario_pagos_default_id debe ser mayor que cero."}
                     )
 
+        # A3-P0-06: Impedir exfiltración de secretos cifrados existentes al cambiar
+        # el destino de red (host, port, protocol, base_url) sin proporcionar las nuevas credenciales.
+        if instancia is not None:
+            campos_destino = ("base_url", "host", "port", "protocol")
+            destino_cambio = any(
+                c_dest in configuracion
+                and str(configuracion.get(c_dest) or "").strip() != str(existente.get(c_dest) or "").strip()
+                for c_dest in campos_destino
+            )
+            if destino_cambio:
+                secretos_previos = [sk for sk in self.SECRET_KEYS if _tiene_valor(existente.get(sk))]
+                envio_algun_secreto_nuevo = any(_tiene_valor(configuracion.get(sk)) for sk in self.SECRET_KEYS)
+                if secretos_previos and not envio_algun_secreto_nuevo:
+                    raise serializers.ValidationError(
+                        {
+                            "configuracion": (
+                                "Por seguridad, al modificar el destino de conexión (host, port, protocol o base_url) "
+                                f"debe ingresar nuevamente las credenciales secretas ({', '.join(secretos_previos)})."
+                            )
+                        }
+                    )
+
         return attrs
 
     def update(self, instance, validated_data):
         """Edición: fusiona la configuración nueva sobre la existente sin perder
-        secretos (api_key, write_api_key, etc.) cuando llegan vacíos, y no permite
-        cambiar el proveedor ni la empresa de una instancia ya creada."""
+        secretos (api_key, write_api_key, etc.) cuando llegan vacíos (salvo que cambie
+        el destino de conexión, en cuyo caso limpia cualquier secreto previo no reenviado),
+        y no permite cambiar el proveedor ni la empresa de una instancia ya creada."""
         validated_data.pop("id_proveedor", None)  # el proveedor es inmutable
         validated_data.pop("id_empresa", None)  # la empresa es inmutable
 
         nueva_config = validated_data.pop("configuracion", None)
         if nueva_config is not None:
-            config = dict(instance.get_config())
+            existente = dict(instance.get_config())
+            campos_destino = ("base_url", "host", "port", "protocol")
+            destino_cambio = any(
+                c_dest in nueva_config
+                and str(nueva_config.get(c_dest) or "").strip() != str(existente.get(c_dest) or "").strip()
+                for c_dest in campos_destino
+            )
+            config = dict(existente)
+            if destino_cambio:
+                for sk in self.SECRET_KEYS:
+                    val_sk = nueva_config.get(sk)
+                    if not val_sk or (isinstance(val_sk, str) and not val_sk.strip()):
+                        config.pop(sk, None)
             for clave, valor in nueva_config.items():
-                # No sobreescribir un secreto con vacío: permite editar el resto
-                # de campos sin re-tipear la credencial.
                 vacio = not valor or (isinstance(valor, str) and not valor.strip())
                 if clave in self.SECRET_KEYS and vacio:
                     continue

@@ -6096,8 +6096,8 @@ export interface paths {
         };
         /**
          * Lista los roles asignados a usuarios visibles para el solicitante.
-         * @description H-SEC-7: restringe a usuarios de empresas visibles (``get_empresas_visible``)
-         *     para no filtrar asignaciones de otros tenants.
+         * @description H-SEC-7: restringe a usuarios y roles de empresas visibles (``get_empresas_visible``)
+         *     para no filtrar asignaciones de otros tenants en usuarios compartidos.
          */
         get: operations["core_usuario_roles_list"];
         put?: never;
@@ -14186,8 +14186,9 @@ export interface paths {
         };
         /**
          * Healthcheck liviano para orquestadores (Docker HEALTHCHECK, Railway, k8s).
-         * @description No toca la base de datos para que un fallo de BD no tumbe el liveness;
-         *     para readiness con BD existe ``?db=1``. NEW-INFRA-5.
+         * @description No toca la base de datos ni Redis por defecto para que un fallo transitorio
+         *     no tumbe el liveness; para readiness profundo soporta ``?db=1`` y ``?redis=1``
+         *     (o ``?cache=1``). NEW-INFRA-5 / A3-P0-05 / A4-P2-REDIS-1.
          */
         get: operations["health_list"];
         put?: never;
@@ -29209,8 +29210,10 @@ export interface components {
             is_active?: boolean;
             /** Contraseña */
             password: string;
-            readonly empresas?: components["schemas"]["Empresa"][];
-            readonly sucursales?: components["schemas"]["Sucursal"][];
+            /** Empresas */
+            readonly empresas?: string;
+            /** Sucursales */
+            readonly sucursales?: string;
             departamentos?: string[];
             /** Roles */
             readonly roles?: string;
@@ -31121,7 +31124,7 @@ export interface components {
             /**
              * Fecha despacho
              * Format: date-time
-             * @default 2026-12-14T08:50:15.001466-04:00
+             * @default 2026-12-14T09:57:33.246601-04:00
              */
             fecha_despacho: string;
             /**
@@ -36469,11 +36472,11 @@ export interface components {
             /** Nombre archivo */
             nombre_archivo: string;
             /** Tipo contenido */
-            tipo_contenido: string;
+            readonly tipo_contenido?: string;
             /** Tamano bytes */
-            tamano_bytes: number;
+            readonly tamano_bytes?: number;
             /** Ruta almacenamiento */
-            ruta_almacenamiento: string;
+            readonly ruta_almacenamiento?: string;
             /**
              * Fecha subida
              * Format: date-time
@@ -46624,6 +46627,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -46823,6 +46828,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -46945,6 +46952,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47038,6 +47047,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47139,6 +47150,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47294,6 +47307,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47388,6 +47403,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47712,6 +47729,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47770,6 +47789,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -47978,6 +47999,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -48158,6 +48181,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -48339,6 +48364,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
                 empresa_id?: string;
             };
@@ -48411,6 +48438,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 /** @description UUID de empresa visible (obligatorio para superusuarios Omni sin empresa propia). */
                 empresa_id?: string;
             };
@@ -48582,6 +48611,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -48640,6 +48671,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -48781,6 +48814,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -48919,6 +48954,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -49043,6 +49080,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -49169,6 +49208,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -49307,6 +49348,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -49622,6 +49665,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 /** @description Filtrar lotes por UUID de empresa. */
                 empresa?: string;
                 /** @description Filtrar por tipo de lote (PROVEEDORES | NOMINA). */
@@ -49974,6 +50019,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50089,6 +50136,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50223,6 +50272,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50279,6 +50330,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50449,6 +50502,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50501,6 +50556,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50534,6 +50591,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50670,6 +50729,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50804,6 +50865,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50938,6 +51001,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -50990,6 +51055,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51126,6 +51193,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51308,6 +51377,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51446,6 +51517,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51584,6 +51657,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51722,6 +51797,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51860,6 +51937,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -51998,6 +52077,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52136,6 +52217,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52214,6 +52297,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52441,6 +52526,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52579,6 +52666,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52634,6 +52723,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52798,6 +52889,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -52980,6 +53073,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -53137,6 +53232,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -53319,6 +53416,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -53502,6 +53601,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -53640,6 +53741,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -53778,6 +53881,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -53967,6 +54072,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -54019,6 +54126,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 /** @description UUID de la empresa visible activa (opcional). */
                 empresa_id?: string;
             };
@@ -54109,6 +54218,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 /** @description UUID de la empresa visible activa (opcional). */
                 empresa_id?: string;
                 /** @description Formato de salida del código QR: svg (defecto) o png. */
@@ -54284,6 +54395,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -54633,6 +54746,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -54864,6 +54979,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -54916,6 +55033,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55128,6 +55247,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55310,6 +55431,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55365,6 +55488,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55503,6 +55628,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55685,6 +55812,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55737,6 +55866,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -55856,6 +55987,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56092,6 +56225,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56144,6 +56279,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56177,6 +56314,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56535,6 +56674,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56587,6 +56728,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56620,6 +56763,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56761,6 +56906,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56899,6 +57046,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -56951,6 +57100,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57092,6 +57243,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57144,6 +57297,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57196,6 +57351,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57315,6 +57472,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57386,6 +57545,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57419,6 +57580,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57560,6 +57723,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57732,6 +57897,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -57870,6 +58037,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58025,6 +58194,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58251,6 +58422,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58408,6 +58581,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58479,6 +58654,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58620,6 +58797,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58802,6 +58981,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58854,6 +59035,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -58906,6 +59089,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -59069,6 +59254,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -59339,6 +59526,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -59477,6 +59666,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -59592,6 +59783,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -59808,6 +60001,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -59946,6 +60141,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60084,6 +60281,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60222,6 +60421,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60444,6 +60645,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60496,6 +60699,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60659,6 +60864,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60797,6 +61004,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -60935,6 +61144,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61117,6 +61328,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61419,6 +61632,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61681,6 +61896,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61736,6 +61953,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61769,6 +61988,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61850,6 +62071,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -61949,6 +62172,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62001,6 +62226,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62078,6 +62305,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62260,6 +62489,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62442,6 +62673,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62624,6 +62857,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62806,6 +63041,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -62988,6 +63225,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -63170,6 +63409,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -63352,6 +63593,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -63575,6 +63818,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -63757,6 +64002,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -63939,6 +64186,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64121,6 +64370,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64239,6 +64490,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64317,6 +64570,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64350,6 +64605,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64383,6 +64640,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path: {
@@ -64466,6 +64725,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64623,6 +64884,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -64787,6 +65050,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -65073,6 +65338,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -65128,6 +65395,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -65180,6 +65449,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -65325,6 +65596,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -65609,6 +65882,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -65699,6 +65974,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -66082,6 +66359,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -66172,6 +66451,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -66555,6 +66836,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -66712,6 +66995,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -66876,6 +67161,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67031,6 +67318,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 /** @description Filtrar por UUID de Pago. */
                 pago?: string;
                 /** @description Filtrar por UUID de core.Contacto. */
@@ -67145,6 +67434,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67283,6 +67574,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67335,6 +67628,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67368,6 +67663,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67401,6 +67698,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67608,6 +67907,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67746,6 +68047,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67884,6 +68187,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -67936,6 +68241,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -68123,6 +68430,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -68283,6 +68592,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -68443,6 +68754,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -68625,6 +68938,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -68807,6 +69122,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -68859,6 +69176,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69040,6 +69359,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69178,6 +69499,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69230,6 +69553,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69393,6 +69718,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69531,6 +69858,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69583,6 +69912,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69702,6 +70033,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69840,6 +70173,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -69978,6 +70313,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -70226,6 +70563,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -70316,6 +70655,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -70349,6 +70690,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -70563,6 +70906,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -70723,6 +71068,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -70927,6 +71274,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -71082,6 +71431,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -71239,6 +71590,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -71377,6 +71730,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -71515,6 +71870,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -71949,6 +72306,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -72087,6 +72446,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -72364,6 +72725,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -73107,6 +73470,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -73444,6 +73809,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -73626,6 +73993,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -73808,6 +74177,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74013,6 +74384,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74195,6 +74568,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74477,6 +74852,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74529,6 +74906,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74766,6 +75145,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74818,6 +75199,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -74937,6 +75320,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75075,6 +75460,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75127,6 +75514,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75160,6 +75549,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75428,6 +75819,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75480,6 +75873,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75643,6 +76038,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75781,6 +76178,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75836,6 +76235,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -75958,6 +76359,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -76096,6 +76499,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -76234,6 +76639,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -76288,9 +76695,6 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     nombre_archivo: string;
-                    tipo_contenido: string;
-                    tamano_bytes: number;
-                    ruta_almacenamiento: string;
                     descripcion?: string;
                     activo?: boolean;
                     version?: number;
@@ -76449,6 +76853,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -76587,6 +76993,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -76782,6 +77190,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77073,6 +77483,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77173,6 +77585,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77408,6 +77822,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77496,6 +77912,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77634,6 +78052,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77804,6 +78224,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -77942,6 +78364,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78119,6 +78543,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78215,6 +78641,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78293,6 +78721,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78431,6 +78861,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78483,6 +78915,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78646,6 +79080,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -78823,6 +79259,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79078,6 +79516,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79282,6 +79722,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79420,6 +79862,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79475,6 +79919,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79613,6 +80059,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79751,6 +80199,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -79889,6 +80339,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80049,6 +80501,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80187,6 +80641,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80325,6 +80781,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80463,6 +80921,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80664,6 +81124,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80802,6 +81264,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -80940,6 +81404,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -81078,6 +81544,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -81348,6 +81816,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -81486,6 +81956,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -81624,6 +82096,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -81762,6 +82236,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -81900,6 +82376,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82103,6 +82581,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82241,6 +82721,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82379,6 +82861,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82431,6 +82915,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82464,6 +82950,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82497,6 +82985,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82616,6 +83106,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82671,6 +83163,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82809,6 +83303,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82842,6 +83338,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -82923,6 +83421,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83061,6 +83561,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83205,6 +83707,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83387,6 +83891,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83591,6 +84097,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83643,6 +84151,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83676,6 +84186,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83817,6 +84329,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -83977,6 +84491,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -84159,6 +84675,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -84509,6 +85027,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -84716,6 +85236,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -84778,6 +85300,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -84834,6 +85358,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -84871,6 +85397,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -85016,6 +85544,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -85204,6 +85734,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -85380,6 +85912,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -85461,6 +85995,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -85774,6 +86310,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -85978,6 +86516,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86116,6 +86656,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86254,6 +86796,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86306,6 +86850,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86556,6 +87102,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86694,6 +87242,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86832,6 +87382,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -86970,6 +87522,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87108,6 +87662,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87246,6 +87802,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87384,6 +87942,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87539,6 +88099,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87591,6 +88153,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87754,6 +88318,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87806,6 +88372,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87839,6 +88407,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -87980,6 +88550,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88032,6 +88604,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88173,6 +88747,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88225,6 +88801,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88258,6 +88836,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88291,6 +88871,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88410,6 +88992,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88567,6 +89151,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88619,6 +89205,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88652,6 +89240,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88704,6 +89294,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -88968,6 +89560,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -89022,6 +89616,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -89211,6 +89807,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -89471,6 +90069,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -89584,6 +90184,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -89737,6 +90339,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -89907,6 +90511,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -90058,6 +90664,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -90196,6 +90804,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -90382,6 +90992,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
                 empresa?: string;
                 cuenta?: string;
             };
@@ -90522,6 +91134,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -90804,6 +91418,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -90980,6 +91596,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91118,6 +91736,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91427,6 +92047,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91460,6 +92082,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91531,6 +92155,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91586,6 +92212,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91768,6 +92396,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -91906,6 +92536,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92044,6 +92676,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92182,6 +92816,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92320,6 +92956,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92458,6 +93096,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92596,6 +93236,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92734,6 +93376,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -92872,6 +93516,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -93010,6 +93656,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -93192,6 +93840,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -93330,6 +93980,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -93468,6 +94120,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -93669,6 +94323,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -93829,6 +94485,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -94011,6 +94669,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -94171,6 +94831,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -94331,6 +94993,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -94579,6 +95243,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -94686,6 +95352,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -95203,6 +95871,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Un número de página dentro del conjunto de resultados paginado. */
                 page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
             };
             header?: never;
             path?: never;

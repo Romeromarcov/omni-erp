@@ -150,10 +150,11 @@ _Total tools MCP: 113_
 | `integration_hub.sync_tasas_ve` | apps.integration_hub.tasks |
 | `notificaciones.enviar_notificacion_email` | apps.notificaciones.tasks |
 | `personalizacion.despachar_suscripciones_reportes` | apps.personalizacion.tasks |
+| `personalizacion.enviar_webhook_conector_dsl` | apps.personalizacion.tasks |
 | `tareas.ejecutar_ciclo_empresa` | apps.tareas.tasks |
 | `tareas.ejecutar_ciclo_todos` | apps.tareas.tasks |
 
-_Total tareas Celery: 28_
+_Total tareas Celery: 29_
 
 ## Management commands
 

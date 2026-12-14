@@ -961,6 +961,7 @@ def aplicar_propuesta(propuesta: PropuestaCambioERP, *, usuario: Any = None) -> 
 
     elif prop.nivel == "L0":
         from apps.configuracion_motor.models import ParametroSistema  # noqa: PLC0415
+        from apps.core.services_onboarding import OnboardingError, validar_modulos_contra_plan  # noqa: PLC0415
 
         mod_add = [str(m).strip() for m in (prop.propuesta_json.get("modulos_agregar") or []) if str(m).strip()]
         mod_rem = {str(m).strip() for m in (prop.propuesta_json.get("modulos_remover") or []) if str(m).strip()}
@@ -970,6 +971,10 @@ def aplicar_propuesta(propuesta: PropuestaCambioERP, *, usuario: Any = None) -> 
             if m not in nuevos_mod:
                 nuevos_mod.append(m)
         if mod_add or mod_rem:
+            try:
+                nuevos_mod = validar_modulos_contra_plan(empresa, nuevos_mod)
+            except OnboardingError as exc:
+                raise StudioError(str(exc)) from exc
             empresa.modulos_activos = nuevos_mod
             empresa.save(update_fields=["modulos_activos"])
 

@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.throttling import EscrituraRateThrottle
 from apps.core.viewsets import (
     BaseModelViewSet,
@@ -493,7 +493,8 @@ class EntregaViewSet(_OperacionInventarioBaseViewSet):
 class ReportesInventarioViewSet(viewsets.ViewSet):
     """Reportes de inventario: existencias, movimientos y valoración (R-CODE-1)."""
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "inventario"
     modulo_activo = "inventario"
 
     def _empresas(self):

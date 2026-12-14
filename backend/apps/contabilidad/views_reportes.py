@@ -24,13 +24,13 @@ from django.utils import timezone
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.exceptions import NotAcceptable, ValidationError
+from rest_framework.exceptions import NotAcceptable, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 
 from apps.core.exceptions import domain_error_response
 from apps.core.viewsets import get_empresas_visible
@@ -255,7 +255,17 @@ _PARAM_CENTRO_COSTO = openapi.Parameter(
 
 
 def _resolver_filtros_dual(request: Request) -> tuple[str, str, uuid.UUID | None]:
-    ambito = (request.query_params.get("ambito") or "FISCAL").strip().upper()
+    rbac_res = getattr(request, "rbac_resultado", None) or {}
+    ambito_eff = rbac_res.get("ambito_efectivo")
+    raw_ambito = request.query_params.get("ambito")
+    if raw_ambito is not None and str(raw_ambito).strip():
+        ambito = str(raw_ambito).strip().upper()
+        if ambito_eff in ("FISCAL", "GERENCIAL") and ambito != ambito_eff:
+            raise PermissionDenied("Acceso denegado (AMBITO_NO_AUTORIZADO).")
+    elif ambito_eff in ("FISCAL", "GERENCIAL"):
+        ambito = ambito_eff
+    else:
+        ambito = "FISCAL"
     moneda = (request.query_params.get("moneda") or "BASE").strip().upper()
     id_centro_costo = _parse_uuid_param(request.query_params.get("id_centro_costo"), "id_centro_costo")
     return ambito, moneda, id_centro_costo
@@ -264,7 +274,10 @@ def _resolver_filtros_dual(request: Request) -> tuple[str, str, uuid.UUID | None
 class ReporteContableBaseView(APIView):
     """Base común para reportes contables con soporte JSON/CSV/PDF sin 406."""
 
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    not_found_on_invalid_empresa_id = True
+
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "contabilidad"
     modulo_activo = "contabilidad"
 
     def perform_content_negotiation(self, request: Request, force: bool = False) -> tuple[Any, str]:

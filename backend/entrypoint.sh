@@ -1,6 +1,17 @@
 #!/bin/sh
 set -e
 
+if [ "${OMNI_ENTRYPOINT_DONE}" = "1" ]; then
+    exec "$@"
+fi
+export OMNI_ENTRYPOINT_DONE=1
+
+# Derivar DB_HOST/DB_PORT desde DATABASE_URL cuando solo se inyecta DATABASE_URL
+# (p. ej. omni-erp-worker y omni-erp-beat en Railway), sin imprimir jamás credenciales.
+if [ -z "${DB_HOST}" ] && [ -n "${DATABASE_URL}" ]; then
+    DB_HOST="$(python -c 'import os; from urllib.parse import urlparse; print(urlparse(os.environ["DATABASE_URL"]).hostname or "")')"
+    DB_PORT="$(python -c 'import os; from urllib.parse import urlparse; print(urlparse(os.environ["DATABASE_URL"]).port or 5432)')"
+fi
 # Exportar defaults para que Django los vea si no vienen del entorno
 export DB_HOST="${DB_HOST:-db}"
 export DB_PORT="${DB_PORT:-5432}"

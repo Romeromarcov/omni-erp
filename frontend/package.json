@@ -43,6 +43,7 @@
     "electron-updater": "^6.8.11",
     "fuse.js": "^7.1.0",
     "i18next": "^26.2.0",
+    "idb": "^7.1.1",
     "leaflet": "^1.9.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -212,11 +212,39 @@ class PedidoPortalClienteInputSerializer(serializers.Serializer):
     lineas = LineaPedidoClienteInputSerializer(many=True, allow_empty=False)
 
 
+class PortalClienteOTPThrottle(AnonRateThrottle):
+    """Throttle dedicado más estricto para solicitud pública de OTP en Portal de Cliente."""
+
+    scope = "portal_otp"
+
+    def get_cache_key(self, request, view):
+        ident = get_client_ip(request) or self.get_ident(request)
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
+class PortalClienteOCRThrottle(AnonRateThrottle):
+    """Throttle dedicado para llamadas con extracción OCR/LLM en pagos del Portal de Cliente."""
+
+    scope = "portal_ocr"
+
+    def allow_request(self, request, view):
+        data = getattr(request, "data", None)
+        if not isinstance(data, dict) or not str(data.get("texto_comprobante_ocr") or "").strip():
+            return True
+        return super().allow_request(request, view)
+
+    def get_cache_key(self, request, view):
+        principal = getattr(request, "user", None)
+        cliente = getattr(principal, "cliente", None)
+        ident = str(getattr(cliente, "pk", None) or get_client_ip(request) or self.get_ident(request))
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
 class SolicitarOTPPortalView(APIView):
     """Solicita un OTP efímero de acceso por WhatsApp o Email sin filtrar el código en la respuesta."""
 
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [AnonRateThrottle]
+    throttle_classes = [PortalClienteOTPThrottle]
 
     @swagger_auto_schema(request_body=SolicitarOTPPortalInputSerializer)
     def post(self, request):
@@ -476,7 +504,7 @@ class PortalClientePagosView(APIView):
 
     authentication_classes = [PortalClienteTokenAuthentication]
     permission_classes = [IsPortalClienteAuthenticated]
-    throttle_classes = [EscrituraRateThrottle]
+    throttle_classes = [EscrituraRateThrottle, PortalClienteOCRThrottle]
 
     @swagger_auto_schema(request_body=PagoPortalClienteInputSerializer)
     @idempotent(scope="portal_cliente:pagos")

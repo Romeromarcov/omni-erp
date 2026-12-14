@@ -21,7 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import domain_error_response
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.viewsets import get_empresas_visible
 
 from .services_libro_caja import generar_libro_maestro_caja
@@ -99,7 +99,8 @@ def _money(valor):
 
 
 class LibroMaestroCajaView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "finanzas"
     modulo_activo = "finanzas"
 
     def get(self, request):

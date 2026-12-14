@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import DomainError, domain_error_response
 from apps.core.idempotency import IdempotentCreateMixin, idempotent
-from apps.core.permissions import HasActiveModulePermission
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.viewsets import (
     BaseModelViewSet,
     BaseReadOnlyViewSet,
@@ -867,8 +867,11 @@ class FacturaFiscalViewSet(NulSafeFilterMixin, EmpresaInjectMixin, BaseModelView
             logger.exception("Generación de PDF de factura no disponible")
             return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
 
+        import re as _re
+
+        safe_num = _re.sub(r"[^A-Za-z0-9._-]", "_", str(factura.numero_factura or "sin_numero"))
         response = HttpResponse(pdf_bytes, content_type="application/pdf")
-        response["Content-Disposition"] = f'attachment; filename="factura_{factura.numero_factura}.pdf"'
+        response["Content-Disposition"] = f'attachment; filename="factura_{safe_num}.pdf"'
         return response
 
 
@@ -1049,8 +1052,11 @@ class CotizacionViewSet(EmpresaInjectMixin, BaseModelViewSet):  # H-API-1
             logger.exception("Generación de PDF de cotización no disponible")
             return Response({"error": "Generación de PDF no disponible en este servidor."}, status=503)
 
+        import re as _re
+
+        safe_cot = _re.sub(r"[^A-Za-z0-9._-]", "_", str(cotizacion.numero_cotizacion or "sin_numero"))
         response = HttpResponse(pdf_bytes, content_type="application/pdf")
-        response["Content-Disposition"] = f'inline; filename="cotizacion_{cotizacion.numero_cotizacion}.pdf"'
+        response["Content-Disposition"] = f'inline; filename="cotizacion_{safe_cot}.pdf"'
         return response
 
 
@@ -1496,7 +1502,8 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ComisionVenta.objects.all()
     serializer_class = ComisionVentaSerializer
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
     modulo_activo = "ventas"
 
     def get_queryset(self):
@@ -1717,8 +1724,6 @@ class ComisionVentaViewSet(viewsets.ReadOnlyModelViewSet):
 
 class PosCobrarView(APIView):
     """POST /api/ventas/pos/cobrar/ — Cobro POS minorista atómico, idempotente y protegido por RBAC."""
-
-    from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
 
     permission_classes = [IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
     rbac_modulo = "ventas"

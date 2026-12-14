@@ -263,6 +263,32 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
                 public_message="No se pudo generar la propuesta de cambio.",
             )
 
+    def _assert_permiso_gobierno_propuesta(self, request, prop: PropuestaCambioERP) -> None:
+        from apps.core.models import PoliticaAccesoRol, UsuarioRoles
+        from apps.core.permissions import tiene_permiso_admin_empresa
+
+        user = request.user
+        if tiene_permiso_admin_empresa(user, prop.id_empresa):
+            return
+        rol_ids = list(
+            UsuarioRoles.objects.filter(id_usuario=user, id_rol__activo=True)
+            .filter(id_rol__id_empresa=prop.id_empresa)
+            .values_list("id_rol_id", flat=True)
+        )
+        if (
+            rol_ids
+            and PoliticaAccesoRol.objects.filter(
+                id_empresa=prop.id_empresa,
+                id_rol_id__in=rol_ids,
+                modulo="core",
+                accion="APROBAR",
+                permitido=True,
+                activo=True,
+            ).exists()
+        ):
+            return
+        raise PermissionDenied("Solo administradores o aprobadores autorizados pueden gobernar propuestas de cambio.")
+
     @action(
         detail=True,
         methods=["post"],
@@ -271,6 +297,7 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
     )
     def aprobar(self, request, pk=None):
         prop = self.get_object()
+        self._assert_permiso_gobierno_propuesta(request, prop)
         try:
             actualizada = aprobar_propuesta(prop, usuario=request.user)
             return Response(PropuestaCambioERPSerializer(actualizada).data, status=status.HTTP_200_OK)
@@ -285,6 +312,7 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
     )
     def rechazar(self, request, pk=None):
         prop = self.get_object()
+        self._assert_permiso_gobierno_propuesta(request, prop)
         try:
             actualizada = rechazar_propuesta(prop)
             return Response(PropuestaCambioERPSerializer(actualizada).data, status=status.HTTP_200_OK)
@@ -299,6 +327,7 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
     )
     def aplicar(self, request, pk=None):
         prop = self.get_object()
+        self._assert_permiso_gobierno_propuesta(request, prop)
         try:
             actualizada = aplicar_propuesta(prop, usuario=request.user)
             return Response(PropuestaCambioERPSerializer(actualizada).data, status=status.HTTP_200_OK)
@@ -322,6 +351,7 @@ class PropuestaCambioERPViewSet(NulSafeFilterMixin, BaseReadOnlyViewSet):
     )
     def revertir(self, request, pk=None):
         prop = self.get_object()
+        self._assert_permiso_gobierno_propuesta(request, prop)
         try:
             actualizada = revertir_propuesta(prop)
             return Response(PropuestaCambioERPSerializer(actualizada).data, status=status.HTTP_200_OK)

@@ -480,6 +480,13 @@ class TestCuatroExportadoresBinariosYCwe1236:
 
 
 class TestDslStudioIaMcpCeleryYRlsOlaD:
+    @pytest.fixture(autouse=True)
+    def _otorgar_admin_studio_ola_d(self, empresa_a, user_a):
+        rol, _ = Roles.objects.get_or_create(
+            id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol)
+
     def test_7ma_primitiva_dsl_y_omni_studio_ia_con_rollback_1_clic(self, client_a, client_b, empresa_a):
         # Validador DSL para 'reportes'
         errs_bad = validar_config({"reportes": [{"codigo": "", "nombre": ""}]})

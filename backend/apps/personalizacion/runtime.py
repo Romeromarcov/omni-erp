@@ -26,8 +26,60 @@ from .dsl import es_estado_valido, get_config_activa
 
 logger = logging.getLogger("omni.personalizacion.runtime")
 
-_RE_TIMEOUT_MAX_LEN = 256
+_RE_TIMEOUT_MAX_LEN = 128
 _RE_VAL_MAX_LEN = 1000
+
+
+def validar_patron_regex_seguro(patron: str) -> re.Pattern[str]:
+    """Compila ``patron`` tras verificar su AST contra vulnerabilidades ReDoS (A2-P0-5).
+
+    Rechaza:
+      - Patrones vacíos o mayores a ``_RE_TIMEOUT_MAX_LEN`` (128 caracteres).
+      - Cuantificadores anidados tipo ``(a+)+``, ``(.+)*``, ``([a-z]*)+``, ``(x{1,5})+``.
+      - Alternaciones cuantificadas potencialmente ambiguas tipo ``(a|aa)+``.
+      - Backreferences (``\\1``..``\\9``), que convierten el matching en NP-completo.
+    """
+    if not isinstance(patron, str) or not patron:
+        raise ValueError("El patrón regex no puede estar vacío.")
+    if len(patron) > _RE_TIMEOUT_MAX_LEN:
+        raise ValueError(f"El patrón regex excede el máximo permitido de {_RE_TIMEOUT_MAX_LEN} caracteres.")
+
+    import re._parser as sre_parse  # stdlib Python 3.11+
+    import re._constants as sre_const
+
+    parsed = sre_parse.parse(patron)
+    repeat_ops = {sre_const.MAX_REPEAT, sre_const.MIN_REPEAT}
+
+    def _inspeccionar(subpattern, *, dentro_de_repeticion: bool = False) -> None:
+        for op, av in subpattern:
+            if op == sre_const.GROUPREF:
+                raise ValueError("Backreferences no permitidas en reglas regex declarativas (riesgo ReDoS).")
+            if op in repeat_ops:
+                _min_rep, max_rep, inner = av
+                es_cuantificador_multiple = max_rep == sre_const.MAXREPEAT or (
+                    isinstance(max_rep, int) and max_rep > 1
+                )
+                if dentro_de_repeticion and (es_cuantificador_multiple or _min_rep == 0):
+                    raise ValueError("Cuantificadores anidados no permitidos en reglas regex declarativas (ReDoS).")
+                _inspeccionar(inner, dentro_de_repeticion=(dentro_de_repeticion or es_cuantificador_multiple))
+            elif op == sre_const.SUBPATTERN:
+                # av = (group, add_flags, del_flags, p)
+                _inspeccionar(av[-1], dentro_de_repeticion=dentro_de_repeticion)
+            elif op == sre_const.BRANCH:
+                # av = (None, [branch1, branch2, ...])
+                branches = av[1]
+                if dentro_de_repeticion and len(branches) > 1:
+                    raise ValueError(
+                        "Alternación dentro de grupo cuantificado no permitida en reglas regex declarativas (ReDoS)."
+                    )
+                for br in branches:
+                    _inspeccionar(br, dentro_de_repeticion=dentro_de_repeticion)
+            elif op in (sre_const.ASSERT, sre_const.ASSERT_NOT):
+                # av = (direction, subpattern)
+                _inspeccionar(av[1], dentro_de_repeticion=dentro_de_repeticion)
+
+    _inspeccionar(parsed, dentro_de_repeticion=False)
+    return re.compile(patron)
 
 
 def _valor_tipado_valido(tipo: str, valor: Any, opciones: list[str] | None = None) -> tuple[bool, str]:
@@ -193,13 +245,12 @@ def evaluar_reglas_declarativas(entidad_nombre: str, data_o_instancia: Any, empr
                 patron_raw = str(valor or "")
                 if val_campo is not None:
                     val_str = str(val_campo)
-                    if (
-                        len(patron_raw) <= _RE_TIMEOUT_MAX_LEN
-                        and len(val_str) <= _RE_VAL_MAX_LEN
-                        and not re.match(patron_raw, val_str)
-                    ):
+                    compiled = validar_patron_regex_seguro(patron_raw)
+                    if len(val_str) <= _RE_VAL_MAX_LEN and not compiled.match(val_str):
                         errores.append(mensaje)
         except (TypeError, ValueError, re.error) as exc:
+            if operador == "regex_match":
+                errores.append(mensaje)
             logger.warning(
                 "evaluar_reglas_declarativas | entidad=%s | campo=%s | op=%s | err=%s",
                 entidad_nombre,
@@ -317,3 +368,69 @@ class PersonalizacionRuntimeMixin:
             if cfg.get("entidad") == entidad and cfg.get("accion") == "ocultar":
                 data.pop(str(cfg.get("campo") or ""), None)
         return data
+
+
+def ocultar_campos_personalizados_data(data: Any, entidad_nombre: str, empresa: Any) -> Any:
+    """Elimina de una respuesta REST (objeto, lista o paginado) los campos con ``accion='ocultar'``."""
+    if not entidad_nombre or empresa is None or not isinstance(data, (dict, list)):
+        return data
+    config = get_config_activa(empresa)
+    if not config:
+        return data
+    ocultos = {
+        str(cfg.get("campo") or "").strip()
+        for cfg in (config.get("campos") or [])
+        if cfg.get("entidad") == entidad_nombre
+        and cfg.get("accion") == "ocultar"
+        and str(cfg.get("campo") or "").strip()
+    }
+    if not ocultos:
+        return data
+
+    def _strip(node: Any) -> Any:
+        if isinstance(node, dict):
+            if "results" in node and isinstance(node.get("results"), list) and "count" in node:
+                return {**node, "results": [_strip(it) for it in node["results"]]}
+            return {k: v for k, v in node.items() if k not in ocultos}
+        if isinstance(node, list):
+            return [_strip(it) for it in node]
+        return node
+
+    return _strip(data)
+
+
+def evaluar_personalizacion_viewset_entrada(
+    *,
+    entidad_nombre: str,
+    empresa: Any,
+    validated_data: dict[str, Any],
+    raw_data: Any = None,
+    instance: Any = None,
+) -> None:
+    """Evalúa reglas, campos obligatorios/tipados y estados L1–L3 en endpoints REST de ``BaseModelViewSet``."""
+    from .dsl import ENTIDADES_VALIDAS  # noqa: PLC0415
+
+    if not entidad_nombre or entidad_nombre not in ENTIDADES_VALIDAS or empresa is None:
+        return
+    config = get_config_activa(empresa)
+    if not config:
+        return
+
+    merged: dict[str, Any] = {}
+    if instance is not None:
+        for f in instance._meta.concrete_fields:
+            merged[f.name] = getattr(instance, f.name, None)
+        for extra_attr in ("datos_personalizados", "datos", "metadata"):
+            if hasattr(instance, extra_attr):
+                merged[extra_attr] = getattr(instance, extra_attr)
+    if isinstance(raw_data, dict):
+        for k, v in raw_data.items():
+            if k not in validated_data:
+                merged[k] = v
+    merged.update(validated_data)
+
+    errores: list[str] = []
+    errores.extend(validar_campos_declarativos(entidad_nombre, merged, empresa))
+    errores.extend(evaluar_reglas_declarativas(entidad_nombre, merged, empresa))
+    if errores:
+        raise serializers.ValidationError({"personalizacion": errores})

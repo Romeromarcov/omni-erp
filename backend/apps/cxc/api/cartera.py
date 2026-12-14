@@ -7,19 +7,25 @@ CxC no implementa aging ni scoring — solo los consume y cachea.
 from datetime import date
 
 from django.core.cache import cache
+from django.db.models import F, Q
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from apps.core.permissions import HasActiveModulePermission
-from apps.core.viewsets import get_empresas_visible
+
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
+from apps.core.viewsets import resolver_empresa_activa
 
 
 class CarteraDashboardView(APIView):
-    permission_classes = [IsAuthenticated, HasActiveModulePermission]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "ventas"
     modulo_activo = "cobranza"
 
     def get(self, request):
-        empresa = get_empresas_visible(request.user).first()
+        empresa = resolver_empresa_activa(request)
+        if empresa is None:
+            return Response({"error": "Sin empresa asignada."}, status=status.HTTP_403_FORBIDDEN)
         cache_key = f"cxc:aging:{empresa.pk}"
         resumen = cache.get(cache_key)
 
@@ -55,12 +61,13 @@ class CarteraDashboardView(APIView):
 
         tasa_hoy = (
             TasaCambio.objects.filter(
+                Q(id_empresa=empresa) | Q(id_empresa__isnull=True),
                 fecha_tasa=date.today(),
                 tipo_tasa="OFICIAL_BCV",
                 id_moneda_origen__codigo_iso="USD",
                 id_moneda_destino__codigo_iso="VES",
             )
-            .order_by("-fecha_creacion")
+            .order_by(F("id_empresa_id").desc(nulls_last=True), "-fecha_creacion")
             .first()
         )
         resumen["tasa_bcv_hoy"] = str(tasa_hoy.valor_tasa) if tasa_hoy else None

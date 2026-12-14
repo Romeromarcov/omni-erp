@@ -197,6 +197,15 @@ class TestPlanViewSet:
 class TestSuscripcionViewSet:
     BASE = "/api/saas/suscripciones/"
 
+    @pytest.fixture(autouse=True)
+    def _otorgar_admin_suscripcion(self, empresa_a, user_a):
+        from apps.core.models import Roles, UsuarioRoles
+
+        rol, _ = Roles.objects.get_or_create(
+            id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+        )
+        UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol)
+
     def test_listar_suscripciones_propias(self, client_a, suscripcion_a, suscripcion_b):
         r = client_a.get(self.BASE)
         assert r.status_code == 200

@@ -33,7 +33,7 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 from apps.core import rls
 from apps.core.exceptions import domain_error_response
 from apps.core.net_security import get_client_ip
-from apps.core.permissions import HasActiveModulePermission, HasGranularAccess
+from apps.core.permissions import HasActiveModulePermission, HasGranularAccess, IsMfaEnrolledIfRequired
 from apps.core.viewsets import (
     BaseModelViewSet,
     BaseReadOnlyViewSet,
@@ -184,16 +184,33 @@ class ConectorInstanciaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             return ConectorInstanciaCreateSerializer
         return ConectorInstanciaSerializer
 
+    def _assert_admin_conector(self, empresa):
+        from rest_framework.exceptions import PermissionDenied
+
+        from apps.core.permissions import tiene_permiso_admin_empresa
+
+        if not tiene_permiso_admin_empresa(self.request.user, empresa):
+            raise PermissionDenied("Solo administradores de la empresa pueden gestionar conectores externos.")
+
     def perform_create(self, serializer):
         empresa = serializer.validated_data.get("id_empresa") or _empresa(self.request)
         if empresa is None:
             from rest_framework.exceptions import PermissionDenied
 
             raise PermissionDenied("El usuario no tiene empresa asignada.")
+        self._assert_admin_conector(empresa)
         serializer.save(
             id_empresa=empresa,
             estado="configurando",
         )
+
+    def perform_update(self, serializer):
+        self._assert_admin_conector(serializer.instance.id_empresa)
+        super().perform_update(serializer)
+
+    def perform_destroy(self, instance):
+        self._assert_admin_conector(instance.id_empresa)
+        super().perform_destroy(instance)
 
     @action(detail=True, methods=["post"], url_path="test")
     def test_connection(self, request, pk=None):
@@ -202,6 +219,7 @@ class ConectorInstanciaViewSet(NulSafeFilterMixin, BaseModelViewSet):
         Actualiza estado y version_detectada en la instancia.
         """
         instancia = self.get_object()
+        self._assert_admin_conector(instancia.id_empresa)
 
         try:
             conector = registry.get_connector(instancia)
@@ -609,7 +627,9 @@ class JobSincronizacionViewSet(NulSafeFilterMixin, ReadOnlyModelViewSet):
     """Vista de solo lectura para jobs de sincronización."""
 
     serializer_class = JobSincronizacionSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
+    modulo_activo = "core"
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["tipo_entidad", "direccion", "estado", "id_instancia__nombre"]
@@ -683,7 +703,9 @@ class EventoOutboxViewSet(NulSafeFilterMixin, ReadOnlyModelViewSet):
     """Consulta multi-tenant de la cola Outbox y acción controlada de reintento (FALLIDO/DLQ)."""
 
     serializer_class = EventoOutboxSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsMfaEnrolledIfRequired, HasGranularAccess, HasActiveModulePermission]
+    rbac_modulo = "core"
+    modulo_activo = "core"
     lookup_value_regex = "[0-9a-fA-F-]{36}"
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["tipo_evento", "entidad_tipo", "clave_idempotencia", "estado"]

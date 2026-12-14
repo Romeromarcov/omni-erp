@@ -27,3 +27,7 @@ from apps.core.telemetry import init_telemetry  # noqa: E402  (requiere sys.path
 init_telemetry()
 
 application = get_wsgi_application()
+
+from apps.core.rls import assert_production_rls_role_safe  # noqa: E402
+
+assert_production_rls_role_safe()

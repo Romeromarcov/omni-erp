@@ -1,7 +1,7 @@
 from django.db.models import Q
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
@@ -107,7 +107,9 @@ class DocumentoViewSet(NulSafeFilterMixin, BaseModelViewSet):
             raise PermissionDenied("No tiene permisos suficientes sobre este documento.")
 
     def perform_create(self, serializer):
-        serializer.save(id_usuario_subida=self.request.user)
+        raise ValidationError(
+            {"archivo": "Use el endpoint POST /api/gestion-documental/documentos/subir/ para cargar documentos."}
+        )
 
     def perform_update(self, serializer):
         self._assert_permiso_documento(self.request.user, serializer.instance, "puede_editar")
@@ -225,6 +227,10 @@ class DocumentoViewSet(NulSafeFilterMixin, BaseModelViewSet):
         documento = self.get_object()  # aplica get_queryset → R-CODE-1
 
         storage = StorageService()
+        try:
+            storage.validate_tenant_key(documento.ruta_almacenamiento, str(documento.id_empresa_id))
+        except ValueError as exc:
+            raise PermissionDenied(str(exc)) from exc
         url = storage.generate_presigned_url(
             s3_key=documento.ruta_almacenamiento,
             filename_hint=documento.nombre_archivo,

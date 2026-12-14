@@ -25,12 +25,12 @@ services:
     env_file: .env.prod
     environment:
       POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
+      POSTGRES_USER: ${DB_OWNER_USER:-omni_erp_owner}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - omni_prod_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-omni_erp} -d ${DB_NAME:-omni_erp}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_OWNER_USER:-omni_erp_owner} -d ${DB_NAME:-omni_erp}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -72,21 +72,27 @@ services:
         done
 
   # ─────────────────────────────────────────
-  # Cache / broker — Redis 7 (con persistencia AOF)
+  # Cache / broker — Redis 7 (con persistencia AOF + autenticación opcional/recomendada)
   # ─────────────────────────────────────────
+  # Hardening producción: configurar REDIS_PASSWORD en .env.prod y usar
+  # REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0 (sin puerto expuesto al host).
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: >
-      redis-server
-        --appendonly yes
-        --appendfsync everysec
-        --maxmemory 256mb
-        --maxmemory-policy allkeys-lru
+    env_file: .env.prod
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -n "$${REDIS_PASSWORD:-}" ]; then
+          exec redis-server --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy allkeys-lru --requirepass "$${REDIS_PASSWORD}"
+        else
+          echo "[WARN] REDIS_PASSWORD vacio: configure REDIS_PASSWORD en .env.prod para produccion."
+          exec redis-server --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy allkeys-lru
+        fi
     volumes:
       - omni_prod_redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "if [ -n \"$${REDIS_PASSWORD:-}\" ]; then redis-cli -a \"$${REDIS_PASSWORD}\" ping; else redis-cli ping; fi"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -106,7 +112,7 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings_prod
       DB_HOST: postgres
       DB_PORT: "5432"
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       S3_ENDPOINT_URL: http://minio:9000
     depends_on:
@@ -143,7 +149,7 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings_prod
       DB_HOST: postgres
       DB_PORT: "5432"
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       S3_ENDPOINT_URL: http://minio:9000
     depends_on:
@@ -182,7 +188,7 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings_prod
       DB_HOST: postgres
       DB_PORT: "5432"
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       S3_ENDPOINT_URL: http://minio:9000
     depends_on:
       postgres:

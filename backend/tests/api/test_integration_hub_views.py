@@ -16,6 +16,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.core.models import Roles, UsuarioRoles
 from apps.integration_hub.connectors import registry as registry_mod
 from apps.integration_hub.connectors.base import (
     ConnectorConnectionError,
@@ -30,6 +31,12 @@ from apps.integration_hub.models import (
 )
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _otorgar_admin_hub(empresa_a, user_a):
+    rol, _ = Roles.objects.get_or_create(id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True})
+    UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol)
 
 
 def _proveedor(codigo="odoo", nombre="Odoo"):
@@ -112,18 +119,26 @@ def test_test_connection_excepcion_devuelve_502(empresa_a, user_a, monkeypatch):
 
 
 def test_patch_conserva_api_key_si_no_se_reenvia(empresa_a, user_a):
-    """Editar host/user sin reenviar api_key NO debe borrar la credencial."""
+    """Editar campos no-destino (user) sin reenviar api_key conserva la credencial, y cambiar host sin api_key exige reautenticarla (A3-P0-06)."""
     inst = _instancia(empresa_a)
     resp = _client(user_a).patch(
         f"/api/integration-hub/instancias/{inst.pk}/",
-        {"configuracion": {"host": "https://nuevo.odoo.com", "user": "u"}},
+        {"configuracion": {"host": "h", "user": "u_actualizado"}},
         format="json",
     )
     assert resp.status_code == 200, resp.data
     inst.refresh_from_db()
     cfg = inst.get_config()
-    assert cfg["host"] == "https://nuevo.odoo.com"
+    assert cfg["host"] == "h"
+    assert cfg["user"] == "u_actualizado"
     assert cfg["api_key"] == "k"  # se conservó la existente
+
+    resp_host_change = _client(user_a).patch(
+        f"/api/integration-hub/instancias/{inst.pk}/",
+        {"configuracion": {"host": "https://nuevo.odoo.com", "user": "u_actualizado"}},
+        format="json",
+    )
+    assert resp_host_change.status_code == 400
 
 
 def test_crear_google_sheets_sin_service_account_400(empresa_a, user_a):
@@ -211,7 +226,7 @@ def test_patch_db_vacia_no_borra_db_si_no_se_envia(empresa_a, user_a):
     )
     resp = _client(user_a).patch(
         f"/api/integration-hub/instancias/{inst.pk}/",
-        {"configuracion": {"host": "h2", "user": "u", "db": "otradb"}},
+        {"configuracion": {"host": "h", "user": "u", "db": "otradb"}},
         format="json",
     )
     assert resp.status_code == 200, resp.data

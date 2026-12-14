@@ -11,7 +11,13 @@ from rest_framework.response import Response
 
 from .models import Departamento, Dispositivo, Empresa, Permisos, Roles, Sucursal, UsuarioRoles, Usuarios
 from .net_security import get_client_ip
-from .permissions import HasActiveModulePermission, HasGranularAccess, tiene_permiso_admin_empresa
+from .pagination import OmniPageNumberPagination
+from .permissions import (
+    HasActiveModulePermission,
+    HasGranularAccess,
+    IsMfaEnrolledIfRequired,
+    tiene_permiso_admin_empresa,
+)
 from .serializer_mixins import TenantFKScopeMixin
 from .serializers import (
     DepartamentoSerializer,
@@ -52,16 +58,125 @@ def validar_uuid_param(valor: str, campo: str) -> str:
 
 
 def filtrar_ambito_queryset(qs, request):
-    """Filtra un queryset por ``?ambito=FISCAL|GERENCIAL`` rechazando NUL o valores inválidos."""
+    """Filtra un queryset por ``?ambito=FISCAL|GERENCIAL`` respetando ``request.rbac_resultado['ambito_efectivo']``."""
+    rbac_res = getattr(request, "rbac_resultado", None) or {}
+    ambito_eff = rbac_res.get("ambito_efectivo")
     ambito = request.query_params.get("ambito")
     if ambito is None or ambito == "":
+        if ambito_eff in ("FISCAL", "GERENCIAL"):
+            return qs.filter(ambito=ambito_eff)
         return qs
     if "\x00" in str(ambito):
         raise ValidationError({"ambito": "Parámetro 'ambito' inválido."})
     val = str(ambito).strip().upper()
     if val not in ("FISCAL", "GERENCIAL"):
         raise ValidationError({"ambito": "El ámbito debe ser 'FISCAL' o 'GERENCIAL'."})
+    if ambito_eff in ("FISCAL", "GERENCIAL") and val != ambito_eff:
+        raise PermissionDenied("Acceso denegado (AMBITO_NO_AUTORIZADO).")
     return qs.filter(ambito=val)
+
+
+_RBAC_OWNER_FIELDS = (
+    "id_vendedor",
+    "vendedor",
+    "id_vendedor_asignado",
+    "id_vendedor_reporta",
+    "asignado_a",
+    "id_usuario",
+    "usuario",
+    "creado_por",
+    "id_usuario_registro",
+    "id_usuario_creacion",
+    "id_usuario_subida",
+    "solicitado_por",
+)
+
+
+def _aplicar_filtros_rbac_queryset(request, queryset):
+    """Aplica automáticamente restricciones de ``ambito_efectivo`` y ``alcance_efectivo`` sobre ``queryset``."""
+    if request is None or queryset is None or getattr(queryset, "_rbac_filtered", False):
+        return queryset
+    rbac_res = getattr(request, "rbac_resultado", None)
+    if not isinstance(rbac_res, dict):
+        return queryset
+
+    model = getattr(queryset, "model", None)
+    if model is None:
+        return queryset
+
+    concrete_by_name = {f.name: f for f in model._meta.concrete_fields}
+    ambito_eff = rbac_res.get("ambito_efectivo")
+    if ambito_eff in ("FISCAL", "GERENCIAL") and "ambito" in concrete_by_name:
+        queryset = queryset.filter(ambito=ambito_eff)
+
+    alcance_eff = rbac_res.get("alcance_efectivo")
+    user = getattr(request, "user", None)
+    if user is not None and getattr(user, "is_authenticated", False) and model is not Usuarios:
+        if alcance_eff == "PROPIO":
+            owner_fields = [
+                fname
+                for fname in _RBAC_OWNER_FIELDS
+                if fname in concrete_by_name and getattr(concrete_by_name[fname], "related_model", None) is Usuarios
+            ]
+            if owner_fields:
+                owner_q = Q()
+                for fname in owner_fields:
+                    owner_q |= Q(**{fname: user})
+                queryset = queryset.filter(owner_q)
+        elif alcance_eff in ("SUCURSAL", "ALMACEN"):
+            suc_ids = set()
+            if getattr(user, "id_sucursal_predeterminada_id", None):
+                suc_ids.add(user.id_sucursal_predeterminada_id)
+            if hasattr(user, "sucursales"):
+                suc_ids.update(user.sucursales.values_list("id_sucursal", flat=True))
+            if suc_ids:
+                alm_fields: list[str] = []
+                if alcance_eff == "ALMACEN":
+                    from apps.almacenes.models import Almacen
+
+                    alm_fields = [
+                        fname
+                        for fname in ("id_almacen", "almacen", "id_almacen_origen", "id_almacen_destino")
+                        if fname in concrete_by_name
+                        and getattr(concrete_by_name[fname], "related_model", None) is Almacen
+                    ]
+                suc_fields = [
+                    fname
+                    for fname in ("id_sucursal", "sucursal")
+                    if fname in concrete_by_name
+                    and getattr(concrete_by_name[fname], "related_model", None) is Sucursal
+                ]
+                if alcance_eff == "ALMACEN" and alm_fields:
+                    alm_q = Q()
+                    for fname in alm_fields:
+                        alm_q |= Q(**{f"{fname}__id_sucursal_id__in": suc_ids})
+                    queryset = queryset.filter(alm_q)
+                elif suc_fields:
+                    queryset = queryset.filter(**{f"{suc_fields[0]}_id__in": suc_ids})
+
+    try:
+        queryset._rbac_filtered = True
+    except AttributeError:
+        pass
+    return queryset
+
+
+def _aplicar_mascara_rbac_response(request, response):
+    """Elimina recursivamente ``campos_ocultos`` del payload REST (incluyendo respuestas paginadas)."""
+    if request is None or response is None:
+        return response
+    rbac_res = getattr(request, "rbac_resultado", None)
+    if not isinstance(rbac_res, dict):
+        return response
+    campos_ocultos = rbac_res.get("campos_ocultos")
+    if not campos_ocultos:
+        return response
+    data = getattr(response, "data", None)
+    if isinstance(data, (dict, list)):
+        from .services_rbac import enmascarar_campos_sensibles
+
+        response.data = enmascarar_campos_sensibles(data, campos_ocultos)
+    return response
 
 
 class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
@@ -79,13 +194,138 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
     - SEC-M1: FKs writable acotadas a empresas visibles (TenantFKScopeMixin)
     """
 
-    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
-    pagination_class: type[PageNumberPagination] | None = PageNumberPagination
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsMfaEnrolledIfRequired,
+        HasGranularAccess,
+        HasActiveModulePermission,
+    ]
+    pagination_class: type[PageNumberPagination] | None = OmniPageNumberPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     # Cada ViewSet declara sus propios campos reales de búsqueda; lista vacía evita FieldError 500.
     search_fields: list[str] = []
     # DRF acepta lista de campos o el literal "__all__"; las subclases sobreescriben con listas.
     ordering_fields: list[str] | str = "__all__"
+
+    def _entidad_personalizacion_runtime(self) -> str:
+        explicit = getattr(self, "personalizacion_entidad", None)
+        if explicit:
+            return str(explicit)
+        qs = getattr(self, "queryset", None)
+        if qs is not None and getattr(qs, "model", None) is not None:
+            return qs.model.__name__
+        ser = getattr(self, "serializer_class", None)
+        model = getattr(getattr(ser, "Meta", None), "model", None)
+        return model.__name__ if model is not None else ""
+
+    def _empresa_personalizacion_runtime(self, serializer=None, instance=None):
+        if serializer is not None and isinstance(getattr(serializer, "validated_data", None), dict):
+            emp = serializer.validated_data.get("id_empresa") or serializer.validated_data.get("empresa")
+            if emp is not None:
+                return emp
+        inst = instance or getattr(serializer, "instance", None)
+        if inst is not None:
+            emp = getattr(inst, "id_empresa", None) or getattr(inst, "empresa", None)
+            if emp is not None:
+                return emp
+        req = getattr(self, "request", None)
+        if req is not None and getattr(getattr(req, "user", None), "is_authenticated", False):
+            try:
+                return resolver_empresa_activa(req)
+            except Exception:  # noqa: BLE001
+                return get_empresa_primaria(req.user)
+        return None
+
+    def _aplicar_validacion_personalizacion_pre_save(self, serializer, *, instance=None) -> None:
+        from apps.personalizacion.dsl import ENTIDADES_VALIDAS
+        from apps.personalizacion.runtime import (
+            PersonalizacionRuntimeMixin,
+            evaluar_personalizacion_viewset_entrada,
+        )
+
+        if isinstance(serializer, PersonalizacionRuntimeMixin):
+            return
+        entidad = self._entidad_personalizacion_runtime()
+        if not entidad or entidad not in ENTIDADES_VALIDAS:
+            return
+        empresa = self._empresa_personalizacion_runtime(serializer=serializer, instance=instance)
+        if empresa is None:
+            return
+        evaluar_personalizacion_viewset_entrada(
+            entidad_nombre=entidad,
+            empresa=empresa,
+            validated_data=serializer.validated_data,
+            raw_data=getattr(self.request, "data", None),
+            instance=instance,
+        )
+
+    def _disparar_conectores_personalizacion_post_save(self, serializer, evento_accion: str) -> None:
+        from apps.personalizacion.dsl import ENTIDADES_VALIDAS, disparar_conectores, get_config_activa
+
+        entidad = self._entidad_personalizacion_runtime()
+        if not entidad or entidad not in ENTIDADES_VALIDAS:
+            return
+        inst = getattr(serializer, "instance", None)
+        empresa = self._empresa_personalizacion_runtime(serializer=serializer, instance=inst)
+        if empresa is None:
+            return
+        cfg = get_config_activa(empresa)
+        if not cfg or not cfg.get("conectores"):
+            return
+        app_lbl = inst._meta.app_label if inst is not None else "core"
+        evento = f"{app_lbl}.{entidad.lower()}.{evento_accion}"
+        payload = dict(serializer.data) if isinstance(getattr(serializer, "data", None), dict) else {}
+        if inst is not None and "id" not in payload:
+            payload["id"] = str(inst.pk)
+        disparar_conectores(evento, payload, empresa)
+
+    def create(self, request, *args, **kwargs):
+        from apps.personalizacion.dsl import ENTIDADES_VALIDAS
+
+        if self._entidad_personalizacion_runtime() not in ENTIDADES_VALIDAS:
+            return super().create(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self._aplicar_validacion_personalizacion_pre_save(serializer)
+        self.perform_create(serializer)
+        self._disparar_conectores_personalizacion_post_save(serializer, "creado")
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        from apps.personalizacion.dsl import ENTIDADES_VALIDAS
+
+        if self._entidad_personalizacion_runtime() not in ENTIDADES_VALIDAS:
+            return super().update(request, *args, **kwargs)
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self._aplicar_validacion_personalizacion_pre_save(serializer, instance=instance)
+        self.perform_update(serializer)
+        if getattr(instance, "_prefetched_objects_cache", None):
+            instance._prefetched_objects_cache = {}
+        self._disparar_conectores_personalizacion_post_save(serializer, "actualizado")
+        return Response(serializer.data)
+
+    def get_queryset(self):
+        return _aplicar_filtros_rbac_queryset(getattr(self, "request", None), super().get_queryset())
+
+    def filter_queryset(self, queryset):
+        queryset = _aplicar_filtros_rbac_queryset(getattr(self, "request", None), queryset)
+        return super().filter_queryset(queryset)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        from apps.personalizacion.dsl import ENTIDADES_VALIDAS
+        from apps.personalizacion.runtime import ocultar_campos_personalizados_data
+
+        entidad = self._entidad_personalizacion_runtime()
+        if entidad in ENTIDADES_VALIDAS and isinstance(getattr(response, "data", None), (dict, list)):
+            empresa = self._empresa_personalizacion_runtime()
+            if empresa is not None:
+                response.data = ocultar_campos_personalizados_data(response.data, entidad, empresa)
+        _aplicar_mascara_rbac_response(request, response)
+        return super().finalize_response(request, response, *args, **kwargs)
 
     def paginate_queryset(self, queryset):
         # NEW-PAG-1: garantizar un orden determinístico antes de paginar.
@@ -100,11 +340,27 @@ class BaseModelViewSet(TenantFKScopeMixin, viewsets.ModelViewSet):
 class BaseReadOnlyViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet base de solo lectura (sin POST/PUT/PATCH/DELETE) con RBAC estándar."""
 
-    permission_classes = [permissions.IsAuthenticated, HasGranularAccess, HasActiveModulePermission]
-    pagination_class: type[PageNumberPagination] | None = PageNumberPagination
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsMfaEnrolledIfRequired,
+        HasGranularAccess,
+        HasActiveModulePermission,
+    ]
+    pagination_class: type[PageNumberPagination] | None = OmniPageNumberPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     search_fields: list[str] = []
     ordering_fields: list[str] | str = "__all__"
+
+    def get_queryset(self):
+        return _aplicar_filtros_rbac_queryset(getattr(self, "request", None), super().get_queryset())
+
+    def filter_queryset(self, queryset):
+        queryset = _aplicar_filtros_rbac_queryset(getattr(self, "request", None), queryset)
+        return super().filter_queryset(queryset)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        _aplicar_mascara_rbac_response(request, response)
+        return super().finalize_response(request, response, *args, **kwargs)
 
     def paginate_queryset(self, queryset):
         if queryset.ordered is False:
@@ -376,18 +632,34 @@ def get_empresa_primaria(user):
 
 
 def resolver_empresa_activa(request):
-    """Resuelve la empresa activa respetando X-Empresa-ID / id_empresa visible o fallback a primaria."""
+    """Resuelve la empresa activa respetando X-Empresa-ID / id_empresa / empresa / empresa_id visible o fallback."""
     from collections.abc import Mapping
 
     empresas = get_empresas_visible(request.user)
     header_id = request.headers.get("X-Empresa-ID")
     query_params = getattr(request, "query_params", getattr(request, "GET", {}))
-    qp_id = query_params.get("id_empresa") if hasattr(query_params, "get") else None
+    qp_field = None
+    qp_id = None
+    if hasattr(query_params, "get"):
+        for cand in ("id_empresa", "empresa", "empresa_id"):
+            val = query_params.get(cand)
+            if val not in (None, ""):
+                qp_field = cand
+                qp_id = val
+                break
     req_data = getattr(request, "data", None)
-    body_id = req_data.get("id_empresa") if isinstance(req_data, Mapping) else None
+    body_field = None
+    body_id = None
+    if isinstance(req_data, Mapping):
+        for cand in ("id_empresa", "empresa", "empresa_id"):
+            val = req_data.get(cand)
+            if val not in (None, ""):
+                body_field = cand
+                body_id = val
+                break
     raw_id = header_id or body_id or qp_id
     if raw_id not in (None, ""):
-        campo = "X-Empresa-ID" if header_id else "id_empresa"
+        campo = "X-Empresa-ID" if header_id else (body_field or qp_field or "id_empresa")
         uid = validar_uuid_param(str(raw_id), campo)
         empresa = empresas.filter(pk=uid).first()
         if empresa is None:
@@ -444,6 +716,12 @@ class SuperuserWriteMixin:
 
     def perform_update(self, serializer):
         if self._es_fila_global(serializer.instance):
+            self._assert_superuser()
+        merged_data = dict(serializer.validated_data)
+        for tenant_field in ("id_empresa", "empresa"):
+            if tenant_field not in merged_data and hasattr(serializer.instance, tenant_field):
+                merged_data[tenant_field] = getattr(serializer.instance, tenant_field)
+        if self._es_fila_global(merged_data):
             self._assert_superuser()
         serializer.save()
 
@@ -511,7 +789,7 @@ class EmpresaViewSet(BaseModelViewSet):
         inp = InicializarOperacionInputSerializer(data=request.data)
         inp.is_valid(raise_exception=True)
         try:
-            estado = inicializar_empresa_operativa(empresa, **inp.validated_data)
+            estado = inicializar_empresa_operativa(empresa, actor=request.user, **inp.validated_data)
         except OnboardingError as exc:
             return domain_error_response(exc, status_code=status.HTTP_400_BAD_REQUEST)
         return Response(estado, status=status.HTTP_200_OK)
@@ -641,29 +919,36 @@ class UsuariosViewSet(BaseModelViewSet):
             ).distinct()
         return Usuarios.objects.filter(id=user.id)
 
-    def _resolver_empresas_usuario_payload(self, *, obligatoria: bool) -> list[Empresa] | None:
+    def _empresas_admin_ids(self, actor) -> set[uuid.UUID]:
+        visibles = list(get_empresas_visible(actor))
+        return {emp.pk for emp in visibles if tiene_permiso_admin_empresa(actor, emp)}
+
+    def _resolver_empresas_usuario_payload(
+        self, *, obligatoria: bool, permitir_vacia: bool = False
+    ) -> list[Empresa] | None:
         user = self.request.user
         data = self.request.data if isinstance(self.request.data, dict) else {}
         visibles = get_empresas_visible(user)
-        raw_ids: list[str] = []
+        raw_ids: list[str] | None = None
 
         if "empresas_ids" in data:
             raw_list = data.get("empresas_ids")
-            if not isinstance(raw_list, list) or not raw_list:
+            if not isinstance(raw_list, list) or (not raw_list and not permitir_vacia):
                 raise ValidationError({"empresas_ids": "Debe indicar una lista no vacía de empresas."})
             raw_ids = [validar_uuid_param(str(eid), "empresas_ids") for eid in raw_list]
         elif "empresas" in data and isinstance(data.get("empresas"), list):
-            raw_list = data.get("empresas")
-            if not raw_list:
+            raw_emp_list = data.get("empresas")
+            assert isinstance(raw_emp_list, list)
+            if not raw_emp_list and not permitir_vacia:
                 raise ValidationError({"empresas": "Debe indicar al menos una empresa válida."})
-            raw_ids = [validar_uuid_param(str(eid), "empresas") for eid in raw_list]
+            raw_ids = [validar_uuid_param(str(eid), "empresas") for eid in raw_emp_list]
         elif data.get("id_empresa") or data.get("empresa_id"):
             raw_single = data.get("id_empresa") or data.get("empresa_id")
             raw_ids = [validar_uuid_param(str(raw_single), "id_empresa")]
-        elif self.request.headers.get("X-Empresa-ID"):
+        elif obligatoria and self.request.headers.get("X-Empresa-ID"):
             raw_ids = [validar_uuid_param(str(self.request.headers.get("X-Empresa-ID")), "X-Empresa-ID")]
 
-        if raw_ids:
+        if raw_ids is not None:
             resueltas: list[Empresa] = []
             for uid in dict.fromkeys(raw_ids):
                 emp = visibles.filter(pk=uid).first()
@@ -679,6 +964,13 @@ class UsuariosViewSet(BaseModelViewSet):
         if primaria is None or not tiene_permiso_admin_empresa(user, primaria):
             raise PermissionDenied("No tiene una empresa activa donde administrar usuarios.")
         return [primaria]
+
+    def _es_usuario_compartido_fuera_alcance(self, actor, target_user: Usuarios) -> bool:
+        if getattr(actor, "es_superusuario_omni", False) or getattr(actor, "is_superuser", False):
+            return False
+        admin_ids = self._empresas_admin_ids(actor)
+        target_ids = set(target_user.empresas.values_list("id_empresa", flat=True))
+        return bool(target_ids and not target_ids.issubset(admin_ids))
 
     def _assert_puede_gestionar_usuario(self, target_user: Usuarios, *, permitir_auto: bool = False) -> None:
         actor = self.request.user
@@ -703,12 +995,14 @@ class UsuariosViewSet(BaseModelViewSet):
         nuevo = serializer.save()
         if empresas_asignar:
             nuevo.empresas.add(*empresas_asignar)
+            invalidar_cache_empresas_visible(nuevo.pk)
 
     def perform_update(self, serializer):
         target = serializer.instance
         actor = self.request.user
         es_self = target.pk == actor.pk
-        es_admin = tiene_permiso_admin_empresa(actor)
+        es_omni = getattr(actor, "es_superusuario_omni", False) or getattr(actor, "is_superuser", False)
+        es_admin = es_omni or tiene_permiso_admin_empresa(actor)
 
         if not es_self and not es_admin:
             raise PermissionDenied("Solo administradores pueden modificar otros usuarios.")
@@ -719,31 +1013,74 @@ class UsuariosViewSet(BaseModelViewSet):
             if "is_active" in serializer.validated_data:
                 serializer.validated_data.pop("is_active")
 
-        empresas_nuevas = self._resolver_empresas_usuario_payload(obligatoria=False)
+        es_compartido = not es_self and self._es_usuario_compartido_fuera_alcance(actor, target)
+        if es_compartido:
+            campos_globales_prohibidos = []
+            for campo_g in ("password", "username", "email", "is_active"):
+                if campo_g in serializer.validated_data:
+                    nuevo_val = serializer.validated_data.get(campo_g)
+                    if campo_g == "password" or nuevo_val != getattr(target, campo_g, None):
+                        campos_globales_prohibidos.append(campo_g)
+            if campos_globales_prohibidos:
+                raise PermissionDenied(
+                    "No puede modificar credenciales globales ni estado activo de un usuario "
+                    "compartido con otras empresas."
+                )
+
+        empresas_nuevas = self._resolver_empresas_usuario_payload(
+            obligatoria=False,
+            permitir_vacia=es_compartido,
+        )
         if empresas_nuevas is not None and not es_admin:
             raise PermissionDenied("Solo administradores pueden reasignar empresas de un usuario.")
         actualizado = serializer.save()
         if empresas_nuevas is not None:
-            actualizado.empresas.set(empresas_nuevas)
+            if es_omni:
+                actualizado.empresas.set(empresas_nuevas)
+            else:
+                admin_ids = self._empresas_admin_ids(actor)
+                otras_empresas = [emp for emp in target.empresas.all() if emp.pk not in admin_ids]
+                en_alcance = [emp for emp in empresas_nuevas if emp.pk in admin_ids]
+                final_empresas = otras_empresas + [emp for emp in en_alcance if emp not in otras_empresas]
+                if not final_empresas:
+                    raise ValidationError({"empresas": "El usuario debe conservar al menos una empresa asignada."})
+                actualizado.empresas.set(final_empresas)
+            invalidar_cache_empresas_visible(actualizado.pk)
 
     def perform_destroy(self, instance):
+        from .auth_views import revocar_tokens_usuario
+
         if instance.pk == self.request.user.pk:
             raise ValidationError({"detail": "No puede desactivar su propio usuario."})
         self._assert_puede_gestionar_usuario(instance)
+        if self._es_usuario_compartido_fuera_alcance(self.request.user, instance):
+            raise PermissionDenied(
+                "No puede desactivar globalmente un usuario compartido con otras empresas; "
+                "remueva únicamente la membresía de su empresa."
+            )
         instance.is_active = False
         instance.save(update_fields=["is_active"])
+        revocar_tokens_usuario(instance)
 
     @action(detail=True, methods=["post"], url_path="desactivar")
     def desactivar(self, request, pk=None):
         """Desactiva un usuario de la empresa (solo administradores del tenant)."""
+        from .auth_views import revocar_tokens_usuario
+
         instance = self.get_object()
         if instance.pk == request.user.pk:
             raise ValidationError({"detail": "No puede desactivar su propio usuario."})
         self._assert_puede_gestionar_usuario(instance)
+        if self._es_usuario_compartido_fuera_alcance(request.user, instance):
+            raise PermissionDenied(
+                "No puede desactivar globalmente un usuario compartido con otras empresas; "
+                "remueva únicamente la membresía de su empresa."
+            )
         if not instance.is_active:
             return Response({"error": "El usuario ya está inactivo."}, status=status.HTTP_400_BAD_REQUEST)
         instance.is_active = False
         instance.save(update_fields=["is_active"])
+        revocar_tokens_usuario(instance)
         return Response(self.get_serializer(instance).data)
 
     @action(detail=True, methods=["post"], url_path="activar")
@@ -751,6 +1088,8 @@ class UsuariosViewSet(BaseModelViewSet):
         """Reactiva un usuario de la empresa (solo administradores del tenant)."""
         instance = self.get_object()
         self._assert_puede_gestionar_usuario(instance)
+        if self._es_usuario_compartido_fuera_alcance(request.user, instance):
+            raise PermissionDenied("No puede modificar el estado global de un usuario compartido con otras empresas.")
         if instance.is_active:
             return Response({"error": "El usuario ya está activo."}, status=status.HTTP_400_BAD_REQUEST)
         instance.is_active = True

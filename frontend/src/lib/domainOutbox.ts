@@ -132,23 +132,44 @@ export interface FlushDomainOptions {
 
 interface KVStorage {
   read: () => Promise<DomainOutboxItem[]>;
+  get: (key: string) => Promise<DomainOutboxItem | undefined>;
+  put: (item: DomainOutboxItem) => Promise<void>;
+  remove: (key: string) => Promise<void>;
   write: (cola: DomainOutboxItem[]) => Promise<void>;
 }
 
+function sortOutboxOrder(items: DomainOutboxItem[]): DomainOutboxItem[] {
+  return items
+    .slice()
+    .sort((a, b) => a.createdAt - b.createdAt || a.idempotencyKey.localeCompare(b.idempotencyKey));
+}
+
 function memoryStorage(): KVStorage {
-  let cola: DomainOutboxItem[] = [];
+  const map = new Map<string, DomainOutboxItem>();
   return {
-    read: async () => cola.slice(),
+    read: async () => sortOutboxOrder([...map.values()]),
+    get: async (key) => {
+      const found = map.get(key);
+      return found ? { ...found } : undefined;
+    },
+    put: async (item) => {
+      map.set(item.idempotencyKey, { ...item });
+    },
+    remove: async (key) => {
+      map.delete(key);
+    },
     write: async (next) => {
-      cola = next.slice();
+      map.clear();
+      for (const it of next) {
+        map.set(it.idempotencyKey, { ...it });
+      }
     },
   };
 }
 
-/* v8 ignore start -- requiere IndexedDB real (navegador); cubierto en E2E */
-function idbStorage(): KVStorage {
+export function createIdbOutboxStorage(): KVStorage {
   const dbPromise = import('idb').then(({ openDB }) =>
-    openDB(DB_NAME, 1, {
+    openDB(DB_NAME, 2, {
       upgrade(db) {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME);
@@ -156,14 +177,63 @@ function idbStorage(): KVStorage {
       },
     }),
   );
+
+  async function migrateLegacyBlobIfPresent() {
+    const db = await dbPromise;
+    const legacy = (await db.get(STORE_NAME, STORAGE_KEY)) as unknown;
+    if (Array.isArray(legacy)) {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      await tx.store.delete(STORAGE_KEY);
+      for (const raw of legacy) {
+        if (raw && typeof raw === 'object' && 'idempotencyKey' in raw) {
+          const item = raw as DomainOutboxItem;
+          if (item.idempotencyKey) {
+            await tx.store.put(item, item.idempotencyKey);
+          }
+        }
+      }
+      await tx.done;
+    }
+    return db;
+  }
+
   return {
-    read: async () => (await (await dbPromise).get(STORE_NAME, STORAGE_KEY)) ?? [],
+    read: async () => {
+      const db = await migrateLegacyBlobIfPresent();
+      const allVals = (await db.getAll(STORE_NAME)) as unknown[];
+      const valid = allVals.filter(
+        (v): v is DomainOutboxItem =>
+          Boolean(v && typeof v === 'object' && !Array.isArray(v) && 'idempotencyKey' in v),
+      );
+      return sortOutboxOrder(valid);
+    },
+    get: async (key) => {
+      const db = await migrateLegacyBlobIfPresent();
+      const val = (await db.get(STORE_NAME, key)) as unknown;
+      if (val && typeof val === 'object' && !Array.isArray(val) && 'idempotencyKey' in val) {
+        return val as DomainOutboxItem;
+      }
+      return undefined;
+    },
+    put: async (item) => {
+      const db = await migrateLegacyBlobIfPresent();
+      await db.put(STORE_NAME, item, item.idempotencyKey);
+    },
+    remove: async (key) => {
+      const db = await migrateLegacyBlobIfPresent();
+      await db.delete(STORE_NAME, key);
+    },
     write: async (cola) => {
-      await (await dbPromise).put(STORE_NAME, cola, STORAGE_KEY);
+      const db = await dbPromise;
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      await tx.store.clear();
+      for (const item of cola) {
+        await tx.store.put(item, item.idempotencyKey);
+      }
+      await tx.done;
     },
   };
 }
-/* v8 ignore stop */
 
 function hasIndexedDB(): boolean {
   try {
@@ -173,7 +243,14 @@ function hasIndexedDB(): boolean {
   }
 }
 
-const storage: KVStorage = hasIndexedDB() ? idbStorage() : memoryStorage();
+let storage: KVStorage = hasIndexedDB() ? createIdbOutboxStorage() : memoryStorage();
+
+/** Permite reinicializar el backend de storage en tests al inyectar fake IndexedDB. */
+export function resetDomainOutboxStorageForTests(custom?: KVStorage): void {
+  storage = custom ?? (hasIndexedDB() ? createIdbOutboxStorage() : memoryStorage());
+  snapshotLoaded = false;
+  cachedSnapshot = EMPTY_SNAPSHOT;
+}
 
 let clearEpoch = 0;
 let storageQueue: Promise<void> = Promise.resolve();
@@ -241,13 +318,28 @@ function enqueueOn<T>(
   return run;
 }
 
+const WEB_LOCK_STORAGE = 'omni-domain-outbox';
+const WEB_LOCK_FLUSH = 'omni-domain-outbox-flush';
+
+function withCrossTabLock<T>(lockName: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    const navLocks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (navLocks && typeof navLocks.request === 'function') {
+      return navLocks.request(lockName, () => fn());
+    }
+  } catch {
+    /* Entorno sin Web Locks API */
+  }
+  return fn();
+}
+
 function withStorageLock<T>(fn: () => Promise<T>): Promise<T> {
   return enqueueOn(
     () => storageQueue,
     (next) => {
       storageQueue = next;
     },
-    fn,
+    () => withCrossTabLock(WEB_LOCK_STORAGE, fn),
   );
 }
 
@@ -257,7 +349,7 @@ function withFlushLock<T>(fn: () => Promise<T>): Promise<T> {
     (next) => {
       flushQueue = next;
     },
-    fn,
+    () => withCrossTabLock(WEB_LOCK_FLUSH, fn),
   );
 }
 
@@ -280,11 +372,10 @@ export async function enqueueDomainOutbox(
   input: EnqueueDomainOutboxInput,
 ): Promise<DomainOutboxItem> {
   return withStorageLock(async () => {
-    const cola = (await storage.read()).map(normalizeItem);
     const key = input.idempotencyKey || newIdempotencyKey();
-    const existente = cola.find((i) => i.idempotencyKey === key);
+    const existente = await storage.get(key);
     if (existente) {
-      return existente;
+      return normalizeItem(existente);
     }
     const entry: DomainOutboxItem = {
       idempotencyKey: key,
@@ -300,8 +391,9 @@ export async function enqueueDomainOutbox(
       ...(input.label ? { label: input.label } : {}),
       ...(input.meta ? { meta: input.meta } : {}),
     };
-    cola.push(entry);
-    await writeAndNotify(cola);
+    await storage.put(entry);
+    const cola = (await storage.read()).map(normalizeItem);
+    notifyListeners(cola);
     return entry;
   });
 }
@@ -337,28 +429,29 @@ export async function listOutboxConflicts(empresaId?: string): Promise<DomainOut
 
 export async function discardDomainOutboxItem(idempotencyKey: string): Promise<void> {
   return withStorageLock(async () => {
+    await storage.remove(idempotencyKey);
     const cola = (await storage.read()).map(normalizeItem);
-    await writeAndNotify(cola.filter((item) => item.idempotencyKey !== idempotencyKey));
+    notifyListeners(cola);
   });
 }
 
 export async function retryDomainOutboxItem(idempotencyKey: string): Promise<void> {
   return withStorageLock(async () => {
+    const found = await storage.get(idempotencyKey);
+    if (found) {
+      const updated: DomainOutboxItem = {
+        ...normalizeItem(found),
+        estado: 'PENDIENTE',
+        nextRetryAt: undefined,
+        errorMensaje: undefined,
+        errorCodigo: undefined,
+        errorStatus: undefined,
+        serverRecord: undefined,
+      };
+      await storage.put(updated);
+    }
     const cola = (await storage.read()).map(normalizeItem);
-    const next = cola.map((item) =>
-      item.idempotencyKey === idempotencyKey
-        ? {
-            ...item,
-            estado: 'PENDIENTE' as const,
-            nextRetryAt: undefined,
-            errorMensaje: undefined,
-            errorCodigo: undefined,
-            errorStatus: undefined,
-            serverRecord: undefined,
-          }
-        : item,
-    );
-    await writeAndNotify(next);
+    notifyListeners(cola);
   });
 }
 
@@ -483,17 +576,14 @@ async function aplicarTransicionItem(
     if (clearEpoch !== epochInicial) {
       return { abortado: true, aplicado: false };
     }
-    const colaActual = (await storage.read()).map(normalizeItem);
-    let encontrado = false;
-    const siguienteCola = colaActual.map((item) => {
-      if (item.idempotencyKey !== idempotencyKey) return item;
-      encontrado = true;
-      return transform(item);
-    });
-    if (encontrado) {
-      await writeAndNotify(siguienteCola);
+    const found = await storage.get(idempotencyKey);
+    if (!found) {
+      return { abortado: false, aplicado: false };
     }
-    return { abortado: false, aplicado: encontrado };
+    await storage.put(transform(normalizeItem(found)));
+    const siguienteCola = (await storage.read()).map(normalizeItem);
+    notifyListeners(siguienteCola);
+    return { abortado: false, aplicado: true };
   });
 }
 
