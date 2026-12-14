@@ -195,8 +195,12 @@ class TestRespuestasSinDetalleInterno:
     def test_test_connection_no_filtra_error_crudo(self, user_a, empresa_a, monkeypatch):
         """integration_hub test_connection: error del conector → 502 con
         mensaje genérico y mensaje_estado sin el detalle crudo."""
+        from apps.core.models import Roles, UsuarioRoles
         from apps.integration_hub.models import ConectorInstancia, ConectorProveedor
         from apps.integration_hub.views import ConectorInstanciaViewSet
+
+        rol_adm = Roles.objects.create(id_empresa=empresa_a, nombre_rol="Administrador", activo=True)
+        UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol_adm)
 
         proveedor = ConectorProveedor.objects.get_or_create(codigo="odoo", defaults={"nombre": "Odoo"})[0]
         instancia = ConectorInstancia.objects.create(

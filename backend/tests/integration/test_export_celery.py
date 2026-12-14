@@ -279,6 +279,12 @@ def _crear_instancia_api(user, payload):
 
 def test_crear_instancia_sheets_por_api(empresa_a, user_a):
     """El alta de google_sheets no exige host/user/api_key (usa service account)."""
+    from apps.core.models import Roles, UsuarioRoles
+
+    rol_adm, _ = Roles.objects.get_or_create(
+        id_empresa=empresa_a, nombre_rol="Administrador", defaults={"activo": True}
+    )
+    UsuarioRoles.objects.get_or_create(id_usuario=user_a, id_rol=rol_adm)
     prov_odoo = _proveedor("odoo", "Odoo")
     prov_sheets = _proveedor("google_sheets", "Google Sheets")
     origen = ConectorInstancia.objects.create(

@@ -158,7 +158,14 @@ def tiene_permiso_admin_empresa(user, empresa=None) -> bool:
         id_rol__activo=True,
     )
     if empresa_id is not None:
-        qs = qs.filter(Q(id_rol__id_empresa_id=empresa_id) | Q(id_rol__id_empresa__isnull=True))
+        visible_ids = set(empresas_visibles.values_list("id_empresa", flat=True))
+        admin_scope_ids = {empresa_id}
+        matriz_id = getattr(empresa, "empresa_matriz_id", None)
+        if matriz_id is None:
+            matriz_id = empresas_visibles.filter(pk=empresa_id).values_list("empresa_matriz_id", flat=True).first()
+        if matriz_id is not None and matriz_id in visible_ids:
+            admin_scope_ids.add(matriz_id)
+        qs = qs.filter(Q(id_rol__id_empresa_id__in=admin_scope_ids) | Q(id_rol__id_empresa__isnull=True))
     else:
         qs = qs.filter(Q(id_rol__id_empresa__in=empresas_visibles) | Q(id_rol__id_empresa__isnull=True))
     return qs.exists()
@@ -454,20 +461,22 @@ class HasGranularAccess(permissions.BasePermission):
                 if all(e.pk != empresa_body.pk for e in empresas_a_validar):
                     empresas_a_validar.append(empresa_body)
         elif qp_empresa:
+            if "\x00" in str(qp_empresa):
+                raise ValidationError({qp_field: "Identificador de empresa inválido."})
             qp_uuid = None
             try:
                 qp_uuid = str(uuid.UUID(str(qp_empresa).strip()))
             except (ValueError, TypeError) as exc:
-                if not (is_safe_method and getattr(view, "not_found_on_invalid_empresa_id", False)):
+                if is_safe_method and not getattr(view, "not_found_on_invalid_empresa_id", False):
                     raise ValidationError({qp_field: "Identificador de empresa inválido."}) from exc
             empresa_qp = empresas.filter(pk=qp_uuid).first() if qp_uuid else None
             if empresa_qp is not None:
                 empresas_a_validar.append(empresa_qp)
-            elif not is_safe_method:
+            elif qp_uuid is not None and not is_safe_method:
                 return False
             else:
-                # En GET ?id_empresa=<ajeno>, validar RBAC contra empresa activa del usuario;
-                # get_queryset() filtra por empresas visibles y devuelve 200 [] sin filtrar datos.
+                # En GET ?id_empresa=<ajeno> (o POST con query param no-UUID irrelevante), validar RBAC
+                # contra la empresa activa del usuario; el cuerpo / get_queryset() aplica su propia validación.
                 empresa_fallback = empresas.first()
                 if empresa_fallback is not None:
                     empresas_a_validar.append(empresa_fallback)

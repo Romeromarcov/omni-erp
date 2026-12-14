@@ -62,6 +62,13 @@ pytestmark = [pytest.mark.django_db, pytest.mark.integration]
 BASE = "/api/integration-hub"
 
 
+def _otorgar_admin_empresa(user, empresa):
+    from apps.core.models import Roles, UsuarioRoles
+
+    rol, _ = Roles.objects.get_or_create(id_empresa=empresa, nombre_rol="Administrador", defaults={"activo": True})
+    UsuarioRoles.objects.get_or_create(id_usuario=user, id_rol=rol)
+
+
 def _client(user):
     c = APIClient()
     c.force_authenticate(user=user)
@@ -435,6 +442,7 @@ class TestSerializersOutbound:
         assert "read-secret-xyz" not in str(data)
 
     def test_patch_preserva_write_api_key_vacia_o_ausente_y_valida_simetria(self, empresa_a, user_a, proveedor_odoo):
+        _otorgar_admin_empresa(user_a, empresa_a)
         inst = _instancia_odoo(
             empresa_a,
             proveedor_odoo,
@@ -495,6 +503,7 @@ class TestSerializersOutbound:
     def test_inmutabilidad_id_empresa_en_patch_y_matriz_subsidiaria(
         self, empresa_a, empresa_b, user_a, moneda_usd, proveedor_odoo
     ):
+        _otorgar_admin_empresa(user_a, empresa_a)
         sub = Empresa.objects.create(
             nombre_legal="Subsidiaria QA", empresa_matriz=empresa_a, id_moneda_base=moneda_usd
         )
@@ -558,6 +567,7 @@ class TestSerializersOutbound:
         assert ser.is_valid(), ser.errors
 
     def test_post_put_patch_respuestas_sin_secretos_y_rechazo_espacios(self, empresa_a, user_a, proveedor_odoo):
+        _otorgar_admin_empresa(user_a, empresa_a)
         resp_post = _client(user_a).post(
             f"{BASE}/instancias/",
             {
@@ -1318,6 +1328,7 @@ class TestEdgeCasesOutboundCobertura:
             assert "read-key" not in str(exc_g_call.value)
 
     def test_serializer_validaciones_y_views_filtros(self, empresa_a, empresa_b, user_a, proveedor_odoo):
+        _otorgar_admin_empresa(user_a, empresa_a)
         inst = _instancia_odoo(empresa_a, proveedor_odoo, write_user="w@qa.com", write_api_key="old-write-key")
         # PATCH manteniendo la misma id_empresa y actualizando write_api_key + diario validos
         resp_ok = _client(user_a).patch(

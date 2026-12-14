@@ -255,12 +255,51 @@ def test_e2e_empresa_venezolana_completa_desde_cero(db, moneda_usd, empresa_b):
     PoliticaAccesoRol.objects.create(
         id_empresa=empresa,
         id_rol=roles["VENDEDOR"],
+        modulo="ventas",
+        accion="VER",
+        ambito="AMBOS",
+        alcance="PROPIO",
+        permitido=True,
+    )
+    PoliticaAccesoRol.objects.create(
+        id_empresa=empresa,
+        id_rol=roles["VENDEDOR"],
         modulo="nomina",
         accion="VER",
         ambito="AMBOS",
         alcance="PROPIO",
         permitido=False,
     )
+    for acc_ger in ("VER", "CREAR", "EDITAR", "APROBAR"):
+        PoliticaAccesoRol.objects.create(
+            id_empresa=empresa,
+            id_rol=roles["GERENTE"],
+            modulo="compras",
+            accion=acc_ger,
+            ambito="AMBOS",
+            alcance="EMPRESA",
+            permitido=True,
+        )
+    for acc_tes in ("VER", "CREAR", "EDITAR"):
+        PoliticaAccesoRol.objects.create(
+            id_empresa=empresa,
+            id_rol=roles["TESORERO"],
+            modulo="tesoreria",
+            accion=acc_tes,
+            ambito="AMBOS",
+            alcance="EMPRESA",
+            permitido=True,
+        )
+    for acc_cond in ("VER", "EDITAR"):
+        PoliticaAccesoRol.objects.create(
+            id_empresa=empresa,
+            id_rol=roles["CONDUCTOR"],
+            modulo="despacho",
+            accion=acc_cond,
+            ambito="AMBOS",
+            alcance="PROPIO",
+            permitido=True,
+        )
 
     # Multi-tasa across t0, t1, t2
     tipo_bcv = TipoTasaCambio.objects.create(

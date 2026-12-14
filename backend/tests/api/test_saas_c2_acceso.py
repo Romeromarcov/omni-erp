@@ -139,9 +139,25 @@ class TestSuscripcionAuthz:
         resp = client.post(reverse("suscripcion-list"), self._payload(empresa_a, plan_c2), format="json")
         assert resp.status_code == 201
 
+    @staticmethod
+    def _otorgar_admin_tenant(user, empresa):
+        from apps.core.models import Roles, UsuarioRoles
+
+        rol, _ = Roles.objects.get_or_create(id_empresa=empresa, nombre_rol="Administrador", defaults={"activo": True})
+        UsuarioRoles.objects.get_or_create(id_usuario=user, id_rol=rol)
+
     def test_tenant_puede_suspender_la_suya(self, empresa_a, plan_c2, user_a):
-        """Self-service: el tenant suspende su propia suscripción (200)."""
+        """Self-service: el administrador del tenant suspende su propia suscripción (200); miembro raso recibe 403."""
         sus = _suscripcion_activa(empresa_a, plan_c2)
+        miembro_raso = User.objects.create_user(username="miembro_c2_susp", password="ci-only-dummy-key-c2")
+        miembro_raso.empresas.add(empresa_a)
+        c_raso = APIClient()
+        c_raso.force_authenticate(user=miembro_raso)
+        assert (
+            c_raso.post(reverse("suscripcion-suspender", kwargs={"pk": sus.pk}), {}, format="json").status_code == 403
+        )
+
+        self._otorgar_admin_tenant(user_a, empresa_a)
         client = APIClient()
         client.force_authenticate(user=user_a)
         resp = client.post(reverse("suscripcion-suspender", kwargs={"pk": sus.pk}), {}, format="json")
@@ -150,8 +166,17 @@ class TestSuscripcionAuthz:
         assert sus.estado == "SUSPENDIDA"
 
     def test_tenant_puede_cancelar_la_suya(self, empresa_a, plan_c2, user_a):
-        """Self-service churn: el tenant cancela su propia suscripción (200)."""
+        """Self-service churn: el administrador del tenant cancela su propia suscripción (200); miembro raso recibe 403."""
         sus = _suscripcion_activa(empresa_a, plan_c2)
+        miembro_raso = User.objects.create_user(username="miembro_c2_canc", password="ci-only-dummy-key-c2")
+        miembro_raso.empresas.add(empresa_a)
+        c_raso = APIClient()
+        c_raso.force_authenticate(user=miembro_raso)
+        assert (
+            c_raso.post(reverse("suscripcion-cancelar", kwargs={"pk": sus.pk}), {}, format="json").status_code == 403
+        )
+
+        self._otorgar_admin_tenant(user_a, empresa_a)
         client = APIClient()
         client.force_authenticate(user=user_a)
         resp = client.post(reverse("suscripcion-cancelar", kwargs={"pk": sus.pk}), {}, format="json")

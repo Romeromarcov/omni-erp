@@ -184,12 +184,14 @@ class ConectorInstanciaViewSet(NulSafeFilterMixin, BaseModelViewSet):
             return ConectorInstanciaCreateSerializer
         return ConectorInstanciaSerializer
 
-    def _assert_admin_conector(self, empresa):
+    def _assert_admin_conector(self, empresa, request=None):
         from rest_framework.exceptions import PermissionDenied
 
         from apps.core.permissions import tiene_permiso_admin_empresa
 
-        if not tiene_permiso_admin_empresa(self.request.user, empresa):
+        req = request if request is not None else getattr(self, "request", None)
+        user = getattr(req, "user", None)
+        if not tiene_permiso_admin_empresa(user, empresa):
             raise PermissionDenied("Solo administradores de la empresa pueden gestionar conectores externos.")
 
     def perform_create(self, serializer):
@@ -219,7 +221,7 @@ class ConectorInstanciaViewSet(NulSafeFilterMixin, BaseModelViewSet):
         Actualiza estado y version_detectada en la instancia.
         """
         instancia = self.get_object()
-        self._assert_admin_conector(instancia.id_empresa)
+        self._assert_admin_conector(instancia.id_empresa, request=request)
 
         try:
             conector = registry.get_connector(instancia)
