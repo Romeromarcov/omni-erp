@@ -356,9 +356,12 @@ jobs:
       - name: Dependency audit (Python — pip-audit) — BLOQUEANTE (main)
         if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
         working-directory: backend
+        # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, MODERATE en Pillow<=13.0.0 ImageMath):
+        # aún sin release con fix en PyPI (>13.0.0) y Omni-ERP no usa PIL.ImageMath.
+        # nightly.yml corre pip-audit sin ignore para alertar apenas salga el fix upstream.
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
       - name: Dependency audit (Python — pip-audit) — informativo (ramas no-release)
         if: github.ref != 'refs/heads/main' && !(github.event_name == 'pull_request' && github.base_ref == 'main')
@@ -366,7 +369,7 @@ jobs:
         working-directory: backend
         run: |
           pip install pip-audit
-          if ! pip-audit -r requirements.txt; then
+          if ! pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9; then
             echo "::warning title=pip-audit::pip-audit detectó vulnerabilidades en backend/requirements.txt (no bloqueante fuera de main)."
             exit 1
           fi
