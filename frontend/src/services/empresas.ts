@@ -1,4 +1,5 @@
 import { get } from './api';
+import { toList } from '../utils/api';
 
 export interface Empresa {
   id_empresa: string;
@@ -11,5 +12,7 @@ export interface Empresa {
 }
 
 export async function fetchEmpresas(): Promise<Empresa[]> {
-  return get<Empresa[]>('/core/empresas/');
+  // El endpoint /core/empresas/ devuelve respuesta paginada DRF ({count, results}).
+  // `toList` soporta tanto arreglos planos como respuestas paginadas reales.
+  return toList<Empresa>(await get<unknown>('/core/empresas/'));
 }

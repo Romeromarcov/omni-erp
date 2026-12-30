@@ -26,9 +26,10 @@ import { fetchUsuarios } from '../../../services/users';
 import type { Usuario } from '../../../services/users';
 import { fetchUsuarioRoles } from '../../../services/usuarioRoles';
 import type { UsuarioRol } from '../../../services/usuarioRoles';
-import { fetchEmpresas } from '../../../services/empresas';
-import { fetchAllSucursales } from '../../../services/sucursales';
-import { fetchDepartamentos } from '../../../services/departamentos';
+import { fetchEmpresas, type Empresa } from '../../../services/empresas';
+import { fetchAllSucursales, type Sucursal } from '../../../services/sucursales';
+import { fetchDepartamentos, type Departamento } from '../../../services/departamentos';
+import { toList } from '../../../utils/api';
 import PageLayout from '../../../components/PageLayout';
 import { useSnackbar } from '../../../contexts/feedbackTypes';
 
@@ -70,13 +71,15 @@ const UserDetailPage: React.FC = () => {
         fetchAllSucursales(),
         fetchDepartamentos(),
       ]);
-      let usuarios: Usuario[] = [];
-      if (Array.isArray(usuariosRaw)) usuarios = usuariosRaw;
-      else if (usuariosRaw && typeof usuariosRaw === 'object' && 'results' in usuariosRaw && Array.isArray((usuariosRaw as { results?: unknown }).results)) {
-        usuarios = (usuariosRaw as { results: Usuario[] }).results;
-      }
+      const usuarios = toList<Usuario>(usuariosRaw);
       const user = usuarios.find(u => u.id === id) || null;
-      return { usuario: user, usuarioRoles: usuarioRolesData as UsuarioRol[], empresas: empresasData, sucursales: sucursalesData, departamentos: departamentosData };
+      return {
+        usuario: user,
+        usuarioRoles: toList<UsuarioRol>(usuarioRolesData),
+        empresas: toList<Empresa>(empresasData),
+        sucursales: toList<Sucursal>(sucursalesData),
+        departamentos: toList<Departamento>(departamentosData),
+      };
     },
     enabled: !!id,
   });

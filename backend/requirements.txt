@@ -10,7 +10,7 @@ django-filter==24.3
 psycopg2-binary==2.9.10
 PyJWT==2.15.0
 python-dotenv==1.2.2
-sqlparse==0.6.0
+sqlparse==0.6.1  # CVE-2026-112307 — fix en 0.6.1
 tzdata==2025.2
 django-cors-headers==4.7.0
 # P1-3 hardening: bloqueo de cuenta por usuario+IP tras N intentos fallidos de login
