@@ -1,4 +1,5 @@
 import { get, post, put } from './api';
+import { toList } from '../utils/api';
 
 export type Rol = {
   id_rol: string;
@@ -9,7 +10,7 @@ export type Rol = {
 };
 
 export async function fetchRoles(): Promise<Rol[]> {
-  return get<Rol[]>('/core/roles/');
+  return toList<Rol>(await get<unknown>('/core/roles/'));
 }
 
 export async function fetchRol(id_rol: string): Promise<Rol> {

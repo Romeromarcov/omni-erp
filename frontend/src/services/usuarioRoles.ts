@@ -1,4 +1,5 @@
 import { get } from './api';
+import { toList } from '../utils/api';
 
 export interface UsuarioRol {
   id_usuario_rol: string;
@@ -10,5 +11,5 @@ export interface UsuarioRol {
 }
 
 export async function fetchUsuarioRoles(id_usuario: string): Promise<UsuarioRol[]> {
-  return get<UsuarioRol[]>(`/core/usuario_roles/?id_usuario=${id_usuario}`);
+  return toList<UsuarioRol>(await get<unknown>(`/core/usuario_roles/?id_usuario=${id_usuario}`));
 }
