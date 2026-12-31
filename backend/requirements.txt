@@ -6,20 +6,20 @@ whitenoise==6.9.0
 Django==5.2.20
 djangorestframework==3.18.2
 djangorestframework_simplejwt==5.5.1
-django-filter==24.3
+django-filter==26.2
 psycopg2-binary==2.9.10
 PyJWT==2.15.0
 python-dotenv==1.2.2
 sqlparse==0.6.1  # CVE-2026-112307 — fix en 0.6.1
-tzdata==2025.2
+tzdata==2026.6
 django-cors-headers==4.7.0
 # P1-3 hardening: bloqueo de cuenta por usuario+IP tras N intentos fallidos de login
 django-axes==8.3.1
 # P2-5 hardening: Content-Security-Policy emitida por Django (admin/API/docs)
 django-csp==4.0
 drf-yasg==1.21.10
-celery==5.6.3
-redis==7.4.0
+celery==5.7.0
+redis==8.2.1
 django-storages[s3]==1.14.6
 boto3==1.43.6
 defusedxml==0.7.1  # B411: parser XML-RPC seguro (Odoo connector)
@@ -27,7 +27,7 @@ django-celery-beat==2.9.0
 django-celery-results==2.6.0
 
 # ── PDF generation ──────────────────────────────────────────────────────────
-reportlab==4.5.1
+reportlab==5.2.0
 # WeasyPrint (HTML→PDF, decisión A-019). Requiere pango/cairo en Linux:
 #   apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1
 # En desarrollo local (Windows/macOS) instala directamente sin dependencias de sistema.
@@ -52,7 +52,7 @@ google-auth==2.53.0
 
 # ── CxC — Cobranza Inteligente ───────────────────────────────────────────────
 # BCV scraping (bcv_scrape.py en integration_hub/connectors/tasas_ve/)
-beautifulsoup4==4.13.4
+beautifulsoup4==4.15.0
 lxml==6.1.0  # PYSEC-2026-87 — fix en 6.1.0
 # Agente IA de cobranza (CobranzaEstrategaAgent en apps/agentes/cobranza.py)
 anthropic==2.9.0

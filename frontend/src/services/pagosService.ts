@@ -339,7 +339,7 @@ export const pagosService = {
 
   // Obtener información del documento (empresa)
   async getDocumentoInfo(tipoDocumento: string, idDocumento: string): Promise<{ id_empresa: string }> {
-    let endpoint = '';
+    let endpoint: string;
 
     switch (tipoDocumento) {
       case 'PEDIDO':

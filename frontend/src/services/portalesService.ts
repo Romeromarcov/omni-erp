@@ -460,7 +460,7 @@ export function comprimirImagenEpod(
   if (!dataUrl || typeof document === 'undefined') {
     return Promise.resolve(dataUrl);
   }
-  let probeCtx: CanvasRenderingContext2D | null = null;
+  let probeCtx: CanvasRenderingContext2D | null;
   try {
     probeCtx = document.createElement('canvas').getContext('2d');
   } catch {

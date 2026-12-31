@@ -9,9 +9,9 @@ bandit==1.9.4
 # opentelemetry-api==1.45.2 de requirements.txt.
 
 # ── Tipos ──
-mypy==1.13.0
-django-stubs==5.1.1
-djangorestframework-stubs==3.15.1
+mypy==2.4.1
+django-stubs==6.1.4
+djangorestframework-stubs==3.18.2
 
 # ── Calidad / dependencias ──
 ruff==0.8.4

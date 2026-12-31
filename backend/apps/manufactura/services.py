@@ -492,7 +492,7 @@ def calcular_mrp_lista(
     from .models import ConsumoMaterial, OrdenProduccion
 
     requerimientos = explotar_lista_materiales(lista, cantidad, incluir_opcionales=incluir_opcionales)
-    producto_ids = [r.producto_id for r in requerimientos]
+    producto_ids: list[Any] = [r.producto_id for r in requerimientos]
     if not producto_ids:
         return []
 

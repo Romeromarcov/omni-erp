@@ -28,6 +28,7 @@ Decisiones de diseño:
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any
 
 from django.db.models import Sum
 
@@ -155,7 +156,7 @@ def generar_libro_maestro_caja(
             )
             moneda_ids = set(relevantes.values_list("id_moneda", flat=True).distinct())
             monedas = {m.pk: m for m in Moneda.objects.filter(pk__in={i for i in moneda_ids if i})}
-            grupos = sorted(
+            grupos: list[Any] = sorted(
                 moneda_ids,
                 key=lambda mid: monedas[mid].codigo_iso if mid in monedas else "",
             )

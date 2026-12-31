@@ -436,7 +436,7 @@ jobs:
 
       - name: Install dev tooling
         working-directory: backend
-        run: pip install bandit==1.9.4 ruff==0.8.4 mypy==1.13.0
+        run: pip install bandit==1.9.4 ruff==0.8.4 mypy==2.4.1
 
       - name: Bandit (seguridad estática — bloqueante en MEDIUM+)
         working-directory: backend

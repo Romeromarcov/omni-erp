@@ -51,7 +51,7 @@ function registerAppProtocol() {
     ) {
       return new Response('Not found', { status: 404 });
     }
-    let relative = '';
+    let relative;
     try {
       relative = decodeURIComponent(parsedUrl.pathname).replace(/^\/+/, '');
     } catch {
