@@ -166,8 +166,8 @@ def convertir_cotizacion_a_pedido(cotizacion, *, usuario: Any = None, observacio
                 id_producto=d.id_producto,
                 cantidad=d.cantidad,
                 precio_unitario=d.precio_unitario,
-                descuento_porcentaje=getattr(d, "descuento_porcentaje", Decimal("0.00")) or Decimal("0.00"),
-                descuento_monto=getattr(d, "descuento_monto", Decimal("0.0000")) or Decimal("0.0000"),
+                descuento_porcentaje=Decimal(str(getattr(d, "descuento_porcentaje", None) or "0.00")),
+                descuento_monto=Decimal(str(getattr(d, "descuento_monto", None) or "0.0000")),
                 subtotal=d.subtotal,
                 observaciones=d.observaciones,
             )

@@ -156,7 +156,7 @@ class AsignacionPagoViewSet(IdempotentCreateMixin, BaseModelViewSet):
             return RevertirAsignacionInputSerializer
         return AsignacionPagoSerializer
 
-    def filter_queryset(self, queryset: QuerySet[AsignacionPago]) -> QuerySet[AsignacionPago]:
+    def filter_queryset(self, queryset: Any) -> Any:
         search_param = self.request.query_params.get("search")
         if search_param and "\x00" in search_param:
             raise ValidationError({"search": "Parámetro de búsqueda inválido."})

@@ -183,11 +183,11 @@ jobs:
     steps:
       - name: Slack notification
         if: ${{ env.SLACK_WEBHOOK != '' }}
-        uses: slackapi/slack-github-action@v2.1.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK }}
           webhook-type: incoming-webhook
           payload: |
             {
-              "text": "${{ needs.deploy.result == 'success' && '✅' || '❌' }} Deploy omni-erp a producción: *${{ needs.deploy.result }}*\nCommit: `${{ github.sha }}` por @${{ github.actor }}\n${{ github.event.head_commit.message }}"
+              "text": ${{ toJSON(format('{0} Deploy omni-erp a producción: *{1}*\nCommit: `{2}` por @{3}', needs.deploy.result == 'success' && '✅' || '❌', needs.deploy.result, github.event.workflow_run.head_sha || github.sha, github.actor)) }}
             }
